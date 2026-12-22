@@ -50,7 +50,9 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
 
-Without names, commands use AfrikaBurn and its first stage; `check` looks at everything. GitHub runs the checks on every pull request.
+Without names, commands use AfrikaBurn and its first stage; `check` looks at everything.
+
+Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. Nothing runs on GitHub.
 
 The bridge has only been tested with simulated data, not with MadMapper itself, and the stage page is not connected to it yet.
 
