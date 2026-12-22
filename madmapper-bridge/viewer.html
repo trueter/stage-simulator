@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Light data check</title>
+<style>body{margin:0;background:#0c0a10;color:#ddd;font:14px system-ui;overflow:hidden}p{position:fixed;margin:16px}canvas{display:block}</style>
+<p id="status">Connecting…</p>
+<canvas id="stage"></canvas>
+<script type="module">
+// Draws every light as a dot, seen from the audience at the position it has in the 3D model.
+const { fixtures } = await (await fetch('/pixel-positions.json')).json();
+const points = [];
+let offset = 0;
+for (const f of fixtures) {
+  // The laser's channels are not colours, so it is received but not drawn.
+  if (f.kind !== 'laser') (f.pixels ?? [f.position]).forEach((p, i) => points.push({ p, at: offset + i * 3, size: f.pixels ? 2.5 : 8 }));
+  offset += f.channels;
+}
+const canvas = document.querySelector('#stage');
+const context = canvas.getContext('2d');
+const eye = { y: 2.2, z: 25 };
+function layout() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+  const focal = Math.min(innerWidth * 1.05, innerHeight * 2);
+  for (const q of points) {
+    const scale = focal / (eye.z - q.p[2]);
+    q.x = innerWidth / 2 + q.p[0] * scale;
+    q.y = innerHeight * 0.6 - (q.p[1] - eye.y) * scale;
+  }
+}
+layout();
+addEventListener('resize', layout);
+const status = document.querySelector('#status');
+let frames = 0;
+const socket = new WebSocket(`ws://${location.host}`);
+socket.binaryType = 'arraybuffer';
+socket.onclose = () => { status.textContent = 'Bridge stopped. Start it and reload.'; };
+setInterval(() => {
+  if (socket.readyState === 1) status.textContent = `${points.length} lights, ${frames} frames per second`;
+  frames = 0;
+}, 1000);
+socket.onmessage = ({ data }) => {
+  const rgb = new Uint8Array(data);
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  for (const { x, y, at, size } of points) {
+    // Unlit pixels stay faintly visible so the layout can be checked before any data arrives.
+    context.fillStyle = `rgb(${Math.max(rgb[at], 28)},${Math.max(rgb[at + 1], 28)},${Math.max(rgb[at + 2], 32)})`;
+    context.fillRect(x - size / 2, y - size / 2, size, size);
+  }
+  frames++;
+};
+</script>

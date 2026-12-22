@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Why Not 2027</title>
+<meta name="claude:search" content="A to-scale 3D festival stage in the desert: DJ booth under a pyramid with a neon sun logo and laser, two angled containers with neon triangles and light trees, a star-shaped LED garland and glowing clouds. A dancing crowd in LED outfits comes and goes through light haze. Set the time of day, choose light programs, control the laser, play a demo from afternoon to morning, or let sandworms loose beside the stage. Includes a measured planning drawing for builders (plan, front, side and 3D). A stage visualiser or lighting previz.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Familjen+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0914;--panel:#2b1020;--ink:#ffeadb;--soft:#dcae9d;--hot:#ff8a2b;--line:#5a2a3f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Familjen Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#view{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:absolute;left:16px;right:16px;top:12px;pointer-events:none;text-shadow:0 1px 6px #000a}
+h1{margin:0;font-size:18px;line-height:1.1}
+#now{margin-top:4px;font-size:15px}#clock{font-weight:700;font-variant-numeric:tabular-nums}
+#scene::before{content:"· "}#scene{display:none}.demo #scene{display:inline}
+#compass{position:absolute;right:12px;top:12px;width:64px;height:64px;pointer-events:none;fill:var(--ink)}#compass circle{fill:#1a0914a6;stroke:#ffeadb59}#compass text{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central}#compass text:first-of-type,#needle{fill:var(--hot)}#needle2{fill:var(--soft)}
+#wait{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+#low{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;pointer-events:none}
+#low>*{pointer-events:auto}
+.go{display:flex;align-items:center;gap:8px;background:var(--hot);color:#250c02;font-weight:700;border-radius:24px;padding:0 18px 0 14px;min-height:48px}
+.go[aria-pressed=true]{background:var(--panel);color:var(--ink)}
+.go i{width:0;height:0;border-left:13px solid;border-block:8px solid transparent}.go[aria-pressed=true] i{width:13px;height:13px;border:0;background:currentColor}
+#play{margin-left:auto}#dune:not([aria-pressed=true]){background:#e9c58d}#seekwrap{flex:1 1 130px}@media(max-width:600px){#seekwrap{flex-basis:100%}}#seekwrap[hidden]{display:none}#seek{width:100%;display:block}
+#tag{flex:1 1 100%;max-width:460px;background:var(--panel);border-radius:10px;padding:10px 14px;font-size:15px}#tag b{display:block;font-size:16px}#tag[hidden]{display:none}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;touch-action:manipulation}
+#tabs{display:flex;background:var(--panel);border-top:1px solid var(--line);order:3}
+#tabs button{flex:1;min-height:56px;padding:6px 0 5px;font-size:13px;color:var(--soft);display:grid;justify-items:center;gap:2px}
+#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button[aria-expanded=true]{color:var(--hot)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
+section{background:var(--panel);max-height:38vh;overflow-y:auto;overscroll-behavior:contain;padding:12px 0 14px;order:2;scrollbar-width:thin}
+section[hidden],div[hidden]{display:none}
+section>*{margin-inline:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:0;padding-inline:16px;scroll-padding-inline:16px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid var(--line);border-radius:22px;padding:0 15px;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--hot);border-color:var(--hot);color:#250c02}
+#l-color{padding-block:3px}#l-color button{width:44px;padding:0;border:2px solid var(--panel)}#l-color button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:0}
+.sl{display:grid;grid-template-columns:92px minmax(0,1fr) 48px;align-items:center;gap:10px;min-height:44px}
+.sl output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+#moopline{grid-template-columns:92px minmax(0,1fr) 102px}#moopline output{white-space:nowrap}#moopline.no output{color:var(--hot);font-weight:700}
+input[type=range]{accent-color:var(--hot);height:44px;width:100%;margin:0;touch-action:pan-y}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px}
+.two{display:flex;flex-wrap:wrap;gap:0 24px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot);margin:0;flex:none}
+.sizes label{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}
+small{display:block;font-size:13px;color:var(--soft)}
+input[type=number]{font:inherit;width:92px;height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 8px;flex:none}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:0 14px}.checks label{display:flex;align-items:center;gap:10px;min-height:44px}
+.act{border:1px solid var(--line);border-radius:22px;padding:0 16px;margin-top:10px}
+p{margin-block:10px 0;color:var(--soft);font-size:15px;max-width:60ch}
+#scale{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:-8px;margin-bottom:8px}
+@media(min-width:900px),(orientation:landscape) and (max-height:520px){body{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) min(380px,46vw)}#view{grid-area:1/1/3/2}section{grid-area:1/2;max-height:none}#tabs{grid-area:2/2}body{background:var(--panel)}.chips{flex-wrap:wrap}}
+
+#plan{display:none}
+.planning body>:not(#plan){display:none!important}
+.planning #plan{--pi:#1b2026;--ps:#5c6873;--pl:#ccd5dc;--est:#b23c0a;--cl:#a3126e;--ok:#0b6b3a;grid-area:1/1/-1/-1;flex:1;min-height:0;width:100%;height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);background:#fff;color:var(--pi);color-scheme:light;font-family:"Barlow Semi Condensed","Familjen Grotesk",system-ui,sans-serif}
+#phead{display:grid;grid-template-columns:auto minmax(0,1fr);border-bottom:2px solid var(--pi);align-items:center}
+#phead>a{color:inherit;text-decoration:none;font-weight:600;padding:0 14px;min-height:48px;display:flex;align-items:center;border-right:1px solid var(--pl)}
+#psheets{display:flex}#psheets a{flex:1;text-align:center;color:var(--ps);text-decoration:none;font-weight:600;font-size:17px;line-height:44px;border-bottom:4px solid transparent}#psheets a[aria-current=page]{color:var(--pi);border-color:var(--pi)}
+#pdraw{position:relative;overflow:hidden;min-height:0}#pdraw canvas{pointer-events:none}#ps{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#ps .dim{cursor:pointer;--c:var(--pi)}#ps .est{--c:var(--est)}#ps .clash{--c:var(--cl)}#ps .fix{--c:var(--ok)}
+#ps path{fill:none;stroke:var(--c);stroke-width:1.1}#ps .e{stroke-width:.7;opacity:.55}#ps .t{stroke-width:2}#ps .est .l{stroke-dasharray:5 3}#ps .h{stroke:transparent;stroke-width:22;pointer-events:stroke}#ps .on .l{stroke-width:2.6}
+#ps rect{fill:#fffffff2}#ps .on rect{fill:var(--c)}#ps .on text{fill:#fff}#ps text{fill:var(--c);font-size:14px;font-weight:500;text-anchor:middle}#ps .c{font-weight:700}#ps .n{fill:#66737e;stroke:#fff;stroke-width:3px;paint-order:stroke;font-size:13px}
+#phint{position:absolute;left:12px;top:8px;font-size:14px;color:var(--ps);pointer-events:none;background:#ffffffd9;padding:0 4px}#pmore{position:absolute;left:12px;top:28px;font-size:14px;color:var(--ps);pointer-events:none;background:#ffffffd9;padding:0 4px}
+#pzoom{position:absolute;right:10px;bottom:10px;display:grid;border:1px solid var(--pi);background:#fff}#pzoom button{width:44px;font-weight:600;font-size:20px}#pzoom button+button{border-top:1px solid var(--pl)}#pzoom #pfit{font-size:15px}
+#pscale{position:absolute;left:16px;bottom:12px;pointer-events:none;font-size:13px}#pbar{border:solid var(--pi);border-width:0 1.500px 1.500px;height:18px;text-align:center;line-height:14px;background:#ffffffb3}
+#pfoot{border-top:2px solid var(--pi);padding:7px 14px 9px;font-size:14px;line-height:1.35;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center}#pfoot b{font-weight:600}
+#pfoot svg{width:26px;height:10px;margin-right:5px}#pfoot line{stroke-width:2}
+#pcopy{background:var(--ok);color:#fff;padding:0 16px;font-weight:600;font-size:16px}#ptext{flex:1 1 100%;font-family:inherit;font-size:16px;height:90px}
+#pcard{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--pi);padding:12px 16px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;z-index:2}#pcard[hidden]{display:none}
+#pc-t{font-weight:600;font-size:17px;line-height:1.25}#pc-x{font-size:16px;font-weight:600;margin:-10px -8px 0 0;padding:0 8px}#pc-v{font-size:30px;font-weight:600;line-height:1.1}#pc-w{color:var(--pi);opacity:1;grid-column:1/-1;margin:2px 0 6px;font-size:16px;line-height:1.35}
+.tagk{align-self:center;font-size:14px;font-weight:600;padding:2px 9px;border:1.500px solid currentColor}.est{color:var(--est)}.clash{color:var(--cl)}.tagk.est{border-style:dashed}
+#pcard label{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}#pc-i{width:110px;font-family:inherit;font-size:18px;font-weight:600;padding:9px 10px;border:1.500px solid var(--pi);border-radius:0;background:#fff;color:var(--pi)}
+#plist{display:none;overflow-y:auto;background:#fff;padding:4px 0 20px}#plist h2{font-size:19px;margin:18px 16px 2px}#plist p{margin:0 16px 6px;font-size:15px;color:var(--ps)}#plist ul{list-style:none;margin:0;padding:0;border-top:1.500px solid var(--pi)}
+#plist button{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:baseline;text-align:left;padding:10px 16px;border-bottom:1px solid var(--pl);font-size:16px;line-height:1.3}#plist button[aria-pressed=true]{background:#eef2f5}#plist b{font-weight:700}#plist .v{font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;text-align:right}#plist i{display:block;font-style:normal;color:var(--ok)}
+#pdraw{grid-area:2/1}[data-sheet=list] #plist{display:block;grid-area:2/1;min-height:0;z-index:1}
+@media(min-width:900px){.planning #plan{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 370px}#phead,#pfoot{grid-column:1/-1}#pdraw{grid-area:2/1}#plist{display:block;border-left:2px solid var(--pi)}#plan #plist{grid-area:2/2}#pcard{right:auto;width:400px;border-right:2px solid var(--pi)}#psheets{max-width:620px}#psheets [data-s=list]{display:none}}
+#tabs a{flex:1;min-height:56px;padding:6px 0 5px;font-size:13px;color:var(--soft);display:grid;justify-items:center;gap:2px;text-decoration:none}
+</style><script>if(/^#plan(-|$)/.test(location.hash))document.documentElement.classList.add('planning')</script></head><body>
+<main id="view"><canvas id="c"></canvas>
+<header><h1>Why Not 2027</h1><div id="now"><span id="clock"></span> <span id="part"></span> <span id="scene"></span></div></header>
+<svg id="compass" viewBox="-32 -32 64 64" role="img" aria-label="Compass"><circle r="27"/><path id="needle" d="M0-14 4 0H-4Z"/><path id="needle2" d="M0 14 4 0H-4Z"/><text>N</text><text>E</text><text>S</text><text>W</text><path d="M-4-31.500H4L0-26Z"/></svg>
+<div id="wait">Building the stage…</div>
+<div id="low"><div id="tag" hidden></div><div id="seekwrap" hidden><input type="range" id="seek" min="0" step=".1" value="0" aria-label="Place in the demo"></div><button class="go" id="play" aria-pressed="false"><i></i><span>Play demo</span></button><button class="go" id="dune" aria-pressed="false"><i></i><span>Play Dune</span></button></div></main>
+<section id="p-time"><div><input type="range" id="hour" min="12" max="36" step=".05" value="18.55" aria-label="Time of day"><div id="scale"><span>12:00</span><span>18:00</span><span>0:00</span><span>6:00</span><span>12:00</span></div></div><div class="chips" id="times"></div><label class="sl">Clouds <input type="range" id="clouds" min="0" max="1" step=".01" value=".55"></label><label class="sl">Haze <input type="range" id="haze" min="0" max="1" step=".05" value=".4"></label><label class="sl">People <input type="range" id="folk" min="0" max="1" step=".05" value="1"></label><label class="sl" id="moopline">Moop level <input type="range" id="moop" min="0" max="10" step="1" value="0" aria-valuetext="Clean" autocomplete="off"><output id="o-moop" for="moop">Clean</output></label></section>
+<section id="p-light" hidden><div class="chips" id="programs"></div>
+<h2>Patterns along the wire</h2><div class="chips" id="target" style="margin-bottom:10px"></div><div class="chips" id="flowers"></div>
+<label class="sl">Speed <input type="range" id="f-speed" min="0" max="3" step=".05" value="1"></label><label class="sl">In turn <input type="range" id="f-spread" min="0" max="1" step=".05" value=".5"></label>
+<h2>Why Not sign</h2><div class="chips" id="s-part" style="margin-bottom:10px"></div><div class="chips" id="s-fx" style="margin-bottom:10px"></div><div class="chips" id="s-dir"></div>
+<label class="sl">Speed <input type="range" id="s-speed" min="0" max="3" step=".05" value="1"></label>
+<h2>All lights</h2><label class="sl">Speed <input type="range" id="speed" min="0" max="2" step=".05" value="1"></label><label class="sl">Brightness <input type="range" id="master" min="0" max="1" step=".01" value="1"></label><label class="sl">Tent video <input type="range" id="proj" min="0" max="1.5" step=".05" value="1"></label></section>
+<section id="p-laser" hidden><div class="two"><label class="sw"><input type="checkbox" id="l-on"> Laser on</label><label class="sw"><input type="checkbox" id="l-auto" checked> Let the demo run it</label></div>
+<div class="chips" id="l-pattern"></div><div class="chips" id="l-color" style="margin-top:10px"></div>
+<label class="sl">Beams <input type="range" id="l-beams" min="1" max="40" step="1"><output id="o-beams"></output></label><label class="sl">Spread <input type="range" id="l-spread" min="5" max="150" step="1"><output id="o-spread"></output></label><label class="sl">Up or down <input type="range" id="l-tilt" min="-35" max="35" step="1"><output id="o-tilt"></output></label><label class="sl">Speed <input type="range" id="l-speed" min="0" max="3" step=".1"><output id="o-speed"></output></label><label class="sl">Brightness <input type="range" id="l-bright" min="0" max="1.5" step=".05"><output id="o-bright"></output></label></section>
+<section id="p-view" hidden><div class="chips" id="views"></div><p>Drag to look around, pinch to zoom. Tap a light to see what it is.</p>
+</section>
+<section id="p-setup" hidden><div class="chips" id="setup"></div>
+<div id="s-size"><div class="sizes" id="sizes"></div><button class="act" id="reset">Back to the original sizes</button></div>
+<div id="s-show" hidden><div class="checks" id="groups"></div></div>
+<div id="s-file" hidden><button class="act" id="save">Save all files (.zip)</button><p id="filenote">A 3D model, the surfaces for projection with a texture guide, the light lines, a light list with suggested DMX addresses, and the position of every pixel. All use the sizes set on this page.</p></div></section>
+<nav id="tabs">
+<button aria-controls="p-time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>Time</button>
+<button aria-controls="p-light"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.8-1 1.500-1 2H9c0-.5-.2-1.200-1-2z"/></svg>Lights</button>
+<button aria-controls="p-laser"><svg viewBox="0 0 24 24"><circle cx="4.500" cy="12" r="1.800"/><path d="M8 11 21 5M8.500 12H21M8 13l13 6"/></svg>Laser</button>
+<button aria-controls="p-view"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg>Views</button>
+<button aria-controls="p-setup"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Setup</button>
+<a href="#plan"><svg viewBox="0 0 24 24"><path d="M3 21V3l18 18zM8 16v-3l3 3z"/></svg>Plan</a></nav>
+<div id="plan"><div id="phead"><a href="#stage">‹ Show</a><nav id="psheets" aria-label="Drawings"></nav></div>
+<div id="pdraw"><canvas id="pc"></canvas><svg id="ps" role="img" aria-label="Drawing of the stage with its measurements. Every number is also in the list."></svg><div id="phint"></div><div id="pmore" hidden></div><div id="pscale"><div id="pbar"></div></div><div id="pzoom"><button id="pin" aria-label="Zoom in">+</button><button id="pout" aria-label="Zoom out">−</button><button id="pfit">Fit</button></div>
+<div id="pcard" hidden><div id="pc-t"></div><button id="pc-x">Close</button><div id="pc-v"></div><span id="pc-k" class="tagk"></span><p id="pc-w"></p><label>Real size <input id="pc-i" inputmode="decimal" autocomplete="off" placeholder="0.00"> m</label></div></div>
+<div id="plist"></div>
+<div id="pfoot"><b>Why Not 2027, stage</b><span>Metres, <span id="pdate"></span></span><span><svg><line x2="26" y1="5" y2="5" stroke="#1b2026"/></svg>From the plan</span><span class="est"><svg><line x2="26" y1="5" y2="5" stroke="#b23c0a" stroke-dasharray="5 3"/></svg>≈ Estimate, check before building</span><span class="clash">≠ Sources differ</span><textarea id="ptext" hidden aria-label="Your corrections"></textarea><button id="pcopy" hidden></button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="./plan.js"></script>
+<script type="module" src="./viewer.js"></script>
+</body></html>

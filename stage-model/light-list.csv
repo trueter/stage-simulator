@@ -1,0 +1,164 @@
+id,name,group,type,x_m,y_m,z_m,end_x_m,end_y_m,end_z_m,length_m,pixels,channels,universe,address,last_universe,colour
+pyramid_front_left,"Pyramid leg, front left",Main pyramid,"pixel strip, 12 turns round the leg",-0.101,4.991,-1.948,-1.635,0.146,-0.414,8.082,162,486,2,1,2,#ff2fa0
+pyramid_front_right,"Pyramid leg, front right",Main pyramid,"pixel strip, 12 turns round the leg",-0.02,4.952,-1.948,1.514,0.108,-0.414,8.082,162,486,3,1,3,#ff2fa0
+pyramid_rear_right,"Pyramid leg, rear right",Main pyramid,"pixel strip, 12 turns round the leg",-0.02,4.952,-2.162,1.514,0.108,-3.696,8.082,162,486,4,1,4,#ff2fa0
+pyramid_rear_left,"Pyramid leg, rear left",Main pyramid,"pixel strip, 12 turns round the leg",-0.101,4.991,-2.162,-1.635,0.146,-3.696,8.082,162,486,5,1,5,#ff2fa0
+deck_dj_side_1,"Deck edge, DJ side 1",Front stage,"pixel line",-4.785,0.3,7.56,-1.55,0.3,7.56,3.235,65,195,6,1,6,#ff2ab0
+deck_dj_side_2,"Deck edge, DJ side 2",Front stage,"pixel line",-1.45,0.3,7.56,1.45,0.3,7.56,2.9,58,174,6,196,6,#ff2ab0
+deck_dj_side_3,"Deck edge, DJ side 3",Front stage,"pixel line",1.55,0.3,7.56,4.785,0.3,7.56,3.235,65,195,7,1,7,#ff2ab0
+deck_crowd_side_1,"Deck edge, crowd side 1",Front stage,"pixel line",-4.785,0.3,10.69,-0.1,0.3,10.69,4.685,94,282,7,196,7,#a04aff
+deck_crowd_side_2,"Deck edge, crowd side 2",Front stage,"pixel line",0.1,0.3,10.69,4.785,0.3,10.69,4.685,94,282,8,1,8,#a04aff
+small_pyramid_left_crowd_left,"Small pyramid left, crowd left leg",Front stage,"pixel strip, 9 turns round the leg",-3.043,3.626,9.383,-4.334,0.657,10.674,5.748,115,345,9,1,9,#ff2a9c
+small_pyramid_left_crowd_right,"Small pyramid left, crowd right leg",Front stage,"pixel strip, 9 turns round the leg",-2.914,3.576,9.383,-1.623,0.606,10.674,5.748,115,345,10,1,10,#ff2a9c
+small_pyramid_left_dj_right,"Small pyramid left, DJ right leg",Front stage,"pixel strip, 9 turns round the leg",-2.914,3.576,9.117,-1.623,0.606,7.826,5.748,115,345,11,1,11,#ff2a9c
+small_pyramid_left_dj_left,"Small pyramid left, DJ left leg",Front stage,"pixel strip, 9 turns round the leg",-3.043,3.626,9.117,-4.334,0.657,7.826,5.748,115,345,12,1,12,#ff2a9c
+front_foot_left_1,"Foot light, small pyramid left 1",Front stage,"single RGB light",-4.37,0.61,10.57,-4.37,0.61,10.57,0,1,3,1,1,1,#ff8a2a
+front_foot_left_2,"Foot light, small pyramid left 2",Front stage,"single RGB light",-1.47,0.61,10.57,-1.47,0.61,10.57,0,1,3,1,4,1,#ff8a2a
+small_pyramid_right_crowd_left,"Small pyramid right, crowd left leg",Front stage,"pixel strip, 9 turns round the leg",2.797,3.626,9.383,1.506,0.657,10.674,5.748,115,345,13,1,13,#ff2a9c
+small_pyramid_right_crowd_right,"Small pyramid right, crowd right leg",Front stage,"pixel strip, 9 turns round the leg",2.926,3.576,9.383,4.217,0.606,10.674,5.748,115,345,14,1,14,#ff2a9c
+small_pyramid_right_dj_right,"Small pyramid right, DJ right leg",Front stage,"pixel strip, 9 turns round the leg",2.926,3.576,9.117,4.217,0.606,7.826,5.748,115,345,15,1,15,#ff2a9c
+small_pyramid_right_dj_left,"Small pyramid right, DJ left leg",Front stage,"pixel strip, 9 turns round the leg",2.797,3.626,9.117,1.506,0.657,7.826,5.748,115,345,16,1,16,#ff2a9c
+front_foot_right_1,"Foot light, small pyramid right 1",Front stage,"single RGB light",1.47,0.61,10.57,1.47,0.61,10.57,0,1,3,1,7,1,#ff8a2a
+front_foot_right_2,"Foot light, small pyramid right 2",Front stage,"single RGB light",4.37,0.61,10.57,4.37,0.61,10.57,0,1,3,1,10,1,#ff8a2a
+cloud_sign_1,"Neon cloud 1",Umbrellas,"single RGB light",1.75,3.21,9,1.75,3.21,9,0,1,3,1,13,1,#ffa24a
+umbrella_1,"Umbrella 1, blue",Umbrellas,"single RGB light",0.6,3.284,9,0.6,3.284,9,0,1,3,1,16,1,#5ab4ff
+cloud_sign_2,"Neon cloud 2",Umbrellas,"single RGB light",-0.6,3.21,9,-0.6,3.21,9,0,1,3,1,19,1,#ffa24a
+umbrella_2,"Umbrella 2, pink",Umbrellas,"single RGB light",-1.75,3.284,9,-1.75,3.284,9,0,1,3,1,22,1,#ff4ab8
+umbrella_3,"Umbrella 3, blue",Umbrellas,"single RGB light",-2.05,3.138,6.1,-2.05,3.138,6.1,0,1,3,1,25,1,#5ab4ff
+umbrella_4,"Umbrella 4, pink",Umbrellas,"single RGB light",2.05,3.138,6.1,2.05,3.138,6.1,0,1,3,1,28,1,#ff4ab8
+star_01,"Star 1: left container back to main pyramid",Star garland,"pixel line",-4.395,3.84,-5.237,0,5.04,-2.055,5.562,28,84,17,1,17,#ffa52e
+star_02,"Star 2: main pyramid to right container back",Star garland,"pixel line",0,5.04,-2.055,4.395,3.84,-5.237,5.562,28,84,17,85,17,#ffa52e
+star_03,"Star 3: right container back to left container back",Star garland,"pixel line",4.395,3.84,-5.237,-4.395,3.84,-5.237,8.799,44,132,17,169,17,#ffa52e
+star_04,"Star 4: left container back to left container front",Star garland,"pixel line",-4.395,3.84,-5.237,-7.445,3.84,0,6.066,30,90,17,301,17,#ffa52e
+star_05,"Star 5: left container front to main pyramid",Star garland,"pixel line",-7.445,3.84,0,0,5.04,-2.055,7.824,39,117,17,391,17,#ffa52e
+star_06,"Star 6: main pyramid to right container front",Star garland,"pixel line",0,5.04,-2.055,7.445,3.84,0,7.824,39,117,17,508,18,#ffa52e
+star_07,"Star 7: right container front to right container back",Star garland,"pixel line",7.445,3.84,0,4.395,3.84,-5.237,6.066,30,90,18,115,18,#ffa52e
+star_11,"Star 11: left container front to small pyramid left",Star garland,"pixel line",-7.445,3.84,0,-2.92,3.69,9.25,10.309,52,156,19,1,19,#ff5fa8
+star_12,"Star 12: small pyramid left to main pyramid",Star garland,"pixel line",-2.92,3.69,9.25,0,5.04,-2.055,11.766,59,177,19,157,19,#ff5fa8
+star_13,"Star 13: main pyramid to small pyramid right",Star garland,"pixel line",0,5.04,-2.055,2.92,3.69,9.25,11.766,59,177,19,334,19,#ff5fa8
+star_14,"Star 14: small pyramid right to small pyramid left",Star garland,"pixel line",2.92,3.69,9.25,-2.92,3.69,9.25,5.846,29,87,20,1,20,#ff5fa8
+star_15,"Star 15: small pyramid left to small pyramid right",Star garland,"pixel line",-2.92,3.62,9.35,2.92,3.62,9.35,5.846,29,87,20,88,20,#ff5fa8
+star_16,"Star 16: small pyramid right to right container front",Star garland,"pixel line",2.92,3.69,9.25,7.445,3.84,0,10.309,52,156,20,175,20,#ff5fa8
+why_not_logo,"Why Not sign, inner logo: stepped outline",Why Not sign,"pixel line, closed",0.084,4.46,-1.463,0.084,4.46,-1.463,2.24,68,204,57,1,57,#35e0e8
+why_not_question_marks,"Why Not sign, inner logo: question marks",Why Not sign,"pixel line, closed",-0.039,4.228,-1.463,-0.039,4.228,-1.463,3.329,102,306,57,205,57,#35e0e8
+why_not_circle_inner,"Why Not sign, outer edge: inner circle",Why Not sign,"pixel line, closed",0,4.516,-1.463,0,4.516,-1.463,2.111,90,270,58,1,58,#35e0e8
+why_not_circle_outer,"Why Not sign, outer edge: outer circle",Why Not sign,"pixel line, closed",0,4.572,-1.463,0,4.572,-1.463,2.463,105,315,58,271,59,#35e0e8
+why_not_rays,"Why Not sign, outer edge: rays",Why Not sign,"pixel line, closed",-0.067,4.595,-1.463,-0.067,4.595,-1.463,7.357,315,945,59,76,60,#35e0e8
+why_not_fills,"Why Not sign, filled areas",Why Not sign,"single, 4 channels assumed",0,4.18,-1.493,0,4.18,-1.493,0,1,4,1,35,1,#ffa62b
+laser,"Laser behind the Why Not logo",Laser,"laser, 16 channels reserved",0,4.18,-1.521,0,4.18,-1.521,0,1,16,1,147,1,#30ff60
+flower_back_left_1,"Back flower left 1",Flowers,"pixel spiral, centre to rim",-2.547,3.1,-1.925,-2.373,2.853,-2.028,6.313,120,360,21,1,21,#ff4a9a
+flower_back_left_2,"Back flower left 2",Flowers,"pixel spiral, centre to rim",-1.597,3.1,-1.925,-1.423,2.853,-2.028,6.313,120,360,22,1,22,#b45cff
+flower_back_right_1,"Back flower right 1",Flowers,"pixel spiral, centre to rim",2.693,3.1,-1.925,2.867,2.853,-2.028,6.313,120,360,23,1,23,#ff4a9a
+flower_back_right_2,"Back flower right 2",Flowers,"pixel spiral, centre to rim",1.743,3.1,-1.925,1.917,2.853,-2.028,6.313,120,360,24,1,24,#b45cff
+left_edge_top,"Top edge, left",Container left,"pixel line",-7.333,2.5,0.007,-4.339,2.5,-5.134,5.95,119,357,25,1,25,#ffa030
+left_edge_bottom,"Bottom edge, left",Container left,"pixel line",-7.333,0.07,0.007,-4.339,0.07,-5.134,5.95,119,357,26,1,26,#ffa030
+left_triangle_large,"Large triangle, left",Container left,"pixel line, closed",-5.932,2.13,-2.359,-5.932,2.13,-2.359,8.82,176,528,27,1,28,#ff8a20
+left_triangle_middle,"Middle triangle, left",Container left,"pixel line, closed",-5.932,1.64,-2.359,-5.932,1.64,-2.359,5.513,110,330,28,19,28,#ff4a70
+left_triangle_inner,"Inner triangle, left",Container left,"pixel line, closed",-5.932,1.24,-2.359,-5.932,1.24,-2.359,2.718,54,162,28,349,28,#ff30c0
+left_triangle_1,"Small triangle up, front, left",Container left,"pixel line, closed",-7.024,2.02,-0.484,-7.024,2.02,-0.484,2.116,42,126,29,1,29,#e03cff
+left_triangle_2,"Small triangle down, front, left",Container left,"pixel line, closed",-7.024,0.69,-0.484,-7.024,0.69,-0.484,2.116,42,126,29,127,29,#ff6a5a
+left_triangle_3,"Small triangle up, rear, left",Container left,"pixel line, closed",-4.825,1.94,-4.26,-4.825,1.94,-4.26,2.086,42,126,29,253,29,#e03cff
+left_triangle_4,"Small triangle down, rear, left",Container left,"pixel line, closed",-4.825,0.66,-4.26,-4.825,0.66,-4.26,2.116,42,126,29,379,29,#ff6a5a
+left_uplight_1,"Wall uplight 1, left",Uplights,"single RGB light",-6.978,0.12,-0.365,-6.978,0.12,-0.365,0,1,3,1,39,1,#c040ff
+left_uplight_2,"Wall uplight 2, left",Uplights,"single RGB light",-6.475,0.12,-1.229,-6.475,0.12,-1.229,0,1,3,1,42,1,#ff7a20
+left_uplight_3,"Wall uplight 3, left",Uplights,"single RGB light",-5.971,0.12,-2.093,-5.971,0.12,-2.093,0,1,3,1,45,1,#ff7a20
+left_uplight_4,"Wall uplight 4, left",Uplights,"single RGB light",-5.468,0.12,-2.957,-5.468,0.12,-2.957,0,1,3,1,48,1,#ff7a20
+left_uplight_5,"Wall uplight 5, left",Uplights,"single RGB light",-4.965,0.12,-3.821,-4.965,0.12,-3.821,0,1,3,1,51,1,#c040ff
+left_uplight_6,"Wall uplight 6, left",Uplights,"single RGB light",-4.462,0.12,-4.685,-4.462,0.12,-4.685,0,1,3,1,54,1,#ff7a20
+left_tree_front_trunk,"Front tree trunk, left",Trees,"pixel line",-7.538,0,0.478,-7.433,1.972,0.297,2.014,40,120,30,1,30,#ff8c1e
+left_tree_front_root_1,"Front tree root 1, left",Trees,"pixel line",-7.634,0,0.642,-7.513,1.07,0.435,1.096,22,66,30,121,30,#ff8c1e
+left_tree_front_root_2,"Front tree root 2, left",Trees,"pixel line",-7.438,0,0.305,-7.513,1.07,0.435,1.08,22,66,30,187,30,#ff8c1e
+left_tree_front_arch,"Front tree arch, left",Trees,"pixel line",-7.433,1.972,0.297,-6.094,3.655,-2.002,3.273,65,195,30,253,30,#ff8c1e
+left_tree_front_branch_1,"Front tree branch 1, left",Trees,"pixel line",-7.433,1.972,0.297,-6.496,2.874,-1.311,2.123,42,126,31,1,31,#ff8c1e
+left_tree_front_branch_2,"Front tree branch 2, left",Trees,"pixel line",-7.387,2.055,0.219,-5.691,2.697,-2.693,3.562,71,213,31,127,31,#ff8c1e
+left_tree_front_twig_1,"Front tree twig 1, left",Trees,"pixel line",-5.918,2.558,-2.304,-5.53,2.502,-2.97,0.777,16,48,31,340,31,#ff8c1e
+left_tree_front_twig_2,"Front tree twig 2, left",Trees,"pixel line",-6.627,2.576,-1.086,-6.3,2.381,-1.648,0.679,14,42,31,388,31,#ff8c1e
+left_tree_front_stem_1,"Front tree stem 1, left",Trees,"pixel line",-7.433,1.972,0.297,-7.563,2.548,0.521,0.703,14,42,31,430,31,#ff8c1e
+left_tree_front_stem_2,"Front tree stem 2, left",Trees,"pixel line",-7.337,2.213,0.132,-7.256,2.911,-0.006,0.787,16,48,32,1,32,#ff8c1e
+left_tree_front_stem_3,"Front tree stem 3, left",Trees,"pixel line",-7.513,1.256,0.435,-7.795,1.683,0.919,0.753,15,45,32,49,32,#ff8c1e
+left_tree_front_stem_4,"Front tree stem 4, left",Trees,"pixel line",-7.513,1.07,0.435,-7.845,1.376,1.005,0.746,15,45,32,94,32,#ff8c1e
+left_tree_rear_trunk,"Rear tree trunk, left",Trees,"pixel line",-4.176,0,-5.294,-4.332,2.148,-5.026,2.263,45,135,32,139,32,#ff8c1e
+left_tree_rear_root_1,"Rear tree root 1, left",Trees,"pixel line",-4.267,0,-5.139,-4.176,1.032,-5.294,1.048,21,63,32,274,32,#ff8c1e
+left_tree_rear_root_2,"Rear tree root 2, left",Trees,"pixel line",-4.071,0,-5.476,-4.176,1.032,-5.294,1.054,21,63,32,337,32,#ff8c1e
+left_tree_rear_branch_1,"Rear tree branch 1, left",Trees,"pixel line",-4.292,2.046,-5.096,-5.299,2.716,-3.367,2.17,43,129,33,1,33,#ff8c1e
+left_tree_rear_branch_2,"Rear tree branch 2, left",Trees,"pixel line",-4.735,2.465,-4.335,-5.807,2.53,-2.495,2.168,43,129,33,130,33,#ff8c1e
+left_tree_rear_branch_3,"Rear tree branch 3, left",Trees,"pixel line",-4.367,2.204,-4.966,-4.483,3.134,-4.767,1.496,30,90,33,259,33,#ff8c1e
+left_tree_rear_twig_1,"Rear tree twig 1, left",Trees,"pixel line",-4.589,2.492,-4.586,-4.956,2.743,-3.955,0.779,16,48,33,349,33,#ff8c1e
+left_tree_rear_stem_1,"Rear tree stem 1, left",Trees,"pixel line",-4.332,2.148,-5.026,-4.232,2.734,-5.199,0.922,18,54,33,397,33,#ff8c1e
+left_tree_rear_stem_2,"Rear tree stem 2, left",Trees,"pixel line",-4.232,1.944,-5.199,-3.935,2.502,-5.709,0.897,18,54,33,451,33,#ff8c1e
+left_tree_rear_stem_3,"Rear tree stem 3, left",Trees,"pixel line",-4.191,1.414,-5.268,-3.935,1.721,-5.709,0.61,12,36,34,1,34,#ff8c1e
+left_tree_rear_stem_4,"Rear tree stem 4, left",Trees,"pixel line",-4.191,1.19,-5.268,-3.794,1.516,-5.951,0.871,17,51,34,37,34,#ff8c1e
+left_flower_1,"Tree flower 1, left",Flowers,"pixel spiral, centre to rim",-7.52,2.745,0.861,-7.444,2.467,0.625,7.365,120,360,35,1,35,#b45cff
+left_flower_2,"Tree flower 2, left",Flowers,"pixel spiral, centre to rim",-7.726,1.759,1.215,-7.65,1.481,0.979,7.365,120,360,36,1,36,#ff4a9a
+left_flower_3,"Tree flower 3, left",Flowers,"pixel spiral, centre to rim",-5.899,3.191,-1.922,-5.823,2.913,-2.158,7.365,120,360,37,1,37,#ff4a9a
+left_flower_4,"Tree flower 4, left",Flowers,"pixel spiral, centre to rim",-4.957,3.294,-3.568,-4.888,3.043,-3.782,6.664,120,360,38,1,38,#b45cff
+left_flower_5,"Tree flower 5, left",Flowers,"pixel spiral, centre to rim",-3.634,2.903,-5.81,-3.558,2.625,-6.046,7.365,120,360,39,1,39,#ff4a9a
+left_flower_6,"Tree flower 6, left",Flowers,"pixel spiral, centre to rim",-3.619,1.947,-5.909,-3.561,1.736,-6.089,5.612,120,360,40,1,40,#ff4a9a
+right_edge_top,"Top edge, right",Container right,"pixel line",7.333,2.5,0.007,4.339,2.5,-5.134,5.95,119,357,41,1,41,#ffa030
+right_edge_bottom,"Bottom edge, right",Container right,"pixel line",7.333,0.07,0.007,4.339,0.07,-5.134,5.95,119,357,42,1,42,#ffa030
+right_triangle_large,"Large triangle, right",Container right,"pixel line, closed",5.932,2.13,-2.359,5.932,2.13,-2.359,8.82,176,528,43,1,44,#ff8a20
+right_triangle_middle,"Middle triangle, right",Container right,"pixel line, closed",5.932,1.64,-2.359,5.932,1.64,-2.359,5.513,110,330,44,19,44,#ff4a70
+right_triangle_inner,"Inner triangle, right",Container right,"pixel line, closed",5.932,1.24,-2.359,5.932,1.24,-2.359,2.718,54,162,44,349,44,#ff30c0
+right_triangle_1,"Small triangle up, front, right",Container right,"pixel line, closed",7.024,2.02,-0.484,7.024,2.02,-0.484,2.116,42,126,45,1,45,#e03cff
+right_triangle_2,"Small triangle down, front, right",Container right,"pixel line, closed",7.024,0.69,-0.484,7.024,0.69,-0.484,2.116,42,126,45,127,45,#ff6a5a
+right_triangle_3,"Small triangle up, rear, right",Container right,"pixel line, closed",4.825,1.94,-4.26,4.825,1.94,-4.26,2.086,42,126,45,253,45,#e03cff
+right_triangle_4,"Small triangle down, rear, right",Container right,"pixel line, closed",4.825,0.66,-4.26,4.825,0.66,-4.26,2.116,42,126,45,379,45,#ff6a5a
+right_uplight_1,"Wall uplight 1, right",Uplights,"single RGB light",6.978,0.12,-0.365,6.978,0.12,-0.365,0,1,3,1,57,1,#c040ff
+right_uplight_2,"Wall uplight 2, right",Uplights,"single RGB light",6.475,0.12,-1.229,6.475,0.12,-1.229,0,1,3,1,60,1,#ff7a20
+right_uplight_3,"Wall uplight 3, right",Uplights,"single RGB light",5.971,0.12,-2.093,5.971,0.12,-2.093,0,1,3,1,63,1,#ff7a20
+right_uplight_4,"Wall uplight 4, right",Uplights,"single RGB light",5.468,0.12,-2.957,5.468,0.12,-2.957,0,1,3,1,66,1,#ff7a20
+right_uplight_5,"Wall uplight 5, right",Uplights,"single RGB light",4.965,0.12,-3.821,4.965,0.12,-3.821,0,1,3,1,69,1,#c040ff
+right_uplight_6,"Wall uplight 6, right",Uplights,"single RGB light",4.462,0.12,-4.685,4.462,0.12,-4.685,0,1,3,1,72,1,#ff7a20
+right_tree_front_trunk,"Front tree trunk, right",Trees,"pixel line",7.538,0,0.478,7.433,1.972,0.297,2.014,40,120,46,1,46,#ff8c1e
+right_tree_front_root_1,"Front tree root 1, right",Trees,"pixel line",7.634,0,0.642,7.513,1.07,0.435,1.096,22,66,46,121,46,#ff8c1e
+right_tree_front_root_2,"Front tree root 2, right",Trees,"pixel line",7.438,0,0.305,7.513,1.07,0.435,1.08,22,66,46,187,46,#ff8c1e
+right_tree_front_arch,"Front tree arch, right",Trees,"pixel line",7.433,1.972,0.297,6.094,3.655,-2.002,3.273,65,195,46,253,46,#ff8c1e
+right_tree_front_branch_1,"Front tree branch 1, right",Trees,"pixel line",7.433,1.972,0.297,6.496,2.874,-1.311,2.123,42,126,47,1,47,#ff8c1e
+right_tree_front_branch_2,"Front tree branch 2, right",Trees,"pixel line",7.387,2.055,0.219,5.691,2.697,-2.693,3.562,71,213,47,127,47,#ff8c1e
+right_tree_front_twig_1,"Front tree twig 1, right",Trees,"pixel line",5.918,2.558,-2.304,5.53,2.502,-2.97,0.777,16,48,47,340,47,#ff8c1e
+right_tree_front_twig_2,"Front tree twig 2, right",Trees,"pixel line",6.627,2.576,-1.086,6.3,2.381,-1.648,0.679,14,42,47,388,47,#ff8c1e
+right_tree_front_stem_1,"Front tree stem 1, right",Trees,"pixel line",7.433,1.972,0.297,7.563,2.548,0.521,0.703,14,42,47,430,47,#ff8c1e
+right_tree_front_stem_2,"Front tree stem 2, right",Trees,"pixel line",7.337,2.213,0.132,7.256,2.911,-0.006,0.787,16,48,48,1,48,#ff8c1e
+right_tree_front_stem_3,"Front tree stem 3, right",Trees,"pixel line",7.513,1.256,0.435,7.795,1.683,0.919,0.753,15,45,48,49,48,#ff8c1e
+right_tree_front_stem_4,"Front tree stem 4, right",Trees,"pixel line",7.513,1.07,0.435,7.845,1.376,1.005,0.746,15,45,48,94,48,#ff8c1e
+right_tree_rear_trunk,"Rear tree trunk, right",Trees,"pixel line",4.176,0,-5.294,4.332,2.148,-5.026,2.263,45,135,48,139,48,#ff8c1e
+right_tree_rear_root_1,"Rear tree root 1, right",Trees,"pixel line",4.267,0,-5.139,4.176,1.032,-5.294,1.048,21,63,48,274,48,#ff8c1e
+right_tree_rear_root_2,"Rear tree root 2, right",Trees,"pixel line",4.071,0,-5.476,4.176,1.032,-5.294,1.054,21,63,48,337,48,#ff8c1e
+right_tree_rear_branch_1,"Rear tree branch 1, right",Trees,"pixel line",4.292,2.046,-5.096,5.299,2.716,-3.367,2.17,43,129,49,1,49,#ff8c1e
+right_tree_rear_branch_2,"Rear tree branch 2, right",Trees,"pixel line",4.735,2.465,-4.335,5.807,2.53,-2.495,2.168,43,129,49,130,49,#ff8c1e
+right_tree_rear_branch_3,"Rear tree branch 3, right",Trees,"pixel line",4.367,2.204,-4.966,4.483,3.134,-4.767,1.496,30,90,49,259,49,#ff8c1e
+right_tree_rear_twig_1,"Rear tree twig 1, right",Trees,"pixel line",4.589,2.492,-4.586,4.956,2.743,-3.955,0.779,16,48,49,349,49,#ff8c1e
+right_tree_rear_stem_1,"Rear tree stem 1, right",Trees,"pixel line",4.332,2.148,-5.026,4.232,2.734,-5.199,0.922,18,54,49,397,49,#ff8c1e
+right_tree_rear_stem_2,"Rear tree stem 2, right",Trees,"pixel line",4.232,1.944,-5.199,3.935,2.502,-5.709,0.897,18,54,49,451,49,#ff8c1e
+right_tree_rear_stem_3,"Rear tree stem 3, right",Trees,"pixel line",4.191,1.414,-5.268,3.935,1.721,-5.709,0.61,12,36,50,1,50,#ff8c1e
+right_tree_rear_stem_4,"Rear tree stem 4, right",Trees,"pixel line",4.191,1.19,-5.268,3.794,1.516,-5.951,0.871,17,51,50,37,50,#ff8c1e
+right_flower_1,"Tree flower 1, right",Flowers,"pixel spiral, centre to rim",7.657,2.745,0.963,7.905,2.467,0.97,7.365,120,360,51,1,51,#b45cff
+right_flower_2,"Tree flower 2, right",Flowers,"pixel spiral, centre to rim",7.863,1.759,1.318,8.111,1.481,1.325,7.365,120,360,52,1,52,#ff4a9a
+right_flower_3,"Tree flower 3, right",Flowers,"pixel spiral, centre to rim",6.036,3.191,-1.819,6.284,2.913,-1.812,7.365,120,360,53,1,53,#ff4a9a
+right_flower_4,"Tree flower 4, right",Flowers,"pixel spiral, centre to rim",5.081,3.294,-3.475,5.305,3.043,-3.469,6.664,120,360,54,1,54,#b45cff
+right_flower_5,"Tree flower 5, right",Flowers,"pixel spiral, centre to rim",3.771,2.903,-5.707,4.019,2.625,-5.701,7.365,120,360,55,1,55,#ff4a9a
+right_flower_6,"Tree flower 6, right",Flowers,"pixel spiral, centre to rim",3.723,1.947,-5.831,3.912,1.736,-5.825,5.612,120,360,56,1,56,#ff4a9a
+cloud_left_1,"Cloud left 1",Clouds,"single RGB light",-4,3.323,4.7,-4,3.323,4.7,0,1,3,1,75,1,#ff9a3c
+star_shape_left_1,"Hanging star left 1",Stars,"single RGB light",-1.2,3.57,5,-1.2,3.57,5,0,1,3,1,78,1,#ffa020
+cloud_left_2,"Cloud left 2",Clouds,"single RGB light",-0.75,3.393,6.9,-0.75,3.393,6.9,0,1,3,1,81,1,#ff9a3c
+cloud_left_3,"Cloud left 3",Clouds,"single RGB light",-3.9,3.473,2.4,-3.9,3.473,2.4,0,1,3,1,84,1,#ff9a3c
+star_shape_left_2,"Hanging star left 2",Stars,"single RGB light",-2.9,3.396,2.9,-2.9,3.396,2.9,0,1,3,1,87,1,#ff3344
+cloud_left_4,"Cloud left 4",Clouds,"single RGB light",-1.75,3.616,2.2,-1.75,3.616,2.2,0,1,3,1,90,1,#ff9a3c
+cloud_left_5,"Cloud left 5",Clouds,"single RGB light",-5.4,3.475,0.3,-5.4,3.475,0.3,0,1,3,1,93,1,#ff9a3c
+star_shape_left_3,"Hanging star left 3",Stars,"single RGB light",-4.4,3.338,0.4,-4.4,3.338,0.4,0,1,3,1,96,1,#ffa020
+cloud_left_6,"Cloud left 6",Clouds,"single RGB light",-3.1,3.494,0.1,-3.1,3.494,0.1,0,1,3,1,99,1,#ff9a3c
+cloud_left_7,"Cloud left 7",Clouds,"single RGB light",-4.6,3.517,-1.9,-4.6,3.517,-1.9,0,1,3,1,102,1,#ff9a3c
+star_shape_left_4,"Hanging star left 4",Stars,"single RGB light",-3.4,3.499,-2.3,-3.4,3.499,-2.3,0,1,3,1,105,1,#ffa020
+cloud_left_8,"Cloud left 8",Clouds,"single RGB light",-2.9,3.588,-3.6,-2.9,3.588,-3.6,0,1,3,1,108,1,#ff9a3c
+cloud_right_1,"Cloud right 1",Clouds,"single RGB light",4,3.323,4.7,4,3.323,4.7,0,1,3,1,111,1,#ff9a3c
+star_shape_right_1,"Hanging star right 1",Stars,"single RGB light",1.2,3.57,5,1.2,3.57,5,0,1,3,1,114,1,#ffa020
+cloud_right_2,"Cloud right 2",Clouds,"single RGB light",0.75,3.393,6.9,0.75,3.393,6.9,0,1,3,1,117,1,#ff9a3c
+cloud_right_3,"Cloud right 3",Clouds,"single RGB light",3.9,3.473,2.4,3.9,3.473,2.4,0,1,3,1,120,1,#ff9a3c
+star_shape_right_2,"Hanging star right 2",Stars,"single RGB light",2.9,3.396,2.9,2.9,3.396,2.9,0,1,3,1,123,1,#ff3344
+cloud_right_4,"Cloud right 4",Clouds,"single RGB light",1.75,3.616,2.2,1.75,3.616,2.2,0,1,3,1,126,1,#ff9a3c
+cloud_right_5,"Cloud right 5",Clouds,"single RGB light",5.4,3.475,0.3,5.4,3.475,0.3,0,1,3,1,129,1,#ff9a3c
+star_shape_right_3,"Hanging star right 3",Stars,"single RGB light",4.4,3.338,0.4,4.4,3.338,0.4,0,1,3,1,132,1,#ffa020
+cloud_right_6,"Cloud right 6",Clouds,"single RGB light",3.1,3.494,0.1,3.1,3.494,0.1,0,1,3,1,135,1,#ff9a3c
+cloud_right_7,"Cloud right 7",Clouds,"single RGB light",4.6,3.517,-1.9,4.6,3.517,-1.9,0,1,3,1,138,1,#ff9a3c
+star_shape_right_4,"Hanging star right 4",Stars,"single RGB light",3.4,3.499,-2.3,3.4,3.499,-2.3,0,1,3,1,141,1,#ffa020
+cloud_right_8,"Cloud right 8",Clouds,"single RGB light",2.9,3.588,-3.6,2.9,3.588,-3.6,0,1,3,1,144,1,#ff9a3c

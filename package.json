@@ -1,0 +1,14 @@
+{
+  "name": "stage-simulator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000 --directory stage-model",
+    "export": "node stage-model/export.mjs stage-model",
+    "clearance": "node stage-model/clearance.mjs",
+    "bridge": "node madmapper-bridge/bridge.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}
