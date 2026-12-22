@@ -1,32 +1,59 @@
 # stage-simulator
 
-A virtual version of the Why Not 2027 stage, for planning the build and preparing MadMapper and DMX work.
+Virtual festival stages, for planning the build and preparing MadMapper and DMX work. The first one is Why Not at AfrikaBurn 2027.
 
-## View the stage
+## Start
 
-    npm start
+[mise](https://mise.jdx.dev) installs the right Node and pnpm:
 
-Then open http://localhost:8000. This needs Python 3 and an internet connection, because the page loads three.js and its fonts from the web. Opening `index.html` directly as a file does not work.
+    mise install
+    pnpm install
+    pnpm dev afrikaburn-2027
+
+Then open the address it prints. `pnpm build afrikaburn-2027` writes a page that any web server can host to `events/afrikaburn-2027/dist/`.
+
+## Add a stage or an event
+
+    pnpm new event desert-party
+    pnpm new stage desert-party second-stage
+
+Both copy the smallest working stage, one box with one LED strip, from `events/starter`. Everything about a stage starts in its `stage.ts`: sizes, parts, lights and views. The rest is optional, and the page hides the controls for what a stage does not have:
+
+- `show.ts`: its own light programs and a demo flight. Without it, a stage uses the general programs.
+- `look.ts`: painted textures and special materials. Hand it over in the event's `main.ts`.
+- `drawing.ts`: the measured drawing for the builder.
+- A laser, a crowd, projection surfaces.
+
+Two stages of one event share its place, sun and streets. A stage somewhere else is a new event.
+
+Every light has a *role* (what it is, such as `edge` or `flower`; light programs use it) and a *zone* (which part of the stage it lights). A stage has at most eight zones.
 
 ## Folders
 
-- `stage-model/`: the 3D stage and its viewer. `stage.js` is the single source for sizes, lights and the DMX patch, in metres.
-  - `source-pictures/`: the design pictures and site photos the model follows.
-  - `old-show/`: light list and umbrella spirals from the earlier MadMapper show.
-  - `roads/` and `horizon-from-terrain.py`: how the streets and mountains were worked out. `roads/` needs the aerial photo as `src.jpg`, which is not in this repo.
-- `madmapper-bridge/`: a small helper that receives sACN or Art-Net and forwards the pixel colours to a browser page.
+- `events/<event>/`: where and when it is (`event.ts`, `site/`), its stages, and extras for its page such as the sandworms.
+  - `stages/<stage>/exports/`: the files for other programs, made from the code.
+  - `stages/why-not/reference/`: design pictures, site photos, and the light list of the earlier MadMapper show.
+- `packages/`: the engine. Packages never import an event.
+  - `core`: builds a stage, its pixels and addresses, the sun and the exports. Works without a browser.
+  - `lights`: programs and patterns.
+  - `renderer`: the 3D picture.
+  - `viewer`: the page with its controls and the drawing.
+- `tools/`: the commands below.
 
-## Export the model
+## Commands
 
-    npm install
-    npm run export
+| Command | What it does |
+| --- | --- |
+| `pnpm export [event] [stage]` | Writes `stage.glb`, the mapping files, the light list and the pixel positions. For Unity, flip x. |
+| `pnpm check [event] [stage]` | Finds lights without a zone, overlapping addresses, a demo flight that comes too close to something, and exports that no longer match. |
+| `pnpm bridge [event] [stage]` | Receives sACN or Art-Net and shows the pixel colours on a test page, http://localhost:8090. |
+| `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
+| `pnpm test`, `pnpm typecheck` | Tests and types. |
 
-This rewrites `stage.glb`, `mapping-surfaces.obj`, the SVG guides, `light-list.csv` and `pixel-positions.json` in `stage-model/`. If the lights changed, copy `pixel-positions.json` into `madmapper-bridge/` too. For Unity, flip x.
+Without names, commands use AfrikaBurn and its first stage; `check` looks at everything.
 
-## Receive light data
+Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. Nothing runs on GitHub.
 
-    npm run bridge
+The bridge has only been tested with simulated data, not with MadMapper itself, and the stage page is not connected to it yet.
 
-Then open http://localhost:8090. To try it without MadMapper, run `node madmapper-bridge/fake-madmapper.mjs sacn` in a second terminal.
-
-The bridge has only been tested with simulated data, not with MadMapper itself. The stage viewer is not connected to it yet; the bridge has its own simple test page.
+Three Python scripts in `events/afrikaburn-2027/site/` worked out the streets and mountains. The one for the streets needs the aerial photo as `src.jpg`, which is not in this repo.

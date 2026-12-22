@@ -1,0 +1,79 @@
+// What Why Not adds to the general light programs, the order of all programs on the page, and the demo flight.
+import type { FlightPlan, Program, Show, Sky } from '@stage/core';
+import { AMBER, BLUE, GOLD, ICE, PINK, ROSE, TEAL, VIOLET, WARM, abs, comet, drift, drift3, exp, floor, fract, hash, mix, set, sin, smooth, wave, PROGRAMS } from '@stage/lights';
+
+// name, patterns for the sign and the flowers, tent projection colours, projection strength, projection speed, pixel function(p, t, out)
+const OWN: Record<string, Program> = {
+  'Like the picture': { name: 'Like the picture', sign: ['Chase', 'Chase'], spirals: 'Bloom', tent: [0xff6a1e, 0x8a2a9a, 0xe8306a], proj: 1, speed: .25, f(p, t, o) { set(o, p.base, .86 + .14 * sin(t * .9 + p.x + p.y * 2));
+    if (p.data.front && p.role === 'pole') { const d = (fract(p.u - t * .06 + p.f * .37) - .5) * 9; mix(o, o, [.12, .45, 1], exp(-d * d)); } } }, // a blue glint wanders along the magenta poles, as in the picture from the DJ
+  'Slow drift': { name: 'Slow drift', sign: ['Two colours', 'Two colours'], spirals: 'Ripple', tent: [0xff6a1e, 0xe0208a, 0x6a30e0], proj: 1.1, speed: .22, tentAt: (t, i) => drift(t * .1 - i * .07, 1), f(p, t, o) { // your two animations: amber turns magenta, then violet and blue, and back
+    const c = t * .1; if (p.role === 'tree' || p.role === 'edge') mix(o, AMBER, WARM, .35 + .2 * sin(t * .5 + p.y), .95);
+    else if (p.role === 'fill') set(o, GOLD, .9); else if (p.role === 'outline') mix(o, AMBER, PINK, wave(c), 1);
+    else if (p.role === 'pole') drift3(o, c - p.u * .12 - (p.data.front ? .2 : 0), .72); else if (p.role === 'figure') { if (p.nest === 3) { const w = hash(p.f) > .45 ? wave(c - .3) ** 2 : 0; mix(o, AMBER, ICE, w, .95); } else drift3(o, c + p.nest * .05, .72); }
+    else if (p.role === 'cloud' || p.role === 'ornament' || p.role === 'neon') { const w = wave(c - .3 - .2 * hash(p.f * 3.1)); mix(o, [1, .45, .5], hash(p.f) > .4 ? [.35, .5, 1] : [.95, .3, .95], w * w, .95); }
+    else if (p.role === 'under') mix(o, PINK, BLUE, wave(p.x * .08 + c) ** 2 * .8, 1); else if (p.role === 'garland') drift3(o, c - p.s * .012, 1, .8); else drift3(o, c - p.x * .02, .8); } },
+  'Star wakes up': { name: 'Star wakes up', sign: ['Chase', 'Steps'], spirals: 'Chase', tent: [0x3a1a7a, 0x7a1f8a, 0x1a1a5a], proj: .6, speed: .15, f(p, t, o) {
+    if (p.role === 'garland') { const L = p.data.second ? 56 : 48, d = fract(t * .11) * (L + 14) - p.s; mix(o, VIOLET, GOLD, comet(d, 5), .32 + 1.1 * comet(d, 5)); }
+    else if (p.role === 'pole') { const d = fract(t * .33) * 7 - (5 - p.u * 5); mix(o, PINK, WARM, comet(d, 1), .2 + comet(d, 1)); }
+    else if (p.role === 'fill') set(o, AMBER, .9); else if (p.role === 'outline') set(o, TEAL, 1);
+    else mix(o, VIOLET, ROSE, wave(p.x * .06 + t * .05), .62); } },
+  'Triangles': { name: 'Triangles', sign: ['Steps', 'Chase'], spirals: 'Pinwheel', tent: [0xff5a1a, 0x5a1aa0, 0xff1a7a], proj: .9, speed: .45, f(p, t, o) {
+    if (p.role === 'figure') { const step = fract(t * .28 + (p.zone === 'right' ? .5 : 0)) * 5, on = p.nest === 3 ? smooth(3, 3.4, step) : smooth(p.nest, p.nest + .4, step); mix(o, GOLD, PINK, p.nest / 3, .08 + 1.05 * on * (1 - smooth(4.5, 5, step))); }
+    else if (p.role === 'edge') { const d = fract(t * .28 + (p.zone === 'right' ? .5 : 0)) * 1.4 - p.u; mix(o, AMBER, WARM, .4, .15 + comet(d, .25)); }
+    else if (p.role === 'pole') mix(o, PINK, AMBER, p.u, .35 + .65 * wave(p.u * 2 + t * .56));
+    else if (p.role === 'fill') set(o, GOLD, .9); else if (p.role === 'outline') set(o, PINK, 1); else mix(o, VIOLET, ROSE, wave(p.x * .07 - t * .06), .6); } },
+  'Desert storm': { name: 'Desert storm', sign: ['Twinkle', 'Twinkle'], poles: 'Twinkle', spirals: 'Twinkle', tent: [0x142a8a, 0x3a62d0, 0x2a1470], proj: .9, speed: .6, f(p, t, o) { // soft lightning, one cloud at a time and never faster than about once a second
+    const beat = floor(t * .9), age = fract(t * .9), who = floor(hash(beat) * 14), flash = exp(-age * 5) + .5 * exp(-abs(age - .28) * 14);
+    if (p.role === 'cloud') { const mine = floor(hash(p.f) * 14) === who || p.f % 14 === who; mix(o, BLUE, ICE, mine ? flash : 0, .5 + (mine ? .6 * flash : 0)); }
+    else if (p.role === 'garland') { const rain = fract(p.s * .09 + t * .5 + hash(floor(p.s * .5)) * .3); mix(o, BLUE, ICE, rain ** 6, .34 + .75 * rain ** 6); }
+    else if (p.role === 'tree') mix(o, VIOLET, ICE, .2 + .3 * flash, .55 + .35 * flash); else if (p.role === 'fill') set(o, ICE, .5 + .4 * flash); else mix(o, BLUE, VIOLET, wave(p.y * .2 + t * .1), .62); } },
+};
+
+// One evening, night and morning
+const flight = (sky: Sky): FlightPlan => {
+  const UP = sky.sunup + 24;
+  return {
+    pace: 1.27,
+    way: [ // seconds, clock, camera, looking at, lens
+      [0, 15.7, [0, 1.6, 8.2], [0, 2.35, -2], 58],
+      [8, 16.5, [-1.2, 1.7, 5.2], [.6, 2.5, -2], 58],
+      [15, 16.95, [2.6, 1.7, 4.6], [5.5, 2.4, -2], 58],
+      [21, 17.35, [7.2, 1.9, 7.2], [8.6, 2.7, -4], 56], // out between the right container and the small pyramid
+      [28, 17.72, [10.4, 1.8, 13.5], [10.2, 3.1, 0], 54], // the sun sets behind the stage
+      [35, 18.2, [9.6, 1.8, 18.5], [8.6, 3.2, 0], 54],
+      [43, 19.05, [3.2, 1.7, 16], [0, 2.6, 0], 56],
+      [50, 19.8, [0, 1.75, 10.4], [0, 3, 0], 60], // in again through the front
+      [57, 20.5, [-.8, 1.5, 6.2], [.2, 3.5, -1], 62],
+      [64, 21.2, [1.2, 1.7, 3.9], [-5.4, 1.9, -2.2], 60],
+      [70, 21.9, [-1.3, 1.7, 3.2], [-5.9, 1.9, -2.4], 60],
+      [77, 22.8, [-1.5, 1.6, 5], [0, 3.3, -1.5], 60],
+      [84, 23.8, [0, 1.9, 3.3], [0, 3.7, -1.4], 60],
+      [91, 25, [2.4, 1.6, 5.4], [0, 2.8, -1], 62],
+      [98, 26.3, [0, 1.75, 9.6], [0, 2.9, -1], 60],
+      [105, 27.8, [6.5, 1.6, 17], [0, 5, 0], 62],
+      [112, 29.3, [12.5, 1.4, 20], [0, 15, 0], 68], // up to the Milky Way
+      [119, 30.6, [11.5, 1.6, 13.5], [0, 4.5, 2], 64],
+      [125, 31.2, [7.2, 1.8, 6.4], [0, 3, 2], 60],
+      [131, UP - .22, [2.6, 1.75, 2.8], [-1.5, 2.4, 8], 58],
+      [137, UP + .03, [-1.2, 1.7, 1.6], [-.2, 2.35, 9], 58], // the sun comes up along the mountain's edge
+      [145, UP + .4, [-1.5, 1.7, 3.2], [.4, 2.5, 10], 56],
+      [152, UP + .75, [-.3, 1.75, 8.2], [-.2, 3, 20], 56],
+      [159, UP + 1.15, [-2.6, 2.4, 15.5], [-12, 3, 19], 56],
+      [167, UP + 1.6, [-9, 3.2, 17], [0, 2.4, 0], 52],
+      [173, UP + 1.9, [-10.5, 3.6, 17.5], [0, 2.4, 0], 50],
+    ],
+    cues: [ // from second, program, laser
+      [0, 'Warm-up'], [11, 'Golden hour'], [26, 'Like the picture'], [41, 'Star wakes up'],
+      [60, 'Triangles', { pattern: 'Fan', color: '#ff2a6a', beams: 11, spread: 60 }],
+      [75, 'Heartbeat', { pattern: 'Scissors', color: '#ff2030', beams: 14, spread: 80 }],
+      [88, 'Full power', { pattern: 'Wave', color: 'rainbow', beams: 20, spread: 95 }],
+      [103, 'Deep night', { pattern: 'Cone', color: '#20d8c0', beams: 18, spread: 44 }],
+      [120, 'First light'], [150, 'Warm-up'],
+    ],
+  };
+};
+
+export const show: Show = {
+  programs: [OWN['Like the picture'], OWN['Slow drift'], PROGRAMS['Warm-up'], PROGRAMS['Golden hour'], OWN['Star wakes up'], PROGRAMS.Rainbow, PROGRAMS.Heartbeat, OWN['Triangles'], OWN['Desert storm'], PROGRAMS['Full power'], PROGRAMS['Deep night'], PROGRAMS['First light'], PROGRAMS['Pixel test'], PROGRAMS['Lights off']],
+  flight,
+};

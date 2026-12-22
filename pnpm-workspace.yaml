@@ -1,0 +1,8 @@
+packages:
+  - events/*
+  - packages/*
+  - tools/*
+
+catalog:
+  three: 0.180.0
+  "@types/three": 0.180.0

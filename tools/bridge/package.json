@@ -1,0 +1,9 @@
+{
+  "name": "@tools/bridge",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@tools/events": "workspace:*"
+  }
+}

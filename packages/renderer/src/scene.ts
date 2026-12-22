@@ -1,0 +1,197 @@
+// The picture: builds the stage and everything round it, and draws it for a time of day, a pair of light programs and a camera.
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { buildStage, GALAXY, siteToStage, skyAt } from '@stage/core';
+import type { Fixture, Placement, Point2, Point3, Program, Site, Sizes, Sky, SkyColours, Stage, View } from '@stage/core';
+import { lightPoints, pixelMap, run } from '@stage/lights';
+import type { PatternLook, Pixel } from '@stage/lights';
+import { baker } from './bake.ts';
+import { bodyShapes, crowd, PEOPLE } from './crowd.ts';
+import { laser } from './laser.ts';
+import type { LaserSettings } from './laser.ts';
+import { createMaterials, createUniforms } from './materials.ts';
+import type { Look } from './materials.ts';
+import { addMeshes } from './meshes.ts';
+import { mirrorBalls } from './mirror-balls.ts';
+import { roads } from './roads.ts';
+import { airDust, farGround, hills, marker, roundDot, skyDome, starField, tufts } from './scenery.ts';
+import { CLEAN } from './sky-shaders.ts';
+import { textures } from './textures.ts';
+import { addTubes, tubeMaterial } from './tubes.ts';
+
+export interface SceneOptions {
+  canvas: HTMLCanvasElement;
+  /** The element whose size the picture takes. */
+  view: HTMLElement;
+  site: Site; sky: Sky; placement: Placement; look?: Look;
+  /** Points [x, z] that stay free of standing people, such as the path of the demo. */
+  route?: Point2[];
+  /** Stand still: people do not move. */
+  calm?: boolean;
+  /** Adds the page's own extras to the scene, before the stage is built. */
+  extras?(scene: T.Scene, noise: { value: T.Texture }): void;
+}
+/** What the lights and the air look like in one frame. */
+export interface Frame {
+  /** Seconds that have passed, and the show's own clock. */
+  dt: number; time: number;
+  /** From one program to another: m runs from 0 to 1. */
+  from: Program; to: Program; m: number;
+  level: number; patterns: PatternLook;
+  /** How fast the projection on the tent moves, and how strong it is. */
+  pace: number; projection: number;
+  haze: number;
+  /** Share of the people that are out, 0 to 1. */
+  people: number;
+  laser: LaserSettings;
+}
+export type StageScene = ReturnType<typeof createScene>;
+
+export function createScene({ canvas, view, site, sky, placement, look = {}, route = [], calm = false, extras }: SceneOptions) {
+  const def = placement.stage;
+  const gl = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance' });
+  gl.toneMapping = T.ACESFilmicToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false;
+  const scene = new T.Scene(), fog = new T.Fog(0, 40, 330); scene.fog = fog;
+  const cam = new T.PerspectiveCamera(50, 1, .1, 700), ctl = new OrbitControls(cam, gl.domElement);
+  // The camera stays above the ground. The controls keep their own idea of where it is, so looking up from low down slides it closer to what it looks at and keeps the angle.
+  const FLOOR = .3, free = new T.Vector3(), shown = new T.Vector3(0, -1, 0), steer = ctl.update.bind(ctl) as (dt?: number | null) => boolean;
+  ctl.update = dt => {
+    if (cam.position.equals(shown)) cam.position.copy(free); const r = steer(dt), up = FLOOR + .1 - ctl.target.y; if (up > 0) { ctl.target.y += up; cam.position.y += up; }
+    free.copy(cam.position); if (free.y < FLOOR) { cam.position.sub(ctl.target).multiplyScalar((ctl.target.y - FLOOR) / (ctl.target.y - free.y)).add(ctl.target); cam.position.y = FLOOR; } shown.copy(cam.position); return r;
+  };
+  ctl.enableDamping = true; ctl.maxDistance = 60; ctl.minDistance = .6; ctl.maxPolarAngle = Math.PI * .93;
+  const comp = new EffectComposer(gl, new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 })), bloom = new UnrealBloomPass(new T.Vector2(4, 4), .3, .6, 1);
+  // The glow blurs the picture across the whole screen, so a single invalid pixel would black out the frame: clean what goes into it.
+  { const m = bloom.materialHighPassFilter, a = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (!m.fragmentShader.includes(a)) console.error('glow filter has changed: check the pixel guard'); m.fragmentShader = m.fragmentShader.replace('void main()', CLEAN + '\nvoid main()').replace(a, a + ' texel = vec4( clean( texel.rgb ), 1.0 );'); m.needsUpdate = true; }
+  comp.addPass(new RenderPass(scene, cam)); comp.addPass(bloom); comp.addPass(new OutputPass());
+
+  const hemi = new T.HemisphereLight(0xffffff, 0xffffff, 1), key = new T.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .035; key.shadow.radius = 3;
+  Object.assign(key.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 1, far: 90 }); key.target.position.set(0, 1.5, 1); scene.add(hemi, key, key.target);
+  const uniforms = createUniforms(), { F, skyU, U } = uniforms, dot = roundDot(), dome = skyDome(scene, skyU), stars = starField(scene, dot);
+  function turnSky() { // stars and Milky Way to where they stand at this hour
+    const M = sky.skyTurn(hour); stars.matrix.set(M[0][0], M[0][1], M[0][2], 0, M[1][0], M[1][1], M[1][2], 0, M[2][0], M[2][1], M[2][2], 0, 0, 0, 0, 1); stars.matrixWorldNeedsUpdate = true;
+    skyU.toGal.value.set(...GALAXY.flatMap(g => M.map(row => row[0] * g[0] + row[1] * g[1] + row[2] * g[2])) as Parameters<T.Matrix3['set']>);
+  }
+  const mountains = hills(scene, skyU, sky), onStage = siteToStage(placement);
+  const streets = site.streets ? roads(site.streets.lines.map(([w, ...p]) => [w, ...Array.from({ length: p.length / 2 }, (_, i) => onStage(p[2 * i], p[2 * i + 1])).flat()]), onStage(...site.streets.centre), Math.min(8, gl.capabilities.getMaxAnisotropy())) : null;
+  const grass = site.grass ? tufts(scene, F, streets) : null;
+  const materials = createMaterials(uniforms, streets, look, def.paint ?? {}, textures), tubeMat = tubeMaterial(U), balls = mirrorBalls(U, look.mirrors);
+
+  // One texel per LED pixel, 64 to a row, always with enough rows for the whole patch
+  let pixBuf = new Uint8Array(0), pixTex: T.DataTexture | undefined;
+  function pixelRoom(count: number) {
+    const rows = Math.max(1, Math.ceil(count / 64)); if (pixTex?.image.height === rows) return;
+    pixTex?.dispose(); pixBuf = new Uint8Array(64 * rows * 4); pixTex = new T.DataTexture(pixBuf, 64, rows); pixTex.magFilter = pixTex.minFilter = T.NearestFilter; U.uPix.value = pixTex;
+  }
+
+  // The crowd: one mesh for everybody, and a soft shadow with a hint of their LED colour under each. Not part of the plan or of the exported files.
+  const folk = def.crowd ? (() => {
+    const people = crowd(route); U.uFolk.value = people.tex;
+    const shapes = bodyShapes(), material = materials.get('crowd');
+    const feet = (() => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = PEOPLE; g.setAttribute('spot', new T.InstancedBufferAttribute(new Float32Array(PEOPLE * 4), 4));
+      const o = new T.Mesh(g, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+        vertexShader: 'attribute vec4 spot;uniform sampler2D uFolk;uniform float uGlow;varying vec2 q;varying vec3 c;void main(){q=position.xz;c=texelFetch(uFolk,ivec2(4,int(spot.w+.5)),0).rgb*max(uGlow-1.,0.)*spot.z;gl_Position=projectionMatrix*viewMatrix*vec4(spot.x+q.x*.62*spot.z,.035,spot.y+q.y*.62*spot.z,1.);}',
+        fragmentShader: 'varying vec2 q;varying vec3 c;void main(){float r=dot(q,q),k=max(1.-r,0.);gl_FragColor=vec4(c*k*k*.028,.62*exp(-r*7.)*k);}' })); o.frustumCulled = false; o.renderOrder = 1; return o; })();
+    const group = new T.Group(); group.add(feet, ...shapes.map(([, g]) => { const o = new T.Mesh(g as T.BufferGeometry, material); o.frustumCulled = false; o.receiveShadow = true; return o; })); scene.add(group);
+    return { people, shapes, feet, group };
+  })() : null;
+
+  extras?.(scene, skyU.noiseT);
+  const dust = airDust(scene, dot);
+
+  // ---- The stage ----
+  const hidden = new Set<string>(), spill = new Float32Array(24); let st!: Stage, px: Pixel[] = [], root: T.Group | undefined, laserFx: ReturnType<typeof laser> | undefined, hazeOf: { zone: number; w: number; x: number; y: number; z: number }[] = [];
+  function rebuild(sizes: Sizes) {
+    if (root) { scene.remove(root); root.traverse(o => (o as T.Mesh).geometry?.dispose()); }
+    st = buildStage(def, sizes); root = new T.Group(); px = pixelMap(st); pixelRoom(px.length); U.uTurns.value = st.fixtures.find(f => f.spiral)?.spiral!.turns ?? 5; const points = lightPoints(px, st), bake = baker(st, points);
+    addMeshes(root, st, bake, materials.get, look.shadows); balls.add(root, st); addTubes(root, st, tubeMat); scene.add(root);
+    laserFx ??= laser(scene); laserFx.stage(st); if (def.crowd) folk!.people.stage(st, def.crowd(st), bake); gatherHaze(points); show();
+  }
+  function gatherHaze(points: number[][]) { // each light zone becomes one or two points that glow in the dust; the laser is the last
+    const by: Record<string, typeof hazeOf[number]> = {}; for (const [x, y, z, w, zone] of points) { const { haze } = st.zones[zone]; if (!haze) continue; const c = by[zone + (haze === 'split' ? x < 0 ? 'l' : 'r' : '')] ??= { zone, w: 0, x: 0, y: 0, z: 0 }; c.w += w; c.x += x * w; c.y += y * w; c.z += z * w; }
+    for (const c of F.uHc.value) c.set(0, 0, 0); hazeOf = Object.values(by).slice(0, 7); hazeOf.forEach((c, i) => F.uHp.value[i].set(c.x / c.w, c.y / c.w, c.z / c.w)); if (st.laser) F.uHp.value[7].copy(st.laser);
+  }
+  function show() { root?.children.forEach(o => { o.visible = !hidden.has(o.userData.group); }); gl.shadowMap.needsUpdate = true; }
+
+  // ---- Time of day ----
+  let hour = 18.55, lastKey = new T.Vector3(), colours: SkyColours, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
+  function setHour(h: number) {
+    hour = ((h % 24) + 24) % 24; const s = sky.sunAt(hour), moon = sky.moonAt(hour), sun = s.alt > -1.2; colours = skyAt(s.alt); const up = sky.clearance(hour), clear = Math.max(0, Math.min(1, up / .5 + .5)); skyU.clear.value = clear;
+    skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...s.dir); skyU.moonD.value.set(...moon); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night;
+    const d = new T.Vector3(...(sun ? s.dir : moon)); if (d.y < .015) d.y = .015; d.normalize(); key.position.copy(key.target.position).addScaledVector(d, 45);
+    if (sun) { key.color.setRGB(...colours.sun); key.intensity = colours.sunI * clear; } else { key.color.setRGB(.55, .68, 1); key.intensity = .3 * Math.max(0, Math.min(1, (-1.2 - s.alt) / 8)) * Math.min(1, moon[1] * 4); }
+    hemi.color.setRGB(...colours.zenith.map((v, i) => (v * .6 + colours.far[i] * .55) * 1.15) as Point3); hemi.groundColor.setRGB(...colours.far.map((v, i) => v * [.6, .46, .34][i]) as Point3); hemi.intensity = colours.skyI * 2.5; if (high) { const l = .1 * colours.night / Math.max(1e-3, hemi.intensity); hemi.color.r += l; hemi.color.g += l; hemi.color.b += l * 1.25; }
+    const f = colours.far.map((v, i) => v * .75 + colours.near[i] * .25) as Point3; fog.color.setRGB(...f); turnSky(); skyU.milky.value = .62 * Math.max(0, Math.min(1, (-8 - s.alt) / 9)); for (const p of stars.children) ((p as T.Points).material as T.PointsMaterial).opacity = Math.max(0, colours.night * 1.3 - .3); stars.visible = !high && colours.night > .25;
+    gl.toneMappingExposure = colours.exposure * (high ? 1 + 5 * colours.night : 1); pin.material.color.setScalar(.68 / gl.toneMappingExposure); /* from high up there is little else to see by */ if (lastKey.distanceTo(d) > .012) { lastKey.copy(d); gl.shadowMap.needsUpdate = true; }
+  }
+
+  // ---- Camera ----
+  function aerial(on: boolean) {
+    if (on === high) return; high = on; plain ??= farGround(scene, materials.get('floor')); plain.visible = pin.visible = on; for (const o of [mountains, dome, grass, dust]) if (o) o.visible = !on; stars.visible = !on && colours.night > .25;
+    fog.near = on ? 1800 : 40; fog.far = on ? 7000 : 330; cam.near = on ? 5 : .1; cam.far = on ? 8000 : 700; ctl.maxDistance = on ? 2600 : 60; ctl.minDistance = on ? 60 : .6; ctl.maxPolarAngle = on ? .82 : Math.PI * .93; cam.updateProjectionMatrix(); setHour(hour);
+  }
+  function lookFrom({ at, look, fov, aerial: up = false, hide = [], pullBack }: View) {
+    aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target);
+    for (const g of hiddenByView) hidden.delete(g); hiddenByView = hide; for (const g of hide) hidden.add(g); show();
+  }
+  let hiddenByView: string[] = [];
+  let dpr = Math.min(devicePixelRatio || 1, 2);
+  function size() { const r = view.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height); gl.setPixelRatio(dpr); gl.setSize(w, h, false); comp.setPixelRatio(dpr); comp.setSize(w, h); bloom.resolution.set(w, h); cam.aspect = w / h; lens(); }
+  function lens() { const w = cam.aspect, h = 1, v = T.MathUtils.degToRad(cam.userData.fov || 50); cam.fov = w < h ? T.MathUtils.radToDeg(Math.min(1.62, 2 * Math.atan(Math.tan(v / 2) * Math.min(1.6, h / w)))) : cam.userData.fov || 50; cam.updateProjectionMatrix(); }
+  new ResizeObserver(() => { size(); if (st) comp.render(); }).observe(view);
+
+  // ---- One frame ----
+  const tc = new T.Color(), grey = new T.Vector3(), avg = [0, 0, 0], sun = () => key.intensity * Math.max(0, key.position.y - 1.5) / 45;
+  function light(f: Frame) {
+    const { dt, time, from: A, to: B, m: e } = f, night = colours.night, C = U.uC.value;
+    run(px, A, B, e, time, f.level, pixBuf, spill, f.patterns); pixTex!.needsUpdate = true;
+    U.uGlow.value = 1 + 1.7 * night; skyU.drift.value = time * .0016; for (let i = 0; i < 8; i++) C[i].fromArray(spill, i * 3).lerp(grey.setScalar((spill[i * 3] + spill[i * 3 + 1] + spill[i * 3 + 2]) / 3), .2).multiplyScalar(1.25 * (.22 + .78 * night));
+    // the projection on the tent, and the soft light under it
+    const tentOf = (P: Program, i: number, c: T.Color) => P.tentAt ? c.setRGB(...P.tentAt(time, i).map(v => v ** 1.6) as [number, number, number]) : c.set(P.tent[i]);
+    const dark = Math.max(0, night - .15) / .85, pk = (A.proj + (B.proj - A.proj) * e) * dark * f.projection; U.uProj.value = pk * .5; U.uT.value += dt * f.pace * 4 * B.speed;
+    U.uUnder.value.setRGB(0, 0, 0); for (let i = 0; i < 3; i++) { tentOf(A, i, U.uP.value[i]).lerp(tentOf(B, i, tc), e); U.uUnder.value.add(tc.copy(U.uP.value[i]).multiplyScalar(pk * .24)); } U.uUnder.value.add(tc.copy(key.color).multiplyScalar(sun() * .055));
+    for (let i = 0; i < 3; i++) avg[i] = st.zones.reduce((a, z, k) => a + spill[k * 3 + i] * (z.ambient ?? 0), 0) * .03 * night; U.uUnder.value.add(tc.setRGB(avg[0], avg[1], avg[2]));
+    { // the mirror balls throw the stage light back as moving spots
+      const on = !st.balls.length || hidden.has(st.balls[0].group) ? 0 : 1.5 * night * night, u = balls.uniforms; U.uSpin.value = time * .012 % 100; U.uBallC.value.set(0, 0, 0); st.zones.forEach((z, i) => U.uBallC.value.addScaledVector(C[i], z.mirror ?? 0)); U.uBallC.value.multiplyScalar(on * .55);
+      u.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity * .4); u.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity * .4); u.uKeyD.value.copy(key.position).sub(key.target.position).normalize(); u.uKeyC.value.copy(key.color).multiplyScalar(key.intensity);
+    }
+    { const k = (.05 + .95 * night) * (.9 + .06 * Math.sin(time * 7.3) + .05 * Math.sin(time * 12.7 + 1)); U.uCan.value.set(1 * k, .5 * k, .17 * k); } // candles
+    { const z = st.zones.findIndex(z => z.dust) * 3, [r, g, b] = z < 0 ? [0, 0, 0] : [spill[z], spill[z + 1], spill[z + 2]]; dust.rotation.y = Math.sin(time * .02) * .3; dust.position.y = Math.sin(time * .1) * .15; dust.material.color.setRGB(.25 + r * .4 + key.color.r * .4, .2 + g * .3 + key.color.g * .3, .2 + b * .4 + key.color.b * .25); dust.material.opacity = .4; }
+    const L = f.laser, laserOn = !!st.laser && !hidden.has(st.fixtures.find(f => f.kind === 'laser')!.group);
+    F.uWT.value = time % 5000; F.uHz.value = high ? 0 : .0026 * f.haze * night * night; hazeOf.forEach((c, i) => F.uHc.value[i].copy(C[c.zone]).multiplyScalar(c.w));
+    if (L.on && laserOn) { if (L.color === 'rainbow') tc.setHSL(time * .1 % 1, 1, .5); else tc.set(L.color); F.uHc.value[7].set(tc.r, tc.g, tc.b).multiplyScalar(1.1 * L.bright); } else F.uHc.value[7].set(0, 0, 0);
+    if (folk) { folk.group.visible = !high && !hidden.has('Crowd') && f.people > 0; if (folk.group.visible) { U.uShow.value = time % 3600; folk.people.update(calm ? 0 : dt, time * 2.03, hour, f.people, cam.position, folk.shapes, folk.feet.geometry.attributes.spot as T.InstancedBufferAttribute); } }
+    laserFx!.update(L, time, night, view.clientHeight, laserOn);
+  }
+  /** Draws the frame. raw: seconds since the last one, to keep an eye on the speed. */
+  function draw(raw = 0) {
+    if (cam.position.y < FLOOR) cam.position.y = FLOOR; comp.render();
+    if (raw > 0 && raw < .5) { slow += raw; if (++frames === 50) { govern(slow / 50); slow = frames = 0; } }
+  }
+  let slow = 0, frames = 0;
+  // Lowers the sharpness when frames are slow, but takes a step back if it bought no speed (a phone in Low Power Mode is held at 30 frames a second).
+  let before = 0, floorAt = 0;
+  function govern(avg: number) {
+    if (before) { if (avg > before * .92) { dpr = Math.min(devicePixelRatio || 1, 2, dpr / .82); floorAt = avg; size(); } before = 0; }
+    else if (avg > .027 && dpr > 1 && avg > floorAt * 1.25) { before = avg; dpr = Math.max(1, dpr * .82); size(); }
+  }
+
+  return {
+    gl, scene, cam, ctl, hidden, key, hemi, spill, ground: () => materials.get('floor'), people: folk?.people,
+    rebuild, show, setHour, lookFrom, lens, light, draw, size, govern,
+    /** Shows again what the view had hidden. */
+    reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show(); },
+    render: () => comp.render(),
+    /** Light of every zone as it reaches the stage. */
+    zoneLight: U.uC.value,
+    setClouds(v: number) { skyU.clouds.value = v; },
+    /** Marks one light, or none. */
+    mark(f: Fixture | null) { U.uHit.value = f ? f.first! : -1; },
+    get stage() { return st; }, get pixels() { return px; }, get room() { return pixBuf.length / 4; },
+    get hour() { return hour; }, get night() { return colours.night; }, get high() { return high; }, get sharpness() { return dpr; },
+  };
+}

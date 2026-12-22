@@ -1,0 +1,12 @@
+{
+  "name": "@events/starter",
+  "private": true,
+  "type": "module",
+  "exports": "./event.ts",
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@stage/viewer": "workspace:*",
+    "three": "catalog:",
+    "@types/three": "catalog:"
+  }
+}

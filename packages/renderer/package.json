@@ -1,0 +1,12 @@
+{
+  "name": "@stage/renderer",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@stage/lights": "workspace:*",
+    "three": "catalog:",
+    "@types/three": "catalog:"
+  }
+}

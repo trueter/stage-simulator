@@ -2,13 +2,21 @@
   "name": "stage-simulator",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=26" },
   "scripts": {
-    "start": "python3 -m http.server 8000 --directory stage-model",
-    "export": "node stage-model/export.mjs stage-model",
-    "clearance": "node stage-model/clearance.mjs",
-    "bridge": "node madmapper-bridge/bridge.mjs"
+    "dev": "cd events && vite --config ../vite.config.ts",
+    "build": "cd events && vite build --config ../vite.config.ts",
+    "export": "node tools/export/export.ts",
+    "check": "node tools/check/check.ts",
+    "bridge": "node tools/bridge/bridge.ts",
+    "fake-madmapper": "node tools/bridge/fake-madmapper.ts",
+    "new": "node tools/new/new.ts",
+    "typecheck": "tsc",
+    "test": "node --test"
   },
-  "dependencies": {
-    "three": "0.180.0"
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
   }
 }

@@ -1,0 +1,42 @@
+// A demo: one continuous camera flight, without a cut.
+// Only the clock and the camera follow the table. The lights, the laser and the mirror balls keep their own pace.
+import type { Point3 } from './types.ts';
+
+export interface FlightPlan {
+  /** How much faster the flight and the day pass than the seconds in the table. */
+  pace?: number;
+  /** Seconds, clock (past 24 for the next morning), camera, looking at, lens. */
+  way: [seconds: number, clock: number, camera: Point3, look: Point3, lens: number][];
+  /** From second, program, laser (none: off). */
+  cues: [from: number, program: string, laser?: Record<string, any>][];
+}
+export type Flight = ReturnType<typeof createFlight>;
+
+export function createFlight({ pace = 1, way, cues }: FlightPlan) {
+  const S = way.map(w => w[0]), n = S.length;
+  // A curve through all points whose speed never jumps (a cubic spline, resting at both ends).
+  function spline(y: number[]) {
+    const a = [0], b = [1], c = [0], d = [0], m = Array(n).fill(0);
+    for (let i = 1; i < n - 1; i++) { const h = S[i] - S[i - 1], k = S[i + 1] - S[i]; a[i] = 1 / h; b[i] = 2 / h + 2 / k; c[i] = 1 / k; d[i] = 3 * ((y[i] - y[i - 1]) / h ** 2 + (y[i + 1] - y[i]) / k ** 2); }
+    for (let i = 1; i < n - 1; i++) { const w = a[i] / b[i - 1]; b[i] -= w * c[i - 1]; d[i] -= w * d[i - 1]; }
+    for (let i = n - 2; i > 0; i--) m[i] = (d[i] - c[i] * m[i + 1]) / b[i];
+    return bend(y, m);
+  }
+  const bend = (y: number[], m: number[]) => (t: number) => { let i = 0; while (i < n - 2 && t >= S[i + 1]) i++; const h = S[i + 1] - S[i], u = (t - S[i]) / h, v = 1 - u; return v * v * ((1 + 2 * u) * y[i] + u * h * m[i]) + u * u * ((3 - 2 * u) * y[i + 1] - v * h * m[i + 1]); };
+  // The same for the clock, but it can never run backwards.
+  function onward(y: number[]) {
+    const s = S.slice(1).map((t, i) => (y[i + 1] - y[i]) / (t - S[i])); return bend(y, y.map((_, i) => i === 0 ? s[0] : i === n - 1 ? s[n - 2] : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i])));
+  }
+  const col = (f: (w: FlightPlan['way'][number]) => number) => way.map(f), away = way.map(([, , p, l]) => l.map((v, i) => v - p[i])), turn = away.map(v => Math.atan2(v[0], v[2])); // the way it looks is kept as a turn and a tilt, so the camera pans evenly
+  for (let i = 1; i < n; i++) turn[i] = turn[i - 1] + Math.atan2(Math.sin(turn[i] - turn[i - 1]), Math.cos(turn[i] - turn[i - 1]));
+  const clock = onward(col(w => w[1])), px = spline(col(w => w[2][0])), py = spline(col(w => w[2][1])), pz = spline(col(w => w[2][2])), pan = spline(turn), tilt = spline(away.map(v => Math.atan2(v[1], Math.hypot(v[0], v[2])))), lens = spline(col(w => w[4]));
+
+  return {
+    /** How many seconds it takes. */
+    long: S[n - 1] / pace,
+    at(sec: number) {
+      const t = Math.min(S[n - 1], Math.max(0, sec * pace)), p: Point3 = [px(t), py(t), pz(t)], a = pan(t), e = tilt(t), c = cues.findLast(s => t >= s[0])!;
+      return { hour: clock(t), program: c[1], laser: c[2], p, look: [p[0] + 9 * Math.sin(a) * Math.cos(e), p[1] + 9 * Math.sin(e), p[2] + 9 * Math.cos(a) * Math.cos(e)] as Point3, a, e, fov: lens(t) };
+    },
+  };
+}

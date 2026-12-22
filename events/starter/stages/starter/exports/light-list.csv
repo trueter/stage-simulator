@@ -1,0 +1,2 @@
+id,name,group,type,x_m,y_m,z_m,end_x_m,end_y_m,end_z_m,length_m,pixels,channels,universe,address,last_universe,colour
+edge,"Front edge",Lights,"pixel line",-2,1,1.02,2,1,1.02,4,240,720,1,1,2,#ff8a2b

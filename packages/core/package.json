@@ -1,0 +1,10 @@
+{
+  "name": "@stage/core",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "three": "catalog:",
+    "@types/three": "catalog:"
+  }
+}
