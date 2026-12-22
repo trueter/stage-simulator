@@ -1,0 +1,13 @@
+{
+  "name": "@tools/export",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./export.ts",
+    "./file-reader": "./file-reader.ts"
+  },
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@tools/events": "workspace:*"
+  }
+}

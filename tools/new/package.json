@@ -1,0 +1,8 @@
+{
+  "name": "@tools/new",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tools/events": "workspace:*"
+  }
+}

@@ -1,0 +1,293 @@
+import type { BufferGeometry, Matrix4, Vector3 } from 'three';
+import type { Kit } from './kit.ts';
+import type { FlightPlan } from './flight.ts';
+import type { Sky } from './sky.ts';
+
+/** A number that can be changed on the page: key, label, value, lowest, highest, step, where the value comes from. */
+export type Size = [key: string, label: string, value: number, min: number, max: number, step: number, source: string];
+export type Sizes = Record<string, number>;
+export type Point2 = [number, number];
+export type Point3 = [number, number, number];
+
+/**
+ * A light zone: the light of all its fixtures reaches the stage as one colour. A stage has at most eight,
+ * because the light is worked out per corner of every surface with eight strengths.
+ */
+export interface Zone {
+  id: string;
+  /** Many small lights close to a wall: keep the pieces short, so their light stays detailed. */
+  fine?: boolean;
+  /** How much the zone adds to the light that fills the whole room, 0 to 1. */
+  ambient?: number;
+  /** How much of the zone the mirror balls throw back, 0 to 1. */
+  mirror?: number;
+  /** The dust in the air takes the colour of this zone. */
+  dust?: boolean;
+  /** Does the zone glow in the haze? 'split' gives it one glow on the left and one on the right. */
+  haze?: boolean | 'split';
+}
+
+/** What a light is part of. Programs choose colours by role; a role they do not know gets their general colours. */
+export type Role =
+  | 'garland' | 'pole' | 'edge' | 'figure' | 'tree' | 'flower' | 'cloud' | 'ornament' | 'umbrella' | 'neon'
+  | 'uplight' | 'under' | 'fill' | 'outline' | 'laser' | (string & {});
+
+export interface Fixture {
+  id: string;
+  label: string;
+  group: string;
+  role: Role;
+  zone: string;
+  kind: 'line' | 'point' | 'sign' | 'laser';
+  pts: Vector3[];
+  /** Position in the unfolded front layout, in metres. Used by the line drawing. */
+  flat: Point2[];
+  color: number;
+  color2: number;
+  closed?: boolean;
+  /** The line bends at its points instead of running through them in a curve. */
+  corners?: boolean;
+  /** Pixels per metre, or a fixed number of pixels. */
+  density?: number;
+  count?: number;
+  /** Fixtures with the same run are one physical strip and stay in sequence in the patch. */
+  run?: string;
+  /** Has a universe to itself. */
+  own?: boolean;
+  /** Patched after all other strips. */
+  last?: boolean;
+  /** Channels kept free in front of it. */
+  reserve?: number;
+  /** What the light list says it is, when the usual words do not fit. */
+  note?: string;
+  /** Number of turns round a leg. */
+  wrap?: number;
+  size?: number;
+  spiral?: { turns: number; r: number; inv: Matrix4; centre: Vector3 };
+  /** Part of a round sign whose light runs in a circle: which part, and the circle. */
+  sign?: { part: number; centre: Vector3; R: number };
+  paths?: Vector3[][];
+  flatPaths?: Point2[][];
+  /** Place in a set of figures inside one another, 0 for the innermost. */
+  nest?: number;
+  /** Anything the stage's own programs want to know about it. */
+  data?: Record<string, any>;
+  /** How the glowing tube is drawn on the page. */
+  tube?: { radius?: number; step?: number; stub?: boolean };
+
+  // Filled in by the patch
+  len: number;
+  px: number;
+  channels: number;
+  universe: number;
+  address: number;
+  lastUniverse: number;
+  // Filled in by the pixel map
+  first?: number;
+}
+
+export interface Mesh {
+  name: string;
+  group: string;
+  mat: string;
+  geo: BufferGeometry;
+  /** Glows with the first pixel of this fixture. */
+  fixture?: string;
+  /** With a fixture that is a spiral: every corner glows with the outermost pixel next to it. */
+  rim?: boolean;
+  /** A surface for projection mapping, by its name in the stage's atlas. */
+  surface?: string;
+  /** In the exported model only, not on the page. */
+  exportOnly?: boolean;
+  /** On the page, drawn with another material or shape. */
+  draw?: { material?: string; shape?: BufferGeometry };
+  /** Lit as one piece instead of corner by corner. */
+  flatLight?: boolean;
+  /** Laser beams end on it. */
+  roof?: boolean;
+  /** People can walk on it or through it. */
+  walkable?: boolean;
+  /** A cloud made of round puffs: x, y, z and radius of each, seen from the centre. */
+  puffs?: { centre: Vector3; balls: [number, number, number, number][] };
+}
+
+/** A simple block that shades the sky and stops laser beams. */
+export interface Block { m: Matrix4; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; inv?: number[] }
+export interface MirrorBall { c: Vector3; r: number; group: string; spots?: boolean }
+
+export interface View {
+  at: Point3;
+  look: Point3;
+  /** Width of the lens in degrees. */
+  fov: number;
+  /** High above the whole site: streets and a marker instead of sky and hills. */
+  aerial?: boolean;
+  /** Groups that are hidden in this view. */
+  hide?: string[];
+  /** On an upright screen, stand this many times further away. */
+  pullBack?: number;
+  /** At daytime, turn the clock to this hour. */
+  hour?: number;
+}
+
+export interface CrowdPlan {
+  /** Areas where people dance: how many, the least distance between them, and the area in metres. */
+  areas: { count: number; gap: number; kind: 'floor' | 'far'; x: Point2; z: Point2; ok?: (x: number, z: number) => boolean }[];
+  /** Area where small groups of friends stand together. */
+  chat?: { count: number; x: Point2; z: Point2; ok?: (x: number, z: number) => boolean };
+  /** Kept free for the crew, such as the DJ's own space. */
+  staffOnly?: { x: Point2; z: Point2 };
+  /** What people face. */
+  focus: Point2;
+  /** Places [x, z] that stay free of standing people, such as the cameras of the views. */
+  keepClear?: Point2[];
+}
+
+export interface Program {
+  name: string;
+  /** Colour of one pixel: writes red, green and blue (0 to 1) into o. t is the time in seconds. */
+  f(p: any, t: number, o: number[]): void;
+  /** Patterns for spirals, for strips wound round poles, and for each part of a round sign. */
+  spirals?: string;
+  poles?: string;
+  sign?: string[];
+  /** Colours, strength and speed of the projection on the tent. */
+  tent: [number, number, number];
+  tentAt?(t: number, i: number): number[];
+  proj: number;
+  speed: number;
+  /** Shows exactly these colours: no patterns on top. */
+  plain?: boolean;
+}
+
+export interface Show {
+  programs: Program[];
+  /** The demo: a camera flight through one evening, night and morning. */
+  flight?(sky: Sky): FlightPlan;
+}
+
+/** What a stage's build() hands back about itself. Everything is optional. */
+export interface Built {
+  /** The middle of the light, for programs that spread outwards. Default: 3 m above the origin. */
+  focus?: Vector3;
+  /** Triangles that keep out the light of the sky, such as a tent roof. */
+  shades?: Vector3[][];
+  /** Anything the stage's drawing, crowd or tools want to know. */
+  plan?: any;
+}
+
+/** Names for the kinds of lights that have patterns of their own. */
+export interface Words { spirals: string; poles: string; both: string; sign: string; signParts: string[] }
+
+// ---- The measured drawing for the builder ----
+export type DrawingSheet = 'plan' | 'front' | 'side' | '3d';
+/** A heading, [letter, part], or a measurement: code, name, how sure we are, why, and per sheet from where to where and how far to move the line aside. Then a number to show in place of the measured one, and one that another source gives. */
+export type DrawingRow = [code: string, name: string, kind?: 'given' | 'est' | 'clash', why?: string, at?: Partial<Record<DrawingSheet, [from: Vector3, to: Vector3, aside: Vector3]>>, fixed?: number, other?: number | string];
+/** Side: -1 left, 1 right, 0 both. The side view leaves out the left. */
+export interface DrawingSolid { geo: BufferGeometry; tone: string; side?: number; width?: number }
+export interface DrawingLine { points: number[]; width: number; color: number; dash?: number }
+export interface Drawing {
+  date: string;
+  measure(stage: Stage, sizes: Sizes): DrawingRow[];
+  /** Codes of the measurements to check first. */
+  first: string[];
+  /** Fill colours by name. */
+  tones: Record<string, number>;
+  /** Which of the stage's parts to draw, by name, and in which tone. 'whole' keeps parts left of the middle in the side view. */
+  parts: [name: RegExp, tone: string, whole?: 'whole'][];
+  solids?(stage: Stage, sizes: Sizes): DrawingSolid[];
+  lines?(stage: Stage, sizes: Sizes): DrawingLine[];
+  /** Words written on a sheet. */
+  names: Partial<Record<DrawingSheet, [text: string, x: number, y: number, z: number][]>>;
+  /** What each sheet shows at first: left, right, bottom, top in metres. The list shows the plan beside it. */
+  box: Record<DrawingSheet, number[]>;
+}
+
+export interface StageDefinition<P = any> {
+  id: string;
+  title: string;
+  /** Name on the marker in the view from high up. */
+  marker?: string;
+  sizes: Size[];
+  /** Light zones, at most eight. */
+  zones: Zone[];
+  /** Colour of every material, for the exported files and for materials without a look of their own. */
+  paint?: Record<string, number>;
+  /** Pixels per metre for lines that do not say. */
+  pixelsPerMetre?: number | ((sizes: Sizes) => number);
+  build(kit: Kit, sizes: Sizes): Built | void;
+  views?: Record<string, View>;
+  /** Where each mapping surface sits in the shared texture (left, bottom, width, height, 0 to 1) and its colour in the guide. */
+  atlas?: Record<string, { at: [number, number, number, number]; color: string }>;
+  /** Shows the laser controls. The laser itself is placed with kit.laser(). */
+  laser?: boolean;
+  crowd?(stage: Stage<P>): CrowdPlan;
+  show?: Show;
+  /** The measured drawing for the builder. */
+  drawing?: Drawing;
+  /** What the page calls this stage's lights that have patterns along the wire, and the parts of its round sign. */
+  words?: Partial<Words>;
+  /** Names under which the page keeps changed sizes and corrections in the browser. */
+  storage?: { sizes?: string; fixes?: string };
+}
+
+/** A stage that has been built with a set of sizes. */
+export interface Stage<P = any> {
+  def: StageDefinition<P>;
+  sizes: Sizes;
+  meshes: Mesh[];
+  fixtures: Fixture[];
+  universes: number;
+  zones: Zone[];
+  focus: Vector3;
+  shades: Vector3[][];
+  blocks: Block[];
+  lamps: Vector3[];
+  balls: MirrorBall[];
+  laser: Vector3 | null;
+  plan: P;
+}
+
+/** A line of the skyline: how hazy it is (0 to 1), and its outline as [compass degrees, degrees above the horizon]. */
+export type Range = [haze: number, outline: Point2[]];
+
+export interface Site {
+  latitude: number;
+  longitude: number;
+  /** The sun on the days of the event. sunOn() works these three out from a date. */
+  declination: number;
+  /** Clock time at which the sun stands highest. */
+  solarNoon: number;
+  /** Sidereal time in Greenwich at 02:00 on the site's clock, in hours. */
+  sidereal: number;
+  /** By request: the morning sun climbs more steeply than in reality, from the point where it clears the skyline. */
+  steepSunrise?: boolean;
+  /** Mountains, far to near. morningSun(height) is the compass direction of the sun when it reaches that height in the morning. */
+  skyline?(morningSun: (height: number) => number): Range[];
+  streets?: {
+    /** Width, then north and east of every point, in metres from the site's origin. */
+    lines: number[][];
+    /** Middle of the wide picture, metres north and east. */
+    centre: Point2;
+  };
+  /** Dry grass on the plain. */
+  grass?: boolean;
+}
+
+export interface Placement {
+  stage: StageDefinition;
+  /** Metres north and east of the site's origin. */
+  at: Point2;
+  /** Compass direction from the stage towards the audience, in degrees: 90 is east. */
+  heading: number;
+}
+
+export interface EventDefinition {
+  id: string;
+  title: string;
+  site: Site;
+  stages: Placement[];
+}
+
+export const defineStage = <P = any>(stage: StageDefinition<P>) => stage;
+export const defineEvent = (event: EventDefinition) => event;
