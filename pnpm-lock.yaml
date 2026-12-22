@@ -48,6 +48,27 @@ importers:
         specifier: 'catalog:'
         version: 0.180.0
 
+  events/prayer-grove:
+    dependencies:
+      '@stage/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@stage/lights':
+        specifier: workspace:*
+        version: link:../../packages/lights
+      '@stage/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
+      '@stage/viewer':
+        specifier: workspace:*
+        version: link:../../packages/viewer
+      '@types/three':
+        specifier: 'catalog:'
+        version: 0.180.0
+      three:
+        specifier: 'catalog:'
+        version: 0.180.0
+
   events/starter:
     dependencies:
       '@stage/core':

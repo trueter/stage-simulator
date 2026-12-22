@@ -1,6 +1,6 @@
 # stage-simulator
 
-Virtual festival stages, for planning the build and preparing MadMapper and DMX work. The first one is Why Not at AfrikaBurn 2027.
+Virtual festival stages, for planning the build and preparing MadMapper and DMX work. There are two: Why Not at AfrikaBurn 2027, and the prayer grove, an installation of LED prayer flags, trees and a prayer tent (`pnpm dev prayer-grove`).
 
 ## Start
 
@@ -23,6 +23,8 @@ Both copy the smallest working stage, one box with one LED strip, from `events/s
 - `look.ts`: painted textures and special materials. Hand it over in the event's `main.ts`.
 - `drawing.ts`: the measured drawing for the builder.
 - A laser, a crowd, projection surfaces.
+
+The prayer grove was built from a single picture. Its sizes are measured in that picture, except the flags, which follow the drawing for the factory. Its place and month are not known yet: `events/prayer-grove/site/site.ts` uses Berlin in June. Its six drums can be played on the page, and every beat runs through the lights.
 
 Two stages of one event share its place, sun and streets. A stage somewhere else is a new event.
 

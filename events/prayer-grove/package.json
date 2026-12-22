@@ -1,0 +1,14 @@
+{
+  "name": "@events/prayer-grove",
+  "private": true,
+  "type": "module",
+  "exports": "./event.ts",
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@stage/lights": "workspace:*",
+    "@stage/renderer": "workspace:*",
+    "@stage/viewer": "workspace:*",
+    "three": "catalog:",
+    "@types/three": "catalog:"
+  }
+}
