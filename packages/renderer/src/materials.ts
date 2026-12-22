@@ -9,9 +9,10 @@ import type { Brushes, Textures } from './textures.ts';
 
 /**
  * How a surface shows light: '' only receives it. glow, soft and fill shine in the colour of their own light, petal shows an LED spiral
- * through the cloth, cloud glows from below, tent takes the projection. ground and crowd belong to the page itself.
+ * through the cloth, cloud glows from below, tent takes the projection. flag is thin cloth that hangs from its own LED; ink shines in its
+ * own colours wherever black light falls on it. ground and crowd belong to the page itself.
  */
-export type Kind = '' | 'glow' | 'soft' | 'fill' | 'petal' | 'cloud' | 'tent' | 'ground' | 'crowd';
+export type Kind = '' | 'glow' | 'soft' | 'fill' | 'petal' | 'cloud' | 'tent' | 'flag' | 'ink' | 'ground' | 'crowd';
 export interface MaterialTools {
   lit(options: T.MeshStandardMaterialParameters, kind?: Kind): T.Material;
   /** A copy of a texture, repeated x by y times. */
@@ -48,7 +49,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       ${kind === 'crowd' ? '' : 'attribute vec4 aE0,aE1;attribute vec2 aSky;attribute float aPx;'}uniform vec3 uCan;uniform vec3 uC[8];uniform sampler2D uPix;varying vec3 vLed,vGlow,vW;varying float vSky;${kind === 'petal' ? 'attribute float aSp;varying vec2 vSp;' : ''}${FETCH}${kind === 'crowd' ? BODY_GLSL : ''}`)
       .replace('#include <beginnormal_vertex>', kind === 'crowd' ? 'vec3 pp,pn;person(position,normal,pp,pn);vec3 objectNormal=pn;' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vLed=uC[0]*aE0.x+uC[1]*aE0.y+uC[2]*aE0.z+uC[3]*aE0.w+uC[4]*aE1.x+uC[5]*aE1.y+uC[6]*aE1.z+uC[7]*aE1.w+uCan*aSky.y;vSky=aSky.x;vGlow=px(aPx);${kind === 'petal' ? 'vSp=vec2(aPx,aSp);' : ''}
+      vLed=uC[0]*aE0.x+uC[1]*aE0.y+uC[2]*aE0.z+uC[3]*aE0.w+uC[4]*aE1.x+uC[5]*aE1.y+uC[6]*aE1.z+uC[7]*aE1.w+uCan*aSky.y;${kind === 'flag' ? 'vLed*=.25;' : ''}vSky=aSky.x;vGlow=px(aPx);${kind === 'petal' ? 'vSp=vec2(aPx,aSp);' : ''}
       ${kind === 'crowd' ? 'transformed=pp;{vec3 on=pn;on/=length(on)+1e-4;vLed*=.16+1.5*pow(max(dot(on,vec3(0.,.33,-.944)),0.),1.4)+.3*max(on.y,0.);}' : ''}
       vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;`);
       if (kind === 'ground') { s.uniforms.noiseT = skyU.noiseT; if (streets) Object.assign(s.uniforms, streets.uniforms); s.fragmentShader = 'uniform sampler2D noiseT;\n' + (streets ? ROAD_GLSL : 'vec2 roadAt(vec2 p){return vec2(0.);}\n') + s.fragmentShader.replace('#include <map_fragment>', `float gd=smoothstep(7.,34.,length(vViewPosition)),g1=texture2D(noiseT,vW.xz*.0062).r,g2=texture2D(noiseT,vW.xz*.037+.3).r,g3=texture2D(noiseT,vW.xz*.31).r;
@@ -80,6 +81,8 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       ${kind === 'petal' ? 'vec3 sg=spiral(vMapUv*2.-1.);totalEmissiveRadiance+=sg*(diffuseColor.rgb*.8+.2)*uGlow*(gl_FrontFacing?.85:.6);' : ''}
       ${kind === 'soft' ? 'totalEmissiveRadiance+=mix(vec3(dot(vGlow,vec3(.4))),vGlow,.6)*pow(diffuseColor.rgb,vec3(1.3))*uGlow*.3;' : ''}
       ${kind === 'fill' ? 'totalEmissiveRadiance+=vGlow*uGlow*.6;' : ''}
+      ${kind === 'flag' ? 'totalEmissiveRadiance+=vGlow*(diffuseColor.rgb+.02)*uGlow*(.3+1.1*exp(-(1.-vMapUv.y)*2.4))*.36;' : ''}
+      ${kind === 'ink' ? 'totalEmissiveRadiance+=pow(diffuseColor.rgb,vec3(1.25))*max(vGlow.r,max(vGlow.g,vGlow.b))*uGlow*.5;' : ''}
       ${kind === 'cloud' ? `vec3 cn=normalize(cross(dFdx(vW),dFdy(vW)));vec3 wn=inverseTransformDirection(normal,viewMatrix);float low=smoothstep(.75,-.9,wn.y),k=.5+.5*nn(vW*9.);
         totalEmissiveRadiance+=vGlow*uGlow*(.04+1.9*low*low)*(.35+.9*k*k)+dot(vGlow,vec3(.4))*uGlow*vec3(.16,.09,.24)*(1.-low)*(.6+.4*k);diffuseColor.rgb*=.86+.14*nn(vW*21.);` : ''}
       ${kind === 'tent' ? `if(uProj>.001&&gl_FrontFacing){vec3 w=vW*.9;float s=w.z*.62-abs(w.x)*.34+w.y*.5+.5*sin(w.x*.6+uT*.4)+.35*sin(w.z*.9-uT*.3+w.x*.4);float f=fract(s*.42+uT*.05)*3.;

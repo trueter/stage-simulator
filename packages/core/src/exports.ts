@@ -9,7 +9,7 @@ export function csv(st: Stage) {
   const head = 'id,name,group,type,x_m,y_m,z_m,end_x_m,end_y_m,end_z_m,length_m,pixels,channels,universe,address,last_universe,colour';
   return [head, ...st.fixtures.map(f => {
     const a = f.pts[0], b = f.closed ? a : f.pts[f.pts.length - 1];
-    return [f.id, `"${f.label}"`, f.group, f.spiral ? 'pixel spiral, centre to rim' : f.wrap ? `pixel strip, ${f.wrap} turns round the leg` : f.kind === 'line' ? (f.closed ? 'pixel line, closed' : 'pixel line') : f.kind === 'laser' ? `laser, ${f.channels} channels reserved` : f.note ?? 'single RGB light', ...[a.x, a.y, a.z, b.x, b.y, b.z, f.len].map(n3), f.px, f.channels, f.universe, f.address, f.lastUniverse, rgb(f.color)].map((v, i) => i === 3 ? `"${v}"` : v).join(',');
+    return [f.id, `"${f.label}"`, f.group, f.spiral ? 'pixel spiral, centre to rim' : f.wrap ? f.note ?? `pixel strip, ${f.wrap} turns round the leg` : f.kind === 'line' ? (f.closed ? 'pixel line, closed' : 'pixel line') : f.kind === 'laser' ? `laser, ${f.channels} channels reserved` : f.note ?? 'single RGB light', ...[a.x, a.y, a.z, b.x, b.y, b.z, f.len].map(n3), f.px, f.channels, f.universe, f.address, f.lastUniverse, rgb(f.color)].map((v, i) => i === 3 ? `"${v}"` : v).join(',');
   })].join('\n') + '\n';
 }
 

@@ -70,7 +70,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   function tab(id: string | null) { open = id === open && !still.matches ? null : id; for (const b of tabs) { const p = b.getAttribute('aria-controls'), on = p === open; b.setAttribute('aria-expanded', on); $(p).hidden = !on; } }
   for (const b of tabs) b.onclick = () => tab(b.getAttribute('aria-controls'));
   let gliding: any; const glide = (to: number) => { if (calm) return setHour(to); clearInterval(gliding); let d = ((to - scene.hour) % 24 + 24) % 24; if (d > 12) d -= 24; const a = scene.hour, t0 = performance.now(); gliding = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1600); setHour(a + d * ease(k)); if (k === 1) clearInterval(gliding); }, 16); };
-  btns('times', [[15.8, 'Afternoon'], [sky.sundown - .12, 'Sunset'], [18.55, 'Dusk'], [22, 'Night'], [sky.sunup - .75, 'Dawn'], [sky.sunup + .1, 'Sunrise'], [12.6, 'Midday']], h => { play(false); glide(+h); });
+  btns('times', [[15.8, 'Afternoon'], [sky.sundown - .12, 'Sunset'], [sky.evening(-6.4), 'Dusk'], [Math.max(22, sky.evening(-12)), 'Night'], [sky.sunup - .75, 'Dawn'], [sky.sunup + .1, 'Sunrise'], [12.6, 'Midday']], h => { play(false); glide(+h); });
   $('clouds').oninput = (e: any) => { scene.setClouds(+e.target.value); };
   $('hour').oninput = (e: any) => { play(false); clearInterval(gliding); setHour(+e.target.value); };
   btns('programs', programs.map(p => p.name), n => { if (demo.on) play(false); setProgram(byName(programs, n)); }); press('programs', programs[0].name);
@@ -117,7 +117,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
     for (const f of scene.stage.fixtures) { if (scene.hidden.has(f.group)) continue; const p = outline(f);
       for (let i = 0; i < Math.max(1, p.length - 1); i++) { const a = scr(p[i]), b = scr(p[Math.min(i + 1, p.length - 1)]); if (!a || !b) continue; const dx = b[0] - a[0], dy = b[1] - a[1], k = MathUtils.clamp(((e.clientX - a[0]) * dx + (e.clientY - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(a[0] + dx * k - e.clientX, a[1] + dy * k - e.clientY); if (d < best) { best = d; f0 = f; } } }
     scene.mark(f0); $('tag').hidden = !f0; if (!f0) return; const hit: Fixture = f0, b = document.createElement('b'); b.textContent = hit.label;
-    $('tag').replaceChildren(b, (hit.kind === 'line' ? `${hit.spiral ? 'LED spiral, centre to rim. ' : hit.wrap ? `LED strip, ${hit.wrap} turns round the leg. ` : ''}${hit.len.toFixed(1)} m, ${hit.px} pixels. ` : hit.kind === 'laser' ? 'Its controls are in the Laser tab. ' : `One light, ${hit.channels} channels. `) + `Suggested address: universe ${hit.universe}, channel ${hit.address}.`);
+    $('tag').replaceChildren(b, (hit.kind === 'line' ? `${hit.spiral ? 'LED spiral, centre to rim. ' : hit.wrap ? `LED strip, ${hit.wrap} turns${hit.note ? '' : ' round the leg'}. ` : ''}${hit.len.toFixed(1)} m, ${hit.px} pixels. ` : hit.kind === 'laser' ? 'Its controls are in the Laser tab. ' : `One light, ${hit.channels} channels. `) + `Suggested address: universe ${hit.universe}, channel ${hit.address}.`);
   });
 
   // ---- Files ----

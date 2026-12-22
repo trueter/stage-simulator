@@ -118,7 +118,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function show() { root?.children.forEach(o => { o.visible = !hidden.has(o.userData.group); }); gl.shadowMap.needsUpdate = true; }
 
   // ---- Time of day ----
-  let hour = 18.55, lastKey = new T.Vector3(), colours: SkyColours, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
+  let hour = site.opens ?? 18.55, lastKey = new T.Vector3(), colours: SkyColours, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
   function setHour(h: number) {
     hour = ((h % 24) + 24) % 24; const s = sky.sunAt(hour), moon = sky.moonAt(hour), sun = s.alt > -1.2; colours = skyAt(s.alt); const up = sky.clearance(hour), clear = Math.max(0, Math.min(1, up / .5 + .5)); skyU.clear.value = clear;
     skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...s.dir); skyU.moonD.value.set(...moon); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night;

@@ -30,7 +30,9 @@ export interface Zone {
 /** What a light is part of. Programs choose colours by role; a role they do not know gets their general colours. */
 export type Role =
   | 'garland' | 'pole' | 'edge' | 'figure' | 'tree' | 'flower' | 'cloud' | 'ornament' | 'umbrella' | 'neon'
-  | 'uplight' | 'under' | 'fill' | 'outline' | 'laser' | (string & {});
+  | 'uplight' | 'under' | 'fill' | 'outline' | 'laser'
+  /** Flags on a line, a black light, a moving head, a drum. */
+  | 'flag' | 'uv' | 'head' | 'drum' | (string & {});
 
 export interface Fixture {
   id: string;
@@ -58,8 +60,10 @@ export interface Fixture {
   last?: boolean;
   /** Channels kept free in front of it. */
   reserve?: number;
-  /** What the light list says it is, when the usual words do not fit. */
+  /** What the light list and the page say it is, when the usual words do not fit. */
   note?: string;
+  /** How much light it throws on its surroundings, compared with what is usual for its role: 1. Fairy lights give less than a neon tube. */
+  strength?: number;
   /** Number of turns round a leg. */
   wrap?: number;
   size?: number;
@@ -73,7 +77,7 @@ export interface Fixture {
   /** Anything the stage's own programs want to know about it. */
   data?: Record<string, any>;
   /** How the glowing tube is drawn on the page. */
-  tube?: { radius?: number; step?: number; stub?: boolean };
+  tube?: { radius?: number; step?: number; stub?: boolean; /** Single dots, as on fairy lights, instead of an even line. */ dots?: boolean };
 
   // Filled in by the patch
   len: number;
@@ -93,14 +97,20 @@ export interface Mesh {
   geo: BufferGeometry;
   /** Glows with the first pixel of this fixture. */
   fixture?: string;
+  /** With a fixture: which of its pixels each corner of the shape glows with, such as the one above each flag on a line. */
+  pixels?: ArrayLike<number>;
   /** With a fixture that is a spiral: every corner glows with the outermost pixel next to it. */
   rim?: boolean;
   /** A surface for projection mapping, by its name in the stage's atlas. */
   surface?: string;
   /** In the exported model only, not on the page. */
   exportOnly?: boolean;
+  /** On the page only, not in the exported model, such as a beam of light in the haze. */
+  pageOnly?: boolean;
   /** On the page, drawn with another material or shape. */
   draw?: { material?: string; shape?: BufferGeometry };
+  /** So thin that light from behind shows as well: leaves, flags. */
+  thin?: boolean;
   /** Lit as one piece instead of corner by corner. */
   flatLight?: boolean;
   /** Laser beams end on it. */
@@ -270,6 +280,8 @@ export interface Site {
     /** Middle of the wide picture, metres north and east. */
     centre: Point2;
   };
+  /** Clock time at which the page opens. Default: dusk at Why Not, 18.55. */
+  opens?: number;
   /** Dry grass on the plain. */
   grass?: boolean;
 }
