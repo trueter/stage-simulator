@@ -11,6 +11,9 @@ Then open http://localhost:8000. This needs Python 3 and an internet connection,
 ## Folders
 
 - `stage-model/`: the 3D stage and its viewer. `stage.js` is the single source for sizes, lights and the DMX patch, in metres.
+  - `source-pictures/`: the design pictures and site photos the model follows.
+  - `old-show/`: light list and umbrella spirals from the earlier MadMapper show.
+  - `roads/` and `horizon-from-terrain.py`: how the streets and mountains were worked out. `roads/` needs the aerial photo as `src.jpg`, which is not in this repo.
 - `madmapper-bridge/`: a small helper that receives sACN or Art-Net and forwards the pixel colours to a browser page.
 
 ## Export the model

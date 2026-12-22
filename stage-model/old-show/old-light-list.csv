@@ -1,0 +1,49 @@
+name,shape,universe,start_channel,leds,colour_order,fixture_type,on_in_latest_file,on_in_checkpoint_3_oct
+Fixture-Bezier-8,fixturebezier,4,1,120,RGB,Umbrella Strip,False,False
+Fixture-Line-1,fixtureline,5,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-6,fixturebezier,5,1,120,RGB,Umbrella Strip,False,True
+Fixture-Line-2,fixtureline,6,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-7,fixturebezier,6,1,120,RGB,Umbrella Strip,False,True
+Fixture-Line-3,fixtureline,7,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-3,fixturebezier,7,1,120,RGB,Umbrella Strip,False,True
+Fixture-Bezier-9,fixturebezier,8,1,120,RGB,Umbrella Strip,False,False
+Fixture-Line-5,fixtureline,9,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-10,fixturebezier,9,1,120,RGB,Umbrella Strip,False,True
+Fixture-Line-6,fixtureline,10,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-11,fixturebezier,10,1,120,RGB,Umbrella Strip,False,True
+Fixture-Bezier-12,fixturebezier,11,1,120,RGB,Umbrella Strip,False,False
+Fixture-Line-8,fixtureline,12,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-13,fixturebezier,12,1,120,RGB,Umbrella Strip,False,True
+Fixture-Bezier-14,fixturebezier,13,1,120,RGB,Umbrella Strip,False,False
+Fixture-Line-10,fixtureline,14,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-15,fixturebezier,14,1,120,RGB,Umbrella Strip,False,True
+Fixture-Line-11,fixtureline,15,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-16,fixturebezier,15,1,120,RGB,Umbrella Strip,False,True
+Fixture-Line-12,fixtureline,16,1,120,RGB,LED Strip RGB,True,False
+Fixture-Bezier-1,fixturebezier,16,1,120,RGB,Umbrella Strip,False,True
+pole1,fixture,17,1,66,RGB,LED Strip RGB,True,False
+Fixture-Line-14,fixtureline,17,1,1000,RGB,LED Strip RGB,False,False
+Fixture-Line-13,fixtureline,17,1,1000,RGB,LED Strip RGB,False,True
+string1,fixtureline,17,199,32,RGB,LED Strip RGB,True,False
+pole2,fixture,17,295,59,RGB,LED Strip RGB,True,False
+string2,fixtureline,17,472,29,RGB,LED Strip RGB,True,False
+pole3,fixture,18,49,53,RGB,LED Strip RGB,True,False
+string3,fixture,18,208,30,RGB,LED Strip RGB,True,False
+pole4,fixture,18,298,56,RGB,LED Strip RGB,True,False
+string4,fixture,18,466,29,RGB,LED Strip RGB,True,False
+pole5,fixture,19,43,63,RGB,LED Strip RGB,True,False
+string5,fixture,19,232,28,RGB,LED Strip RGB,True,False
+pole6,fixture,19,316,59,RGB,LED Strip RGB,True,False
+stringDJ,fixture,19,490,57,RGB,LED Strip RGB,True,False
+pollPyramid1,fixture,20,250,38,RGB,LED Strip RGB,True,False
+pollPyramid1-1,fixture,20,364,41,RGB,LED Strip RGB,True,False
+pollPyramid1-2,fixture,20,487,45,RGB,LED Strip RGB,True,False
+pollPyramid1-3,fixture,21,112,37,RGB,LED Strip RGB,True,False
+Fixture-Bezier-2,fixturebezier,23,1,120,RGB,Umbrella Strip,False,False
+string2-1,fixtureline,23,361,29,RGB,LED Strip RGB,True,False
+Sign-Complete,fixture,30,1,910,RGB,Umbrella Strip,False,False
+Center,fixture,30,1,170,RGB,Umbrella Strip,True,True
+Sign 910px - DO NOT ENABLE,fixture,32,1,170,RGB,Umbrella Strip,False,False
+Sign Outer C,fixture,33,1,170,RGB,Umbrella Strip,True,True
+Sign Outer B,fixture,34,1,170,RGB,Umbrella Strip,True,True
+Sign Outer A,fixture,35,1,170,RGB,Umbrella Strip,True,True
