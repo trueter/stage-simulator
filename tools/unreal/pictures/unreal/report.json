@@ -1,0 +1,39 @@
+{
+ "mode": "simple",
+ "engine": "5.9.0-61469031+++UE5+Release-5.9",
+ "not_set": [],
+ "pictures": [
+  {
+   "name": "front",
+   "made": true,
+   "editor_frame_ms": 117.9
+  },
+  {
+   "name": "booth",
+   "made": true,
+   "editor_frame_ms": 103.4
+  },
+  {
+   "name": "tent",
+   "made": true,
+   "editor_frame_ms": 110.7
+  }
+ ],
+ "import_seconds": 13.0,
+ "meshes": 418,
+ "objects_in_file": 418,
+ "booth_front": {
+  "is": [
+   0.0,
+   52.0,
+   54.99999940395355
+  ],
+  "should_be": [
+   0.0,
+   52.0,
+   55.00000000000001
+  ]
+ },
+ "lights": 110,
+ "exposure_steps": -2.857
+}

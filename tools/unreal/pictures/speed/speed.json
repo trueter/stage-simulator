@@ -1,0 +1,282 @@
+{
+ "machine": "MacBook Pro M1 Max, 24 GPU cores, on battery, editor viewport 1938 x 1090",
+ "engine": "5.9.0-61469031+++UE5+Release-5.9",
+ "lights": {
+  "first": 110,
+  "whole": 316,
+  "merged": 182
+ },
+ "runs": [
+  [
+   {
+    "name": "0 as in the first test",
+    "fps": 5.4,
+    "frame_ms": 184.7,
+    "slowest_twentieth_ms": 191.9,
+    "frames": 33,
+    "picture": true
+   },
+   {
+    "name": "1 whole stage, no LED shadows",
+    "fps": 8.5,
+    "frame_ms": 118.0,
+    "slowest_twentieth_ms": 125.4,
+    "frames": 51,
+    "picture": true
+   },
+   {
+    "name": "2 whole stage, 12 LED shadows",
+    "fps": 7.9,
+    "frame_ms": 126.9,
+    "slowest_twentieth_ms": 131.0,
+    "frames": 48,
+    "picture": true
+   },
+   {
+    "name": "3 as 2, light quality high",
+    "fps": 8.9,
+    "frame_ms": 112.1,
+    "slowest_twentieth_ms": 151.2,
+    "frames": 52,
+    "picture": true
+   },
+   {
+    "name": "4 as 3, resolution 67 percent",
+    "fps": 17.1,
+    "frame_ms": 58.4,
+    "slowest_twentieth_ms": 61.2,
+    "frames": 103,
+    "picture": true
+   },
+   {
+    "name": "5 as 3, resolution 50 percent",
+    "fps": 18.1,
+    "frame_ms": 55.4,
+    "slowest_twentieth_ms": 57.7,
+    "frames": 108,
+    "picture": true
+   },
+   {
+    "name": "6 as 4, no haze",
+    "fps": 17.4,
+    "frame_ms": 57.6,
+    "slowest_twentieth_ms": 60.1,
+    "frames": 105,
+    "picture": true
+   },
+   {
+    "name": "7 as 4, no LED shadows",
+    "fps": 18.1,
+    "frame_ms": 55.1,
+    "slowest_twentieth_ms": 65.9,
+    "frames": 105,
+    "picture": true
+   },
+   {
+    "name": "8 as 4, no bounced light",
+    "fps": 18.6,
+    "frame_ms": 53.6,
+    "slowest_twentieth_ms": 56.2,
+    "frames": 112,
+    "picture": true
+   },
+   {
+    "name": "9 as 7, clustered lights",
+    "fps": 18.3,
+    "frame_ms": 54.6,
+    "slowest_twentieth_ms": 57.6,
+    "frames": 110,
+    "picture": true
+   },
+   {
+    "name": "10 as 7, no light in translucent things",
+    "fps": 18.6,
+    "frame_ms": 53.8,
+    "slowest_twentieth_ms": 104.6,
+    "frames": 97,
+    "picture": true
+   },
+   {
+    "name": "11 as 7, older antialiasing (TAA)",
+    "fps": 18.6,
+    "frame_ms": 53.7,
+    "slowest_twentieth_ms": 62.0,
+    "frames": 111,
+    "picture": true
+   },
+   {
+    "name": "12 as 7, light quality medium",
+    "fps": 20.0,
+    "frame_ms": 50.1,
+    "slowest_twentieth_ms": 59.1,
+    "frames": 116,
+    "picture": true
+   },
+   {
+    "name": "13 as 7, only the 100 strongest lights",
+    "fps": 32.0,
+    "frame_ms": 31.2,
+    "slowest_twentieth_ms": 37.2,
+    "frames": 189,
+    "picture": true
+   },
+   {
+    "name": "14 9 to 12 together, resolution 50 percent",
+    "fps": 25.3,
+    "frame_ms": 39.5,
+    "slowest_twentieth_ms": 45.7,
+    "frames": 151,
+    "picture": true
+   },
+   {
+    "name": "15 as 14, 4 LED shadows",
+    "fps": 26.3,
+    "frame_ms": 38.0,
+    "slowest_twentieth_ms": 41.4,
+    "frames": 157,
+    "picture": true
+   },
+   {
+    "name": "16 as 14, no haze",
+    "fps": 26.4,
+    "frame_ms": 37.9,
+    "slowest_twentieth_ms": 54.5,
+    "frames": 148,
+    "picture": true
+   },
+   {
+    "name": "17 as 14, no bounced light",
+    "fps": 28.2,
+    "frame_ms": 35.5,
+    "slowest_twentieth_ms": 38.9,
+    "frames": 168,
+    "picture": true
+   }
+  ],
+  [
+   {
+    "name": "4 as 3, resolution 67 percent",
+    "fps": 15.6,
+    "frame_ms": 64.3,
+    "slowest_twentieth_ms": 69.2,
+    "frames": 95,
+    "picture": true
+   },
+   {
+    "name": "5 as 3, resolution 50 percent",
+    "fps": 17.1,
+    "frame_ms": 58.4,
+    "slowest_twentieth_ms": 64.5,
+    "frames": 104,
+    "picture": true
+   },
+   {
+    "name": "7 as 4, no LED shadows",
+    "fps": 17.1,
+    "frame_ms": 58.4,
+    "slowest_twentieth_ms": 64.6,
+    "frames": 103,
+    "picture": true
+   },
+   {
+    "name": "10 as 7, no light in translucent things",
+    "fps": 16.1,
+    "frame_ms": 62.0,
+    "slowest_twentieth_ms": 66.8,
+    "frames": 98,
+    "picture": true
+   },
+   {
+    "name": "13 as 7, only the 100 strongest lights",
+    "fps": 26.6,
+    "frame_ms": 37.6,
+    "slowest_twentieth_ms": 44.4,
+    "frames": 159,
+    "picture": true
+   },
+   {
+    "name": "18 as 7, a third as many lights, each for a longer piece",
+    "fps": 27.8,
+    "frame_ms": 35.9,
+    "slowest_twentieth_ms": 37.6,
+    "frames": 168,
+    "picture": true
+   },
+   {
+    "name": "19 as 18, lights reach 60 percent as far",
+    "fps": 35.9,
+    "frame_ms": 27.9,
+    "slowest_twentieth_ms": 29.4,
+    "frames": 217,
+    "picture": true
+   },
+   {
+    "name": "20 as 7, lights reach 50 percent as far",
+    "fps": 29.3,
+    "frame_ms": 34.1,
+    "slowest_twentieth_ms": 45.0,
+    "frames": 165,
+    "picture": true
+   },
+   {
+    "name": "21 as 19, 12 LED shadows",
+    "fps": 33.4,
+    "frame_ms": 30.0,
+    "slowest_twentieth_ms": 32.3,
+    "frames": 200,
+    "picture": true
+   },
+   {
+    "name": "22 as 19, resolution 50 percent",
+    "fps": 34.9,
+    "frame_ms": 28.6,
+    "slowest_twentieth_ms": 33.5,
+    "frames": 208,
+    "picture": true
+   },
+   {
+    "name": "23 as 21, resolution 50 percent",
+    "fps": 33.7,
+    "frame_ms": 29.7,
+    "slowest_twentieth_ms": 45.6,
+    "frames": 182,
+    "picture": true
+   },
+   {
+    "name": "24 as 19, resolution 100 percent",
+    "fps": 21.8,
+    "frame_ms": 45.8,
+    "slowest_twentieth_ms": 54.6,
+    "frames": 129,
+    "picture": true
+   }
+  ],
+  [
+   {
+    "name": "7 as 4, no LED shadows",
+    "fps": 19.2,
+    "frame_ms": 52.1,
+    "slowest_twentieth_ms": 56.7,
+    "frames": 114,
+    "picture": true
+   },
+   {
+    "name": "19 as 18, lights reach 60 percent as far",
+    "fps": 34.4,
+    "frame_ms": 29.0,
+    "slowest_twentieth_ms": 33.1,
+    "frames": 204,
+    "picture": true
+   },
+   {
+    "name": "21 as 19, 12 LED shadows",
+    "fps": 33.1,
+    "frame_ms": 30.3,
+    "slowest_twentieth_ms": 33.7,
+    "frames": 197,
+    "picture": true
+   }
+  ]
+ ],
+ "problems": []
+}

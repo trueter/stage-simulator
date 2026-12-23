@@ -1,13 +1,15 @@
 // Stands in for MadMapper: sends a moving colour pattern as Art-Net or sACN.
-// Run: pnpm fake-madmapper artnet [event] [stage] [--to 192.168.1.20]   or   pnpm fake-madmapper sacn [event] [stage]
+// Run: pnpm fake-madmapper artnet [event] [stage] [--to 192.168.1.20]   or   pnpm fake-madmapper sacn [event] [stage] [--interface 127.0.0.1]
+// sACN goes to everyone on the network. With --interface 127.0.0.1 it stays on this computer; start the bridge with the same option.
 import dgram from 'node:dgram';
 import { parseArgs } from 'node:util';
 import { lightList } from './light-list.ts';
 
-const { values: { to: target }, positionals: [mode = 'artnet', event, stage] } = parseArgs({ allowPositionals: true, options: { to: { type: 'string', default: '127.0.0.1' } } });
+const { values: { to: target, interface: iface }, positionals: [mode = 'artnet', event, stage] } = parseArgs({ allowPositionals: true, options: { to: { type: 'string', default: '127.0.0.1' }, interface: { type: 'string' } } });
 const { patch: { fixtures } } = await lightList(event, stage);
 const UNIVERSES = Math.max(...fixtures.map((f) => f.universe + Math.floor((f.address + f.channels - 2) / 510)));
 const socket = dgram.createSocket('udp4');
+if (iface) await new Promise<void>((done) => socket.bind(0, () => { socket.setMulticastInterface(iface); done(); }));
 
 const artnet = (universe: number, sequence: number, data: Buffer) => {
   const h = Buffer.alloc(18);
