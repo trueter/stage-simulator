@@ -3,8 +3,9 @@
 UnrealEditor StageTest.uproject -ExecutePythonScript=<this file, full path>
 
 Settings, as environment variables:
-  STAGE_MODE      full    Lumen with hardware ray tracing, and MegaLights (needs an M2 or newer)
-                  simple  Lumen in software, no MegaLights, and shadows from every fourth light only
+  STAGE_MODE      simple  Lumen in software, no MegaLights: any Apple Silicon Mac
+                  full    Lumen with hardware ray tracing, and MegaLights: needs an M2 or newer
+  STAGE_SHADOWS   Without MegaLights: every how many lights one throws shadows (1 = all of them)
   STAGE_EXPOSURE  Steps of brightness on top of the calculated value (1 = twice as bright)
   STAGE_REUSE     1 = use the model that is already imported
   STAGE_KEEP      1 = leave the editor open at the end
@@ -20,7 +21,7 @@ import unreal
 
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 SCENE = json.load(open(os.path.join(PROJECT, 'Scene', 'scene.json')))
-MODE = os.environ.get('STAGE_MODE', 'full')
+MODE = os.environ.get('STAGE_MODE', 'simple')
 OUT = os.path.join(PROJECT, 'Saved', 'StageTest', MODE)
 ASSETS, LEVEL = '/Game/Stage', '/Game/StageTest'
 REPORT = {'mode': MODE, 'engine': unreal.SystemLibrary.get_engine_version(), 'not_set': [], 'pictures': []}
@@ -102,7 +103,7 @@ def build_level(meshes):
         levels.load_level('/Engine/Maps/Templates/Template_Default')
         unreal.EditorAssetLibrary.delete_asset(LEVEL)
     levels.new_level(LEVEL)
-    here, full = unreal.Vector(0, 0, 0), MODE == 'full'
+    here, full, shadows = unreal.Vector(0, 0, 0), MODE == 'full', int(os.environ.get('STAGE_SHADOWS', '1'))
 
     for mesh in meshes:
         actor = actors.spawn_actor_from_object(mesh, here)
@@ -118,7 +119,7 @@ def build_level(meshes):
         actor.set_folder_path('LEDs')
         part = actor.point_light_component
         put(part, mobility=unreal.ComponentMobility.MOVABLE, intensity_units=unreal.LightUnits.CANDELAS, use_inverse_squared_falloff=True)
-        put(part, attenuation_radius=1200.0, source_radius=light['size'] * 100, volumetric_scattering_intensity=1.0, allow_mega_lights=full, cast_shadows=full or i % 4 == 0)
+        put(part, attenuation_radius=1200.0, source_radius=light['size'] * 100, volumetric_scattering_intensity=1.0, allow_mega_lights=full, cast_shadows=full or i % shadows == 0)
         part.set_intensity(light['candela'])
         part.set_light_color(colour(light['colour']), True)
     REPORT['lights'] = len(SCENE['lights'])

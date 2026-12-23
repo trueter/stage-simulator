@@ -6,10 +6,10 @@ Both pictures use the same model, painted textures, cameras, LED colours and lig
 
 ## Run it on a Mac
 
-Needs Unreal Engine 5.9 from the Epic Games Launcher.
+Needs Unreal Engine 5.9 from the Epic Games Launcher, Xcode, and Apple's shader compiler (`xcodebuild -downloadComponent MetalToolchain`).
 
-    tools/unreal/StageTest/run.sh          # Lumen with hardware ray tracing and MegaLights: M2 or newer
-    tools/unreal/StageTest/run.sh simple   # without both, for any Apple Silicon Mac
+    tools/unreal/StageTest/run.sh        # Lumen in software: any Apple Silicon Mac
+    tools/unreal/StageTest/run.sh full   # with hardware ray tracing and MegaLights: M2 or newer
 
 It imports the model, builds the level, takes three pictures and closes. They land in `StageTest/Saved/StageTest/<mode>/`, with a `report.json` that lists what did not work. The options are at the top of `StageTest/Scripts/build.py`. To look around afterwards, open `StageTest.uproject`.
 
