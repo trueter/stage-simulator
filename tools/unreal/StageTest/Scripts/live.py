@@ -22,8 +22,8 @@ MODE = os.environ.get('STAGE_MODE', 'live')
 OUT = os.path.join(PROJECT, 'Saved', 'StageTest', MODE)
 os.makedirs(OUT, exist_ok=True)
 REPORT = {'engine': unreal.SystemLibrary.get_engine_version(), 'steps': [], 'pictures': [], 'problems': []}
-# The best of speed.py for an M1 Max: step 21
-SHADOWS, REACH, QUALITY, SHARE = 12, .6, 2, 67
+# The best of speed.py for an M1 Max is step 21. With the LEDs lit it needs a reach of .5 instead of .6 to stay above 30 frames a second.
+SHADOWS, REACH, QUALITY, SHARE = 12, .5, 2, 67
 
 
 def console(command):
@@ -139,18 +139,22 @@ class Show:
         REPORT['lights'], REPORT['shining_meshes'], REPORT['materials'] = len(self.lights), len(live['shines']) - len(missing), len(self.materials)
 
     def show(self, frame):
-        begin = time.perf_counter()
-        texture = unreal.RenderingLibrary.import_buffer_as_texture2d(self.world, list(self.stage.picture(frame)))
+        clock = [time.perf_counter()]
+        picture, colours = self.stage.picture(frame), self.stage.colours(frame)
+        clock.append(time.perf_counter())
+        texture = unreal.RenderingLibrary.import_buffer_as_texture2d(self.world, list(picture))
         if not texture:
             raise RuntimeError('Unreal did not accept the LED picture.')
         for material in self.materials.values():
             material.set_texture_parameter_value('LEDs', texture)
-        for (part, candela), (top, rgb) in zip(self.lights, self.stage.colours(frame)):
+        clock.append(time.perf_counter())
+        for (part, candela), (top, rgb) in zip(self.lights, colours):
             part.set_intensity(candela * top)
             if top > 0:
                 part.set_light_color(unreal.LinearColor(*rgb, 1), True)
+        clock.append(time.perf_counter())
         self.last, self.shown = frame, self.shown + 1
-        self.spent.append(time.perf_counter() - begin)
+        self.spent.append([b - a for a, b in zip(clock, clock[1:])])
 
     def follow(self):
         """Shows the newest light data, if there is any that is new."""
@@ -209,7 +213,7 @@ def run():
     put(unreal.load_object(None, '/Script/UnrealEd.Default__EditorPerformanceSettings'), bThrottleCPUWhenNotForeground=False)
     for c in ('r.VSync 0', 't.IdleWhenNotForeground 0', 'r.Editor.Viewport.ScreenPercentageMode.RealTime 0', f'r.Editor.Viewport.ScreenPercentage {SHARE}', f'r.ScreenPercentage {SHARE}'):
         console(c)
-    for group in ('GlobalIllumination', 'Reflection', 'Shadow', 'Effects', 'PostProcess'):
+    for group in ('GlobalIllumination', 'Reflection', 'Shadow', 'Effects', 'PostProcess', 'AntiAliasing'):
         console(f'sg.{group}Quality {QUALITY}')
     levels.editor_set_game_view(True)
     levels.editor_set_viewport_realtime(True)
@@ -224,6 +228,7 @@ def run():
 
     levels.pilot_level_actor(camera)
     console('t.MaxFPS 0')
+    console('r.GPUCsvStatsEnabled 1')
     begin = time.time()
     while show.shown < 10:  # the bridge sends a dark frame before any light data arrives, so one frame proves nothing
         if time.time() - begin > 30:
@@ -237,11 +242,13 @@ def run():
         yield from wait(show, 3, moving)
         show.spent.clear()
         frames, shown = show.bridge.frames, show.shown
+        console('csvprofile start')  # Unreal's own times, in Saved/Profiling/CSV
         begin = time.time()
         times = yield from wait(show, 8, moving)
+        console('csvprofile stop')
         seconds, middle = time.time() - begin, times[len(times) // 2]
         REPORT['steps'].append({'name': name, 'fps': round(1 / middle, 1), 'frame_ms': round(middle * 1000, 1), 'slowest_twentieth_ms': round(times[int(len(times) * .95)] * 1000, 1), 'slowest_ms': round(times[-1] * 1000, 1),
-                                'light_updates_a_second': round((show.shown - shown) / seconds, 1), 'from_bridge_a_second': round((show.bridge.frames - frames) / seconds, 1), 'update_ms': round(sorted(show.spent)[len(show.spent) // 2] * 1000, 2) if show.spent else None})
+                                'light_updates_a_second': round((show.shown - shown) / seconds, 1), 'from_bridge_a_second': round((show.bridge.frames - frames) / seconds, 1), 'update_ms': {part: round(sorted(spent[i] for spent in show.spent)[len(show.spent) // 2] * 1000, 2) for i, part in enumerate(('arithmetic', 'texture', 'lights'))} if show.spent else None})
         if moving and show.shown - shown < 5 * seconds:
             raise RuntimeError(f'"{name}" had only {show.shown - shown} light updates in {seconds:.0f} seconds, so it does not show the speed of a moving show.')
         save()
