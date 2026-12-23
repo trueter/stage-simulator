@@ -39,14 +39,15 @@ Needs Unreal Engine 5.9 from the Epic Games Launcher, Xcode, and Apple's shader 
     tools/unreal/StageTest/run.sh live   # afterwards: the whole stage shows live light data
     tools/unreal/StageTest/run.sh full   # with hardware ray tracing and MegaLights: M2 or newer
 
-It imports the model, builds the level, takes three pictures and closes. They land in `StageTest/Saved/StageTest/<mode>/`, with a `report.json` that lists what did not work. The options are at the top of `StageTest/Scripts/build.py`. If the engine is in another folder, put the path of its `UnrealEditor` in `UNREAL`. Unreal changes files in `Config/` when it starts; don't commit those, because one gets a security token. To look around afterwards, open `StageTest.uproject`.
+It imports the model, builds the level, takes three pictures and closes. They land in `StageTest/Saved/StageTest/<mode>/`, with a `report.json` that lists what did not work. The options are at the top of `StageTest/Scripts/build.py`. If the engine is in another folder, put the path of its `UnrealEditor` in `UNREAL`. Unreal writes a security token into `Config/DefaultEngine.ini`, so git ignores that file and `run.sh` makes it again from `DefaultEngine.template.ini` every time: change settings there. `run.sh` fails if Unreal fails, or if the report of this run is missing or holds an error. To look around afterwards, open `StageTest.uproject`.
 
 ## Live light
 
-`run.sh live` opens the stage and shows what MadMapper (or anything else) sends as Art-Net or sACN, on every LED and in the light around it. It uses the setting of step 21 above and stays open until you close it; don't save the level when Unreal asks. `run.sh live-test` sends a moving test signal, measures the speed and takes pictures.
+`run.sh live` opens the stage and shows what MadMapper (or anything else) sends as Art-Net or sACN, on every LED and in the light around it. It uses the setting of step 21 above and stays open until you close it; don't save the level when Unreal asks. `run.sh live-test` sends a moving test signal that stays on this Mac, measures the speed and takes pictures.
 
 - `tools/bridge` receives the light data, as for our own page, and `run.sh` starts it. It needs Node (`mise install`) and `pnpm install`.
-- `Scripts/live_data.py` turns every frame into a small picture with one dot per LED and a colour for each of the 182 lights. The strips look up their dots through the model's second texture coordinates, which `prepare.ts` writes. `Scripts/live.py` hands both to Unreal.
+- `Scripts/live_data.py` turns every frame into a small picture with one dot per LED and a colour for each of the 182 lights. The surfaces that shine (strips, flowers, clouds, stars, umbrellas and the sign) look up their dots through the model's second texture coordinates, which `prepare.ts` writes. `Scripts/live.py` hands both to Unreal.
+- The cloth of a flower shows the LED spiral behind it, as on our own page. `scene.test.ts` checks that every light has a surface that shows it.
 - The laser and the fourth channel of the sign's filled areas are not shown.
 
 ## Folders

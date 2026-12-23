@@ -44,28 +44,53 @@ def place(p):
 
 
 def led_material():
-    """Dark plastic that glows with the colour of its own pixel in the LED picture."""
-    library, path = unreal.MaterialEditingLibrary, '/Game/Stage/M_Live'
+    """Shines with the colour that a place has in the LED picture. A strip shines on its own (Own), painted cloth lets light through (Through), a cloud shines from below (Below)."""
+    library, path = unreal.MaterialEditingLibrary, '/Game/Stage/M_LiveLight'
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.load_asset(path)
-    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset('M_Live', '/Game/Stage', unreal.Material, unreal.MaterialFactoryNew())
-    where = library.create_material_expression(material, unreal.MaterialExpressionTextureCoordinate, -900, 0)
-    put(where, coordinate_index=1)
-    leds = library.create_material_expression(material, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0)
-    put(leds, parameter_name='LEDs', texture=unreal.load_asset('/Engine/EngineResources/DefaultTexture'))
-    glow = library.create_material_expression(material, unreal.MaterialExpressionScalarParameter, -700, 300)
-    put(glow, parameter_name='Glow', default_value=SCENE['live']['glow'])
-    times = library.create_material_expression(material, unreal.MaterialExpressionMultiply, -350, 0)
-    plastic = library.create_material_expression(material, unreal.MaterialExpressionConstant3Vector, -350, -200)
-    put(plastic, constant=unreal.LinearColor(.03, .027, .025, 1))
-    for a, b, socket in ((where, leds, ''), (leds, times, 'A'), (glow, times, 'B')):
-        if not library.connect_material_expressions(a, '', b, socket):
-            REPORT['problems'].append(f'M_Live: could not connect {a.get_name()} to {b.get_name()}')
-    library.connect_material_property(times, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    library.connect_material_property(plastic, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset('M_LiveLight', '/Game/Stage', unreal.Material, unreal.MaterialFactoryNew())
+    put(material, two_sided=True)
+    row = [0]
+
+    def node(kind, inputs=(), **values):
+        row[0] += 1
+        made = library.create_material_expression(material, getattr(unreal, 'MaterialExpression' + kind), -300 * (12 - row[0] // 2), 200 * (row[0] % 2))
+        put(made, **values)
+        for socket, source in inputs:
+            if not library.connect_material_expressions(source, '', made, socket):
+                REPORT['problems'].append(f'M_LiveLight: could not connect {source.get_name()} to {made.get_name()} {socket}')
+        return made
+
+    def two(kind, a, b):
+        return node(kind, (('A', a), ('B', b)))
+
+    def number(name, value):
+        return node('ScalarParameter', parameter_name=name, default_value=value)
+
+    leds = node('TextureSampleParameter2D', (('', node('TextureCoordinate', coordinate_index=1)),), parameter_name='LEDs', texture=unreal.load_asset('/Engine/EngineResources/DefaultTexture'))
+    texture = node('TextureSampleParameter2D', parameter_name='Paint', texture=unreal.load_asset('/Engine/EngineResources/WhiteSquareTexture'))
+    paint = two('Multiply', texture, node('VectorParameter', parameter_name='Tint', default_value=unreal.LinearColor(1, 1, 1, 1)))
+    # As on our own page: .04 at the top of a cloud, and up to about 1.1 at its underside
+    up = node('ComponentMask', (('', node('VertexNormalWS')),), r=False, g=False, b=True, a=False)
+    down = node('Saturate', (('', two('Multiply', two('Subtract', node('Constant', r=.75), up), node('Constant', r=.606))),))
+    under = two('Add', two('Multiply', two('Multiply', down, down), node('Constant', r=1.1)), node('Constant', r=.04))
+    where = node('LinearInterpolate', (('A', node('Constant', r=1)), ('B', under), ('Alpha', number('Below', 0))))
+    share = two('Add', two('Multiply', paint, number('Through', 0)), number('Own', 1))
+    light = two('Multiply', two('Multiply', leds, number('Glow', SCENE['live']['glow'])), two('Multiply', share, where))
+    library.connect_material_property(light, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    library.connect_material_property(paint, '', unreal.MaterialProperty.MP_BASE_COLOR)
     library.recompile_material(material)
     unreal.EditorAssetLibrary.save_loaded_asset(material)
     return material
+
+
+def paint_of(part):
+    """The painted texture that the import gave a mesh."""
+    library, material = unreal.MaterialEditingLibrary, part.get_material(0)
+    for name in library.get_texture_parameter_names(material):
+        if 'basecolor' in str(name).lower().replace(' ', '').replace('_', ''):
+            return library.get_material_instance_texture_parameter_value(material, name)
+    return None
 
 
 class Show:
@@ -76,13 +101,31 @@ class Show:
         for actor in there:
             if isinstance(actor, unreal.PointLight):
                 actor.point_light_component.set_visibility(False)
-        self.material, self.meshes = unreal.MaterialLibrary.create_dynamic_material_instance(self.world, led_material()), 0
+        self.materials, base, missing = {}, led_material(), dict(live['shines'])
         for actor in there:
-            if isinstance(actor, unreal.StaticMeshActor) and actor.static_mesh_component.static_mesh.get_name().lower().startswith(('leds_', 'why_not_fills')):
-                part = actor.static_mesh_component
-                for i in range(part.get_num_materials()):
-                    part.set_material(i, self.material)
-                self.meshes += 1
+            if not isinstance(actor, unreal.StaticMeshActor):
+                continue
+            part = actor.static_mesh_component
+            name = part.static_mesh.get_name().lower()
+            about = {'shine': [.9, 0, 0], 'paint': [.03, .027, .025], 'textured': False} if name.startswith('leds_') else missing.pop(name, None)
+            if not about:
+                continue
+            texture = paint_of(part) if about['textured'] else None
+            if about['textured'] and not texture:
+                REPORT['problems'].append(f'{name}: its painted texture was not found')
+            key = (*about['shine'], *about['paint'], texture and texture.get_path_name())
+            if key not in self.materials:
+                material = self.materials[key] = unreal.MaterialLibrary.create_dynamic_material_instance(self.world, base)
+                for parameter, value in zip(('Own', 'Through', 'Below'), about['shine']):
+                    material.set_scalar_parameter_value(parameter, value)
+                material.set_vector_parameter_value('Tint', unreal.LinearColor(*about['paint'], 1))
+                if texture:
+                    material.set_texture_parameter_value('Paint', texture)
+            for i in range(part.get_num_materials()):
+                part.set_material(i, self.materials[key])
+            put(part, affect_dynamic_indirect_lighting=False)  # the light sources already give this light, so the glow must not count twice
+        if missing:
+            REPORT['problems'].append('Not in the level, run run.sh first: ' + ', '.join(missing))
         self.lights = []
         for i, light in enumerate(self.stage.lights):
             actor = actors.spawn_actor_from_class(unreal.PointLight, place(light['at']))
@@ -93,14 +136,15 @@ class Show:
                 attenuation_radius=REACH * min(1000.0, max(150.0, 320 * candela ** .5)))
             part.set_intensity(0)
             self.lights.append((part, candela))
-        REPORT['lights'], REPORT['led_meshes'] = len(self.lights), self.meshes
+        REPORT['lights'], REPORT['shining_meshes'], REPORT['materials'] = len(self.lights), len(live['shines']) - len(missing), len(self.materials)
 
     def show(self, frame):
         begin = time.perf_counter()
         texture = unreal.RenderingLibrary.import_buffer_as_texture2d(self.world, list(self.stage.picture(frame)))
         if not texture:
             raise RuntimeError('Unreal did not accept the LED picture.')
-        self.material.set_texture_parameter_value('LEDs', texture)
+        for material in self.materials.values():
+            material.set_texture_parameter_value('LEDs', texture)
         for (part, candela), (top, rgb) in zip(self.lights, self.stage.colours(frame)):
             part.set_intensity(candela * top)
             if top > 0:
@@ -173,6 +217,7 @@ def run():
     if MODE == 'live':  # a free camera that starts in front of the booth
         unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(camera.get_actor_location(), camera.get_actor_rotation())
         unreal.log('STAGE waiting for light data')
+        save()
         while True:
             show.follow()
             yield
@@ -180,9 +225,9 @@ def run():
     levels.pilot_level_actor(camera)
     console('t.MaxFPS 0')
     begin = time.time()
-    while not show.shown:
+    while show.shown < 10:  # the bridge sends a dark frame before any light data arrives, so one frame proves nothing
         if time.time() - begin > 30:
-            raise RuntimeError('No light data for 30 seconds. See bridge.log next to this report.')
+            raise RuntimeError(f'The light data did not change for 30 seconds ({show.shown} different frames). See bridge.log and signal.log next to this report.')
         show.follow()
         yield
     unreal.AutomationLibrary.finish_loading_before_screenshot()
@@ -197,6 +242,8 @@ def run():
         seconds, middle = time.time() - begin, times[len(times) // 2]
         REPORT['steps'].append({'name': name, 'fps': round(1 / middle, 1), 'frame_ms': round(middle * 1000, 1), 'slowest_twentieth_ms': round(times[int(len(times) * .95)] * 1000, 1), 'slowest_ms': round(times[-1] * 1000, 1),
                                 'light_updates_a_second': round((show.shown - shown) / seconds, 1), 'from_bridge_a_second': round((show.bridge.frames - frames) / seconds, 1), 'update_ms': round(sorted(show.spent)[len(show.spent) // 2] * 1000, 2) if show.spent else None})
+        if moving and show.shown - shown < 5 * seconds:
+            raise RuntimeError(f'"{name}" had only {show.shown - shown} light updates in {seconds:.0f} seconds, so it does not show the speed of a moving show.')
         save()
     for name in ('moving_1', 'moving_2', 'moving_3'):
         yield from picture(show, camera, name)
@@ -210,10 +257,9 @@ def run():
 
 
 def save():
-    if MODE != 'live':
-        with open(os.path.join(OUT, 'live.json'), 'w') as f:
-            json.dump(REPORT, f, indent=1)
-            f.write('\n')
+    with open(os.path.join(OUT, 'live.json'), 'w') as f:
+        json.dump(REPORT, f, indent=1)
+        f.write('\n')
 
 
 unreal.EditorPythonScripting.set_keep_python_script_alive(True)
@@ -227,8 +273,8 @@ def tick(_seconds):
     except StopIteration:
         pass
     except Exception:
-        REPORT['problems'].append(traceback.format_exc())
-        unreal.log_error(REPORT['problems'][-1])
+        REPORT['error'] = traceback.format_exc()
+        unreal.log_error(REPORT['error'])
     unreal.unregister_slate_post_tick_callback(handle)
     save()
     if MODE != 'live':

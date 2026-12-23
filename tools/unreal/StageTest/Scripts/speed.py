@@ -231,8 +231,8 @@ def tick(_seconds):
     except StopIteration:
         pass
     except Exception:
-        REPORT['problems'].append(traceback.format_exc())
-        unreal.log_error(REPORT['problems'][-1])
+        REPORT['error'] = traceback.format_exc()
+        unreal.log_error(REPORT['error'])
     unreal.unregister_slate_post_tick_callback(handle)
     finish()
 

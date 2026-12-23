@@ -28,6 +28,7 @@ while time.time() < until:
         seen.append(frame)
     time.sleep(1 / 30)
 assert seen, 'No frames. Is the bridge running?'
+assert len(set(seen)) > len(seen) / 2, f'Only {len(set(seen))} of {len(seen)} frames differ. Is the test signal running?'
 print(f'{len(stage.lights)} lights, {bridge.frames / 3:.0f} frames a second from the bridge, {len(set(seen))} of {len(seen)} different, picture {len(picture) / 1000:.0f} KB, {1000 * sorted(spent)[len(spent) // 2]:.1f} ms each')
 if len(sys.argv) > 1:
     open(sys.argv[1], 'wb').write(picture)

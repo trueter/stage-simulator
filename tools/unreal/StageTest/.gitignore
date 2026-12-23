@@ -5,3 +5,8 @@ DerivedDataCache/
 Intermediate/
 Saved/
 __pycache__/
+# Unreal changes and adds files here, and puts a security token into DefaultEngine.ini
+Config/*
+!Config/Custom/
+!Config/DefaultEngine.template.ini
+!Config/DefaultGame.ini

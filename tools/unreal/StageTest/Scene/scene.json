@@ -1741,7 +1741,7 @@
    320,
    31
   ],
-  "glow": 24.3,
+  "glow": 27,
   "places": {
    "pyramid_front_left": [
     0,
@@ -2558,6 +2558,946 @@
     30,
     1
    ]
+  },
+  "shines": {
+   "cloud_sign_1_face_163": {
+    "light": "cloud_sign_1",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     0.5776,
+     0.3231,
+     0.1878
+    ],
+    "textured": false
+   },
+   "umbrella_1_dome_164": {
+    "light": "umbrella_1",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "umbrella_1_trim_165": {
+    "light": "umbrella_1",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     0.4793,
+     0.0685
+    ],
+    "textured": false
+   },
+   "cloud_sign_2_face_166": {
+    "light": "cloud_sign_2",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     0.5776,
+     0.3231,
+     0.1878
+    ],
+    "textured": false
+   },
+   "umbrella_2_dome_167": {
+    "light": "umbrella_2",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "umbrella_2_trim_168": {
+    "light": "umbrella_2",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     0.4793,
+     0.0685
+    ],
+    "textured": false
+   },
+   "umbrella_3_dome_169": {
+    "light": "umbrella_3",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "umbrella_3_trim_170": {
+    "light": "umbrella_3",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     0.4793,
+     0.0685
+    ],
+    "textured": false
+   },
+   "umbrella_4_dome_171": {
+    "light": "umbrella_4",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "umbrella_4_trim_172": {
+    "light": "umbrella_4",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     0.4793,
+     0.0685
+    ],
+    "textured": false
+   },
+   "why_not_fills_174": {
+    "light": "why_not_fills",
+    "shine": [
+     0.6,
+     0,
+     0
+    ],
+    "paint": [
+     0.807,
+     0.3515,
+     0.0513
+    ],
+    "textured": false
+   },
+   "flower_back_left_1_disc_211": {
+    "light": "flower_back_left_1",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "flower_back_left_1_fringe_212": {
+    "light": "flower_back_left_1",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "flower_back_left_2_disc_213": {
+    "light": "flower_back_left_2",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     0.4342,
+     0.2542,
+     1
+    ],
+    "textured": true
+   },
+   "flower_back_left_2_fringe_214": {
+    "light": "flower_back_left_2",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "flower_back_right_1_disc_236": {
+    "light": "flower_back_right_1",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "flower_back_right_1_fringe_237": {
+    "light": "flower_back_right_1",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "flower_back_right_2_disc_238": {
+    "light": "flower_back_right_2",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     0.4342,
+     0.2542,
+     1
+    ],
+    "textured": true
+   },
+   "flower_back_right_2_fringe_239": {
+    "light": "flower_back_right_2",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "left_flower_1_disc_268": {
+    "light": "left_flower_1",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     0.4342,
+     0.2542,
+     1
+    ],
+    "textured": true
+   },
+   "left_flower_1_fringe_269": {
+    "light": "left_flower_1",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "left_flower_2_disc_270": {
+    "light": "left_flower_2",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "left_flower_2_fringe_271": {
+    "light": "left_flower_2",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "left_flower_3_disc_272": {
+    "light": "left_flower_3",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "left_flower_3_fringe_273": {
+    "light": "left_flower_3",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "left_flower_4_disc_274": {
+    "light": "left_flower_4",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     0.4342,
+     0.2542,
+     1
+    ],
+    "textured": true
+   },
+   "left_flower_4_fringe_275": {
+    "light": "left_flower_4",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "left_flower_5_disc_276": {
+    "light": "left_flower_5",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "left_flower_5_fringe_277": {
+    "light": "left_flower_5",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "left_flower_6_disc_278": {
+    "light": "left_flower_6",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "left_flower_6_fringe_279": {
+    "light": "left_flower_6",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "right_flower_1_disc_308": {
+    "light": "right_flower_1",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     0.4342,
+     0.2542,
+     1
+    ],
+    "textured": true
+   },
+   "right_flower_1_fringe_309": {
+    "light": "right_flower_1",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "right_flower_2_disc_310": {
+    "light": "right_flower_2",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "right_flower_2_fringe_311": {
+    "light": "right_flower_2",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "right_flower_3_disc_312": {
+    "light": "right_flower_3",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "right_flower_3_fringe_313": {
+    "light": "right_flower_3",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "right_flower_4_disc_314": {
+    "light": "right_flower_4",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     0.4342,
+     0.2542,
+     1
+    ],
+    "textured": true
+   },
+   "right_flower_4_fringe_315": {
+    "light": "right_flower_4",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "right_flower_5_disc_316": {
+    "light": "right_flower_5",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "right_flower_5_fringe_317": {
+    "light": "right_flower_5",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "right_flower_6_disc_318": {
+    "light": "right_flower_6",
+    "shine": [
+     0.17,
+     0.68,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "right_flower_6_fringe_319": {
+    "light": "right_flower_6",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.4452,
+     0.0137
+    ],
+    "textured": false
+   },
+   "star_shape_left_1_324": {
+    "light": "star_shape_left_1",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.3231,
+     0.006
+    ],
+    "textured": false
+   },
+   "star_shape_left_2_328": {
+    "light": "star_shape_left_2",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.0331,
+     0.0513
+    ],
+    "textured": false
+   },
+   "star_shape_left_3_332": {
+    "light": "star_shape_left_3",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.3231,
+     0.006
+    ],
+    "textured": false
+   },
+   "star_shape_left_4_336": {
+    "light": "star_shape_left_4",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.3231,
+     0.006
+    ],
+    "textured": false
+   },
+   "star_shape_right_1_340": {
+    "light": "star_shape_right_1",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.3231,
+     0.006
+    ],
+    "textured": false
+   },
+   "star_shape_right_2_344": {
+    "light": "star_shape_right_2",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.0331,
+     0.0513
+    ],
+    "textured": false
+   },
+   "star_shape_right_3_348": {
+    "light": "star_shape_right_3",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.3231,
+     0.006
+    ],
+    "textured": false
+   },
+   "star_shape_right_4_352": {
+    "light": "star_shape_right_4",
+    "shine": [
+     0.04,
+     1,
+     0
+    ],
+    "paint": [
+     1,
+     0.3231,
+     0.006
+    ],
+    "textured": false
+   },
+   "cloud_left_1_392": {
+    "light": "cloud_left_1",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_left_2_393": {
+    "light": "cloud_left_2",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_left_3_394": {
+    "light": "cloud_left_3",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_left_4_395": {
+    "light": "cloud_left_4",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_left_5_396": {
+    "light": "cloud_left_5",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_left_6_397": {
+    "light": "cloud_left_6",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_left_7_398": {
+    "light": "cloud_left_7",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_left_8_399": {
+    "light": "cloud_left_8",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_1_400": {
+    "light": "cloud_right_1",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_2_401": {
+    "light": "cloud_right_2",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_3_402": {
+    "light": "cloud_right_3",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_4_403": {
+    "light": "cloud_right_4",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_5_404": {
+    "light": "cloud_right_5",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_6_405": {
+    "light": "cloud_right_6",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_7_406": {
+    "light": "cloud_right_7",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   },
+   "cloud_right_8_407": {
+    "light": "cloud_right_8",
+    "shine": [
+     1,
+     0,
+     1
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": false
+   }
   }
  }
 }
