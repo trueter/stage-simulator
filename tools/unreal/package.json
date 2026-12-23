@@ -1,0 +1,11 @@
+{
+  "name": "@tools/unreal",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@stage/lights": "workspace:*",
+    "three": "catalog:",
+    "@types/three": "catalog:"
+  }
+}
