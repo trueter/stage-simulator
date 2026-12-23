@@ -155,7 +155,8 @@ def build_level(meshes):
         lumen_final_gather_quality=2.0, lumen_scene_detail=2.0, lumen_scene_lighting_quality=2.0, mega_lights=full,
         bloom_intensity=.5, motion_blur_amount=0.0, vignette_intensity=0.0)
     for name, value in wanted.items():
-        put(settings, **{'override_' + name: True, name: value})
+        override = 'bOverride_bMegaLights' if name == 'mega_lights' else 'override_' + name  # 5.9 does not know override_mega_lights
+        put(settings, **{override: True, name: value})
     volume.set_editor_property('settings', settings)
 
     cameras = {}
@@ -212,7 +213,8 @@ def failed():
 
 def main():
     unreal.EditorPythonScripting.set_keep_python_script_alive(True)
-    put(unreal.get_default_object(unreal.EditorPerformanceSettings), throttle_cpu_when_not_foreground=False)
+    # Python does not know this class by name in 5.9, only by its path, and its property only by the C++ name
+    put(unreal.load_object(None, '/Script/UnrealEd.Default__EditorPerformanceSettings'), bThrottleCPUWhenNotForeground=False)
     console('t.IdleWhenNotForeground 0')
     console('r.Lumen.HardwareRayTracing ' + ('1' if MODE == 'full' else '0'))
     meshes = import_model()
