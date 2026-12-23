@@ -36,6 +36,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 
 - `events/<event>/`: where and when it is (`event.ts`, `site/`), its stages, and extras for its page such as the sandworms.
   - `stages/<stage>/exports/`: the files for other programs, made from the code.
+  - `stages/why-not/lighting-setup.md`: open items for the real controllers, power and DMX.
   - `stages/why-not/reference/`: design pictures, site photos, and the light list of the earlier MadMapper show.
 - `packages/`: the engine. Packages never import an event.
   - `core`: builds a stage, its pixels and addresses, the sun and the exports. Works without a browser.
