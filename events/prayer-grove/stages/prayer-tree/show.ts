@@ -1,5 +1,5 @@
 // The light programs of the grove. A beat on a drum runs through every program as a ring of light, outwards from the drums.
-import type { Program, Show } from '@stage/core';
+import type { FlightPlan, Program, Show } from '@stage/core';
 import { AMBER, VIOLET, exp, floor, fract, hash, max, min, mix, PROGRAMS, set, sin, wave } from '@stage/lights';
 import type { Colour, Pixel } from '@stage/lights';
 
@@ -42,6 +42,43 @@ const OWN: Record<string, Program> = {
     if (p.role === 'uv') return set(o, VIOLET, 1); const near = p.zone === 'tent' || p.zone === 'shrine'; mix(o, [.25, .08, .7], [.05, .12, .6], wave(p.x * .05 + p.z * .07 + t * .05), near ? .45 : .28 + .14 * wave(t * .08 + hash(p.f))); if (p.zone === 'shrine') set(o, AMBER, .6 + .1 * wave(t * .3)); if (fract(hash(p.id) + t * .03) > .992) for (let i = 0; i < 3; i++) o[i] += .5; } },
 };
 
+// One whole day without a cut: from the picture at night round the big tree, through the day, to the drums and into the tent, and back to the picture. The night gets a little more time than the day.
+const flight = (): FlightPlan => ({
+  pace: 1.22,
+  way: [ // seconds, clock, camera, looking at, lens
+    [0, .5, [1.8, 1.6, 17.5], [1.8, 2.8, 0], 39.7], // the picture
+    [9, .95, [1.7, 1.7, 13.4], [1.2, 2.5, 0], 46],
+    [16, 1.45, [.9, 1.9, 9.4], [.4, 2.1, 0], 52], // over the drums
+    [23, 2.1, [.1, 1.75, 5.5], [0, 2.2, 0], 54], // the shrine
+    [30, 2.95, [-3.3, 1.65, 3.7], [0, 3, -.5], 58],
+    [37, 4.1, [-5.4, 1.7, .4], [0, 4.4, -1.5], 62],
+    [43, 5.3, [-6.2, 1.7, -3.1], [1.5, 3.8, -4.5], 60],
+    [49, 6.5, [-4.4, 1.7, -5.9], [4, 3.6, -7.6], 58], // the sun comes up behind the trees
+    [57, 8.6, [-.2, 1.8, -7.9], [3, 2.8, -1], 58],
+    [65, 11, [3.7, 1.7, -4.6], [5.4, 2.2, 1], 58], // between the big tree and the tent
+    [72, 13.1, [4.1, 1.7, .2], [6.8, 1.8, 2.6], 58],
+    [80, 15.2, [4.9, 1.7, 5.2], [3.6, 1.5, 8.6], 58],
+    [88, 17.3, [4.6, 1.8, 10.2], [.6, 1.7, 7], 58],
+    [95, 19.1, [4.4, 1.8, 14], [-3.5, 3.4, 8.8], 56], // the sun sets behind the trees
+    [102, 20.5, [2.2, 1.7, 16], [-1.5, 3.2, 4], 52],
+    [109, 21.7, [-1.8, 1.65, 14], [1, 3, 3], 56],
+    [116, 22.55, [-2.4, 1.6, 11], [2.2, 4.6, 2], 62], // under the flags
+    [123, 22.9, [.2, 1.85, 11], [1.4, 1.3, 7.4], 56], // the drums
+    [131, 23.2, [3.5, 1.85, 9], [1.1, 1.3, 7.2], 56],
+    [138, 23.45, [5, 1.6, 5.2], [7.8, 1.5, .8], 60],
+    [145, 23.7, [6.9, 1.2, 2.93], [8.8, 1.5, -.9], 66],
+    [152, 23.9, [7.86, 1.2, .96], [9.6, 1.6, -2.6], 72], // in the tent
+    [159, 24.05, [6.9, 1.22, 2.93], [7.6, 2.4, -1.5], 64],
+    [166, 24.2, [4.9, 1.75, 6], [.6, 3, 1.2], 58],
+    [174, 24.35, [4.4, 1.7, 11.6], [1.4, 3, 0], 50],
+    [183, 24.5, [1.8, 1.6, 17.5], [1.8, 2.8, 0], 39.7],
+  ],
+  cues: [ // from second, program
+    [0, 'Like the picture'], [20, 'Deep night'], [38, 'First light'], [59, 'Warm-up'], [86, 'Golden hour'], [106, 'Like the picture'], [120, 'Drum circle'], [141, 'Write a prayer'], [160, 'Five elements'], [172, 'Like the picture'],
+  ],
+});
+
 export const show: Show = {
   programs: [OWN['Like the picture'], OWN['Drum circle'], OWN['Five elements'], OWN['Write a prayer'], PROGRAMS['Warm-up'], PROGRAMS['Golden hour'], PROGRAMS.Rainbow, PROGRAMS.Heartbeat, PROGRAMS['Full power'], PROGRAMS['Deep night'], PROGRAMS['First light'], PROGRAMS['Pixel test'], PROGRAMS['Lights off']].map(played),
+  flight,
 };

@@ -32,7 +32,7 @@ export function addressMistakes({ fixtures }: Stage) {
 }
 
 export function flightMistakes(plan: FlightPlan, st: Stage) {
-  const flight = createFlight(plan), solid = st.meshes.filter(m => m.mat !== 'floor' && !/^rug|fringe/.test(m.name)), near = new Map<string, [number, number]>(), tri = new T.Triangle(), q = new T.Vector3(), p = new T.Vector3(), low: number[] = [];
+  const flight = createFlight(plan), solid = st.meshes.filter(m => m.mat !== 'floor' && m.mat !== 'beam' && !/^rug|fringe/.test(m.name)), near = new Map<string, [number, number]>(), tri = new T.Triangle(), q = new T.Vector3(), p = new T.Vector3(), low: number[] = [];
   for (const m of solid) m.geo.computeBoundingBox();
   for (let s = 0; s <= flight.long; s += .1) {
     p.set(...flight.at(s).p); if (p.y < .3) low.push(s);
