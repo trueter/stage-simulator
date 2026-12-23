@@ -13,5 +13,5 @@ export const AMBER = [1, .5, .08], ROSE = [1, .16, .36], PINK = [1, .1, .6], VIO
 
 // colour round: amber, rose, magenta, violet blue and back; reach 1 goes all the way to blue
 const ROUND = [[1, .42, .08], [1, .14, .3], [.95, .1, .75], [.35, .16, 1], [.9, .12, .7], [1, .2, .22]];
-export const drift = (v: number, reach: number): Colour => { v = fract(v) * 6; const i = floor(v), a = ROUND[i], b = ROUND[(i + 1) % 6], e = smooth(0, 1, v - i); return a.map((x, k) => { const y = x + (b[k] - x) * e, m = ROUND[2][k]; return i === 2 || i === 3 ? m + (y - m) * reach : y; }); };
+export const drift = (v: number, reach: number): Colour => { v = fract(v) * 6 % 6; const i = floor(v), a = ROUND[i], b = ROUND[(i + 1) % 6], e = smooth(0, 1, v - i); return a.map((x, k) => { const y = x + (b[k] - x) * e, m = ROUND[2][k]; return i === 2 || i === 3 ? m + (y - m) * reach : y; }); };
 export const drift3 = (o: Colour, v: number, reach: number, k = 1) => { const c = drift(v, reach); set(o, c, k); };

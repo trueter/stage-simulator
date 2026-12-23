@@ -1,5 +1,5 @@
 // What Why Not adds to the general light programs, the order of all programs on the page, and the demo flight.
-import type { FlightPlan, Program, Show, Sky } from '@stage/core';
+import type { Cue, FlightPlan, Program, Show, Sky } from '@stage/core';
 import { AMBER, BLUE, GOLD, ICE, PINK, ROSE, TEAL, VIOLET, WARM, abs, comet, drift, drift3, exp, floor, fract, hash, mix, set, sin, smooth, wave, PROGRAMS } from '@stage/lights';
 
 // name, patterns for the sign and the flowers, tent projection colours, projection strength, projection speed, pixel function(p, t, out)
@@ -29,47 +29,58 @@ const OWN: Record<string, Program> = {
     else if (p.role === 'tree') mix(o, VIOLET, ICE, .2 + .3 * flash, .55 + .35 * flash); else if (p.role === 'fill') set(o, ICE, .5 + .4 * flash); else mix(o, BLUE, VIOLET, wave(p.y * .2 + t * .1), .62); } },
 };
 
-// One whole day, from afternoon to afternoon, without a cut. It ends where it began. The night gets a little more time than the day.
+const laser = (pattern: string, color: string, beams: number, spread: number): Cue => ({ laser: { pattern, color, beams, spread } });
+// One whole day without a cut, from sunset to sunset. The night gets a little more time than the day. Every program and every laser pattern has its hour.
 const flight = (sky: Sky): FlightPlan => {
-  const UP = sky.sunup + 24;
+  const UP = sky.sunup + 24, DOWN = sky.sundown - .12;
   return {
-    pace: 1.3,
+    pace: 1.12,
     way: [ // seconds, clock, camera, looking at, lens
-      [0, 15.7, [0, 1.6, 8.2], [0, 2.35, -2], 58],
-      [6, 16.4, [-1.2, 1.7, 5.2], [.6, 2.5, -2], 58],
-      [12, 16.95, [2.6, 1.7, 4.6], [5.5, 2.4, -2], 58],
-      [17.5, 17.4, [7.2, 1.9, 7.2], [8.6, 2.7, -4], 56], // out between the right container and the small pyramid
-      [24, 17.8, [10.4, 1.8, 13.5], [10.2, 3.1, 0], 54], // the sun sets behind the stage
-      [31, 18.55, [9.6, 1.8, 18.5], [8.6, 3.2, 0], 54],
-      [39, 19.2, [3.2, 1.7, 16], [0, 2.6, 0], 56],
-      [47, 20, [0, 1.75, 10.4], [0, 3, 0], 60], // in again through the front
-      [56, 20.7, [-.8, 1.5, 6.2], [.2, 3.5, -1], 62],
-      [65, 21.4, [1.2, 1.7, 3.9], [-5.4, 1.9, -2.2], 60],
-      [73, 22.1, [-1.3, 1.7, 3.2], [-5.9, 1.9, -2.4], 60],
-      [82, 23, [-1.5, 1.6, 5], [0, 3.3, -1.5], 60],
-      [91, 24, [0, 1.9, 3.3], [0, 3.7, -1.4], 60],
-      [100, 25.2, [2.4, 1.6, 5.4], [0, 2.8, -1], 62],
-      [108, 26.5, [0, 1.75, 9.6], [0, 2.9, -1], 60],
-      [117, 27.9, [6.5, 1.6, 17], [0, 5, 0], 62],
-      [125, 29.4, [12.5, 1.4, 20], [0, 15, 0], 68], // up to the Milky Way
-      [133, 30.6, [11.5, 1.6, 13.5], [0, 4.5, 2], 64],
-      [139, 31.2, [7.2, 1.8, 6.4], [0, 3, 2], 60],
-      [145, UP - .2, [2.6, 1.75, 2.8], [-1.5, 2.4, 8], 58],
-      [150, UP + .1, [-1.2, 1.7, 1.6], [-.2, 2.35, 9], 58], // the sun comes up along the mountain's edge
-      [156, UP + .7, [-1.5, 1.7, 3.2], [.4, 2.5, 10], 56],
-      [163, UP + 2, [-.3, 1.75, 8.2], [-.2, 3, 20], 56],
-      [170, UP + 4, [-2.2, 2.4, 15.5], [-10, 3, 16], 56],
-      [177, UP + 6, [-3.6, 2.7, 18.6], [0, 2.4, 0], 54], // round on the plain and back to the stage
-      [184, UP + 7.4, [-.4, 2.1, 13.8], [0, 2.4, -1], 56],
-      [190, 39.7, [0, 1.6, 8.2], [0, 2.35, -2], 58],
+      [0, DOWN, [3.2, 1.7, 16], [0, 2.6, 0], 56], // the sun sets behind the stage
+      [11, 18.25, [.4, 1.75, 10.8], [0, 3, 0], 60], // in through the front
+      [22, 18.68, [-.7, 1.55, 7], [.1, 3.4, -1], 62],
+      [33, 19.45, [.2, 1.7, 5.4], [0, 3.8, -1], 62],
+      [42, 20.2, [1.3, 1.9, 4.7], [-.3, 3.6, -1.2], 64],
+      [52, 21.05, [.6, 2, 3.9], [-2.2, 3.1, -1.6], 64],
+      [62, 21.95, [-.9, 2.05, 3.3], [-5.6, 2, -2.4], 60], // the left container
+      [71, 22.75, [-1.5, 1.95, 4.6], [-.6, 3.2, -1.6], 62],
+      [80, 23.5, [-.6, 1.95, 5.3], [3, 3, -1.8], 62], // the flowers on the right
+      [88, 24.2, [.7, 1.95, 4.4], [.5, 3.4, -1.5], 62],
+      [97, 25, [0, 1.95, 3.6], [0, 3.6, -1.4], 64],
+      [106, 25.85, [1.9, 1.8, 5.8], [0, 3, -1], 62],
+      [114, 26.7, [0, 1.75, 9.4], [0, 3.1, -1], 60], // the clouds
+      [123, 27.7, [1, 1.7, 13.8], [0, 3.4, 0], 60], // out through the front
+      [131, 28.8, [6.2, 1.6, 17], [0, 4.8, 0], 62],
+      [138.5, 30, [12.5, 1.4, 20], [0, 15, 0], 68], // up to the Milky Way
+      [145, 30.7, [11.5, 1.6, 13.5], [0, 4.5, 2], 64],
+      [150, 31.25, [7.2, 1.8, 6.4], [0, 3, 2], 60],
+      [155, UP - .2, [2.6, 1.75, 2.8], [-1.5, 2.4, 8], 58],
+      [159.5, UP + .1, [-1.2, 1.7, 1.6], [-.2, 2.35, 9], 58], // the sun comes up along the mountain's edge
+      [165, UP + .8, [-1.5, 1.7, 3.2], [.4, 2.5, 10], 56],
+      [171, UP + 2.4, [-.3, 1.75, 8.2], [-.2, 3, 20], 56],
+      [177, UP + 4.4, [-2.2, 2.4, 15.5], [-10, 3, 16], 56],
+      [183, UP + 6.2, [-3.6, 2.7, 18.6], [0, 2.4, 0], 54], // round on the plain and back to the stage
+      [189, 39.2, [-.4, 2.1, 13.8], [0, 2.4, -1], 56],
+      [194.5, 39.8, [0, 1.6, 8.2], [0, 2.35, -2], 58],
+      [199.5, 40.2, [-1.2, 1.7, 5.2], [.6, 2.5, -2], 58],
+      [204.5, 40.55, [2.6, 1.7, 4.6], [5.5, 2.4, -2], 58],
+      [209.5, 40.9, [7.2, 1.9, 7.2], [8.6, 2.7, -4], 56], // out between the right container and the small pyramid
+      [215.5, 41.3, [10.4, 1.8, 13.5], [10.2, 3.1, 0], 54],
+      [221.5, 41.6, [9.6, 1.8, 18.5], [8.6, 3.2, 0], 54],
+      [229, DOWN + 24, [3.2, 1.7, 16], [0, 2.6, 0], 56],
     ],
     cues: [ // from second, program, laser
-      [0, 'Warm-up'], [9, 'Golden hour'], [23, 'Like the picture'], [38, 'Star wakes up'],
-      [60, 'Triangles', { pattern: 'Fan', color: '#ff2a6a', beams: 11, spread: 60 }],
-      [80, 'Heartbeat', { pattern: 'Scissors', color: '#ff2030', beams: 14, spread: 80 }],
-      [96, 'Full power', { pattern: 'Wave', color: 'rainbow', beams: 20, spread: 95 }],
-      [115, 'Deep night', { pattern: 'Cone', color: '#20d8c0', beams: 18, spread: 44 }],
-      [134, 'First light'], [161, 'Warm-up'],
+      [0, 'Golden hour'], [11, 'Warm-up'], [22, 'Like the picture'],
+      [34, 'Star wakes up', laser('Fan', '#ffb020', 7, 50)],
+      [46, 'Slow drift', laser('Cross', '#2a5aff', 10, 80)],
+      [58, 'Triangles', laser('Fan', '#ff2a6a', 11, 60)],
+      [70, 'Rainbow', laser('Cone', 'rainbow', 16, 60)],
+      [82, 'Heartbeat', laser('Scissors', '#ff2030', 14, 80)],
+      [94, 'Full power', laser('Wave', 'rainbow', 20, 95)],
+      [107, 'Desert storm', laser('Liquid sky', '#ffffff', 14, 95)], // the sheets of light need a dark program and the view from the front
+      [120, 'Deep night', laser('Tunnel', '#30ff60', 14, 60)],
+      [130.5, 'Deep night', laser('Cone', '#20d8c0', 18, 44)],
+      [142, 'First light'], [169, 'Lights off'], [185, 'Pixel test'], [199, 'Golden hour'],
     ],
   };
 };

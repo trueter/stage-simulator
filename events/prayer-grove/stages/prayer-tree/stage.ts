@@ -110,7 +110,7 @@ function build(kit: Kit, s: Sizes) {
 
 const crowd = (): CrowdPlan => {
   const ok = (x: number, z: number) => Math.hypot(x - TENT.x, z - TENT.z) > 5.4 && Math.hypot(x, z) > 3.4;
-  return { max: 20, areas: [{ count: 12, gap: 1.3, kind: 'floor', x: [-10, 5], z: [-12, -3.6], ok }, { count: 5, gap: 2, kind: 'far', x: [-12, 12], z: [-17, -10], ok }], chat: { count: 4, x: [-10, 5], z: [-9, 0], ok }, focus: [0, 0], keepClear: [[1.8, 17.5], [1.4, 12]] };
+  return { max: 20, areas: [{ count: 12, gap: 1.3, kind: 'floor', x: [-10, 5], z: [-12, -3.6], ok }, { count: 5, gap: 2, kind: 'far', x: [-12, 12], z: [-17, -10], ok }], chat: { count: 4, x: [-10, 5], z: [-9, 0], ok }, focus: [0, 0], keepClear: [[1.8, 17.5], [1.4, 12], [-3, -6.5], [-1.2, -7], [.8, -7.2], [2.2, -6.6]] /* the picture, the drums, and the demo's view past the big tree in the morning */ };
 };
 
 export interface Plan { pads: Pad[]; flags: number }

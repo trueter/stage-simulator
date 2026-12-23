@@ -52,6 +52,9 @@ function lean(o: Colour, b: number, q: number, g: number) { // mixes in a second
   const c = o[0] > .75 * b && o[1] > .4 * b ? ROSY : o[2] > .6 * b && o[0] < .7 * b ? CREAM : GOLDEN, m = sat(q) * .8; for (let i = 0; i < 3; i++) o[i] = (o[i] / b + (c[i] - o[i] / b) * m) * g;
 }
 
+/** What the laser can draw; packages/renderer/src/laser.ts has their shapes. */
+export const LASER_PATTERNS = ['Fan', 'Wave', 'Cone', 'Scissors', 'Cross', 'Liquid sky', 'Tunnel'];
+
 // Round signs, in two parts: 0 is the logo, 1 the edge. v runs once round it in the chosen direction, from the top; the edge has more lights chasing than the logo.
 export const SIGN_FX: Record<string, (p: Pixel, t: number, v: number) => number[]> = {
   Wash: SPIRAL_FX.Wash,

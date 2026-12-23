@@ -1,8 +1,8 @@
 // The light programs of the grove. A beat on a drum runs through every program as a ring of light, outwards from the drums.
-import type { FlightPlan, Program, Show } from '@stage/core';
+import type { Cue, FlightPlan, Program, Show } from '@stage/core';
 import { AMBER, VIOLET, exp, floor, fract, hash, max, min, mix, PROGRAMS, set, sin, wave } from '@stage/lights';
 import type { Colour, Pixel } from '@stage/lights';
-import { lightFlag } from './flag-light.ts';
+import { AS_PROGRAM, lightFlag, ONE_COLOUR } from './flag-light.ts';
 
 // ---- Beats ----
 interface Beat { at: number; pad: number; color: Colour }
@@ -44,39 +44,54 @@ const OWN: Record<string, Program> = {
     if (p.role === 'uv') return set(o, VIOLET, 1); const near = p.zone === 'tent' || p.zone === 'shrine'; mix(o, [.25, .08, .7], [.05, .12, .6], wave(p.x * .05 + p.z * .07 + t * .05), near ? .45 : .28 + .14 * wave(t * .08 + hash(p.f))); if (p.zone === 'shrine') set(o, AMBER, .6 + .1 * wave(t * .3)); if (fract(hash(p.id) + t * .03) > .992) for (let i = 0; i < 3; i++) o[i] += .5; } },
 };
 
-// One whole day without a cut: from the picture at night round the big tree, through the day, to the drums and into the tent, and back to the picture. The night gets a little more time than the day.
+const flags = (source: string, pattern = AS_PROGRAM, palette = AS_PROGRAM): Cue => ({ flags: { source, pattern, palette } });
+// One whole day without a cut, from sunset to sunset: from the picture under the flags to the drums, into the tent, past the drums and the shrine, round the big tree into the morning, and back through the day. Every program and every way to light the flags has its hour.
 const flight = (): FlightPlan => ({
-  pace: 1.22,
+  pace: 1.05,
   way: [ // seconds, clock, camera, looking at, lens
-    [0, .5, [1.8, 1.6, 17.5], [1.8, 2.8, 0], 39.7], // the picture
-    [9, .95, [1.7, 1.7, 13.4], [1.2, 2.5, 0], 46],
-    [16, 1.45, [.9, 1.9, 9.4], [.4, 2.1, 0], 52], // over the drums
-    [23, 2.1, [.1, 1.75, 5.5], [0, 2.2, 0], 54], // the shrine
-    [30, 2.95, [-3.3, 1.65, 3.7], [0, 3, -.5], 58],
-    [37, 4.1, [-5.4, 1.7, .4], [0, 4.4, -1.5], 62],
-    [43, 5.3, [-6.2, 1.7, -3.1], [1.5, 3.8, -4.5], 60],
-    [49, 6.5, [-4.4, 1.7, -5.9], [4, 3.6, -7.6], 58], // the sun comes up behind the trees
-    [57, 8.6, [-.2, 1.8, -7.9], [3, 2.8, -1], 58],
-    [65, 11, [3.7, 1.7, -4.6], [5.4, 2.2, 1], 58], // between the big tree and the tent
-    [72, 13.1, [4.1, 1.7, .2], [6.8, 1.8, 2.6], 58],
-    [80, 15.2, [4.9, 1.7, 5.2], [3.6, 1.5, 8.6], 58],
-    [88, 17.3, [4.6, 1.8, 10.2], [.6, 1.7, 7], 58],
-    [95, 19.1, [4.4, 1.8, 14], [-3.5, 3.4, 8.8], 56], // the sun sets behind the trees
-    [102, 20.5, [2.2, 1.7, 16], [-1.5, 3.2, 4], 52],
-    [109, 21.7, [-1.8, 1.65, 14], [1, 3, 3], 56],
-    [116, 22.55, [-2.4, 1.6, 11], [2.2, 4.6, 2], 62], // under the flags
-    [123, 22.9, [.2, 1.85, 11], [1.4, 1.3, 7.4], 56], // the drums
-    [131, 23.2, [3.5, 1.85, 9], [1.1, 1.3, 7.2], 56],
-    [138, 23.45, [5, 1.6, 5.2], [7.8, 1.5, .8], 60],
-    [145, 23.7, [6.9, 1.2, 2.93], [8.8, 1.5, -.9], 66],
-    [152, 23.9, [7.86, 1.2, .96], [9.6, 1.6, -2.6], 72], // in the tent
-    [159, 24.05, [6.9, 1.22, 2.93], [7.6, 2.4, -1.5], 64],
-    [166, 24.2, [4.9, 1.75, 6], [.6, 3, 1.2], 58],
-    [174, 24.35, [4.4, 1.7, 11.6], [1.4, 3, 0], 50],
-    [183, 24.5, [1.8, 1.6, 17.5], [1.8, 2.8, 0], 39.7],
+    [0, 21.1, [1.8, 1.6, 17.5], [1.8, 2.8, 0], 39.7], // the picture, at sunset
+    [11, 21.8, [-.4, 1.65, 15.2], [1.2, 3, 2], 50],
+    [20, 22.35, [-2.3, 1.65, 12.6], [1.6, 4.2, 2.4], 60], // under the flags
+    [28, 22.65, [-1.7, 1.65, 10.9], [1.6, 3.9, 2.4], 61],
+    [36, 22.9, [.2, 1.85, 11], [1.4, 1.7, 7.2], 60], // the drums
+    [44, 23.1, [3.5, 1.85, 9], [1.1, 1.6, 6.8], 59],
+    [51, 23.25, [5, 1.6, 5.2], [7.8, 1.5, .8], 60],
+    [58, 23.45, [6.9, 1.2, 2.93], [8.8, 1.5, -.9], 66],
+    [65, 23.65, [7.86, 1.2, .96], [9.6, 1.6, -2.6], 72], // in the tent
+    [72, 23.9, [6.88, 1.23, 2.96], [4.6, 3.1, -1], 64],
+    [79, 24.2, [4.8, 1.75, 6.4], [.4, 3.7, .8], 60],
+    [87, 24.55, [4.2, 1.7, 11.6], [1.4, 3.4, 0], 54],
+    [95, 24.9, [2.3, 1.75, 13.6], [1, 3.2, 0], 52],
+    [103, 25.25, [.9, 1.9, 9.4], [.4, 2.1, 0], 52], // over the drums
+    [111, 25.65, [.1, 1.75, 5.5], [0, 2.4, 0], 56], // the shrine
+    [119, 26.2, [-3.3, 1.65, 3.7], [0, 3, -.5], 58],
+    [127, 26.9, [-5.4, 1.7, .4], [0, 4.4, -1.5], 62],
+    [134, 27.7, [-6.2, 1.7, -3.1], [1.5, 3.8, -4.5], 60],
+    [141, 29, [-4.4, 1.7, -5.9], [4, 3.6, -7.6], 58],
+    [149, 30.6, [-.2, 1.8, -7.9], [3, 2.8, -1], 58], // the sun comes up behind the trees
+    [157, 33, [3.7, 1.7, -4.6], [5.4, 2.2, 1], 58], // between the big tree and the tent
+    [164, 35.4, [4.1, 1.7, .2], [6.8, 1.8, 2.6], 58],
+    [172, 38, [4.9, 1.7, 5.2], [3.6, 1.5, 8.6], 58],
+    [180, 40.5, [4.6, 1.8, 10.2], [.6, 1.7, 7], 58],
+    [188, 42.8, [4.4, 1.8, 14], [-3.5, 3.4, 8.8], 56],
+    [197, 44.3, [3.3, 1.7, 16.4], [0, 3.1, 4], 48],
+    [206, 45.1, [1.8, 1.6, 17.5], [1.8, 2.8, 0], 39.7],
   ],
-  cues: [ // from second, program
-    [0, 'Like the picture'], [20, 'Deep night'], [38, 'First light'], [59, 'Warm-up'], [86, 'Golden hour'], [106, 'Like the picture'], [120, 'Drum circle'], [141, 'Write a prayer'], [160, 'Five elements'], [172, 'Like the picture'],
+  cues: [ // from second, program, how the flags are lit
+    [0, 'Golden hour', flags('LED garland', 'Wave', 'Sunset')],
+    [12, 'Warm-up', flags('LED garland', 'Breathe', 'Warm white')],
+    [23, 'Like the picture'],
+    [35, 'Drum circle', flags('LED garland', 'From the drums', 'Sunset')],
+    [53, 'Write a prayer', flags('Black light', 'Still', 'Forest')],
+    [77, 'Five elements', flags('A light in every flag', 'Still', 'Five elements')],
+    [88, 'Rainbow', flags('A light in every flag', 'Line by line', 'Rainbow')],
+    [99, 'Heartbeat', flags('Floodlights', AS_PROGRAM, ONE_COLOUR)],
+    [110, 'Full power', flags('A light in every flag', 'Chase', 'Rainbow')],
+    [122, 'Deep night', flags('LED garland', 'Sparkle', 'Moonlight')],
+    [133, 'First light', flags('LED garland', 'Wind', 'Forest')],
+    [152, 'Lights off'],
+    [169, 'Pixel test'],
+    [185, 'Golden hour', flags('LED garland', 'Wave', 'Sunset')],
   ],
 });
 

@@ -3,7 +3,6 @@ import * as T from 'three';
 import { hitBlock } from '@stage/core';
 import type { Stage } from '@stage/core';
 
-export const PATTERNS = ['Fan', 'Wave', 'Cone', 'Scissors', 'Cross', 'Liquid sky', 'Tunnel'];
 export interface LaserSettings { on: boolean; pattern: string; color: string; beams: number; spread: number; tilt: number; speed: number; bright: number; auto: boolean }
 export const laserDefaults = (): LaserSettings => ({ on: true, pattern: 'Fan', color: '#30ff60', beams: 14, spread: 70, tilt: -4, speed: .5, bright: .8, auto: true });
 const MAX = 72, R = Math.PI / 180;

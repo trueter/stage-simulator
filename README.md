@@ -19,7 +19,7 @@ Then open the address it prints. `pnpm build afrikaburn-2027` writes a page that
 
 Both copy the smallest working stage, one box with one LED strip, from `events/starter`. Everything about a stage starts in its `stage.ts`: sizes, parts, lights and views. The rest is optional, and the page hides the controls for what a stage does not have:
 
-- `show.ts`: its own light programs and a demo flight. Without it, a stage uses the general programs. A demo is one whole day without a cut: it ends where it began, and a little more than half of it is night.
+- `show.ts`: its own light programs and a demo flight. Without it, a stage uses the general programs. A demo is one whole day without a cut, from sunset to sunset. A little more than half of it is night, and every light program and laser pattern has its hour.
 - `look.ts`: painted textures and special materials. Hand it over in the event's `main.ts`.
 - `drawing.ts`: the measured drawing for the builder.
 - A laser, a crowd, projection surfaces.

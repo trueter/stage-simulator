@@ -2,8 +2,8 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { buildStage, clock, createFlight, createSky, defaults, exportFiles, outline } from '@stage/core';
 import type { EventDefinition, Fixture, Point2, View } from '@stage/core';
-import { byName, EVENING, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
-import { createScene, laserDefaults, PATTERNS } from '@stage/renderer';
+import { byName, EVENING, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
+import { createScene, laserDefaults } from '@stage/renderer';
 import type { LaserSettings, Look } from '@stage/renderer';
 import { drawingPage } from './drawing.ts';
 import type { Extra, MakeExtra } from './extras.ts';
@@ -55,12 +55,13 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   }
 
   // ---- Demo: one whole day ----
-  const demo = { on: false, t: 0, cam: true, laser: {} as Partial<LaserSettings>, from: null as null | { t: number; long: number; turn: number; p: Vector3; q: Quaternion; fov: number } }, ease = (k: number) => k * k * (3 - 2 * k);
+  const demo = { on: false, t: 0, cam: true, laser: {} as Partial<LaserSettings>, part: -1, from: null as null | { t: number; long: number; turn: number; p: Vector3; q: Quaternion; fov: number } }, ease = (k: number) => k * k * (3 - 2 * k);
   const playing = playButton('play', 'Play demo', () => play(!demo.on)), ahead = new Vector3();
-  function play(on: boolean) { if (!flight) return; if (on) for (const x of extras) x.demoStarts?.(); demo.on = on; demo.cam = !calm; if (on) { if (scene.high) go(first); if (demo.t >= flight.long - .1) demo.t = 0; const at = flight.at(demo.t), away = cam.position.distanceTo(new Vector3(...at.p)), h = at.hour % 24; demo.from = { t: demo.t, long: MathUtils.clamp(away / 4, 2.5, 5), turn: (scene.hour - h + 36) % 24 - 12, p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.userData.fov }; if (!still.matches) tab(null); scene.reveal(); groups(); press('views', ''); } else demo.laser = {}; document.body.classList.toggle('demo', on); playing(on); $('seekwrap').hidden = !on; if (!on) { cam.userData.fov = cam.userData.fov || 56; laserUi(); } }
+  function play(on: boolean) { if (!flight) return; if (on) for (const x of extras) x.demoStarts?.(); demo.on = on; demo.cam = !calm; if (on) { if (scene.high) go(first); if (demo.t >= flight.long - .1) demo.t = 0; const at = flight.at(demo.t), away = cam.position.distanceTo(new Vector3(...at.p)), h = at.hour % 24; demo.from = { t: demo.t, long: MathUtils.clamp(away / 4, 2.5, 5), turn: (scene.hour - h + 36) % 24 - 12, p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.userData.fov }; if (!still.matches) tab(null); scene.reveal(); groups(); press('views', ''); } else { demo.laser = {}; demo.part = -1; for (const x of extras) x.demoEnds?.(); } document.body.classList.toggle('demo', on); playing(on); $('seekwrap').hidden = !on; if (!on) { cam.userData.fov = cam.userData.fov || 56; laserUi(); } }
   function demoStep(dt: number) {
     demo.t += dt; if (demo.t >= flight!.long) { demo.t = flight!.long; play(false); return; } const f = flight!.at(demo.t), o = demo.from, k = o ? Math.min(1, (demo.t - o.t) / o.long) : 1, e = ease(k); if (k === 1) demo.from = null;
-    setHour(f.hour + (1 - e) * (o?.turn ?? 0)); setProgram(byName(programs, f.program)); demo.laser = f.laser ? { ...f.laser, on: true, bright: LASER.bright * f.laserLevel } : { on: false }; $('seek').value = demo.t; $('scene').textContent = f.program; // it glides in from wherever the clock and the camera are
+    setHour(f.hour + (1 - e) * (o?.turn ?? 0)); setProgram(byName(programs, f.program)); const { laser } = f.cue; demo.laser = laser ? { ...laser, on: true, bright: LASER.bright * f.laserLevel } : { on: false }; $('seek').value = demo.t;
+    if (demo.part !== f.part) { demo.part = f.part; $('scene').textContent = [f.program, laser && `Laser: ${laser.pattern}`, ...extras.map(x => x.demoCue?.(f.cue))].filter(Boolean).join(' · '); } // it glides in from wherever the clock and the camera are
     if (demo.cam) { cam.position.set(...f.p); ctl.target.set(...f.look); let v = f.fov; if (o && k < 1) { cam.lookAt(ctl.target); cam.quaternion.slerp(o.q, 1 - e); cam.position.lerp(o.p, 1 - e); ctl.target.copy(cam.position).addScaledVector(cam.getWorldDirection(ahead), 9); v += (o.fov - v) * (1 - e); } cam.userData.fov = v; scene.lens(); cam.lookAt(ctl.target); }
   }
   ctl.addEventListener('start', () => { demo.cam = false; for (const x of extras) x.cameraTaken?.(); });
@@ -68,7 +69,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   // ---- Panels ----
   const press = (id: string, name: string) => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === name); };
   const btns = (id: string, names: (string | [string | number, string])[], fn: (k: any, b: HTMLButtonElement) => void) => { $(id).replaceChildren(...names.map(n => { const [k, text] = Array.isArray(n) ? n : [n, n], b = document.createElement('button'); b.textContent = text; b.dataset.k = String(k); b.onclick = () => fn(k, b); return b; })); };
-  const chips = (id: string, names: string[], pick: (name: string) => void) => { btns(id, names, n => { press(id, n); pick(n); }); press(id, names[0]); };
+  const chips = (id: string, names: string[], pick: (name: string) => void) => { btns(id, names, n => { press(id, n); pick(n); }); press(id, names[0]); return (n: string) => press(id, n); };
   const tabs = [...$('tabs').querySelectorAll('button')]; let open: string | null = 'p-time';
   function tab(id: string | null) { open = id === open && !still.matches ? null : id; for (const b of tabs) { const p = b.getAttribute('aria-controls'), on = p === open; b.setAttribute('aria-expanded', on); $(p).hidden = !on; } }
   for (const b of tabs) b.onclick = () => tab(b.getAttribute('aria-controls'));
@@ -94,7 +95,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   // laser
   const LASER: LaserSettings = laserDefaults();
   const COLORS: [string, string][] = [['#30ff60', 'Green'], ['#ff2030', 'Red'], ['#2a5aff', 'Blue'], ['#ff2ad0', 'Pink'], ['#20e0d0', 'Turquoise'], ['#ffb020', 'Amber'], ['#ffffff', 'White'], ['rainbow', 'Rainbow']];
-  btns('l-pattern', PATTERNS, n => { LASER.pattern = n; laserUi(); }); btns('l-color', COLORS, c => { LASER.color = c; laserUi(); });
+  btns('l-pattern', LASER_PATTERNS, n => { LASER.pattern = n; laserUi(); }); btns('l-color', COLORS, c => { LASER.color = c; laserUi(); });
   for (const b of $('l-color').children) { b.setAttribute('aria-label', b.textContent); b.title = b.textContent; b.textContent = ''; b.style.background = b.dataset.k === 'rainbow' ? 'conic-gradient(#f33,#fc3,#3f6,#3cf,#63f,#f3c,#f33)' : b.dataset.k; }
   for (const k of ['beams', 'spread', 'tilt', 'speed', 'bright'] as const) $('l-' + k).oninput = (e: any) => { LASER[k] = +e.target.value; laserUi(); };
   $('l-on').onchange = (e: any) => { LASER.on = e.target.checked; }; $('l-auto').onchange = (e: any) => { LASER.auto = e.target.checked; };
