@@ -1,13 +1,18 @@
 // What an event can add to the page: something that moves in the scene, a button, a joke.
-import type { Stage, View } from '@stage/core';
+import type { Sky, Stage, View } from '@stage/core';
 import type { StageScene } from '@stage/renderer';
 import type { Scene, Texture } from 'three';
 
 export interface Page {
   scene: StageScene;
-  /** Finds a part of the page by its id. */
+  sky: Sky;
+  /** Finds a part of the page by its id. `corner`, at the top right of the picture, is free for extras. */
   $(id: string): any;
   css(text: string): void;
+  /** Adds a play button beside Play demo. Gives back a function that says whether it is playing. */
+  playButton(id: string, label: string, press: () => void): (on: boolean) => void;
+  /** The edges of the picture, in the units of the pointer events that the picture gets, also when it is turned on its side. */
+  box(): DOMRect;
   /** Goes to a view that is not in the list of views. */
   look(view: View): void;
   stopDemo(): void;

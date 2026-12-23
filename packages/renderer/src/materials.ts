@@ -4,6 +4,7 @@ import { SPIRAL_START } from '@stage/core';
 import { BODY_GLSL } from './crowd.ts';
 import { HAZE, hazeUniforms } from './haze.ts';
 import { ROAD_GLSL } from './roads.ts';
+import { CLEAN } from './sky-shaders.ts';
 import { brushes, galaxyTexture, noiseTexture } from './textures.ts';
 import type { Brushes, Textures } from './textures.ts';
 
@@ -57,8 +58,8 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       vec2 rd=roadAt(vW.xz+vec2(g2,g3)*1.6-.8);float close=1.-smoothstep(25.,90.,length(vViewPosition)),way=smoothstep(.2,.75,rd.x+(g3-.5)*.5*close);
       diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.455,.315,.205),gc*1.7,.35*(1.-gd))*(.84+.32*g3)*(1.-.2*smoothstep(.25,.75,rd.y+(g3-.5)*.4)*close),way*mix(.8,1.,smoothstep(300.,900.,length(vViewPosition))));`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,max(gd,way*.6)));'); }
       if (kind === 'crowd') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vCol;');
-      s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb+=haze(cameraPosition,vW);').replace('#include <common>', `#include <common>
-      ${HAZE}${kind === 'crowd' ? 'varying vec3 vCol,vLamp;' : ''}
+      s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb=min(clean(gl_FragColor.rgb+haze(cameraPosition,vW)),24.);' /* a bump map can give no number or an endless one at the edge of a triangle, and the glow would make a white flash of that one pixel */).replace('#include <common>', `#include <common>
+      ${CLEAN}${HAZE}${kind === 'crowd' ? 'varying vec3 vCol,vLamp;' : ''}
       uniform vec3 uUnder,uP[3];uniform float uGlow,uProj,uT;varying vec3 vLed,vGlow,vW;varying float vSky;
       ${kind === 'petal' ? `varying vec2 vSp;uniform sampler2D uPix;uniform float uTurns,uHit;${FETCH}
       vec3 spiral(vec2 q){float first=floor(vSp.x+.5),n=floor(vSp.y+.5),th=fract(atan(q.y,q.x+1e-5)/6.283185+1.),ro=length(q)*cos((fract(th*8.)-.5)*.785398)/.92388,r0=${SPIRAL_START.toFixed(3)},nf=(ro/.97-r0)/(1.-r0)*uTurns-th;vec3 c=vec3(0.);

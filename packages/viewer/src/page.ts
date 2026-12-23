@@ -1,13 +1,14 @@
-// The page's own parts, in plain HTML. The viewer fills in the buttons and hides what a stage does not have.
+// The page's own parts, in plain HTML: the same frame for every stage. The viewer fills in the buttons and hides what a stage does not have.
+// Round the picture: title and clock at the top left, a free corner at the top right, full screen at the bottom left, play buttons at the bottom right. Extras add to the corner and the play buttons.
 import type { Words } from '@stage/core';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 export const page = (title: string, words: Words, mapping: boolean) => `<main id="view"><canvas id="c"></canvas>
 <header><h1>${esc(title)}</h1><nav id="stages" aria-label="Stages"></nav><div id="now"><span id="clock"></span> <span id="part"></span> <span id="scene"></span></div></header>
-<svg id="compass" viewBox="-32 -32 64 64" role="img" aria-label="Compass"><circle r="27"/><path id="needle" d="M0-14 4 0H-4Z"/><path id="needle2" d="M0 14 4 0H-4Z"/><text>N</text><text>E</text><text>S</text><text>W</text><path d="M-4-31.500H4L0-26Z"/></svg>
+<div id="corner"></div>
 <div id="wait">Building the stage…</div>
-<div id="low"><div id="tag" hidden></div><div id="seekwrap" hidden><input type="range" id="seek" min="0" step=".1" value="0" aria-label="Place in the demo"></div><button class="go" id="play" aria-pressed="false"><i></i><span>Play demo</span></button></div></main>
+<div id="low"><div id="tag" hidden></div><button id="full" aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><div id="seekwrap" hidden><input type="range" id="seek" min="0" step=".1" value="0" aria-label="Place in the demo"></div><div id="plays"></div></div></main>
 <section id="p-time"><div><input type="range" id="hour" min="12" max="36" step=".05" value="18.55" aria-label="Time of day"><div id="scale"><span>12:00</span><span>18:00</span><span>0:00</span><span>6:00</span><span>12:00</span></div></div><div class="chips" id="times"></div><label class="sl">Clouds <input type="range" id="clouds" min="0" max="1" step=".01" value=".55"></label><label class="sl">Haze <input type="range" id="haze" min="0" max="1" step=".05" value=".4"></label><label class="sl" id="l-folk">People <input type="range" id="folk" min="0" max="1" step=".05" value="1"></label></section>
 <section id="p-light" hidden><div class="chips" id="programs"></div>
 <div id="wire"><h2>Patterns along the wire</h2><div class="chips" id="target" style="margin-bottom:10px"></div><div class="chips" id="flowers"></div>

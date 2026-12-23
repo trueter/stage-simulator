@@ -172,7 +172,7 @@ export interface Program {
 
 export interface Show {
   programs: Program[];
-  /** The demo: a camera flight through one evening, night and morning. */
+  /** The demo: a camera flight through one whole day. */
   flight?(sky: Sky): FlightPlan;
 }
 

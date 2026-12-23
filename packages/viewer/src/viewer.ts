@@ -1,5 +1,5 @@
 // The page: panels, views, the demo and the files, for any stage of any event.
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { buildStage, clock, createFlight, createSky, defaults, exportFiles, outline } from '@stage/core';
 import type { EventDefinition, Fixture, Point2, View } from '@stage/core';
 import { byName, EVENING, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
@@ -7,6 +7,7 @@ import { createScene, laserDefaults, PATTERNS } from '@stage/renderer';
 import type { LaserSettings, Look } from '@stage/renderer';
 import { drawingPage } from './drawing.ts';
 import type { Extra, MakeExtra } from './extras.ts';
+import { fullScreen } from './full.ts';
 import { esc, page } from './page.ts';
 import './page.css';
 
@@ -45,21 +46,22 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   function look(view: View, name = '') { for (const x of extras) x.cameraTaken?.(); scene.lookFrom(view); if (scene.stage) groups(); press('views', name); }
   const go = (name: string) => look(views[name], name);
 
-  const COURSE = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], dial: Element[] = [...$('compass').querySelectorAll('text')]; let facing: number;
-  function compass() { // the top is where the camera looks; its right-hand side stays level even when it looks straight down
-    const m = cam.matrixWorld.elements, h = sky.compass(m[0], m[2]) * Math.PI / 180 - Math.PI / 2, deg = Math.round(h * 180 / Math.PI * 2) / 2; if (deg === facing) return; facing = deg;
-    for (const id of ['needle', 'needle2']) $(id).setAttribute('transform', `rotate(${-deg})`);
-    dial.forEach((t, i) => { const a = i * Math.PI / 2 - h; t.setAttribute('x', (Math.sin(a) * 20).toFixed(1)); t.setAttribute('y', (-Math.cos(a) * 20).toFixed(1)); });
-    $('compass').setAttribute('aria-label', 'Looking ' + COURSE[(Math.round(deg / 45) % 8 + 8) % 8]);
+  // ---- The frame round the picture ----
+  const full = fullScreen($('view'), $('full'));
+  /** A button that plays something, at the bottom right. Gives back a function that says whether it is playing. */
+  function playButton(id: string, label: string, press: () => void) {
+    const b = document.createElement('button'), text = document.createElement('span'), show = (on: boolean) => { text.textContent = on ? 'Stop' : label; b.setAttribute('aria-pressed', String(on)); };
+    b.id = id; b.className = 'go'; b.append(document.createElement('i'), text); b.onclick = press; show(false); $('plays').append(b); return show;
   }
 
-  // ---- Demo: one evening, night and morning ----
-  const demo = { on: false, t: 0, cam: true, laser: {} as Partial<LaserSettings>, from: null as null | { t: number; turn: number; p: Vector3; l: Vector3; fov: number; cam: boolean } }, ease = (k: number) => k * k * (3 - 2 * k);
-  function play(on: boolean) { if (!flight) return; if (on) for (const x of extras) x.demoStarts?.(); demo.on = on; demo.cam = !calm; if (on) { if (scene.high) go(first); if (demo.t >= flight.long - .1) demo.t = 0; const at = flight.at(demo.t), away = cam.position.distanceTo(new Vector3(...at.p)), h = at.hour % 24; demo.from = { t: demo.t, turn: (scene.hour - h + 36) % 24 - 12, p: cam.position.clone(), l: ctl.target.clone(), fov: cam.userData.fov, cam: away < 2.5 }; if (!still.matches) tab(null); scene.reveal(); groups(); press('views', ''); } else demo.laser = {}; document.body.classList.toggle('demo', on); $('play').lastElementChild.textContent = on ? 'Stop' : 'Play demo'; $('play').setAttribute('aria-pressed', on); $('seekwrap').hidden = !on; if (!on) { cam.userData.fov = cam.userData.fov || 56; laserUi(); } }
+  // ---- Demo: one whole day ----
+  const demo = { on: false, t: 0, cam: true, laser: {} as Partial<LaserSettings>, from: null as null | { t: number; long: number; turn: number; p: Vector3; q: Quaternion; fov: number } }, ease = (k: number) => k * k * (3 - 2 * k);
+  const playing = playButton('play', 'Play demo', () => play(!demo.on)), ahead = new Vector3();
+  function play(on: boolean) { if (!flight) return; if (on) for (const x of extras) x.demoStarts?.(); demo.on = on; demo.cam = !calm; if (on) { if (scene.high) go(first); if (demo.t >= flight.long - .1) demo.t = 0; const at = flight.at(demo.t), away = cam.position.distanceTo(new Vector3(...at.p)), h = at.hour % 24; demo.from = { t: demo.t, long: MathUtils.clamp(away / 4, 2.5, 5), turn: (scene.hour - h + 36) % 24 - 12, p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.userData.fov }; if (!still.matches) tab(null); scene.reveal(); groups(); press('views', ''); } else demo.laser = {}; document.body.classList.toggle('demo', on); playing(on); $('seekwrap').hidden = !on; if (!on) { cam.userData.fov = cam.userData.fov || 56; laserUi(); } }
   function demoStep(dt: number) {
-    demo.t += dt; if (demo.t >= flight!.long) { demo.t = flight!.long; play(false); return; } const f = flight!.at(demo.t), o = demo.from, k = o ? Math.min(1, Math.abs(demo.t - o.t) / 2.5) : 1, e = ease(k); if (k === 1) demo.from = null;
-    setHour(f.hour + (1 - e) * (o?.turn ?? 0)); setProgram(byName(programs, f.program)); demo.laser = f.laser ? { ...f.laser, on: true } : { on: false }; $('seek').value = demo.t; $('scene').textContent = f.program; // it eases in from wherever the clock and the camera are, if the camera is near
-    if (demo.cam) { cam.position.set(...f.p); ctl.target.set(...f.look); let v = f.fov; if (o?.cam && k < 1) { cam.position.lerp(o.p, 1 - e); ctl.target.lerp(o.l, 1 - e); v += (o.fov - v) * (1 - e); } cam.userData.fov = v; scene.lens(); cam.lookAt(ctl.target); }
+    demo.t += dt; if (demo.t >= flight!.long) { demo.t = flight!.long; play(false); return; } const f = flight!.at(demo.t), o = demo.from, k = o ? Math.min(1, (demo.t - o.t) / o.long) : 1, e = ease(k); if (k === 1) demo.from = null;
+    setHour(f.hour + (1 - e) * (o?.turn ?? 0)); setProgram(byName(programs, f.program)); demo.laser = f.laser ? { ...f.laser, on: true, bright: LASER.bright * f.laserLevel } : { on: false }; $('seek').value = demo.t; $('scene').textContent = f.program; // it glides in from wherever the clock and the camera are
+    if (demo.cam) { cam.position.set(...f.p); ctl.target.set(...f.look); let v = f.fov; if (o && k < 1) { cam.lookAt(ctl.target); cam.quaternion.slerp(o.q, 1 - e); cam.position.lerp(o.p, 1 - e); ctl.target.copy(cam.position).addScaledVector(cam.getWorldDirection(ahead), 9); v += (o.fov - v) * (1 - e); } cam.userData.fov = v; scene.lens(); cam.lookAt(ctl.target); }
   }
   ctl.addEventListener('start', () => { demo.cam = false; for (const x of extras) x.cameraTaken?.(); });
 
@@ -75,7 +77,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   $('hour').oninput = (e: any) => { play(false); clearInterval(gliding); setHour(+e.target.value); };
   btns('programs', programs.map(p => p.name), n => { if (demo.on) play(false); setProgram(byName(programs, n)); }); press('programs', programs[0].name);
   btns('views', Object.keys(views), n => { demo.cam = false; go(n); const { hour } = views[n]; if (hour !== undefined && !demo.on && scene.night < .98) glide(hour); });
-  $('play').onclick = () => play(!demo.on); $('seek').max = flight?.long ?? 0; $('seek').oninput = (e: any) => { demo.t = +e.target.value; demo.from = null; demo.cam = !calm; };
+  $('seek').max = flight?.long ?? 0; $('seek').oninput = (e: any) => { demo.t = +e.target.value; demo.from = null; demo.cam = !calm; };
   // spirals and poles
   const BOTH = 'both', petals = { mode: PATTERN_MODES[0], legs: PATTERN_MODES[0], t: 0, on: BOTH };
   const pressed = () => press('flowers', petals.on === 'poles' ? petals.legs : petals.on === 'spirals' || petals.mode === petals.legs ? petals.mode : '');
@@ -112,7 +114,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   gl.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   gl.domElement.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
-    const r = gl.domElement.getBoundingClientRect(), v = new Vector3(); let best = 26, f0: Fixture | null = null;
+    const r = full.box(), v = new Vector3(); let best = 26, f0: Fixture | null = null;
     const scr = (p: Vector3) => { v.copy(p).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; };
     for (const f of scene.stage.fixtures) { if (scene.hidden.has(f.group)) continue; const p = outline(f);
       for (let i = 0; i < Math.max(1, p.length - 1); i++) { const a = scr(p[i]), b = scr(p[Math.min(i + 1, p.length - 1)]); if (!a || !b) continue; const dx = b[0] - a[0], dy = b[1] - a[1], k = MathUtils.clamp(((e.clientX - a[0]) * dx + (e.clientY - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(a[0] + dx * k - e.clientX, a[1] + dy * k - e.clientY); if (d < best) { best = d; f0 = f; } } }
@@ -142,14 +144,14 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
     for (const x of extras) x.update?.(dt);
     if (!extras.some(x => x.camera?.(dt)) && !(demo.on && demo.cam)) ctl.update();
     for (const x of extras) x.shake?.(now);
-    scene.draw(step === undefined ? raw : 0); compass();
+    scene.draw(step === undefined ? raw : 0);
   }
   function start() {
-    extras.push(...joins.map(join => join({ scene, $, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })); }, look: v => look(v), stopDemo: () => { if (demo.on) play(false); }, closePanel: () => { if (!still.matches) tab(null); }, calm })));
+    extras.push(...joins.map(join => join({ scene, sky, $, playButton, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })); }, look: v => look(v), stopDemo: () => { if (demo.on) play(false); }, closePanel: () => { if (!still.matches) tab(null); }, calm })));
     rebuild(); setHour(scene.hour); sizeInputs(); laserUi(); if (still.matches) document.body.classList.add('wide'); tab(null); tab('p-time'); go(first); groups(); fit(); if (calm) $('speed').value = 0; $('wait').remove(); gl.setAnimationLoop(n => { if (!planning()) frame(n); });
   }
   // For the browser's console, and for tests
-  Object.assign(window, { stage: { scene, extras, ctl, sign, signUi, frame, setPetals, PATTERN_MODES, govern: scene.govern, pixels: () => ({ leds: scene.pixels.length, room: scene.room }), sharp: () => scene.sharpness, gl, cam, LONG: flight?.long, go, tab, setHour, setProgram, byName: (n: string) => byName(programs, n), play, demo, LASER, laserUi, zipAll, programs, stop: () => gl.setAnimationLoop(null), info: () => { gl.info.autoReset = false; gl.info.reset(); frame(performance.now(), .01); gl.info.autoReset = true; return { calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: scene.sharpness }; } } });
+  Object.assign(window, { stage: { scene, extras, ctl, sign, signUi, frame, setPetals, PATTERN_MODES, govern: scene.govern, pixels: () => ({ leds: scene.pixels.length, room: scene.room }), sharp: () => scene.sharpness, gl, cam, LONG: flight?.long, go, tab, setHour, setProgram, byName: (n: string) => byName(programs, n), play, demo, flight, full, LASER, laserUi, zipAll, programs, stop: () => gl.setAnimationLoop(null), info: () => { gl.info.autoReset = false; gl.info.reset(); frame(performance.now(), .01); gl.info.autoReset = true; return { calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: scene.sharpness }; } } });
   const planning = () => root.classList.contains('planning'), begin = () => requestAnimationFrame(() => setTimeout(start, 30));
   if (planning()) addEventListener('stage-shown', begin, { once: true }); else begin(); // opened on the drawing: the show waits until someone asks for it
 }

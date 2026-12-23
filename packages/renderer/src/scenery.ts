@@ -37,7 +37,9 @@ export function tufts(scene: T.Scene, F: Uniforms['F'], streets: ReturnType<type
 }
 
 export function airDust(scene: T.Scene, dot: T.Texture) {
-  const p = new Float32Array(420 * 3); for (let i = 0; i < 420; i++) { p[i * 3] = (Math.random() - .5) * 18; p[i * 3 + 1] = Math.random() * 4.2 + .1; p[i * 3 + 2] = Math.random() * 17 - 5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const o = new T.Points(g, new T.PointsMaterial({ size: .02, map: dot, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); o.frustumCulled = false; scene.add(o); return o;
+  const p = new Float32Array(420 * 3); for (let i = 0; i < 420; i++) { p[i * 3] = (Math.random() - .5) * 18; p[i * 3 + 1] = Math.random() * 4.2 + .1; p[i * 3 + 2] = Math.random() * 17 - 5; } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const m = new T.PointsMaterial({ size: .02, map: dot, transparent: true, depthWrite: false, blending: T.AdditiveBlending }), o = new T.Points(g, m); o.frustumCulled = false; scene.add(o);
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <logdepthbuf_vertex>', 'gl_PointSize*=smoothstep(.2,1.1,-mvPosition.z);\n#include <logdepthbuf_vertex>'); }; // a grain right in front of the camera would fill the picture with white
+  return o;
 }
 
 // High up over the whole site: more ground, thinner haze, a marker on the stage, and no sky, since the hills and stars stand only a few hundred metres off

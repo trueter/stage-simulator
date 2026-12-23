@@ -6,7 +6,7 @@ import type { Plan } from '../stages/prayer-tree/stage.ts';
 
 const NOTES = [146.8, 293.7, 110, 164.8, 349.2, 220]; // a minor scale, the lowest on the big drums in front
 
-export const playDrums: MakeExtra = () => ({ scene, $, css }) => {
+export const playDrums: MakeExtra = () => ({ scene, $, css, box: edges }) => {
   let sound: AudioContext | undefined; const pads = () => (scene.stage.plan as Plan).pads;
   function ring(pad: number) { // a soft metal tone: the note, its octave and the fifth above
     sound ??= new AudioContext(); void sound.resume(); const t = sound.currentTime + .005;
@@ -21,7 +21,7 @@ export const playDrums: MakeExtra = () => ({ scene, $, css }) => {
   let down = [0, 0]; const canvas = scene.gl.domElement, v = new Vector3(), side = new Vector3();
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', e => {
-    if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || scene.hidden.has('Drums')) return; const box = canvas.getBoundingClientRect(); let best = 1.15, found = -1;
+    if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || scene.hidden.has('Drums')) return; const box = edges(); let best = 1.15, found = -1;
     pads().forEach((p, i) => { v.copy(p.centre).project(scene.cam); if (v.z > 1) return; side.setFromMatrixColumn(scene.cam.matrixWorld, 0).multiplyScalar(p.r).add(p.centre).project(scene.cam); const wide = Math.max(9, Math.abs(side.x - v.x) / 2 * box.width), d = Math.hypot((v.x + 1) / 2 * box.width + box.left - e.clientX, (1 - v.y) / 2 * box.height + box.top - e.clientY) / wide; if (d < best) { best = d; found = i; } });
     if (found >= 0) play(found);
   });

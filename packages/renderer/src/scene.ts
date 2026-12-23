@@ -140,7 +140,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   }
   let hiddenByView: string[] = [];
   let dpr = Math.min(devicePixelRatio || 1, 2);
-  function size() { const r = view.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height); gl.setPixelRatio(dpr); gl.setSize(w, h, false); comp.setPixelRatio(dpr); comp.setSize(w, h); bloom.resolution.set(w, h); cam.aspect = w / h; lens(); }
+  function size() { const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight); /* its own size, not its place on the screen: it can lie on its side */ gl.setPixelRatio(dpr); gl.setSize(w, h, false); comp.setPixelRatio(dpr); comp.setSize(w, h); bloom.resolution.set(w, h); cam.aspect = w / h; lens(); }
   function lens() { const w = cam.aspect, h = 1, v = T.MathUtils.degToRad(cam.userData.fov || 50); cam.fov = w < h ? T.MathUtils.radToDeg(Math.min(1.62, 2 * Math.atan(Math.tan(v / 2) * Math.min(1.6, h / w)))) : cam.userData.fov || 50; cam.updateProjectionMatrix(); }
   new ResizeObserver(() => { size(); if (st) comp.render(); }).observe(view);
 
