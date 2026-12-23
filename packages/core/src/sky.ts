@@ -81,6 +81,8 @@ export function createSky(site: Site, heading = 90) {
   return {
     /** Clock times at which the sun clears the skyline and goes behind it. */
     sunup, sundown,
+    /** Clock time in the evening at which the sun has sunk to a height in degrees, or midnight by the sun if it does not get that low. */
+    evening(alt: number) { let h = NOON; while (h < NOON + 12 && trueSun(h).alt > alt) h += .01; return h; },
     /** Unit vector towards the sun, and its height in degrees. */
     sunAt(hour: number) { const s = sun(hour); return { dir: turned(s.dir), alt: s.alt }; },
     /** A waning moon that climbs over the plain after dark. */

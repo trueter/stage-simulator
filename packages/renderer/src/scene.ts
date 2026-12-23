@@ -118,7 +118,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function show() { root?.children.forEach(o => { o.visible = !hidden.has(o.userData.group); }); gl.shadowMap.needsUpdate = true; }
 
   // ---- Time of day ----
-  let hour = 18.55, lastKey = new T.Vector3(), colours: SkyColours, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
+  let hour = site.opens ?? 18.55, lastKey = new T.Vector3(), colours: SkyColours, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
   function setHour(h: number) {
     hour = ((h % 24) + 24) % 24; const s = sky.sunAt(hour), moon = sky.moonAt(hour), sun = s.alt > -1.2; colours = skyAt(s.alt); const up = sky.clearance(hour), clear = Math.max(0, Math.min(1, up / .5 + .5)); skyU.clear.value = clear;
     skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...s.dir); skyU.moonD.value.set(...moon); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night;
@@ -140,7 +140,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   }
   let hiddenByView: string[] = [];
   let dpr = Math.min(devicePixelRatio || 1, 2);
-  function size() { const r = view.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height); gl.setPixelRatio(dpr); gl.setSize(w, h, false); comp.setPixelRatio(dpr); comp.setSize(w, h); bloom.resolution.set(w, h); cam.aspect = w / h; lens(); }
+  function size() { const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight); /* its own size, not its place on the screen: it can lie on its side */ gl.setPixelRatio(dpr); gl.setSize(w, h, false); comp.setPixelRatio(dpr); comp.setSize(w, h); bloom.resolution.set(w, h); cam.aspect = w / h; lens(); }
   function lens() { const w = cam.aspect, h = 1, v = T.MathUtils.degToRad(cam.userData.fov || 50); cam.fov = w < h ? T.MathUtils.radToDeg(Math.min(1.62, 2 * Math.atan(Math.tan(v / 2) * Math.min(1.6, h / w)))) : cam.userData.fov || 50; cam.updateProjectionMatrix(); }
   new ResizeObserver(() => { size(); if (st) comp.render(); }).observe(view);
 
@@ -186,6 +186,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     /** Shows again what the view had hidden. */
     reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show(); },
     render: () => comp.render(),
+    /** How flags get their light: shares of the strip above them, evenly from behind, from below, and as ink under black light. */
+    cloth: U.uCloth.value,
     /** Light of every zone as it reaches the stage. */
     zoneLight: U.uC.value,
     setClouds(v: number) { skyU.clouds.value = v; },

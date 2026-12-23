@@ -1,13 +1,20 @@
 // What an event can add to the page: something that moves in the scene, a button, a joke.
-import type { Stage, View } from '@stage/core';
+import type { Cue, Sky, Stage, View } from '@stage/core';
 import type { StageScene } from '@stage/renderer';
 import type { Scene, Texture } from 'three';
 
 export interface Page {
   scene: StageScene;
-  /** Finds a part of the page by its id. */
+  sky: Sky;
+  /** Finds a part of the page by its id. `corner`, at the top right of the picture, is free for extras. */
   $(id: string): any;
   css(text: string): void;
+  /** Adds a play button beside Play demo. Gives back a function that says whether it is playing. */
+  playButton(id: string, label: string, press: () => void): (on: boolean) => void;
+  /** Fills an element with buttons of which one is chosen, and starts with the first. Gives back a function that marks another one as chosen. */
+  chips(id: string, names: string[], pick: (name: string) => void): (name: string) => void;
+  /** The edges of the picture, in the units of the pointer events that the picture gets, also when it is turned on its side. */
+  box(): DOMRect;
   /** Goes to a view that is not in the list of views. */
   look(view: View): void;
   stopDemo(): void;
@@ -28,6 +35,9 @@ export interface Extra {
   /** After the camera has moved, just before the picture is drawn. */
   shake?(now: number): void;
   demoStarts?(): void;
+  /** The demo comes to its next part. Gives back a few words about what it adds to the program, if anything. */
+  demoCue?(cue: Cue): string | undefined;
+  demoEnds?(): void;
   /** Someone took over the camera or chose a view. */
   cameraTaken?(): void;
 }

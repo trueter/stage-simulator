@@ -5,7 +5,7 @@ import { at as position, place } from './geometry.ts';
 import type { Block, Fixture, Mesh, MirrorBall, Point2, Role } from './types.ts';
 
 export interface PropOptions extends Omit<Partial<Mesh>, 'name' | 'geo' | 'mat'> { group: string; material: string; shape: BufferGeometry; at?: Matrix4 }
-interface LightOptions extends Partial<Pick<Fixture, 'run' | 'own' | 'last' | 'reserve' | 'note' | 'nest' | 'data' | 'tube' | 'channels' | 'size'>> { label?: string; group: string; role: Role; zone: string; color?: number; color2?: number }
+interface LightOptions extends Partial<Pick<Fixture, 'run' | 'own' | 'last' | 'reserve' | 'note' | 'nest' | 'data' | 'tube' | 'channels' | 'size' | 'strength'>> { label?: string; group: string; role: Role; zone: string; color?: number; color2?: number }
 export interface LineOptions extends LightOptions, Partial<Pick<Fixture, 'closed' | 'corners' | 'wrap' | 'spiral' | 'sign'>> { path: Vector3[]; flat?: Point2[]; pixelsPerMetre?: number; pixels?: number }
 export interface PointOptions extends LightOptions { at: Vector3; flat?: Point2 }
 export interface SignOptions extends PointOptions { paths: Vector3[][]; flatPaths: Point2[][] }

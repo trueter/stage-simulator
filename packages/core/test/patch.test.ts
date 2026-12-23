@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildStage, defineStage, V } from '../src/index.ts';
+import { buildStage, csv, defineStage, V } from '../src/index.ts';
 import type { Kit } from '../src/index.ts';
 
 const stage = (build: (kit: Kit) => void, zones = ['a']) => buildStage(defineStage({ id: 'test', title: 'Test', sizes: [], zones: zones.map(id => ({ id })), build: kit => { build(kit); } }));
@@ -24,3 +24,6 @@ test('single lights come before pixel strips', () => {
 });
 test('two lights cannot have the same name', () => { assert.throws(() => stage(kit => { strip(kit, 'a', 1); strip(kit, 'a', 1); }), /Two lights/); });
 test('nine zones are too many', () => { assert.throws(() => stage(() => {}, [...'abcdefghi']), /9 light zones; 8 is the limit/); });
+test('the light list says what a wound strip is wound round', () => {
+  const list = csv(stage(kit => { strip(kit, 'a', 1, { wrap: 3 }); strip(kit, 'b', 1, { wrap: 3, note: 'pixel strip, 3 turns round the trunk' }); })); assert.match(list, /3 turns round the leg/); assert.match(list, /3 turns round the trunk/);
+});

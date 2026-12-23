@@ -17,6 +17,8 @@ export interface Pixel {
   base: number[];
   /** Metres of strip that it stands for (0 for a single light), and the size of a single light. */
   len: number; size: number;
+  /** How much light it throws, compared with what is usual for its role. */
+  strength: number;
   nest: number;
   /** Which spiral or pole it is on, or -1; turns of the strip; on a spiral the distance from the centre and the angle round it, 0 to 1. */
   spiral: number; pole: number; turns: number; rad: number; ang: number;
@@ -45,7 +47,7 @@ export function pixelMap(st: Stage): Pixel[] {
       const s1 = f.spiral && v.clone().applyMatrix4(f.spiral.inv), dx = f.sign ? v.x - f.sign.centre.x : 0, dy = f.sign ? v.y - f.sign.centre.y : 0;
       px.push({
         id: px.length, f: number, i, count: n, role: f.role, zone: f.zone, z8, x: v.x, y: v.y, z: v.z, u: q, s: runS + want, r: v.distanceTo(st.focus),
-        base: a.map((c, j) => c + (b[j] - c) * q), len: f.kind === 'line' ? f.len / n : 0, size: f.size || 0, nest: f.nest ?? 0,
+        base: a.map((c, j) => c + (b[j] - c) * q), len: f.kind === 'line' ? f.len / n : 0, size: f.size || 0, strength: f.strength ?? 1, nest: f.nest ?? 0,
         spiral, pole, turns: f.wrap || 1, rad: s1 ? Math.min(1, Math.hypot(s1.x, s1.y) / f.spiral!.r) : 0, ang: s1 ? (Math.atan2(s1.y, s1.x) / 6.28318 + 1) % 1 : 0,
         sign: f.sign ? f.sign.part : -1, round: f.sign ? (Math.atan2(dx, dy) / 6.28318 + 1) % 1 : 0, out: f.sign ? Math.hypot(dx, dy) / f.sign.R : 0, data: f.data ?? none,
       });
@@ -64,7 +66,7 @@ export function lightPoints(px: Pixel[], st: Stage): number[][] {
   const out: { x: number; y: number; z: number; w: number; len: number; f: number; zone: number }[] = [], total = new Float32Array(8); let cur: typeof out[number] | null = null;
   for (const p of px) {
     if (p.role === 'laser') { p.weight = 0; continue; }
-    const w = p.len ? p.len * (STRIP[p.role] ?? .5) : (SINGLE[p.role] ?? .3) * Math.max(.4, p.size * (SPREAD[p.role] ?? 1.6)); p.weight = w; total[p.z8] += w;
+    const w = p.strength * (p.len ? p.len * (STRIP[p.role] ?? .5) : (SINGLE[p.role] ?? .3) * Math.max(.4, p.size * (SPREAD[p.role] ?? 1.6))); p.weight = w; total[p.z8] += w;
     const step = p.role === 'flower' || p.role === 'outline' ? 99 : p.role === 'pole' ? .8 : st.zones[p.z8].fine ? .17 : .4;
     if (cur && p.len && cur.f === p.f && cur.len + p.len <= step) { const k = w / (cur.w + w); cur.x += (p.x - cur.x) * k; cur.y += (p.y - cur.y) * k; cur.z += (p.z - cur.z) * k; cur.w += w; cur.len += p.len; }
     else { cur = { x: p.x, y: p.y, z: p.z, w, len: p.len, f: p.f, zone: p.z8 }; out.push(cur); }

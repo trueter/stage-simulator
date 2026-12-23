@@ -2,13 +2,15 @@
 // Only the clock and the camera follow the table. The lights, the laser and the mirror balls keep their own pace.
 import type { Point3 } from './types.ts';
 
+/** What a part of the demo shows besides its program. Extras can read keys of their own. */
+export interface Cue { laser?: Record<string, any>; [extra: string]: any }
 export interface FlightPlan {
   /** How much faster the flight and the day pass than the seconds in the table. */
   pace?: number;
-  /** Seconds, clock (past 24 for the next morning), camera, looking at, lens. */
+  /** Seconds, clock (past 24 for the next day), camera, looking at, lens. A whole day ends where it began, so it can start again without a jump. */
   way: [seconds: number, clock: number, camera: Point3, look: Point3, lens: number][];
-  /** From second, program, laser (none: off). */
-  cues: [from: number, program: string, laser?: Record<string, any>][];
+  /** From second, program, and what goes with it. Without a laser, the laser is off. */
+  cues: [from: number, program: string, cue?: Cue][];
 }
 export type Flight = ReturnType<typeof createFlight>;
 
@@ -35,8 +37,8 @@ export function createFlight({ pace = 1, way, cues }: FlightPlan) {
     /** How many seconds it takes. */
     long: S[n - 1] / pace,
     at(sec: number) {
-      const t = Math.min(S[n - 1], Math.max(0, sec * pace)), p: Point3 = [px(t), py(t), pz(t)], a = pan(t), e = tilt(t), c = cues.findLast(s => t >= s[0])!;
-      return { hour: clock(t), program: c[1], laser: c[2], p, look: [p[0] + 9 * Math.sin(a) * Math.cos(e), p[1] + 9 * Math.sin(e), p[2] + 9 * Math.cos(a) * Math.cos(e)] as Point3, a, e, fov: lens(t) };
+      const t = Math.min(S[n - 1], Math.max(0, sec * pace)), p: Point3 = [px(t), py(t), pz(t)], a = pan(t), e = tilt(t), i = cues.findLastIndex(s => t >= s[0]), c = cues[i], soft = Math.min(t - c[0], (cues[i + 1]?.[0] ?? S[n - 1]) - t) / pace / 1.5;
+      return { hour: clock(t), part: i, program: c[1], cue: c[2] ?? {}, laserLevel: Math.max(0, Math.min(1, soft)), /* the laser comes and goes softly between two cues */ p, look: [p[0] + 9 * Math.sin(a) * Math.cos(e), p[1] + 9 * Math.sin(e), p[2] + 9 * Math.cos(a) * Math.cos(e)] as Point3, a, e, fov: lens(t) };
     },
   };
 }

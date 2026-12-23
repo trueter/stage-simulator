@@ -9,15 +9,13 @@ const VIEW: View = { at: [4.5, 2, 26], look: [12.5, 4.6, -4], fov: 56 }, CROWD =
 
 export const dune: MakeExtra = (scene, noise) => {
   const worms = sandworms(scene, noise), led = new Vector3(), state = { on: false, cam: false, t: 0 };
-  return ({ scene: s, $, css, look, stopDemo, closePanel, calm }) => {
+  return ({ scene: s, $, css, playButton, look, stopDemo, closePanel, calm }) => {
     css('#dune:not([aria-pressed=true]){background:#e9c58d}');
-    $('play').insertAdjacentHTML('afterend', '<button class="go" id="dune" aria-pressed="false"><i></i><span>Play Dune</span></button>');
-    const button = $('dune') as HTMLButtonElement, { cam, ctl } = s;
+    const playing = playButton('dune', 'Play Dune', () => play(!state.on)), { cam, ctl } = s;
     function play(on: boolean) {
-      if (on) stopDemo(); if (on === state.on) return; state.on = on; worms.set(on); button.lastElementChild!.textContent = on ? 'Stop' : 'Play Dune'; button.setAttribute('aria-pressed', String(on)); if (!on) { state.cam = false; return; }
+      if (on) stopDemo(); if (on === state.on) return; state.on = on; worms.set(on); playing(on); if (!on) { state.cam = false; return; }
       closePanel(); look(VIEW); state.t = 0; state.cam = !calm;
     }
-    button.onclick = () => play(!state.on);
     return {
       worms, play, state,
       demoStarts: () => play(false),

@@ -120,7 +120,7 @@ export function crowd(route: Point2[]) {
   const data = new Float32Array(PEOPLE * ROW * 4), tex = new T.DataTexture(data, ROW, PEOPLE, T.RGBAFormat, T.FloatType); tex.magFilter = tex.minFilter = T.NearestFilter;
   const names = Object.keys(MOVES).filter(k => k !== 'chat'), folk: Person[] = [], solid = new Uint8Array(G * G), wide = new Uint8Array(G * G);
   const at = (x: number, z: number) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z - MIDZ + HALF) / CELL); return i < 0 || j < 0 || i >= G || j >= G ? -1 : j * G + i; }, X = (c: number) => (c % G + .5) * CELL - HALF, Z = (c: number) => (Math.floor(c / G) + .5) * CELL - HALF + MIDZ;
-  let spots: any[] = [], light: any = null, changed = true, focus: Point2 = [0, 0];
+  let most = PEOPLE, spots: any[] = [], light: any = null, changed = true, focus: Point2 = [0, 0];
 
   function dress(i: number) { // a new person: nobody gets the same mix twice
     const mask: string[] = []; const wear = (...k: string[]) => mask.push(...k), glow = pick(LEDS); let other = pick(LEDS); if (other === glow) other = LEDS[(LEDS.indexOf(glow) + 4) % LEDS.length];
@@ -141,7 +141,7 @@ export function crowd(route: Point2[]) {
         for (let u = 0; u <= q; u++) for (let v = 0; v <= q - u; v++) { const f = u / q || 0, g = v / q || 0, y = a.y + (b.y - a.y) * f + (c.y - a.y) * g; if (y < .1 || y > 1.95) continue; const k = at(a.x + (b.x - a.x) * f + (c.x - a.x) * g, a.z + (b.z - a.z) * f + (c.z - a.z) * g); if (k >= 0) solid[k] = 1; } } }
     if (plan.staffOnly) { const { x: [x0, x1], z: [z0, z1] } = plan.staffOnly; for (let x = x0; x < x1; x += .2) for (let z = z0; z < z1; z += .2) { const c = at(x, z); if (c >= 0) solid[c] = 1; } }
     wide.fill(0); for (let k = 0; k < G * G; k++) if (solid[k]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = k + i + j * G; if (c >= 0 && c < G * G) wide[c] = 1; }
-    spots = []; focus = plan.focus; const free = (x: number, z: number) => { const c = at(x, z); return c >= 0 && !wide[c]; }, clear = (x: number, z: number, d: number) => route.every(p => Math.hypot(p[0] - x, p[1] - z) > d) && (plan.keepClear ?? []).every(p => Math.hypot(p[0] - x, p[1] - z) > 1.5);
+    spots = []; focus = plan.focus; most = Math.min(PEOPLE, plan.max ?? PEOPLE); const free = (x: number, z: number) => { const c = at(x, z); return c >= 0 && !wide[c]; }, clear = (x: number, z: number, d: number) => route.every(p => Math.hypot(p[0] - x, p[1] - z) > d) && (plan.keepClear ?? []).every(p => Math.hypot(p[0] - x, p[1] - z) > 1.5);
     const zone = ({ count: n, gap, kind, x: [x0, x1], z: [z0, z1], ok = () => true }: CrowdPlan['areas'][number]) => { for (let t = 0, k = 0; k < n && t < 9000; t++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (!free(x, z) || !ok(x, z) || !clear(x, z, kind === 'far' ? .9 : .35) || spots.some(p => Math.hypot(p.x - x, p.z - z) < gap)) continue; spots.push({ x, z, kind, who: null }); k++; } };
     plan.areas.forEach(zone);
     if (plan.chat) { const { count, x: [x0, x1], z: [z0, z1], ok = () => true } = plan.chat; for (let k = 0, t = 0; k < count && t < 900; t++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (!ok(x, z) || !free(x, z) || !clear(x, z, 1.6) || spots.some(p => Math.hypot(p.x - x, p.z - z) < 1.5)) continue; const n = 2 + (chance(.6) ? 1 : 0), a0 = r() * 6; const ring = Array.from({ length: n }, (_, i): Spot => [x + .48 * cos(a0 + i / n * 6.283), z + .48 * sin(a0 + i / n * 6.283)]); if (!ring.every(p => free(...p))) continue; for (const p of ring) spots.push({ x: p[0], z: p[1], kind: 'chat', cx: x, cz: z, who: null }); k++; } } // friends standing together
@@ -175,8 +175,8 @@ export function crowd(route: Point2[]) {
   function fill(want: number) { for (let i = 0; i < PEOPLE; i++) { const p = folk[i]; if (i < want && !p?.on) { const n = join(i); if (n) { n.x = n.spot.x; n.z = n.spot.z; n.yaw = facing(n); n.grow = 1; n.stay *= r(); n.sit = true; } } } }
   // dt: real seconds. beat: beats danced so far. eye: the camera, which people make way for.
   function update(dt: number, beat: number, hour: number, amount: number, eye: T.Vector3, shapes: any, blobs: any) {
-    const want = Math.round(PEOPLE * amount * busy(hour)); let here = 0, going = 0; for (const p of folk) if (p?.on) p.leave ? going++ : here++;
-    if (!folk.length) { fill(want); for (let k = 0; k < PEOPLE * .1; k++) { const p = pick(folk.filter(p => p?.on)); if (p) { depart(p); if (chance(.5)) { p.leave = false; p.spot = choose(['floor', 'far', 'chat']); if (p.spot) p.spot.who = p; else depart(p); } const g = gate(), f = .25 + .5 * r(); p.x += (g[0] - p.x) * f; p.z += (g[1] - p.z) * f; p.sit = false; } } }
+    const want = Math.round(most * amount * busy(hour)); let here = 0, going = 0; for (const p of folk) if (p?.on) p.leave ? going++ : here++;
+    if (!folk.length) { fill(want); for (let k = 0; k < most * .1; k++) { const p = pick(folk.filter(p => p?.on)); if (p) { depart(p); if (chance(.5)) { p.leave = false; p.spot = choose(['floor', 'far', 'chat']); if (p.spot) p.spot.who = p; else depart(p); } const g = gate(), f = .25 + .5 * r(); p.x += (g[0] - p.x) * f; p.z += (g[1] - p.z) * f; p.sit = false; } } }
     wait -= dt; if (wait <= 0) { const gap = want - here; if (gap > 0) { const n = min(gap, chance(.45) ? 1 : chance(.6) ? 2 : 3); let first = null; for (let i = 0, k = 0; i < PEOPLE && k < n; i++) if (!folk[i]?.on) { const q = join(i, first); if (q) first ??= q; k++; } } else if (gap < -2) { const q = pick(folk.filter(p => p?.on && !p.leave && p.sit)); if (q) depart(q); } wait = max(.25, 5 - abs(gap) * .16) * (.6 + .8 * r()); }
     plans = 0; let n = 0;
     for (let i = 0; i < PEOPLE; i++) {

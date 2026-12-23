@@ -11,7 +11,7 @@ export async function glb(st: Stage): Promise<Uint8Array<ArrayBuffer>> {
   const root = new T.Group(), groups: Record<string, T.Group> = {}, mats: Record<string, T.Material> = {}, paint = st.def.paint ?? {}; root.name = 'stage';
   const mat = (name: string, color: number, glows = false) => mats[name] ??= new T.MeshStandardMaterial({ name, color, side: T.DoubleSide, ...(glows ? { emissive: color, emissiveIntensity: 1 } : {}) });
   const into = (group: string, o: T.Object3D) => { if (!groups[group]) { groups[group] = new T.Group(); groups[group].name = group; root.add(groups[group]); } groups[group].add(o); };
-  for (const m of st.meshes) { const o = new T.Mesh(m.geo, mat(m.mat, paint[m.mat] ?? NO_COLOUR)); o.name = m.name; into(m.group, o); }
+  for (const m of st.meshes) { if (m.pageOnly) continue; const o = new T.Mesh(m.geo, mat(m.mat, paint[m.mat] ?? NO_COLOUR)); o.name = m.name; into(m.group, o); }
   for (const f of st.fixtures) {
     const paths = f.paths ?? (f.kind === 'line' ? [outline(f)] : []);
     paths.forEach((q, i) => {

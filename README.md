@@ -1,6 +1,6 @@
 # stage-simulator
 
-Virtual festival stages, for planning the build and preparing MadMapper and DMX work. The first one is Why Not at AfrikaBurn 2027.
+Virtual festival stages, for planning the build and preparing MadMapper and DMX work. There are two: Why Not at AfrikaBurn 2027, and the prayer grove, an installation of LED prayer flags, trees and a prayer tent (`pnpm dev prayer-grove`).
 
 ## Start
 
@@ -19,10 +19,14 @@ Then open the address it prints. `pnpm build afrikaburn-2027` writes a page that
 
 Both copy the smallest working stage, one box with one LED strip, from `events/starter`. Everything about a stage starts in its `stage.ts`: sizes, parts, lights and views. The rest is optional, and the page hides the controls for what a stage does not have:
 
-- `show.ts`: its own light programs and a demo flight. Without it, a stage uses the general programs.
+- `show.ts`: its own light programs and a demo flight. Without it, a stage uses the general programs. A demo is one whole day without a cut, from sunset to sunset. A little more than half of it is night, and every light program and laser pattern has its hour.
 - `look.ts`: painted textures and special materials. Hand it over in the event's `main.ts`.
 - `drawing.ts`: the measured drawing for the builder.
 - A laser, a crowd, projection surfaces.
+
+The prayer grove was built from a single picture. Its sizes are measured in that picture, except the flags, which follow the drawing for the factory. Its place and month are not known yet: `events/prayer-grove/site/site.ts` uses Berlin in June. Its six drums can be played on the page, and every beat runs through the lights. Under Lights, the part "Prayer flags" compares ways to light the flags: the planned LED garland, a light in every flag, floodlights and black light, each with its own patterns and colours. Only the garland is in the plan and in the exported files.
+
+Every page has the same frame: title and clock at the top left, full screen at the bottom left, play buttons at the bottom right, panels below or beside the picture. An event adds its own things to it through `extras` in its `main.ts`. For example, Why Not has a compass (`compass` from `@stage/viewer`) and Play Dune (`playButton` in `extras/dune.ts`). On a phone held upright, full screen turns the picture on its side.
 
 Two stages of one event share its place, sun and streets. A stage somewhere else is a new event.
 
