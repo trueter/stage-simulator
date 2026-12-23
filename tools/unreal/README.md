@@ -17,6 +17,7 @@ Run on 2026-12-23 with Unreal 5.9.0 on an M1 Max with macOS 27.2.1, without hard
 Needs Unreal Engine 5.9 from the Epic Games Launcher, Xcode, and Apple's shader compiler (`xcodebuild -downloadComponent MetalToolchain`).
 
     tools/unreal/StageTest/run.sh        # Lumen in software: any Apple Silicon Mac
+    tools/unreal/StageTest/run.sh speed  # afterwards: frame rates with the whole stage lit, at several quality levels
     tools/unreal/StageTest/run.sh full   # with hardware ray tracing and MegaLights: M2 or newer
 
 It imports the model, builds the level, takes three pictures and closes. They land in `StageTest/Saved/StageTest/<mode>/`, with a `report.json` that lists what did not work. The options are at the top of `StageTest/Scripts/build.py`. If the engine is in another folder, put the path of its `UnrealEditor` in `UNREAL`. Unreal changes files in `Config/` when it starts; don't commit those, because one gets a security token. To look around afterwards, open `StageTest.uproject`.
