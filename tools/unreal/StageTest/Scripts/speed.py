@@ -22,7 +22,7 @@ SINGLE = {'Clouds': .35, 'Stars': .03, 'Uplights': .3, 'Umbrellas': .25, 'Front 
 PIECE = {'Star garland': 2.0, 'Main pyramid': .9, 'Front stage': 1.5, 'Trees': 1.5, 'Flowers': 99, 'Why Not sign': 99}  # metres of strip that share a light
 
 # On the M1 Max, 50 percent of the resolution took as long as 67: the editor does not seem to go that low.
-# name, lights, how many of them throw shadows, Lumen, quality of light (engine levels: 3 = epic, 2 = high), share of the resolution, haze, Lumen detail, console variables console variables (and 'lights': how many at most, 'reach': times the normal distance)
+# name, lights, how many of them throw shadows, Lumen, quality of light (engine levels: 3 = epic, 2 = high), share of the resolution, haze, Lumen detail, console variables (and 'lights': how many at most, 'reach': times the normal distance)
 STEPS = [
     ('0 as in the first test', 'first', 110, True, 3, 100, True, 2.0),
     ('1 whole stage, no LED shadows', 'whole', 0, True, 3, 100, True, 1.0),

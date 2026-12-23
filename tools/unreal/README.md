@@ -12,6 +12,24 @@ Run on 2026-12-23 with Unreal 5.9.0 on an M1 Max with macOS 27.2.1, without hard
 - Slower: about 9 frames a second in the editor, with only 110 lights, all throwing shadows. Nothing was tuned for speed.
 - Not Unreal's doing: LED strips that are off look pale on our page because it gives them a faint glow of their own. The stars and clouds in the sky were not brought over.
 
+## Speed
+
+Measured on an M1 Max with 24 GPU cores, on battery, with every LED on the stage lit, in an editor window of 1938 × 1090. `pictures/speed/` has pictures of some of the steps, named by number, and all the numbers in `speed.json`.
+
+| Step | Lights | Resolution | Frames a second |
+| --- | --- | --- | --- |
+| 1 | 316, no shadows | full | 8.5 |
+| 7 | 316, no shadows | 67% | 17 to 19 |
+| 13 | the 100 strongest, no shadows | 67% | 27 to 32 |
+| 19 | 182 merged, shorter reach, no shadows | 67% | 34 to 36 |
+| 21 | the same, 12 of them with shadows | 67% | 33 |
+
+- Best for designing shows: step 21. Merged means that one light stands for up to three times as much strip; the strips still glow along their whole length.
+- What it loses against all 316 lights: small spots of light along the strips melt into fewer, larger ones, and most LEDs throw no shadow.
+- With only the 100 strongest, the tent and the containers go dark.
+- The graphics chip is the limit, and the separate lights cost it the most. Bounced light and haze are cheap.
+- Not measured: LEDs that change with a show, and a window of its own without the editor. The 50% steps were hardly faster than 67%, so that setting probably did not take effect.
+
 ## Run it on a Mac
 
 Needs Unreal Engine 5.9 from the Epic Games Launcher, Xcode, and Apple's shader compiler (`xcodebuild -downloadComponent MetalToolchain`).
