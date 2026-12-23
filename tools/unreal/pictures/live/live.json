@@ -1,0 +1,87 @@
+{
+ "engine": "5.9.0-61469031+++UE5+Release-5.9",
+ "steps": [
+  {
+   "name": "still",
+   "fps": 33.0,
+   "frame_ms": 30.3,
+   "slowest_twentieth_ms": 32.1,
+   "slowest_ms": 41.9,
+   "light_updates_a_second": 0.0,
+   "from_bridge_a_second": 0.0,
+   "update_ms": null
+  },
+  {
+   "name": "moving",
+   "fps": 33.0,
+   "frame_ms": 30.3,
+   "slowest_twentieth_ms": 31.9,
+   "slowest_ms": 43.0,
+   "light_updates_a_second": 31.3,
+   "from_bridge_a_second": 60.3,
+   "update_ms": {
+    "arithmetic": 0.94,
+    "texture": 1.37,
+    "lights": 1.17
+   }
+  },
+  {
+   "name": "moving, bounced light at normal speed",
+   "fps": 35.4,
+   "frame_ms": 28.3,
+   "slowest_twentieth_ms": 29.6,
+   "slowest_ms": 37.7,
+   "light_updates_a_second": 32.7,
+   "from_bridge_a_second": 60.1,
+   "update_ms": {
+    "arithmetic": 0.94,
+    "texture": 1.35,
+    "lights": 1.16
+   }
+  },
+  {
+   "name": "moving again",
+   "fps": 33.1,
+   "frame_ms": 30.2,
+   "slowest_twentieth_ms": 32.0,
+   "slowest_ms": 41.6,
+   "light_updates_a_second": 30.7,
+   "from_bridge_a_second": 60.2,
+   "update_ms": {
+    "arithmetic": 0.95,
+    "texture": 1.37,
+    "lights": 1.18
+   }
+  }
+ ],
+ "pictures": [
+  {
+   "name": "moving_1",
+   "made": true
+  },
+  {
+   "name": "moving_2",
+   "made": true
+  },
+  {
+   "name": "moving_3",
+   "made": true
+  },
+  {
+   "name": "all_on",
+   "made": true
+  },
+  {
+   "name": "off_at_once",
+   "made": true
+  },
+  {
+   "name": "off_after_3_seconds",
+   "made": true
+  }
+ ],
+ "problems": [],
+ "lights": 182,
+ "shining_meshes": 67,
+ "materials": 12
+}

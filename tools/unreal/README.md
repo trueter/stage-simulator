@@ -43,7 +43,9 @@ It imports the model, builds the level, takes three pictures and closes. They la
 
 ## Live light
 
-`run.sh live` opens the stage and shows what MadMapper (or anything else) sends as Art-Net or sACN, on every LED and in the light around it. It uses the setting of step 21 above and stays open until you close it; don't save the level when Unreal asks. `run.sh live-test` sends a moving test signal that stays on this Mac, measures the speed and takes pictures.
+`run.sh live` opens the stage and shows what MadMapper (or anything else) sends as Art-Net or sACN, on every LED and in the light around it. It uses the setting of step 21 above, with a slightly shorter reach of the lights and cheaper edge smoothing, and stays open until you close it; don't save the level when Unreal asks. `run.sh live-test` sends a moving test signal that stays on this Mac, measures the speed and takes pictures.
+
+On an M1 Max a moving show runs at 33 frames a second, as fast as a still picture (`pictures/live/`). The graphics chip is the limit; one light update takes the processor about 3.5 ms.
 
 - `tools/bridge` receives the light data, as for our own page, and `run.sh` starts it. It needs Node (`mise install`) and `pnpm install`.
 - `Scripts/live_data.py` turns every frame into a small picture with one dot per LED and a colour for each of the 182 lights. The surfaces that shine (strips, flowers, clouds, stars, umbrellas and the sign) look up their dots through the model's second texture coordinates, which `prepare.ts` writes. `Scripts/live.py` hands both to Unreal.
