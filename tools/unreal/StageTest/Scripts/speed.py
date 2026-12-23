@@ -5,21 +5,20 @@ Every step waits, measures the editor's frames for a few seconds and takes a pic
 """
 import json
 import os
+import sys
 import time
 import traceback
 
 import unreal
 
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
+from live_data import PER_METRE, PIECE, SINGLE
+
 STAGE = os.path.join(PROJECT, '..', '..', '..', 'events', 'afrikaburn-2027', 'stages', 'why-not', 'exports', 'pixel-positions.json')
 OUT = os.path.join(PROJECT, 'Saved', 'StageTest', 'speed')
 os.makedirs(OUT, exist_ok=True)
 REPORT = {'engine': unreal.SystemLibrary.get_engine_version(), 'steps': [], 'problems': []}
-
-# Light of a strip per metre and of a single light, as in packages/lights/src/pixels.ts, times 10 candela
-PER_METRE = {'Star garland': .55, 'Main pyramid': .72, 'Front stage': .7, 'Trees': .3, 'Flowers': .03, 'Why Not sign': .06}
-SINGLE = {'Clouds': .35, 'Stars': .03, 'Uplights': .3, 'Umbrellas': .25, 'Front stage': .3, 'Why Not sign': .75}
-PIECE = {'Star garland': 2.0, 'Main pyramid': .9, 'Front stage': 1.5, 'Trees': 1.5, 'Flowers': 99, 'Why Not sign': 99}  # metres of strip that share a light
 
 # On the M1 Max, 50 percent of the resolution took as long as 67: the editor does not seem to go that low.
 # name, lights, how many of them throw shadows, Lumen, quality of light (engine levels: 3 = epic, 2 = high), share of the resolution, haze, Lumen detail, console variables (and 'lights': how many at most, 'reach': times the normal distance)

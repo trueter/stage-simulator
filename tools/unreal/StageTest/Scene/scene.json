@@ -1735,5 +1735,829 @@
    "candela": 4.9465,
    "size": 0.35
   }
- ]
+ ],
+ "live": {
+  "picture": [
+   320,
+   31
+  ],
+  "glow": 24.3,
+  "places": {
+   "pyramid_front_left": [
+    0,
+    0,
+    162
+   ],
+   "pyramid_front_right": [
+    0,
+    1,
+    162
+   ],
+   "pyramid_rear_right": [
+    0,
+    2,
+    162
+   ],
+   "pyramid_rear_left": [
+    0,
+    3,
+    162
+   ],
+   "deck_dj_side_1": [
+    162,
+    3,
+    65
+   ],
+   "deck_dj_side_2": [
+    227,
+    3,
+    58
+   ],
+   "deck_dj_side_3": [
+    0,
+    4,
+    65
+   ],
+   "deck_crowd_side_1": [
+    65,
+    4,
+    94
+   ],
+   "deck_crowd_side_2": [
+    159,
+    4,
+    94
+   ],
+   "small_pyramid_left_crowd_left": [
+    0,
+    5,
+    115
+   ],
+   "small_pyramid_left_crowd_right": [
+    115,
+    5,
+    115
+   ],
+   "small_pyramid_left_dj_right": [
+    0,
+    6,
+    115
+   ],
+   "small_pyramid_left_dj_left": [
+    115,
+    6,
+    115
+   ],
+   "front_foot_left_1": [
+    230,
+    6,
+    1
+   ],
+   "front_foot_left_2": [
+    231,
+    6,
+    1
+   ],
+   "small_pyramid_right_crowd_left": [
+    0,
+    7,
+    115
+   ],
+   "small_pyramid_right_crowd_right": [
+    115,
+    7,
+    115
+   ],
+   "small_pyramid_right_dj_right": [
+    0,
+    8,
+    115
+   ],
+   "small_pyramid_right_dj_left": [
+    115,
+    8,
+    115
+   ],
+   "front_foot_right_1": [
+    230,
+    8,
+    1
+   ],
+   "front_foot_right_2": [
+    231,
+    8,
+    1
+   ],
+   "cloud_sign_1": [
+    232,
+    8,
+    1
+   ],
+   "umbrella_1": [
+    233,
+    8,
+    1
+   ],
+   "cloud_sign_2": [
+    234,
+    8,
+    1
+   ],
+   "umbrella_2": [
+    235,
+    8,
+    1
+   ],
+   "umbrella_3": [
+    236,
+    8,
+    1
+   ],
+   "umbrella_4": [
+    237,
+    8,
+    1
+   ],
+   "star_01": [
+    238,
+    8,
+    28
+   ],
+   "star_02": [
+    266,
+    8,
+    28
+   ],
+   "star_03": [
+    0,
+    9,
+    44
+   ],
+   "star_04": [
+    44,
+    9,
+    30
+   ],
+   "star_05": [
+    74,
+    9,
+    39
+   ],
+   "star_06": [
+    113,
+    9,
+    39
+   ],
+   "star_07": [
+    152,
+    9,
+    30
+   ],
+   "star_11": [
+    182,
+    9,
+    52
+   ],
+   "star_12": [
+    234,
+    9,
+    59
+   ],
+   "star_13": [
+    0,
+    10,
+    59
+   ],
+   "star_14": [
+    59,
+    10,
+    29
+   ],
+   "star_15": [
+    88,
+    10,
+    29
+   ],
+   "star_16": [
+    117,
+    10,
+    52
+   ],
+   "why_not_logo": [
+    169,
+    10,
+    68
+   ],
+   "why_not_question_marks": [
+    0,
+    11,
+    102
+   ],
+   "why_not_circle_inner": [
+    102,
+    11,
+    90
+   ],
+   "why_not_circle_outer": [
+    192,
+    11,
+    105
+   ],
+   "why_not_rays": [
+    0,
+    12,
+    315
+   ],
+   "why_not_fills": [
+    315,
+    12,
+    1
+   ],
+   "laser": [
+    316,
+    12,
+    1
+   ],
+   "flower_back_left_1": [
+    0,
+    13,
+    120
+   ],
+   "flower_back_left_2": [
+    120,
+    13,
+    120
+   ],
+   "flower_back_right_1": [
+    0,
+    14,
+    120
+   ],
+   "flower_back_right_2": [
+    120,
+    14,
+    120
+   ],
+   "left_edge_top": [
+    0,
+    15,
+    119
+   ],
+   "left_edge_bottom": [
+    119,
+    15,
+    119
+   ],
+   "left_triangle_large": [
+    0,
+    16,
+    176
+   ],
+   "left_triangle_middle": [
+    176,
+    16,
+    110
+   ],
+   "left_triangle_inner": [
+    0,
+    17,
+    54
+   ],
+   "left_triangle_1": [
+    54,
+    17,
+    42
+   ],
+   "left_triangle_2": [
+    96,
+    17,
+    42
+   ],
+   "left_triangle_3": [
+    138,
+    17,
+    42
+   ],
+   "left_triangle_4": [
+    180,
+    17,
+    42
+   ],
+   "left_uplight_1": [
+    222,
+    17,
+    1
+   ],
+   "left_uplight_2": [
+    223,
+    17,
+    1
+   ],
+   "left_uplight_3": [
+    224,
+    17,
+    1
+   ],
+   "left_uplight_4": [
+    225,
+    17,
+    1
+   ],
+   "left_uplight_5": [
+    226,
+    17,
+    1
+   ],
+   "left_uplight_6": [
+    227,
+    17,
+    1
+   ],
+   "left_tree_front_trunk": [
+    228,
+    17,
+    40
+   ],
+   "left_tree_front_root_1": [
+    268,
+    17,
+    22
+   ],
+   "left_tree_front_root_2": [
+    290,
+    17,
+    22
+   ],
+   "left_tree_front_arch": [
+    0,
+    18,
+    65
+   ],
+   "left_tree_front_branch_1": [
+    65,
+    18,
+    42
+   ],
+   "left_tree_front_branch_2": [
+    107,
+    18,
+    71
+   ],
+   "left_tree_front_twig_1": [
+    178,
+    18,
+    16
+   ],
+   "left_tree_front_twig_2": [
+    194,
+    18,
+    14
+   ],
+   "left_tree_front_stem_1": [
+    208,
+    18,
+    14
+   ],
+   "left_tree_front_stem_2": [
+    222,
+    18,
+    16
+   ],
+   "left_tree_front_stem_3": [
+    238,
+    18,
+    15
+   ],
+   "left_tree_front_stem_4": [
+    253,
+    18,
+    15
+   ],
+   "left_tree_rear_trunk": [
+    268,
+    18,
+    45
+   ],
+   "left_tree_rear_root_1": [
+    0,
+    19,
+    21
+   ],
+   "left_tree_rear_root_2": [
+    21,
+    19,
+    21
+   ],
+   "left_tree_rear_branch_1": [
+    42,
+    19,
+    43
+   ],
+   "left_tree_rear_branch_2": [
+    85,
+    19,
+    43
+   ],
+   "left_tree_rear_branch_3": [
+    128,
+    19,
+    30
+   ],
+   "left_tree_rear_twig_1": [
+    158,
+    19,
+    16
+   ],
+   "left_tree_rear_stem_1": [
+    174,
+    19,
+    18
+   ],
+   "left_tree_rear_stem_2": [
+    192,
+    19,
+    18
+   ],
+   "left_tree_rear_stem_3": [
+    210,
+    19,
+    12
+   ],
+   "left_tree_rear_stem_4": [
+    222,
+    19,
+    17
+   ],
+   "left_flower_1": [
+    0,
+    20,
+    120
+   ],
+   "left_flower_2": [
+    120,
+    20,
+    120
+   ],
+   "left_flower_3": [
+    0,
+    21,
+    120
+   ],
+   "left_flower_4": [
+    120,
+    21,
+    120
+   ],
+   "left_flower_5": [
+    0,
+    22,
+    120
+   ],
+   "left_flower_6": [
+    120,
+    22,
+    120
+   ],
+   "right_edge_top": [
+    0,
+    23,
+    119
+   ],
+   "right_edge_bottom": [
+    119,
+    23,
+    119
+   ],
+   "right_triangle_large": [
+    0,
+    24,
+    176
+   ],
+   "right_triangle_middle": [
+    176,
+    24,
+    110
+   ],
+   "right_triangle_inner": [
+    0,
+    25,
+    54
+   ],
+   "right_triangle_1": [
+    54,
+    25,
+    42
+   ],
+   "right_triangle_2": [
+    96,
+    25,
+    42
+   ],
+   "right_triangle_3": [
+    138,
+    25,
+    42
+   ],
+   "right_triangle_4": [
+    180,
+    25,
+    42
+   ],
+   "right_uplight_1": [
+    222,
+    25,
+    1
+   ],
+   "right_uplight_2": [
+    223,
+    25,
+    1
+   ],
+   "right_uplight_3": [
+    224,
+    25,
+    1
+   ],
+   "right_uplight_4": [
+    225,
+    25,
+    1
+   ],
+   "right_uplight_5": [
+    226,
+    25,
+    1
+   ],
+   "right_uplight_6": [
+    227,
+    25,
+    1
+   ],
+   "right_tree_front_trunk": [
+    228,
+    25,
+    40
+   ],
+   "right_tree_front_root_1": [
+    268,
+    25,
+    22
+   ],
+   "right_tree_front_root_2": [
+    290,
+    25,
+    22
+   ],
+   "right_tree_front_arch": [
+    0,
+    26,
+    65
+   ],
+   "right_tree_front_branch_1": [
+    65,
+    26,
+    42
+   ],
+   "right_tree_front_branch_2": [
+    107,
+    26,
+    71
+   ],
+   "right_tree_front_twig_1": [
+    178,
+    26,
+    16
+   ],
+   "right_tree_front_twig_2": [
+    194,
+    26,
+    14
+   ],
+   "right_tree_front_stem_1": [
+    208,
+    26,
+    14
+   ],
+   "right_tree_front_stem_2": [
+    222,
+    26,
+    16
+   ],
+   "right_tree_front_stem_3": [
+    238,
+    26,
+    15
+   ],
+   "right_tree_front_stem_4": [
+    253,
+    26,
+    15
+   ],
+   "right_tree_rear_trunk": [
+    268,
+    26,
+    45
+   ],
+   "right_tree_rear_root_1": [
+    0,
+    27,
+    21
+   ],
+   "right_tree_rear_root_2": [
+    21,
+    27,
+    21
+   ],
+   "right_tree_rear_branch_1": [
+    42,
+    27,
+    43
+   ],
+   "right_tree_rear_branch_2": [
+    85,
+    27,
+    43
+   ],
+   "right_tree_rear_branch_3": [
+    128,
+    27,
+    30
+   ],
+   "right_tree_rear_twig_1": [
+    158,
+    27,
+    16
+   ],
+   "right_tree_rear_stem_1": [
+    174,
+    27,
+    18
+   ],
+   "right_tree_rear_stem_2": [
+    192,
+    27,
+    18
+   ],
+   "right_tree_rear_stem_3": [
+    210,
+    27,
+    12
+   ],
+   "right_tree_rear_stem_4": [
+    222,
+    27,
+    17
+   ],
+   "right_flower_1": [
+    0,
+    28,
+    120
+   ],
+   "right_flower_2": [
+    120,
+    28,
+    120
+   ],
+   "right_flower_3": [
+    0,
+    29,
+    120
+   ],
+   "right_flower_4": [
+    120,
+    29,
+    120
+   ],
+   "right_flower_5": [
+    0,
+    30,
+    120
+   ],
+   "right_flower_6": [
+    120,
+    30,
+    120
+   ],
+   "cloud_left_1": [
+    240,
+    30,
+    1
+   ],
+   "star_shape_left_1": [
+    241,
+    30,
+    1
+   ],
+   "cloud_left_2": [
+    242,
+    30,
+    1
+   ],
+   "cloud_left_3": [
+    243,
+    30,
+    1
+   ],
+   "star_shape_left_2": [
+    244,
+    30,
+    1
+   ],
+   "cloud_left_4": [
+    245,
+    30,
+    1
+   ],
+   "cloud_left_5": [
+    246,
+    30,
+    1
+   ],
+   "star_shape_left_3": [
+    247,
+    30,
+    1
+   ],
+   "cloud_left_6": [
+    248,
+    30,
+    1
+   ],
+   "cloud_left_7": [
+    249,
+    30,
+    1
+   ],
+   "star_shape_left_4": [
+    250,
+    30,
+    1
+   ],
+   "cloud_left_8": [
+    251,
+    30,
+    1
+   ],
+   "cloud_right_1": [
+    252,
+    30,
+    1
+   ],
+   "star_shape_right_1": [
+    253,
+    30,
+    1
+   ],
+   "cloud_right_2": [
+    254,
+    30,
+    1
+   ],
+   "cloud_right_3": [
+    255,
+    30,
+    1
+   ],
+   "star_shape_right_2": [
+    256,
+    30,
+    1
+   ],
+   "cloud_right_4": [
+    257,
+    30,
+    1
+   ],
+   "cloud_right_5": [
+    258,
+    30,
+    1
+   ],
+   "star_shape_right_3": [
+    259,
+    30,
+    1
+   ],
+   "cloud_right_6": [
+    260,
+    30,
+    1
+   ],
+   "cloud_right_7": [
+    261,
+    30,
+    1
+   ],
+   "star_shape_right_4": [
+    262,
+    30,
+    1
+   ],
+   "cloud_right_8": [
+    263,
+    30,
+    1
+   ]
+  }
+ }
 }

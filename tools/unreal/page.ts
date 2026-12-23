@@ -63,13 +63,19 @@ export async function scene() {
     if (emits) { m.emissive.setRGB(...emits as [number, number, number]); m.emissiveIntensity = CANDELA * glow * .6; }
     made.set(name, m); return m;
   }
+  // For live light: every pixel of every light has a place in one small picture. The second texture coordinates point there.
+  const WIDE = 320, places: Record<string, [number, number, number]> = {}, byFirst = new Map<number, [number, number, number]>(); let column = 0, row = 0;
+  for (const f of st.fixtures as any[]) { const count = f.kind === 'line' ? f.px : 1; if (column + count > WIDE) { column = 0; row++; } places[f.id] = [column, row, count]; byFirst.set(f.first, places[f.id]); column += count; }
+  const tallest = row + 1;
+  const pointTo = (g: T.BufferGeometry, place: (i: number) => [number, number, number]) => { const u = g.attributes.uv, out = new Float32Array(g.attributes.position.count * 2); for (let i = 0; i < out.length / 2; i++) { const [x, y, count] = place(i); out[i * 2] = (x + Math.min(count - .5, Math.max(.5, (u?.getX(i) ?? 0) * count))) / WIDE; out[i * 2 + 1] = (y + .5) / tallest; } g.setAttribute('uv1', new T.BufferAttribute(out, 2)); };
   let n = 0;
   const put = (name: string, geo: T.BufferGeometry, m: T.Material) => { const o = new T.Mesh(mergeVertices(geo, 1e-5), m); o.name = `${name}_${String(++n).padStart(3, '0')}`; out.add(o); };
   const plain = (geo: T.BufferGeometry, scale: T.Vector2 | undefined, wood: boolean) => { const g = new T.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) if (geo.attributes[a]) g.setAttribute(a, geo.attributes[a].clone()); if (geo.index) g.setIndex(geo.index.clone()); const u = g.attributes.uv; if (u) for (let i = 0; i < u.count; i++) u.setXY(i, (wood ? u.getX(i) * .3 + (i / 36 | 0) * .13 : u.getX(i)) * (scale?.x ?? 1), u.getY(i) * (scale?.y ?? 1)); return g; };
   for (const m of drawn) {
     if (LEFT_OUT.includes(m.group)) continue;
     const mat = m.draw?.material ?? m.mat, page = (root.children[keys.indexOf(m.group + '|' + mat)] as T.Mesh).material as T.MeshStandardMaterial, fills = m.fixture === 'why_not_fills' ? rgb(st.fixtures.find((f: any) => f.id === m.fixture).first) : undefined;
-    put(m.name, plain(m.draw?.shape ?? m.geo, page.map?.repeat, mat === 'wood'), material(mat, page, fills));
+    const g = plain(m.draw?.shape ?? m.geo, page.map?.repeat, mat === 'wood'); if (fills) pointTo(g, () => places[m.fixture]);
+    put(m.name, g, material(mat, page, fills));
   }
   for (const m of (st.meshes as any[]).filter(m => m.puffs)) put(m.name, plain(m.geo, undefined, false), material('cloud', new T.MeshStandardMaterial({ color: st.def.paint.cloud, roughness: 1 })));
   { const page = (root.children as T.Mesh[]).find(o => o.userData.group === 'Floor' && (o.geometry.index?.count ?? 0) > 1e5)!, g = new T.PlaneGeometry(120, 120, 24, 24).rotateX(-Math.PI / 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 24, u.getY(i) * 24); put('ground', g, material('ground', page.material as T.MeshStandardMaterial)); }
@@ -82,6 +88,7 @@ export async function scene() {
   for (const o of root.children as T.Mesh[]) {
     const r = o.geometry.attributes.rng; if (!r || LEFT_OUT.includes(o.userData.group)) continue;
     const on = LIT.includes(o.userData.group), g = plain(o.geometry, undefined, false), u = g.attributes.uv, first = strips.map(f => f.first);
+    pointTo(g, i => byFirst.get(r.getX(i))!);
     if (on) for (let i = 0; i < u.count; i++) u.setXY(i, Math.min(.9995, Math.max(.0005, u.getX(i))), 1 - (Math.max(0, first.indexOf(r.getX(i))) * tall + tall / 2) / picture.height);
     put('leds_' + o.userData.group.replace(/\W+/g, '_').toLowerCase(), g, on ? led : off);
   }
@@ -101,5 +108,5 @@ export async function scene() {
   const glb = await new GLTFExporter().parseAsync(out, { binary: true, maxTextureSize: 2048 }) as ArrayBuffer;
   const file = await new Promise<string>(done => { const r = new FileReader(); r.onload = () => done((r.result as string).split(',')[1]); r.readAsDataURL(new Blob([glb])); });
   const cameras = Object.fromEntries(Object.entries(CAMERAS).map(([k, c]) => [k, { ...c, across: +(2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * W / H) * 180 / Math.PI).toFixed(3) }]));
-  return { glb: file, about: { units: 'metres, y up, right-handed', picture: [W, H], cameras, exposure: s.gl.toneMappingExposure, candelaPerUnit: CANDELA, moon: { colour: s.key.color.toArray(), lux: s.key.intensity * CANDELA, towards: s.key.position.clone().sub(s.key.target.position).normalize().toArray() }, sky: { above: s.hemi.color.toArray(), below: s.hemi.groundColor.toArray(), strength: s.hemi.intensity * CANDELA }, check: { booth_front: [0, .55, .52] }, objects: n, lights } };
+  return { glb: file, about: { units: 'metres, y up, right-handed', picture: [W, H], cameras, exposure: s.gl.toneMappingExposure, candelaPerUnit: CANDELA, moon: { colour: s.key.color.toArray(), lux: s.key.intensity * CANDELA, towards: s.key.position.clone().sub(s.key.target.position).normalize().toArray() }, sky: { above: s.hemi.color.toArray(), below: s.hemi.groundColor.toArray(), strength: s.hemi.intensity * CANDELA }, check: { booth_front: [0, .55, .52] }, objects: n, lights, live: { picture: [WIDE, tallest], glow: +(CANDELA * glow * .9).toFixed(3), places } } };
 }
