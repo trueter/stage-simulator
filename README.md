@@ -24,7 +24,7 @@ Both copy the smallest working stage, one box with one LED strip, from `events/s
 - `drawing.ts`: the measured drawing for the builder.
 - A laser, a crowd, projection surfaces.
 
-The prayer grove was built from a single picture. Its sizes are measured in that picture, except the flags, which follow the drawing for the factory. Its place and month are not known yet: `events/prayer-grove/site/site.ts` uses Berlin in June. Its six drums can be played on the page, and every beat runs through the lights.
+The prayer grove was built from a single picture. Its sizes are measured in that picture, except the flags, which follow the drawing for the factory. Its place and month are not known yet: `events/prayer-grove/site/site.ts` uses Berlin in June. Its six drums can be played on the page, and every beat runs through the lights. Under Lights, the part "Prayer flags" compares ways to light the flags: the planned LED garland, a light in every flag, floodlights and black light, each with its own patterns and colours. Only the garland is in the plan and in the exported files.
 
 Every page has the same frame: title and clock at the top left, full screen at the bottom left, play buttons at the bottom right, panels below or beside the picture. An event adds its own things to it through `extras` in its `main.ts`. For example, Why Not has a compass (`compass` from `@stage/viewer`) and Play Dune (`playButton` in `extras/dune.ts`). On a phone held upright, full screen turns the picture on its side.
 

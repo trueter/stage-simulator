@@ -35,7 +35,7 @@ export function createUniforms() {
   const F = hazeUniforms();
   const skyU = { ...F, zen: { value: new T.Vector3() }, nearC: { value: new T.Vector3() }, farC: { value: new T.Vector3() }, sunC: { value: new T.Vector3() }, sunD: { value: new T.Vector3(0, 1, 0) }, moonD: { value: new T.Vector3(0, 1, 0) }, sunI: { value: 0 }, night: { value: 0 }, clouds: { value: .55 }, drift: { value: 0 }, toGal: { value: new T.Matrix3() }, milky: { value: 0 }, galT: { value: galaxyTexture() }, clear: { value: 1 }, noiseT: { value: noiseTexture() } };
   F.hazeN.value = skyU.noiseT.value;
-  const U = { ...F, uFolk: { value: null as T.Texture | null }, uShow: { value: 0 }, uC: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uPix: { value: null as T.Texture | null }, uGlow: { value: 1 }, uUnder: { value: new T.Color() }, uProj: { value: 0 }, uP: { value: [new T.Color(), new T.Color(), new T.Color()] }, uT: { value: 0 }, uHit: { value: -1 }, uCan: { value: new T.Vector3() }, uTurns: { value: 5 }, uBall: { value: [new T.Vector3(), new T.Vector3()] }, uBallC: { value: new T.Vector3() }, uSpin: { value: 0 } };
+  const U = { ...F, uFolk: { value: null as T.Texture | null }, uShow: { value: 0 }, uC: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uPix: { value: null as T.Texture | null }, uGlow: { value: 1 }, uUnder: { value: new T.Color() }, uProj: { value: 0 }, uP: { value: [new T.Color(), new T.Color(), new T.Color()] }, uT: { value: 0 }, uHit: { value: -1 }, uCloth: { value: new T.Vector4(1, 0, 0, 0) }, uCan: { value: new T.Vector3() }, uTurns: { value: 5 }, uBall: { value: [new T.Vector3(), new T.Vector3()] }, uBallC: { value: new T.Vector3() }, uSpin: { value: 0 } };
   return { F, skyU, U };
 }
 export type Uniforms = ReturnType<typeof createUniforms>;
@@ -60,7 +60,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       if (kind === 'crowd') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vCol;');
       s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb=min(clean(gl_FragColor.rgb+haze(cameraPosition,vW)),24.);' /* a bump map can give no number or an endless one at the edge of a triangle, and the glow would make a white flash of that one pixel */).replace('#include <common>', `#include <common>
       ${CLEAN}${HAZE}${kind === 'crowd' ? 'varying vec3 vCol,vLamp;' : ''}
-      uniform vec3 uUnder,uP[3];uniform float uGlow,uProj,uT;varying vec3 vLed,vGlow,vW;varying float vSky;
+      uniform vec4 uCloth;uniform vec3 uUnder,uP[3];uniform float uGlow,uProj,uT;varying vec3 vLed,vGlow,vW;varying float vSky;
       ${kind === 'petal' ? `varying vec2 vSp;uniform sampler2D uPix;uniform float uTurns,uHit;${FETCH}
       vec3 spiral(vec2 q){float first=floor(vSp.x+.5),n=floor(vSp.y+.5),th=fract(atan(q.y,q.x+1e-5)/6.283185+1.),ro=length(q)*cos((fract(th*8.)-.5)*.785398)/.92388,r0=${SPIRAL_START.toFixed(3)},nf=(ro/.97-r0)/(1.-r0)*uTurns-th;vec3 c=vec3(0.);
         for(int i=-1;i<3;i++){float k=floor(nf)+float(i);float u=(k+th)/uTurns;if(u<0.||u>1.)continue;float d=nf-k,s=(r0*u+(1.-r0)*u*u*.5)/(r0+(1.-r0)*.5)*n-.5,j=floor(s),e=smoothstep(.25,.75,s-j);
@@ -82,7 +82,8 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       ${kind === 'petal' ? 'vec3 sg=spiral(vMapUv*2.-1.);totalEmissiveRadiance+=sg*(diffuseColor.rgb*.8+.2)*uGlow*(gl_FrontFacing?.85:.6);' : ''}
       ${kind === 'soft' ? 'totalEmissiveRadiance+=mix(vec3(dot(vGlow,vec3(.4))),vGlow,.6)*pow(diffuseColor.rgb,vec3(1.3))*uGlow*.3;' : ''}
       ${kind === 'fill' ? 'totalEmissiveRadiance+=vGlow*uGlow*.6;' : ''}
-      ${kind === 'flag' ? 'totalEmissiveRadiance+=vGlow*(diffuseColor.rgb+.02)*uGlow*(.3+1.1*exp(-(1.-vMapUv.y)*2.4))*.36;' : ''}
+      ${kind === 'flag' ? `{float d=1.-vMapUv.y;vec3 g=vGlow*uGlow*.36;totalEmissiveRadiance+=g*(diffuseColor.rgb+.02)*(uCloth.x*(.3+1.1*exp(-d*2.4))+uCloth.y+uCloth.z*(.25+1.1*exp((d-1.)*2.4)));
+        if(uCloth.w>0.){float ink=clamp(1.-dot(diffuseColor.rgb,vec3(.4)),0.,1.);totalEmissiveRadiance+=uCloth.w*(g*ink*3.2+vec3(.1,.04,.5)*max(vGlow.r,max(vGlow.g,vGlow.b))*uGlow*(1.-ink)*.22);}}` : ''}
       ${kind === 'ink' ? 'totalEmissiveRadiance+=pow(diffuseColor.rgb,vec3(1.25))*max(vGlow.r,max(vGlow.g,vGlow.b))*uGlow*.5;' : ''}
       ${kind === 'cloud' ? `vec3 cn=normalize(cross(dFdx(vW),dFdy(vW)));vec3 wn=inverseTransformDirection(normal,viewMatrix);float low=smoothstep(.75,-.9,wn.y),k=.5+.5*nn(vW*9.);
         totalEmissiveRadiance+=vGlow*uGlow*(.04+1.9*low*low)*(.35+.9*k*k)+dot(vGlow,vec3(.4))*uGlow*vec3(.16,.09,.24)*(1.-low)*(.6+.4*k);diffuseColor.rgb*=.86+.14*nn(vW*21.);` : ''}

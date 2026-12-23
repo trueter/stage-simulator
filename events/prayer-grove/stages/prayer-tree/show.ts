@@ -2,6 +2,7 @@
 import type { FlightPlan, Program, Show } from '@stage/core';
 import { AMBER, VIOLET, exp, floor, fract, hash, max, min, mix, PROGRAMS, set, sin, wave } from '@stage/lights';
 import type { Colour, Pixel } from '@stage/lights';
+import { lightFlag } from './flag-light.ts';
 
 // ---- Beats ----
 interface Beat { at: number; pad: number; color: Colour }
@@ -15,8 +16,9 @@ function ring(p: Pixel, o: Colour, age: number, pad: number, color: Colour) {
   const behind = age * SPEED - p.r; if (behind < 0 || behind > 7) return; const k = 1.7 * exp(-behind * .95) * exp(-age * .55); if (k < .01) return;
   for (let i = 0; i < 3; i++) o[i] = o[i] * (1 - .7 * min(1, k)) + color[i] * k;
 }
-/** Any program, with the beats that people play on top of it. */
-const played = (program: Program): Program => program.name === 'Lights off' || program.plain ? program : { ...program, f(p: Pixel, t, o) { now = t; program.f(p, t, o); for (const b of beats) ring(p, o, t - b.at, b.pad, b.color); } };
+const drummed = (p: Pixel, o: Colour) => { for (const b of beats) ring(p, o, now - b.at, b.pad, b.color); }, silent = () => {};
+/** Any program, with the light chosen for the flags and the beats that people play on top of it. */
+const played = (program: Program): Program => { const top = program.name === 'Lights off' ? silent : drummed; return program.plain ? program : { ...program, f(p: Pixel, t, o) { now = t; program.f(p, t, o); if (p.role === 'flag') lightFlag(program, p, t, o, top); else top(p, o); } }; };
 
 // ---- Programs ----
 const twinkle = (p: Pixel, t: number) => { const h = hash(p.id * 1.7); return .72 + .28 * wave(t * (.12 + .2 * h) + h) + 1.1 * max(0, sin(t * (.5 + h) + h * 40)) ** 24; };

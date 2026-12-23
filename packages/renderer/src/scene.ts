@@ -186,6 +186,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     /** Shows again what the view had hidden. */
     reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show(); },
     render: () => comp.render(),
+    /** How flags get their light: shares of the strip above them, evenly from behind, from below, and as ink under black light. */
+    cloth: U.uCloth.value,
     /** Light of every zone as it reaches the stage. */
     zoneLight: U.uC.value,
     setClouds(v: number) { skyU.clouds.value = v; },

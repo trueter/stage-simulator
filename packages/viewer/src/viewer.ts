@@ -68,6 +68,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   // ---- Panels ----
   const press = (id: string, name: string) => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.k === name); };
   const btns = (id: string, names: (string | [string | number, string])[], fn: (k: any, b: HTMLButtonElement) => void) => { $(id).replaceChildren(...names.map(n => { const [k, text] = Array.isArray(n) ? n : [n, n], b = document.createElement('button'); b.textContent = text; b.dataset.k = String(k); b.onclick = () => fn(k, b); return b; })); };
+  const chips = (id: string, names: string[], pick: (name: string) => void) => { btns(id, names, n => { press(id, n); pick(n); }); press(id, names[0]); };
   const tabs = [...$('tabs').querySelectorAll('button')]; let open: string | null = 'p-time';
   function tab(id: string | null) { open = id === open && !still.matches ? null : id; for (const b of tabs) { const p = b.getAttribute('aria-controls'), on = p === open; b.setAttribute('aria-expanded', on); $(p).hidden = !on; } }
   for (const b of tabs) b.onclick = () => tab(b.getAttribute('aria-controls'));
@@ -147,7 +148,7 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
     scene.draw(step === undefined ? raw : 0);
   }
   function start() {
-    extras.push(...joins.map(join => join({ scene, sky, $, playButton, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })); }, look: v => look(v), stopDemo: () => { if (demo.on) play(false); }, closePanel: () => { if (!still.matches) tab(null); }, calm })));
+    extras.push(...joins.map(join => join({ scene, sky, $, playButton, chips, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })); }, look: v => look(v), stopDemo: () => { if (demo.on) play(false); }, closePanel: () => { if (!still.matches) tab(null); }, calm })));
     rebuild(); setHour(scene.hour); sizeInputs(); laserUi(); if (still.matches) document.body.classList.add('wide'); tab(null); tab('p-time'); go(first); groups(); fit(); if (calm) $('speed').value = 0; $('wait').remove(); gl.setAnimationLoop(n => { if (!planning()) frame(n); });
   }
   // For the browser's console, and for tests

@@ -11,6 +11,8 @@ export interface Page {
   css(text: string): void;
   /** Adds a play button beside Play demo. Gives back a function that says whether it is playing. */
   playButton(id: string, label: string, press: () => void): (on: boolean) => void;
+  /** Fills an element with buttons of which one is chosen, and starts with the first. */
+  chips(id: string, names: string[], pick: (name: string) => void): void;
   /** The edges of the picture, in the units of the pointer events that the picture gets, also when it is turned on its side. */
   box(): DOMRect;
   /** Goes to a view that is not in the list of views. */
