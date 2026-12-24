@@ -9,7 +9,15 @@ h1{margin:0;font-size:18px;line-height:1.1}
 #now{margin-top:4px;font-size:15px}#clock{font-weight:700;font-variant-numeric:tabular-nums}
 #scene::before{content:"· "}#scene{display:none}.demo #scene{display:inline}
 #corner{position:absolute;right:12px;top:12px;pointer-events:none}
-#wait{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+/* While it loads: a picture of the stage in the dark. The lights come up with the progress, and the real stage takes its place. */
+#poster{position:absolute;inset:0;pointer-events:none;background:var(--bg)}#poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:calc(.4 + .6*var(--done,0));transition:opacity .6s linear}
+#poster.gone{opacity:0;transition:opacity .9s}
+#wait{position:absolute;left:16px;right:16px;bottom:18px;display:grid;gap:8px;pointer-events:none;font-size:15px;font-weight:700;text-shadow:0 1px 6px #000a}
+#bar{height:4px;border-radius:2px;background:#ffeadb40;overflow:hidden}#bar i{display:block;height:100%;border-radius:2px;background:var(--hot);transform-origin:0 0;transform:scaleX(var(--done,0));transition:transform .5s ease-out;animation:arrive 6s cubic-bezier(.1,.7,.3,1) backwards}
+@keyframes arrive{from{transform:scaleX(0)}to{transform:scaleX(.3)}}#wait.here #bar i{animation:none}
+#wait.failed #bar{display:none}#wait.failed{bottom:auto;top:50%;text-align:center}
+.loading section>*,.loading #tabs button{opacity:.35}.loading #low{visibility:hidden}section>*,#tabs button{transition:opacity .4s}.chips:empty{min-height:44px}
+@media(prefers-reduced-motion:reduce){#poster,#poster img,#bar i,section>*,#tabs button{transition:none!important;animation:none!important}}
 #low{position:absolute;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
 #low>*{pointer-events:auto}
 #plays{display:flex;gap:8px;margin-left:auto}

@@ -105,10 +105,30 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
 
   // ---- The stage ----
   const hidden = new Set<string>(), spill = new Float32Array(24); let st!: Stage, px: Pixel[] = [], root: T.Group | undefined, laserFx: ReturnType<typeof laser> | undefined, hazeOf: { zone: number; w: number; x: number; y: number; z: number }[] = [];
-  function rebuild(sizes: Sizes) {
+  /** Builds the stage at once. */
+  function rebuild(sizes: Sizes) { for (const _ of build(sizes)); }
+  /**
+   * Builds the stage for the first time without holding up the page: it pauses in between, and the graphics card prepares its programs meanwhile.
+   * progress: from 0 to 1.
+   */
+  async function open(sizes: Sizes, pause: () => Promise<void>, progress: (k: number) => void) {
+    const known = new Set<T.Object3D>(), waiting: Promise<unknown>[] = []; let ready = 0;
+    const warm = (group: T.Object3D) => { for (const o of group.children) if (o.visible && o !== root && !(o as T.Light).isLight && !known.has(o)) { known.add(o); waiting.push(compile(o).then(() => { ready++; })); } };
+    const glow = new T.Group(), plane = new T.PlaneGeometry(); for (const m of [bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) glow.add(new T.Mesh(plane, m));
+    waiting.push(compile(glow, null).then(() => { ready++; })); // the passes that make the glow are drawn without the lights of the scene
+    warm(scene); await pause(); let last = performance.now();
+    for (const k of build(sizes)) { if (performance.now() - last < 20) continue; if (root) warm(root); progress(k * .7); await pause(); last = performance.now(); }
+    warm(scene); warm(root!);
+    // A driver that never answers must not keep the stage closed: after a while the first frame simply takes longer
+    let late = false; const timer = setTimeout(() => { late = true; }, 10000); void Promise.all(waiting).then(() => { late = true; });
+    while (!late) { progress(.7 + .3 * ready / waiting.length); await new Promise(r => setTimeout(r, 30)); } clearTimeout(timer);
+  }
+  /** Prepares the programs of an object as the picture needs them, which is not how the screen needs them. */
+  function compile(o: T.Object3D, among: T.Scene | null = scene) { gl.setRenderTarget(comp.renderTarget1); try { return gl.compileAsync(o, cam, among); } finally { gl.setRenderTarget(null); } }
+  function* build(sizes: Sizes) {
     if (root) { scene.remove(root); root.traverse(o => (o as T.Mesh).geometry?.dispose()); }
-    st = buildStage(def, sizes); root = new T.Group(); px = pixelMap(st); pixelRoom(px.length); U.uTurns.value = st.fixtures.find(f => f.spiral)?.spiral!.turns ?? 5; const points = lightPoints(px, st), bake = baker(st, points);
-    addMeshes(root, st, bake, materials.get, look.shadows); balls.add(root, st); addTubes(root, st, tubeMat); scene.add(root);
+    st = buildStage(def, sizes); root = new T.Group(); scene.add(root); px = pixelMap(st); pixelRoom(px.length); U.uTurns.value = st.fixtures.find(f => f.spiral)?.spiral!.turns ?? 5; const points = lightPoints(px, st), bake = baker(st, points);
+    yield* addMeshes(root, st, bake, materials.get, look.shadows); balls.add(root, st); addTubes(root, st, tubeMat);
     laserFx ??= laser(scene); laserFx.stage(st); if (def.crowd) folk!.people.stage(st, def.crowd(st), bake); gatherHaze(points); show();
   }
   function gatherHaze(points: number[][]) { // each light zone becomes one or two points that glow in the dust; the laser is the last
@@ -142,7 +162,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   let dpr = Math.min(devicePixelRatio || 1, 2);
   function size() { const w = Math.max(1, view.clientWidth), h = Math.max(1, view.clientHeight); /* its own size, not its place on the screen: it can lie on its side */ gl.setPixelRatio(dpr); gl.setSize(w, h, false); comp.setPixelRatio(dpr); comp.setSize(w, h); bloom.resolution.set(w, h); cam.aspect = w / h; lens(); }
   function lens() { const w = cam.aspect, h = 1, v = T.MathUtils.degToRad(cam.userData.fov || 50); cam.fov = w < h ? T.MathUtils.radToDeg(Math.min(1.62, 2 * Math.atan(Math.tan(v / 2) * Math.min(1.6, h / w)))) : cam.userData.fov || 50; cam.updateProjectionMatrix(); }
-  new ResizeObserver(() => { size(); if (st) comp.render(); }).observe(view);
+  let drawn = false; new ResizeObserver(() => { size(); if (drawn) comp.render(); }).observe(view);
 
   // ---- One frame ----
   const tc = new T.Color(), grey = new T.Vector3(), avg = [0, 0, 0], sun = () => key.intensity * Math.max(0, key.position.y - 1.5) / 45;
@@ -169,7 +189,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   }
   /** Draws the frame. raw: seconds since the last one, to keep an eye on the speed. */
   function draw(raw = 0) {
-    if (cam.position.y < FLOOR) cam.position.y = FLOOR; comp.render();
+    if (cam.position.y < FLOOR) cam.position.y = FLOOR; comp.render(); drawn = true;
     if (raw > 0 && raw < .5) { slow += raw; if (++frames === 50) { govern(slow / 50); slow = frames = 0; } }
   }
   let slow = 0, frames = 0;
@@ -182,7 +202,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
 
   return {
     gl, scene, cam, ctl, hidden, key, hemi, spill, ground: () => materials.get('floor'), people: folk?.people,
-    rebuild, show, setHour, lookFrom, lens, light, draw, size, govern,
+    rebuild, open, compile, show, setHour, lookFrom, lens, light, draw, size, govern,
     /** Shows again what the view had hidden. */
     reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show(); },
     render: () => comp.render(),

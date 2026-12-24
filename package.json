@@ -11,6 +11,7 @@
     "bridge": "node tools/bridge/bridge.ts",
     "fake-madmapper": "node tools/bridge/fake-madmapper.ts",
     "new": "node tools/new/new.ts",
+    "poster": "node tools/poster/poster.ts",
     "typecheck": "tsc",
     "test": "node --test"
   },

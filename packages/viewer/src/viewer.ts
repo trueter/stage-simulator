@@ -8,7 +8,7 @@ import type { LaserSettings, Look } from '@stage/renderer';
 import { drawingPage } from './drawing.ts';
 import type { Extra, MakeExtra } from './extras.ts';
 import { fullScreen } from './full.ts';
-import { esc, page } from './page.ts';
+import { esc, page, wordsOf } from './page.ts';
 import './page.css';
 
 export interface MountOptions {
@@ -18,14 +18,25 @@ export interface MountOptions {
 }
 
 /** Fills the page with one stage of the event: the one named in ?stage=, or the first. */
-export function mount(event: EventDefinition, { looks = {}, extras: makers = [] }: MountOptions = {}) {
+export function mount(event: EventDefinition, options?: MountOptions) {
+  open(event, options).catch(e => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.'; });
+}
+/** Lets the browser draw and react before the work goes on. */
+const pause = () => new Promise<void>(r => setTimeout(r));
+
+async function open(event: EventDefinition, { looks = {}, extras: makers = [] }: MountOptions = {}) {
   const placement = event.stages.find(p => p.stage.id === new URLSearchParams(location.search).get('stage')) ?? event.stages[0], def = placement.stage;
-  const words = { spirals: 'Spirals', poles: 'Poles', both: 'Spirals and poles', sign: 'Round sign', signParts: ['Inside', 'Edge'], ...def.words }, root = document.documentElement;
+  const words = wordsOf(def), root = document.documentElement;
   if (def.drawing && /^#plan(-|$)/.test(location.hash)) root.classList.add('planning');
-  document.title = event.title; document.body.innerHTML = page(event.title, words, !!def.atlas);
+  document.title = event.title; if (document.body.dataset.stage !== `${event.id}/${def.id}`) { document.body.innerHTML = page(event, def); document.body.classList.add('loading'); } // else index.html brought the page along
   const $ = (id: string) => document.getElementById(id) as any;
   if (event.stages.length > 1) $('stages').innerHTML = event.stages.map(p => `<a href="?stage=${encodeURIComponent(p.stage.id)}"${p === placement ? ' aria-current="page"' : ''}>${esc(p.stage.title)}</a>`).join('');
-  if (def.drawing) drawingPage(def, event.title, `${event.id}/${def.id}/corrections`); else $('tabs').querySelector('a').hidden = true;
+  if (def.drawing) drawingPage(def, event.title, `${event.id}/${def.id}/corrections`);
+
+  const planning = () => root.classList.contains('planning');
+  if (planning()) await new Promise(r => addEventListener('stage-shown', r, { once: true })); // opened on the drawing: the show waits until someone asks for it
+  const progress = (k: number, doing?: string) => { $('wait').className = 'here'; $('view').style.setProperty('--done', k.toFixed(3)); if (doing) $('doing').textContent = doing; };
+  progress(.35, 'Building the stage…'); await pause();
 
   // Sizes that someone changed stay in this browser
   const KEY = def.storage?.sizes ?? `${event.id}/${def.id}/sizes`, original = defaults(def); let sizes = { ...original };
@@ -37,7 +48,8 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
   const route = flight ? Array.from({ length: 700 }, (_, i) => flight.at(i / 699 * flight.long).p).filter(p => p[1] < 2.7).map((p): Point2 => [p[0], p[2]]) : [];
   let joins: ReturnType<MakeExtra>[] = []; const extras: Extra[] = [];
   const scene = createScene({ canvas: $('c'), view: $('view'), site: event.site, sky, placement, look: looks[def.id], route, calm, extras: (s, noise) => { joins = makers.map(make => make(s, noise)); } }), { gl, cam, ctl } = scene;
-  const rebuild = () => { scene.rebuild(sizes); for (const x of extras) x.built?.(scene.stage); store(); };
+  const built = () => { for (const x of extras) x.built?.(scene.stage); store(); }, rebuild = () => { scene.rebuild(sizes); built(); };
+  progress(.5); await pause();
 
   // ---- Time, programs and views ----
   function setHour(h: number) { scene.setHour(h); const { hour } = scene; $('clock').textContent = clock(hour); $('part').textContent = sky.partOfDay(hour); if (document.activeElement !== $('hour') || demo.on) $('hour').value = hour < 12 ? hour + 24 : hour; }
@@ -148,12 +160,17 @@ export function mount(event: EventDefinition, { looks = {}, extras: makers = [] 
     for (const x of extras) x.shake?.(now);
     scene.draw(step === undefined ? raw : 0);
   }
-  function start() {
+  async function start() {
     extras.push(...joins.map(join => join({ scene, sky, $, playButton, chips, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })); }, look: v => look(v), stopDemo: () => { if (demo.on) play(false); }, closePanel: () => { if (!still.matches) tab(null); }, calm })));
-    rebuild(); setHour(scene.hour); sizeInputs(); laserUi(); if (still.matches) document.body.classList.add('wide'); tab(null); tab('p-time'); go(first); groups(); fit(); if (calm) $('speed').value = 0; $('wait').remove(); gl.setAnimationLoop(n => { if (!planning()) frame(n); });
+    await scene.open(sizes, pause, k => progress(.5 + .47 * k, k < .7 ? undefined : 'Switching on the lights…')); built();
+    setHour(scene.hour); sizeInputs(); laserUi(); if (still.matches) document.body.classList.add('wide'); tab(null); tab('p-time'); go(first); groups(); fit(); if (calm) $('speed').value = 0;
+    progress(1); await pause(); frame(0, 0); await pause(); // the first frame takes longest, so it is drawn behind the picture
+    $('wait').remove(); for (const e of document.querySelectorAll<HTMLElement>('[inert]')) e.inert = false; document.body.classList.remove('loading');
+    last = performance.now(); gl.setAnimationLoop(n => { if (!planning()) frame(n); });
+    $('poster').className = 'gone'; setTimeout(() => $('poster').remove(), 1000);
+    void scene.compile(scene.scene); // what is not in sight yet, so that it does not make the picture stutter later
   }
   // For the browser's console, and for tests
   Object.assign(window, { stage: { scene, extras, ctl, sign, signUi, frame, setPetals, PATTERN_MODES, govern: scene.govern, pixels: () => ({ leds: scene.pixels.length, room: scene.room }), sharp: () => scene.sharpness, gl, cam, LONG: flight?.long, go, tab, setHour, setProgram, byName: (n: string) => byName(programs, n), play, demo, flight, full, LASER, laserUi, zipAll, programs, stop: () => gl.setAnimationLoop(null), info: () => { gl.info.autoReset = false; gl.info.reset(); frame(performance.now(), .01); gl.info.autoReset = true; return { calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: scene.sharpness }; } } });
-  const planning = () => root.classList.contains('planning'), begin = () => requestAnimationFrame(() => setTimeout(start, 30));
-  if (planning()) addEventListener('stage-shown', begin, { once: true }); else begin(); // opened on the drawing: the show waits until someone asks for it
+  await start();
 }
