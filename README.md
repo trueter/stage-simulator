@@ -59,7 +59,7 @@ Without names, commands use AfrikaBurn and its first stage; `check` looks at eve
 
 Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. Nothing runs on GitHub.
 
-The bridge receives MadMapper's sACN (tried with MadMapper Demo 6.2.2 on a Mac). The stage page is not connected to it yet, but [Unreal](tools/unreal/README.md) is.
+MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac. The stage page is not connected to the bridge yet.
 
 ### MadMapper
 

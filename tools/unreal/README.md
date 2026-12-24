@@ -43,7 +43,7 @@ It imports the model, builds the level, takes three pictures and closes. They la
 
 ## Live light
 
-`run.sh live` opens the stage and shows what MadMapper (or anything else) sends as Art-Net or sACN, on every LED and in the light around it. It uses the setting of step 21 above, with a slightly shorter reach of the lights and cheaper edge smoothing, and stays open until you close it; don't save the level when Unreal asks. `run.sh live-test` sends a moving test signal that stays on this Mac, measures the speed and takes pictures.
+`run.sh live` opens the stage and shows what MadMapper (or anything else) sends as Art-Net or sACN, on every LED and in the light around it. It uses the setting of step 21 above, with a slightly shorter reach of the lights and cheaper edge smoothing, and stays open until you close it; don't save the level when Unreal asks. The main [README](../../README.md#madmapper) says how to bring the lights into MadMapper. `run.sh live-test` sends a moving test signal that stays on this Mac, measures the speed and takes pictures.
 
 On an M1 Max a moving show runs at 33 frames a second, as fast as a still picture (`pictures/live/`). The graphics chip is the limit; one light update takes the processor about 3.5 ms.
 
