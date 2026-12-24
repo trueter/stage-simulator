@@ -1,9 +1,8 @@
 // Every light as a MadMapper fixture, with its address: File > Import Fixtures... in MadMapper 6.1 or newer.
+// The universes are those of the light list. That is right for sACN, where MadMapper counts from 1; for other outputs it counts from 0.
 // The rules are at https://docs.madmapper.com/madmapper/6/14.-technical-notes/dmx:-import-export-from-svg
 import type { Fixture, Point2, Stage } from './types.ts';
 
-/** MadMapper 6.2.2 sends sACN one universe higher than the number typed in it, so the file has the light list's number minus this. */
-const SACN_SHIFT = 1;
 const PIXELS = 170, WIDTH = 1920, HEIGHT = 1080, EDGE = 20; // whole pixels in a universe, and the size of a new MadMapper project
 
 /** The stretch of a line between two shares of its length. */
@@ -32,7 +31,7 @@ export function madmapperSvg(st: Stage) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), scale = Math.min((WIDTH - 2 * EDGE) / (x1 - x0 || 1), (HEIGHT - 2 * EDGE) / (y1 - y0 || 1));
   const put = ([x, y]: Point2): Point2 => [WIDTH / 2 + (x - (x0 + x1) / 2) * scale, HEIGHT / 2 - (y - (y0 + y1) / 2) * scale], n2 = (v: number) => Math.round(v * 100) / 100;
   const fixture = (id: string, line: Point2[], universe: number, address: number, pixels: number, thickness: number) => {
-    const p = line.map(q => q.map(n2)), settings = `universe="${universe - SACN_SHIFT}" channel="${address}" fixture_type="${p.length === 2 ? 'fixture_line' : 'fixture_bezier'}" fixture_definition="Generic - LED Strip RGB" strip_length="${pixels}" thickness="${thickness}"`;
+    const p = line.map(q => q.map(n2)), settings = `universe="${universe}" channel="${address}" fixture_type="${p.length === 2 ? 'fixture_line' : 'fixture_bezier'}" fixture_definition="Generic - LED Strip RGB" strip_length="${pixels}" thickness="${thickness}"`;
     return p.length === 2 ? `<line id="${id}" x1="${p[0][0]}" y1="${p[0][1]}" x2="${p[1][0]}" y2="${p[1][1]}" ${settings}/>` : `<polyline id="${id}" points="${p.map(q => q.join(',')).join(' ')}" ${settings}/>`;
   };
   const drawn = (f: Fixture) => {

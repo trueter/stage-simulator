@@ -63,6 +63,6 @@ The bridge receives MadMapper's sACN (tried with MadMapper Demo 6.2.2 on a Mac).
 
 ### MadMapper
 
-`exports/madmapper-lights.svg` brings a stage's lights into MadMapper 6.1 or newer with File > Import Fixtures..., with their places, pixels and addresses. Switch on sACN under Preferences > Project > DMX, as an output. MadMapper sends sACN one universe higher than the number typed in it, so the numbers in the file are one lower than in the light list. We have not measured Art-Net, and the import itself has not been tried yet. The laser is not in the file, single lights are one RGB pixel, and strips that run into the next universe are cut in two.
+`exports/madmapper-lights.svg` brings a stage's lights into MadMapper 6.1 or newer with File > Import Fixtures..., with their places, pixels and addresses. Before the import, switch on sACN under Preferences > Project > DMX, as an output: MadMapper counts sACN universes from 1, as our light list does, and we believe it counts from 0 for Art-Net, or with no output. The laser is not in the file, single lights are one RGB pixel, and strips that run into the next universe are cut in two.
 
 Three Python scripts in `events/afrikaburn-2027/site/` worked out the streets and mountains. The one for the streets needs the aerial photo as `src.jpg`, which is not in this repo.

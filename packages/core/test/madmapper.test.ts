@@ -12,13 +12,13 @@ test('a stretch of a line keeps the corners in between', () => {
   assert.deepEqual(stretch(line, .75, 1), [[10, 5], [10, 10]]);
   assert.deepEqual(stretch(line, .5, 1), [[10, 0], [10, 10]]);
 });
-test('MadMapper gets every light but the laser, one universe lower', () => {
+test('MadMapper gets every light but the laser, in the universes of the light list', () => {
   const file = madmapperSvg(buildStage(defineStage({ id: 'test', title: 'Test', sizes: [], zones: [{ id: 'a' }], build: kit => {
     const o = { group: 'My lights', role: 'edge', zone: 'a' } as const;
     kit.line('long', { ...o, path: [V(0, 0, 0), V(1, 0, 0)], pixels: 200 }); kit.line('bent', { ...o, path: [V(0, 0, 0), V(1, 0, 0), V(1, 1, 0)], pixels: 20, closed: true });
     kit.light('lamp', { ...o, at: V(0, 1, 0) }); kit.laser('laser', { ...o, at: V(0, 2, 0) });
   } })));
   const all = [...file.matchAll(/<(line|polyline) id="(\w+)".* universe="(\d+)" channel="(\d+)" .* strip_length="(\d+)"/g)].map(m => m.slice(1).join(' ')).sort();
-  assert.deepEqual(all, ['line lamp 0 1 1', 'line long_part_1 1 1 170', 'line long_part_2 2 1 30', 'polyline bent 2 91 20']);
+  assert.deepEqual(all, ['line lamp 1 1 1', 'line long_part_1 2 1 170', 'line long_part_2 3 1 30', 'polyline bent 3 91 20']);
   assert.match(file, /<g id="My_lights"/);
 });
