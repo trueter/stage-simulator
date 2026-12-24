@@ -49,7 +49,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 
 | Command | What it does |
 | --- | --- |
-| `pnpm export [event] [stage]` | Writes `stage.glb`, the mapping files, the light list and the pixel positions. For Unity, flip x. |
+| `pnpm export [event] [stage]` | Writes `stage.glb`, the mapping files, the light list, the pixel positions and the lights for MadMapper. For Unity, flip x. |
 | `pnpm check [event] [stage]` | Finds lights without a zone, overlapping addresses, a demo flight that comes too close to something, and exports that no longer match. |
 | `pnpm bridge [event] [stage]` | Receives sACN or Art-Net and shows the pixel colours on a test page, http://localhost:8090. |
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
@@ -59,6 +59,10 @@ Without names, commands use AfrikaBurn and its first stage; `check` looks at eve
 
 Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. Nothing runs on GitHub.
 
-The bridge has only been tested with simulated data, not with MadMapper itself, and the stage page is not connected to it yet.
+MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac. The stage page is not connected to the bridge yet.
+
+### MadMapper
+
+`exports/madmapper-lights.svg` brings a stage's lights into MadMapper 6.1 or newer with File > Import Fixtures..., with their places, pixels and addresses. Before the import, switch on sACN under Preferences > Project > DMX, as an output: MadMapper counts sACN universes from 1, as our light list does, and we believe it counts from 0 for Art-Net, or with no output. The laser is not in the file, single lights are one RGB pixel, and strips that run into the next universe are cut in two.
 
 Three Python scripts in `events/afrikaburn-2027/site/` worked out the streets and mountains. The one for the streets needs the aerial photo as `src.jpg`, which is not in this repo.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<g id="Lights" fill="none" stroke="#000">
+<line id="edge_part_1" x1="20" y1="540" x2="1351.67" y2="540" universe="1" channel="1" fixture_type="fixture_line" fixture_definition="Generic - LED Strip RGB" strip_length="170" thickness="3"/>
+<line id="edge_part_2" x1="1351.67" y1="540" x2="1900" y2="540" universe="2" channel="1" fixture_type="fixture_line" fixture_definition="Generic - LED Strip RGB" strip_length="70" thickness="3"/>
+</g>
+</svg>
