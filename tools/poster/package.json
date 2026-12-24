@@ -1,0 +1,9 @@
+{
+  "name": "@tools/poster",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tools/events": "workspace:*",
+    "playwright-core": "^1.56.0"
+  }
+}

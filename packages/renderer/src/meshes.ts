@@ -11,13 +11,15 @@ const SHADOWS = ['tent', 'wood', 'wood_dark', 'speaker', 'person', 'skin', 'deck
 
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
-export function addMeshes(root: T.Group, st: Stage, bake: Bake, M: (name: string) => T.Material, shadows: string[] = []) {
+/** Adds the meshes one by one. It stops now and then to say which share of the corners is done, so that a page can stay awake meanwhile. */
+export function* addMeshes(root: T.Group, st: Stage, bake: Bake, M: (name: string) => T.Material, shadows: string[] = []): Generator<number, void> {
   const casts = new Set([...SHADOWS, ...shadows]);
   const by = Object.fromEntries(st.fixtures.map(f => [f.id, f])), parts: Record<string, Mesh[]> = {}, o = new Float32Array(10), v = new T.Vector3();
   for (const m of st.meshes) {
     if (m.exportOnly || m.puffs || m.mat === 'mirror_ball') continue; const mat = m.draw?.material ?? m.mat, geo = m.draw?.shape ?? m.geo;
     (parts[m.group + '|' + mat] ??= []).push({ ...m, geo });
   }
+  const N = 150, all = (N + 1) ** 2 + Object.values(parts).flat().reduce((a, m) => a + m.geo.attributes.position.count, 0); let done = 0;
   for (const k in parts) {
     const list = parts[k], [group, mat] = k.split('|'), material = M(mat), n = list.reduce((a, m) => a + m.geo.attributes.position.count, 0), g = new T.BufferGeometry(), seen = new Map<string, Float32Array>(), widths = { position: 3, normal: 3, uv: 2, aE0: 4, aE1: 4, aSky: 2, aPx: 1, ...(material.userData.kind === 'petal' ? { aSp: 1 } : {}) }, A: Record<string, T.BufferAttribute> = {};
     for (const [a, w] of Object.entries(widths)) A[a] = new T.BufferAttribute(new Float32Array(n * w), w); let i = 0;
@@ -29,17 +31,18 @@ export function addMeshes(root: T.Group, st: Stage, bake: Bake, M: (name: string
         else bake(c.x, c.y, c.z + .15, 0, 0, 1, o);
       }
       for (let j = 0; j < p.count; j++, i++) {
+        if (++done % 256 === 0) yield done / all;
         const x = p.getX(j), y = p.getY(j), z = p.getZ(j), a = q.getX(j), b = q.getY(j), c = q.getZ(j);
         A.position.setXYZ(i, x, y, z); A.normal.setXYZ(i, a, b, c); A.uv.setXY(i, wood ? u.getX(j) * .3 + (i / 36 | 0) * .13 : u.getX(j), u.getY(j));
         if (!small) { const thin = m.thin || mat === 'tent', key = `${x} ${y} ${z} ${a} ${b} ${c} ${thin}`, known = seen.get(key); if (known) o.set(known); else { bake(x, y, z, a, b, c, o, thin); seen.set(key, o.slice()); } } // triangles that meet share a corner: work out its light once
         A.aE0.setXYZW(i, o[0], o[1], o[2], o[3]); A.aE1.setXYZW(i, o[4], o[5], o[6], o[7]); A.aSky.setXY(i, o[8], o[9]); A.aPx.setX(i, m.pixels && fx ? f + Math.min(m.pixels[j], fx.px - 1) : rim ? f + rimPixel(fx, v.set(x, y, z).applyMatrix4(rim.inv)) : f); if (A.aSp) A.aSp.setX(i, fx.px);
       }
     }
-    for (const a in A) g.setAttribute(a, A[a]); const mesh = new T.Mesh(g, material); mesh.castShadow = casts.has(mat); mesh.receiveShadow = true; mesh.userData.group = group; root.add(mesh);
+    for (const a in A) g.setAttribute(a, A[a]); const mesh = new T.Mesh(g, material); mesh.castShadow = casts.has(mat); mesh.receiveShadow = true; mesh.userData.group = group; root.add(mesh); yield done / all;
   }
   // ground: fine near the stage, coarse out to the hills
-  { const n = 150, g = new T.PlaneGeometry(2, 2, n, n), p = g.attributes.position, u = g.attributes.uv, E0 = new Float32Array(p.count * 4), E1 = new Float32Array(p.count * 4), S = new Float32Array(p.count * 2), Q = new Float32Array(p.count).fill(-1), w = (t: number) => { const a = Math.abs(t); return Math.sign(t) * (a < .86 ? a / .86 * 15 : 15 + ((a - .86) / .14) ** 3 * 330); };
-    for (let i = 0; i < p.count; i++) { const x = w(p.getX(i)), z = w(p.getY(i)) + 2, far = Math.hypot(x, z) > 24; p.setXYZ(i, x, 0, z); u.setXY(i, x / 5, z / 5); if (far) { o.fill(0); o[8] = 1; } else bake(x, 0, z, 0, 1, 0, o); E0.set(o.subarray(0, 4), i * 4); E1.set(o.subarray(4, 8), i * 4); S[i * 2] = o[8]; S[i * 2 + 1] = o[9]; }
+  { const g = new T.PlaneGeometry(2, 2, N, N), p = g.attributes.position, u = g.attributes.uv, E0 = new Float32Array(p.count * 4), E1 = new Float32Array(p.count * 4), S = new Float32Array(p.count * 2), Q = new Float32Array(p.count).fill(-1), w = (t: number) => { const a = Math.abs(t); return Math.sign(t) * (a < .86 ? a / .86 * 15 : 15 + ((a - .86) / .14) ** 3 * 330); };
+    for (let i = 0; i < p.count; i++) { if (++done % 256 === 0) yield done / all; const x = w(p.getX(i)), z = w(p.getY(i)) + 2, far = Math.hypot(x, z) > 24; p.setXYZ(i, x, 0, z); u.setXY(i, x / 5, z / 5); if (far) { o.fill(0); o[8] = 1; } else bake(x, 0, z, 0, 1, 0, o); E0.set(o.subarray(0, 4), i * 4); E1.set(o.subarray(4, 8), i * 4); S[i * 2] = o[8]; S[i * 2 + 1] = o[9]; }
     { const ix = g.index!.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } } g.computeVertexNormals(); g.setAttribute('aE0', new T.BufferAttribute(E0, 4)); g.setAttribute('aE1', new T.BufferAttribute(E1, 4)); g.setAttribute('aSky', new T.BufferAttribute(S, 2)); g.setAttribute('aPx', new T.BufferAttribute(Q, 1)); g.computeBoundingSphere();
     const mesh = new T.Mesh(g, M('floor')); mesh.receiveShadow = true; mesh.userData.group = 'Floor'; root.add(mesh); }
   // clouds: soft puffs

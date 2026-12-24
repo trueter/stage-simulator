@@ -28,6 +28,8 @@ The prayer grove was built from a single picture. Its sizes are measured in that
 
 Every page has the same frame: title and clock at the top left, full screen at the bottom left, play buttons at the bottom right, panels below or beside the picture. An event adds its own things to it through `extras` in its `main.ts`. For example, Why Not has a compass (`compass` from `@stage/viewer`) and Play Dune (`playButton` in `extras/dune.ts`). On a phone held upright, full screen turns the picture on its side.
 
+While a stage loads, its page already shows the frame, a picture of the stage and how far it is. `tools/shell` puts them into `index.html`. The picture is `poster-wide.webp` and `poster-tall.webp` in the event's folder; take it again with `pnpm poster <event>` when the opening view has changed. An event without these files loads the same way, without a picture.
+
 Two stages of one event share its place, sun and streets. A stage somewhere else is a new event.
 
 Every light has a *role* (what it is, such as `edge` or `flower`; light programs use it) and a *zone* (which part of the stage it lights). A stage has at most eight zones.
@@ -53,6 +55,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `pnpm check [event] [stage]` | Finds lights without a zone, overlapping addresses, a demo flight that comes too close to something, and exports that no longer match. |
 | `pnpm bridge [event] [stage]` | Receives sACN or Art-Net and shows the pixel colours on a test page, http://localhost:8090. |
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
+| `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
 
 Without names, commands use AfrikaBurn and its first stage; `check` looks at everything.
