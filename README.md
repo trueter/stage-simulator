@@ -30,6 +30,8 @@ Every page has the same frame: title and clock at the top left, full screen at t
 
 While a stage loads, its page already shows the frame, a picture of the stage and how far it is. `tools/shell` puts them into `index.html`. The picture is `poster-wide.webp` and `poster-tall.webp` in the event's folder; take it again with `pnpm poster <event>` when the opening view has changed. An event without these files loads the same way, without a picture.
 
+In the measured drawing (`#plan`), anyone can measure by hand: click two points. They snap to corners, middles of edges, ends of measurements and a grid. Alt takes any point, and Shift keeps the line straight, or goes straight up from a spot in the 3D drawing. These measurements stay in the browser they were made in.
+
 Two stages of one event share its place, sun and streets. A stage somewhere else is a new event.
 
 Every light has a *role* (what it is, such as `edge` or `flower`; light programs use it) and a *zone* (which part of the stage it lights). A stage has at most eight zones.
