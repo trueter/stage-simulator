@@ -10,6 +10,8 @@
 #include "Misc/Paths.h"
 #include "PlanTest.h"
 #include "SPlanPage.h"
+#include "../StageCamera.h"
+#include "../StageData.h"
 #include "../StageOverlay.h"
 #include "../StageShow.h"
 
@@ -20,7 +22,7 @@ static std::string PlanBytes(const FString& From)
 	return std::string(reinterpret_cast<const char*>(Bytes.GetData()), size_t(Bytes.Num()));
 }
 
-FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InShow) : Board(MakeShared<Stage::Plan::Board>()), Overlay(InOverlay), Show(InShow)
+FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InShow, AStageCamera* InCamera) : Board(MakeShared<Stage::Plan::Board>()), Overlay(InOverlay), Show(InShow), Camera(InCamera)
 {
 	const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("StagePlanTest"));
 	if (!Board->Load(PlanBytes(FPaths::ProjectContentDir() / TEXT("Data/plan.txt"))))
@@ -45,8 +47,8 @@ FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InS
 	Overlay->OnPlan = [this] { Toggle(); };
 	if (Stage::Plan::Sheet At = Stage::Plan::Sheet::Plan; FParse::Value(FCommandLine::Get(), TEXT("StagePlan="), Sheet) && Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Sheet), At)) // -StagePlan=front begins there
 	{
+		SetOpen(true);
 		Board->Go(At);
-		bWanted = true;
 	}
 }
 
@@ -54,6 +56,17 @@ FPlanMode::~FPlanMode()
 {
 	Overlay->OnPlan = nullptr;
 	if (bOpen && GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+}
+
+void FPlanMode::SetOpen(bool bIt)
+{
+	if (bIt && !bOpen && !bWanted && Camera.IsValid())
+	{
+		const FStageView Now = Camera->Now();
+		const auto Place = [](const FVector& P) { return Stage::Plan::Vec{P.X / 100, P.Z / 100, P.Y / 100}; }; // the drawing has metres with y up
+		Board->GoTo({Place(Now.At), Place(Now.Look), Now.Fov});
+	}
+	bWanted = bIt;
 }
 
 void FPlanMode::Tick()

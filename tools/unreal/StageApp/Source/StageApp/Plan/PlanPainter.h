@@ -18,7 +18,7 @@ namespace Stage::Plan
 	private:
 		struct Corner
 		{
-			double X, Y, Z; // Z: how far away, in metres
+			double X, Y, Z; // Z: how far away, in metres. In perspective -1 / metres, because that is what changes evenly on the screen
 		};
 		struct Face
 		{
@@ -33,6 +33,7 @@ namespace Stage::Plan
 			double Half, Opacity;
 			uint32_t Color;
 			double Start = 0, Long = 0, Dash = 0, Gap = 0; // all measured along the line, in metres or in pixels
+			bool bPerspective = false;
 		};
 		struct Board
 		{
@@ -40,6 +41,7 @@ namespace Stage::Plan
 			uint32_t Color;
 		};
 		void Add(const std::vector<Vec>& Points, uint32_t Color, double Width, double Dash, const Look& L);
+		void Add(const Vec& A, const Vec& B, const Vec& C, uint32_t Color, const Look& L);
 		void Add(const Stroke& S);
 		Corner Place(const Vec& P, const Look& L) const;
 		void Draw(const Edge& E, int First, int End, uint32_t* Pixels, const float* Depth) const;

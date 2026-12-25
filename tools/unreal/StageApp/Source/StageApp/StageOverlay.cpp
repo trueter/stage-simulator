@@ -280,7 +280,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
-		{LOCTEXT("PlanKey", "G"), LOCTEXT("PlanWhat", "Plan mode: the measured drawing, where you can measure too")},
+		{LOCTEXT("PlanKey", "G"), LOCTEXT("PlanWhat", "Plan mode: the measured drawing from where you stand, where you can measure too")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
 		{LOCTEXT("LogKeys", "Control and G"), LOCTEXT("LogWhat", "Start or end a log of slow frames")},

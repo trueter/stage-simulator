@@ -16,8 +16,8 @@ namespace Stage::Plan
 	Vec OnGrid(const Vec& P, const std::array<Vec, 2>& Axes, double Step);
 	/** Keeps a line along one of two directions: the one it already follows more. */
 	Vec Straight(const Vec& From, const Vec& To, const std::array<Vec, 2>& Axes);
-	/** How high the pointer is on the upright line through Foot. V: its place along the screen's up direction. Nothing when looking almost straight down. */
-	std::optional<double> HeightAt(const Vec& Foot, double V, const Vec& Up);
+	/** How high the pointer is on the upright line through Foot. Nothing when looking almost straight down. */
+	std::optional<double> HeightAt(const Vec& Foot, const Spot& At, const Look& L);
 
 	enum class Snap { Corner, Middle, Mark, Grid, Free, Height };
 	enum class Hold { Free, Line };
@@ -91,10 +91,10 @@ namespace Stage::Plan
 		};
 		struct Touch
 		{
-			double Far;
+			double Far; // from the beginning of the look, along the way ahead
 			Vec Normal;
 		};
-		std::optional<Touch> Cast(const Vec& From) const;
+		std::optional<Touch> Cast(const Ray& Along) const;
 		void LayOut();
 		bool InSight(SnapPoint& S) const;
 		Vec Flat(const Vec& P) const;

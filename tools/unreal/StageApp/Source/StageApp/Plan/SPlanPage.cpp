@@ -165,7 +165,7 @@ TSharedRef<SWidget> SPlanPage::Middle()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Pad(16, 9, 0, 0))
 		[
 			SAssignNew(Hint, SVerticalBox).Visibility(EVisibility::HitTestInvisible)
-			+ SVerticalBox::Slot().AutoHeight()[Words(Live([this] { return FText::FromString(ToText(Board->Get().Pages[size_t(Board->On())].Hint)); }), 14, false, SoftColor)]
+			+ SVerticalBox::Slot().AutoHeight()[Words(Live([this] { return Board->Seen().bPerspective ? LOCTEXT("AsThere", "As you saw it on the stage. Drag to turn, Fit shows all of it") : FText::FromString(ToText(Board->Get().Pages[size_t(Board->On())].Hint)); }), 14, false, SoftColor)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(Pad(0, 3, 0, 0)) // keeps its place, or the labels would jump into it and out again
 			[
 				SNew(SBox).Visibility_Lambda([this] { return Board->Over().Hidden > 0 ? EVisibility::HitTestInvisible : EVisibility::Hidden; })[Words(Live([this] { return FText::Format(LOCTEXT("More", "Zoom in for {0} more"), FText::AsNumber(Board->Over().Hidden)); }), 14, false, SoftColor)]
@@ -173,7 +173,7 @@ TSharedRef<SWidget> SPlanPage::Middle()
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(Pad(16, 0, 0, 12))
 		[
-			SAssignNew(Scale, SBox).HeightOverride(Of(18)).Visibility(TAttribute<EVisibility>::CreateLambda([this] { return Board->Picked() ? EVisibility::Hidden : EVisibility::HitTestInvisible; })) // the card lies there
+			SAssignNew(Scale, SBox).HeightOverride(Of(18)).Visibility(TAttribute<EVisibility>::CreateLambda([this] { return Board->Picked() || Board->Bar() <= 0 ? EVisibility::Hidden : EVisibility::HitTestInvisible; })) // the card lies there
 			.WidthOverride_Lambda([this] { return FOptionalSize(Of(float(Board->Bar() * Board->Seen().K))); })
 			[
 				SNew(SBorder).BorderImage(&Ink).Padding(Pad(1.5f, 0, 1.5f, 1.5f))
@@ -200,7 +200,7 @@ TSharedRef<SWidget> SPlanPage::Middle()
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(Pad(0, 10, 10, 0))[SAssignNew(Panel, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Explanation()]]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[SAssignNew(Correct, SBox).Visibility(When([this] { return Board->Picked() != nullptr; }))[Card()]];
 	for (const TSharedPtr<SWidget>& Over : {Hint, Scale, Zoom, Panel, Correct}) Picture->KeepClearOf(Over.ToSharedRef());
-	Picture->GiveFocusTo(AsShared());
+	Picture->BelongTo(AsShared());
 	return Out;
 }
 

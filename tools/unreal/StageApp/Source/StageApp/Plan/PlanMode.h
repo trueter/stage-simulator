@@ -6,6 +6,7 @@
 
 #include "PlanBoard.h"
 
+class AStageCamera;
 class AStageShow;
 class FPlanTest;
 class SPlanPage;
@@ -14,13 +15,13 @@ class SStageOverlay;
 class FPlanMode
 {
 public:
-	FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InShow);
+	FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InShow, AStageCamera* InCamera);
 	~FPlanMode();
 
 	bool IsOpen() const { return bOpen; }
-	/** From the next frame on, because whatever was pressed wants its focus back first. */
 	void Toggle() { SetOpen(!bOpen); }
-	void SetOpen(bool bIt) { bWanted = bIt; }
+	/** From the next frame on, because whatever was pressed wants its focus back first. It opens in 3D, with everything at the place where the stage shows it now. */
+	void SetOpen(bool bIt);
 	/** The drawing, or nothing if it could not be loaded. */
 	Stage::Plan::Board* Drawing() const { return Page ? &Board.Get() : nullptr; }
 	void Tick();
@@ -35,6 +36,7 @@ private:
 	TSharedRef<Stage::Plan::Board> Board;
 	TSharedRef<SStageOverlay> Overlay;
 	TWeakObjectPtr<AStageShow> Show;
+	TWeakObjectPtr<AStageCamera> Camera;
 	TSharedPtr<SPlanPage> Page;
 	TSharedPtr<FPlanTest> Test;
 	FString File; // where the measurements are kept
