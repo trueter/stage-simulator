@@ -5,7 +5,7 @@ import type { Program } from '@stage/core';
 export interface TentVideo { colours: number[]; strength: number; speed: number }
 
 const asLight = (v: number) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
-const coloursOf = (p: Program, t: number) => [0, 1, 2].flatMap(i => p.tentAt ? p.tentAt(t, i).map(v => v ** 1.6) : [16, 8, 0].map(by => asLight((p.tent[i] >> by & 255) / 255)));
+const coloursOf = (p: Program, t: number) => ([] as number[]).concat(...[0, 1, 2].map(i => p.tentAt ? p.tentAt(t, i).map(v => v ** 1.6) : [16, 8, 0].map(by => asLight((p.tent[i] >> by & 255) / 255)))); // not flatMap, which Windows' JavaScript engine does not know, see demos.ts of the Unreal app
 
 /** Fades from program a to b by m, as run() does. t: seconds. */
 export function tentVideo(a: Program, b: Program, m: number, t: number): TentVideo {
