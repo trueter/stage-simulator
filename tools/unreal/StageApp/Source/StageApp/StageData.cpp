@@ -73,6 +73,7 @@ FString FStageData::Load()
 			View.Fov = O->GetNumberField(TEXT("fov"));
 			View.Hour = O->GetNumberField(TEXT("hour"));
 			View.bHigh = O->GetBoolField(TEXT("high"));
+			View.Home = Place(O->GetArrayField(TEXT("home")));
 			for (const auto& Part : O->GetArrayField(TEXT("hide"))) View.Hide.Add(Part->AsString());
 		}
 	};

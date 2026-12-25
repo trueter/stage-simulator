@@ -10,6 +10,7 @@ import type { ListedLight } from '../../bridge/light-list.ts';
 import event from '../../../events/afrikaburn-2027/event.ts';
 import { animalsData } from './animals.ts';
 import { crowdData } from './crowd.ts';
+import { fireData, fireViews, shapesPicture } from './fire.ts';
 import { flightData } from './flight.ts';
 import { planText } from './plan.ts';
 import type { PackedLight } from './demos.ts';
@@ -57,12 +58,12 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
     out += f.channels;
   }
   const all = built.def.views ?? {};
-  /** high: far above the whole city. hide: names that parts of the stage begin with. */
+  /** high: far above the whole city. home: the camera stays near this place. hide: names that parts of the stage begin with. */
   const viewOf = (name: string) => {
     const v = all[name]; if (!v) throw new Error(`The stage has no view "${name}".`);
-    return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, hide: [...new Set(built.meshes.filter(m => v.hide?.includes(m.group)).map(m => m.name))] };
+    return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: [0, 0, 0], hide: [...new Set(built.meshes.filter(m => v.hide?.includes(m.group)).map(m => m.name))] };
   };
-  const views = VIEWS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEWS.includes(name)).map(viewOf);
+  const views = VIEWS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEWS.includes(name)).map(viewOf).concat(await fireViews());
   return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit };
 }
 
@@ -87,7 +88,7 @@ export async function demoScript(windows = process.platform === 'win32') {
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
   const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData();
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData() }, plain, string, flame };
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: await fireData() }, plain, string, flame };
 }
 
 if (import.meta.main) {
@@ -96,7 +97,7 @@ if (import.meta.main) {
   fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })); // Scripts/ground.py makes textures and materials of all this
   fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string, flame }));
   fs.writeFileSync(path.join(paints, 'tent.json'), JSON.stringify(tentCloth()));
-  for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
+  for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures, Symbols: shapesPicture() })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script);
   fs.writeFileSync(path.join(folder, 'version.txt'), appVersion());
   fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));

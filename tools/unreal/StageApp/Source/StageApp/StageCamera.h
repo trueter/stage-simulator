@@ -48,6 +48,7 @@ private:
 	{
 		FVector Target = FVector(0, 0, 200); // the point that the camera turns round
 		double Yaw = 0, Pitch = 0, Distance = 800, Fov = 50;
+		FVector Home = FVector::ZeroVector; // where it stays near
 		bool bHigh = false; // far above the whole city, with limits of its own
 
 		FVector Ahead() const { return FRotator(Pitch, Yaw, 0).Vector(); }

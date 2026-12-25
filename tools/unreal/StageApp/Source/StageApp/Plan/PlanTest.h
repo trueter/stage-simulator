@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GenericPlatform/GenericWindow.h"
 #include "InputCoreTypes.h"
 #include "Layout/SlateRect.h"
 
@@ -53,6 +54,8 @@ private:
 	FVector2D Hand = FVector2D::ZeroVector;
 	double Began = 0, High = 0, Faced = 0;
 	int32 Next = 0, Frames = 0;
+	FIntPoint Size = FIntPoint::ZeroValue; // of the window, and what kind of window, before the test changed it
+	EWindowMode::Type Kind = EWindowMode::Windowed;
 	bool bPictured = true;
 	TSet<FKey> Down, Buttons;
 	TSharedPtr<class FPlanGuard> Guard;
