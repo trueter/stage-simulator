@@ -26,8 +26,8 @@ AStageCamera::AStageCamera()
 void AStageCamera::FPose::Hold()
 {
 	const double Aside = bHigh ? HighAside : 6000;
-	Target.X = FMath::Clamp(Target.X, -Aside, Aside);
-	Target.Y = FMath::Clamp(Target.Y, -Aside, Aside);
+	Target.X = FMath::Clamp(Target.X, Home.X - Aside, Home.X + Aside);
+	Target.Y = FMath::Clamp(Target.Y, Home.Y - Aside, Home.Y + Aside);
 	Target.Z = FMath::Clamp(Target.Z, Floor + 10, 2000.);
 	Distance = FMath::Clamp(Distance, bHigh ? HighNearest : Nearest, bHigh ? HighFurthest : Furthest);
 	if (bHigh)
@@ -86,10 +86,12 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	Goal.Yaw = Shown.Yaw + FMath::FindDeltaAngleDegrees(Shown.Yaw, Facing.Yaw); // the short way round
 	Goal.Fov = View.Fov;
 	Goal.bHigh = View.bHigh;
+	Goal.Home = View.Home;
 	Goal.Hold();
 	Hide(View.Hide);
 	From = Shown;
 	Shown.bHigh = Goal.bHigh;
+	Shown.Home = Goal.Home;
 	FlightSeconds = FVector::Dist(From.Eye(), Goal.Eye()) > FarAway ? LongFlight : ShortFlight;
 	Flight = bAtOnce ? 1 : 0;
 	if (bAtOnce) Shown = Goal;
@@ -135,6 +137,7 @@ FStageView AStageCamera::Now() const
 	View.Look = Shown.Target;
 	View.Fov = Shown.Fov;
 	View.bHigh = Shown.bHigh;
+	View.Home = Shown.Home;
 	return View;
 }
 
