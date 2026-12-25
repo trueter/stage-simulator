@@ -1,0 +1,67 @@
+// Plan mode as the hand meets it: the drawing, and round it the sheets, the list of measurements, the explanation of measuring by hand, and the card for corrections.
+// It looks and works like the Plan tab of the stage page.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Styling/SlateTypes.h"
+#include "Widgets/SCompoundWidget.h"
+
+#include "PlanBoard.h"
+
+class SPlanPage : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SPlanPage) {}
+		SLATE_EVENT(FSimpleDelegate, OnBack)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& Args, const TSharedRef<Stage::Plan::Board>& InBoard);
+	/** Milliseconds that the last picture of the drawing took. */
+	double LastPaint() const;
+	/** For a test: the drawing takes no notice of the mouse. */
+	void Ignore(bool bMouse);
+	/** Where a place in the drawing, and the field for the real size, are on the desktop. */
+	FVector2D ScreenOf(const Stage::Plan::Spot& At) const;
+	FVector2D FieldAt() const;
+
+	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual void Tick(const FGeometry& Geometry, const double Now, const float Seconds) override;
+	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override { return FReply::Handled(); } // the stage behind has no part in this
+	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual FReply OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event) override;
+	virtual void OnFocusLost(const FFocusEvent& Event) override;
+
+private:
+	TSharedRef<SWidget> Head();
+	TSharedRef<SWidget> SheetTab(Stage::Plan::Sheet To);
+	TSharedRef<SWidget> Middle();
+	TSharedRef<SWidget> Explanation();
+	TSharedRef<SWidget> HoldRow(Stage::Plan::Hold Which, const FText& Key, TFunction<FText()> What);
+	TSharedRef<SWidget> KeyRow(const FText& Key, TFunction<FText()> What);
+	TSharedRef<SWidget> Card();
+	TSharedRef<SWidget> Side();
+	TSharedRef<SWidget> Row(const Stage::Plan::Reading& R, bool bWithPart);
+	TSharedRef<SWidget> Foot();
+	/** Something to press that looks like what is in it. */
+	TSharedRef<SWidget> Press(TFunction<void()> Do, const TSharedRef<SWidget>& Inside);
+	TSharedRef<SWidget> Rule(const FSlateBrush& Color, float Thick = 1);
+
+	void Pick(const std::string& Code);
+	void Copy();
+	bool IsTyping() const;
+
+	TSharedPtr<Stage::Plan::Board> Board;
+	FSimpleDelegate Back;
+	TSharedPtr<class SPlanPicture> Picture;
+	TSharedPtr<class SEditableTextBox> Typed;
+	std::string Shown;    // the code that the card shows
+	bool bFilling = false; // the card changes its own field
+	double CopiedAt = -10;
+
+	FSlateBrush White, Ink, Light, Pale, Blue, PaleBlue, Green, Framed, Cap, WhiteCap, Tags[3], None;
+	FButtonStyle Quiet;
+	FEditableTextBoxStyle Field;
+	FScrollBarStyle Bar;
+	FScrollBoxStyle Long;
+};
