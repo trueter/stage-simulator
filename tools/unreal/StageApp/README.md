@@ -2,7 +2,7 @@
 
 The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
-It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. The list also has Pixel test and Lights off, which are not among those that come in turn. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown, nor is the crowd.
+It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. The list also has Pixel test and Lights off, which are not among those that come in turn. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown.
 
 ## Looking around
 
@@ -17,7 +17,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Light settings | [Brightness, speed and patterns](#the-light-settings) of all light demos |
-| T, or Time of day | Clock, clouds and haze, and buttons for the best moments from sunrise to night |
+| T, or Time of day | Clock, clouds, haze and how many [people](#the-people) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | G, or Plan | Opens [plan mode](#plan-mode), and goes back to the stage |
@@ -65,6 +65,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
 | `set_light_settings` | [Brightness, speed and patterns](#the-light-settings) of all light demos |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
+| `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, speed and brightness |
@@ -131,7 +132,7 @@ What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (th
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `../StageTest/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
-- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds), [the sky](#the-sky-and-the-time-of-day), [mirror balls and candles](#mirror-balls-and-candles) and [the laser](#the-laser).
+- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds), [the sky](#the-sky-and-the-time-of-day), [mirror balls and candles](#mirror-balls-and-candles), [the laser](#the-laser) and [the people](#the-people).
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The colours of the video on the tent come after the channels in the same frame, and behind them is what people have chosen in the [light settings](#the-light-settings). The laser is not part of it.
 - `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
@@ -180,7 +181,7 @@ Seen on 25 December 2026, on the M1 Max, with the demos:
 
 ### Finding out more
 
-- `STAGE_TRY="stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
+- `STAGE_TRY="stage.Crowd=0 stage.CrowdShadow=2 stage.Animals=0 stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the people, their shadows from the stage's own lights (2 turns them on), the animals, the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
 
@@ -243,8 +244,8 @@ When it gets dark, every light demo projects three colours on the inner side of 
 
 What the page has in its Lights panel, for all light demos: brightness and speed, one of 14 patterns along the wire for the flowers and the legs of the pyramids, and one of nine patterns and a direction for each of the two parts of the Why Not sign. In turn says how far one flower is behind the one before. The button Light settings and the tool `set_light_settings` for agents change the same things. They say nothing to live light data.
 
-- Brightness is for the LEDs of the stage. The laser and the video on the tent stay as they are, as on the page.
-- Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles and the video on the tent. All demos still come in turn every 24 seconds. Unlike on the page, the clouds go on at their own speed.
+- Brightness is for the LEDs of the stage. The laser, the video on the tent and what people wear stay as they are, as on the page.
+- Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles, the video on the tent and the beat that people dance to. All demos still come in turn every 24 seconds. Unlike on the page, the clouds go on at their own speed.
 - During [the demo flight](#the-demo-flight) every program has its own patterns at the usual speed, and only the brightness counts. Whoever picks a pattern or a direction ends the flight.
 - `looks.ts` writes the names and limits of the page into `Content/Data/looks.json`. `LightLook` knows what is chosen, and `LooksPanel` has the buttons. `DemoPlayer` keeps the clocks and hands everything to `demos.ts` in the frame itself, behind the video on the tent.
 
@@ -262,12 +263,38 @@ One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the pa
 
 `flight.test.ts` presses 3,000 buttons in the app's code and in the page's and wants the same second and state each time. It also compares camera and clock at 2,000 moments, and checks that the camera never jumps when the flight takes it.
 
+## The people
+
+Up to 110 people come from the plain, find a place, dance or stand together with friends, and leave again, as on the page. Everybody has a build, clothes, LEDs and a way of dancing of their own. Most are out at night, and one in five at midday. They walk round whatever stands in their way, and make room for the camera.
+
+- The slider People in the panel for the time of day (T) and the tool `set_people` for agents say how many of those are out who would be at that hour. Only at 0 all are gone at once.
+- `Source/StageApp/Crowd.h` decides who comes, where they walk and how they move. It is a translation of `packages/renderer/src/crowd.ts`, down to the order in which it throws its dice. `crowd.ts` writes what the page has worked out for this stage into `Content/Data/crowd.json`: where nobody can walk, 120 places to stand, the colours, and the shapes of the body and of 24 things to wear.
+- `Shaders/Crowd.ush` bends the one body into everybody, on the graphics chip. It reads a small table with a row for each of them, and one for where they were in the last frame, so that Unreal can tell how every corner moves. `StageCrowd` fills the table and has one mesh for each thing to wear, drawn once for each of those who wear it.
+- The LEDs of the stage light them as they do everything else. Only the sun and the moon give them a shadow, as on the page, besides a soft dark spot at their feet: for each of the six lights that throw one, Unreal would draw all of them in six directions in every frame. `stage.CrowdShadow` is 2 to see that, and 0 for no shadow. Their own LEDs light their clothes and skin, and a small spot at their feet, but nobody else. The light on the clothes is only in the app. Its strength is made by eye, not measured.
+- `stage.Crowd` is 0 to hide them.
+- What they cost, measured on 25 December 2026 with the packaged app over the nine views: on the M1 Max about 0.8 ms a frame, somewhere between 0.2 and 1.2, all of it for the graphics chip. With shadows from the stage's lights it was 1.4 ms more. On the PC with an RTX 4090 they take 2 to 3.5 of 150 frames a second.
+- Where a leg has just uncovered the ground, there can be a pattern of fine dots for a moment. It comes from Unreal's smoothing over several frames, together with the soft dark that Lumen puts into corners.
+
+`crowd.test.ts` lets the crowd of the app and that of the page dance for almost six minutes with the same dice, and nobody may be a millimetre away from where the page has them. It also bends all 3,000 corners for all 110 people with both shaders.
+
+## The animals
+
+Up to eight cats and eight bunnies run about between the people, stop, dance on the beat and run on. The page doesn't have them. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come. The bunnies wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
+
+- The slider Animals in the panel for the time of day (T) and the tool `set_animals` for agents say how many of those are out who would be at that hour: all at night, about half at midday. Only at 0 all are gone at once.
+- `animals.ts` draws them from simple shapes and writes them into `Content/Data/animals.json`. **To add another one,** write a function like `cat()` there and put it into `ANIMALS`. All have their joints in the same places, so every step and every dance works at once.
+- `Source/StageApp/Animals.h` makes them run round the people, each other, the camera and everything that is in the way, on the walking map of the people. It knows nothing about Unreal. The people take no notice of them.
+- `Shaders/Animals.ush` bends one shape for each kind into all of them, as for the people. A foot on the ground stays where it is, whatever the body does, and the rainbow lies along eight places where the cat has just been.
+- Their LEDs light their own fur, by eye as with the people. Sun and moon give them a shadow. `stage.Animals` is 0 to hide them.
+
+`animals.test.ts` lets them run between the people for 80 seconds. None may go through anything, slide with a foot or jump from one place to another, and all corners have to stay above the ground.
+
 ## The sandworms
 
 A joke of the stage page: Play Dune in the panel of the demo flight, or the tool `play_dune` for agents. One sandworm comes out of the plain beside the stage, looks round, leaps and dives back in, every 26 seconds, while a herd of nine does the same further out. The camera flies there and drifts past them. Whoever moves it has it from then on, and the worms stay until the button is pressed again or the demo flight begins.
 
 - `Source/StageApp/Worms.h` moves them. It is a translation of the motion in the page's `extras/worms.ts` and knows nothing about Unreal. `worms.ts` takes the shapes and the leaps from the page and writes them into `Content/Data/worms.json`.
-- `Shaders/Worm.ush` bends their skin along a table of points and throws the sand up: every cloud is a square that turns to the camera.
+- `Shaders/Worm.ush` bends their skin along a table of points, as for the people, and throws the sand up: every cloud is a square that turns to the camera.
 - A landing makes the camera tremble, less the further away it is.
 - Only the worm beside the stage throws a shadow. Moon and lamps give the worms more light at night than Unreal would, as on the page.
 

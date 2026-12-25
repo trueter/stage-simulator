@@ -1,0 +1,120 @@
+// Bends the shape of an animal into every one of them. Only the app has animals, not the page.
+// Knows nothing about Unreal, so Tests/animals.cpp runs it on the processor.
+// Table: what Source/StageApp/Animals.h has worked out, a row for each animal and a column for each cell. Places are as on the page: metres, x to the audience's right, y up, z towards the audience.
+#pragma once
+
+float4 AnimalCell(Texture2D Table, float Row, int Cell) { return Table.Load(int3(Cell, int(Row + .5f), 0)); }
+
+float2 AnimalTurn(float2 V, float Angle) { return float2(V.x * cos(Angle) - V.y * sin(Angle), V.x * sin(Angle) + V.y * cos(Angle)); }
+
+/** A corner of the body, and the direction that it faces. */
+struct FAnimalCorner
+{
+	float3 At;
+	float3 Faces;
+};
+
+/** Round a joint: X lifts what is ahead of it, Y turns, Z tilts to the side. */
+FAnimalCorner AnimalBend(FAnimalCorner C, float3 Joint, float X, float Y, float Z)
+{
+	C.At -= Joint;
+	C.At.xz = AnimalTurn(C.At.xz, -Y);
+	C.At.yz = AnimalTurn(C.At.yz, X);
+	C.At.xy = AnimalTurn(C.At.xy, Z);
+	C.At += Joint;
+	C.Faces.xz = AnimalTurn(C.Faces.xz, -Y);
+	C.Faces.yz = AnimalTurn(C.Faces.yz, X);
+	C.Faces.xy = AnimalTurn(C.Faces.xy, Z);
+	return C;
+}
+
+/** What the trunk does. Everything but the feet goes with it. */
+FAnimalCorner AnimalTrunk(FAnimalCorner C, float4 Trunk)
+{
+	C.At.y = .2f + (C.At.y - .2f) * (1 + Trunk.w);
+	C.At.z *= 1 - Trunk.w * .5f;
+	C = AnimalBend(C, float3(0, .2f, .17f), Trunk.x, 0, Trunk.y);
+	C.At.y += Trunk.z;
+	return C;
+}
+
+/** A place on the way that the rainbow takes, from 0 at the animal to 7. */
+float2 AnimalPast(Texture2D Table, float Row, int Which)
+{
+	const float4 Two = AnimalCell(Table, Row, (Which < 4 ? 11 : 12) + Which / 2);
+	return Which % 2 == 0 ? Two.xy : Two.zw;
+}
+
+/** Part: the bone, what it is made of, how much of its own LEDs' light it gets, and how far along it is. By the numbers of animals.ts. */
+FAnimalCorner AnimalBody(Texture2D Table, float Row, float3 At, float3 Faces, float4 Part)
+{
+	const int Bone = int(Part.x + .5f);
+	const float4 Trunk = AnimalCell(Table, Row, 0), Head = AnimalCell(Table, Row, 1), Ends = AnimalCell(Table, Row, 5), Here = AnimalCell(Table, Row, 13);
+	const float Ground = Here.w > 0 ? .015f : -50.f; // nobody: far below it
+	FAnimalCorner C;
+	C.At = At;
+	C.Faces = Faces;
+
+	if (Bone == 9) // the rainbow. Its shape is 1 long, and lies along the way that the animal has come. Part.z: the number of the block, which hop in turns
+	{
+		const float Along = At.z * 7;
+		const int I = min(int(Along), 6);
+		const float K = Along - I;
+		const float2 One = AnimalPast(Table, Row, I), Two = AnimalPast(Table, Row, I + 1);
+		const float2 Way = lerp(Two - AnimalPast(Table, Row, max(I - 1, 0)), AnimalPast(Table, Row, min(I + 2, 7)) - One, K) + float2(0, 1e-5f);
+		const float2 Back = Way / length(Way), Place = lerp(One, Two, K) + float2(Back.y, -Back.x) * (At.x * Here.w);
+		const float Hops = (int(Part.z + .5f) % 2 == 0 ? .02f : -.02f) * AnimalCell(Table, Row, 6).w;
+		C.At = float3(Place.x, (At.y + Hops + max(Trunk.z, 0.f) * (1 - At.z)) * Here.w + Ground, Place.y); // when the animal jumps, its near end goes along
+		C.Faces = float3(Back.y * Faces.x + Back.x * Faces.z, Faces.y, Back.y * Faces.z - Back.x * Faces.x);
+		return C;
+	}
+
+	if (Bone >= 2 && Bone <= 5) // a leg: from its joint in the trunk to where the foot is
+	{
+		const float4 Pair = AnimalCell(Table, Row, Bone < 4 ? 2 : 3);
+		const float2 Foot = Bone % 2 == 0 ? Pair.xy : Pair.zw;
+		const float3 Joint = float3(Bone % 2 == 0 ? -.085f : .085f, .24f, Bone < 4 ? -.15f : .17f);
+		FAnimalCorner Top;
+		Top.At = Joint;
+		Top.Faces = Faces;
+		Top = AnimalTrunk(Top, Trunk);
+		const float3 End = float3(Joint.x, Foot.y, Joint.z + Foot.x);
+		const float Down = saturate(1 - At.y / Joint.y), Free = 1 - Down * (1 - saturate(Foot.y * 6)); // a paw on the ground stays flat
+		const float2 Leg = End.yz - Top.At.yz, Rests = lerp(float2(-1, 0), Leg / max(length(Leg), .01f), Free), Way = Rests / max(length(Rests), .01f);
+		const float2 Off = float2(max(At.y - Joint.y, 0.f), At.z - Joint.z); // beside the line from the joint to the foot
+		C.At = lerp(Top.At, End, Down) + float3(At.x - Joint.x, 0, 0);
+		C.At.yz += float2(-Way.x, -Way.y) * Off.x + float2(Way.y, -Way.x) * Off.y;
+		C.Faces.yz = float2(-Way.x, -Way.y) * Faces.y + float2(Way.y, -Way.x) * Faces.z;
+	}
+	else
+	{
+		if (Bone == 6) C = AnimalBend(C, float3(-.06f, .55f, -.26f), Head.w, 0, Ends.x);
+		if (Bone == 7) C = AnimalBend(C, float3(.06f, .55f, -.26f), Head.w, 0, -Ends.y);
+		if (Bone == 8) C = AnimalBend(C, float3(0, .36f, .22f), -Ends.z, Ends.w * Part.w, 0); // the end of a tail swings more than its root
+		if (Bone == 1 || Bone == 6 || Bone == 7) C = AnimalBend(C, float3(0, .38f, -.2f), Head.x, Head.y, Head.z);
+		C = AnimalTrunk(C, Trunk);
+	}
+	C.At.xz = AnimalTurn(C.At.xz, -Here.z);
+	C.Faces.xz = AnimalTurn(C.Faces.xz, -Here.z);
+	C.At = C.At * Here.w + float3(Here.x, Ground, Here.y);
+	return C;
+}
+
+/** The colour of the fur, the cloth or the thing. */
+float3 AnimalPaint(Texture2D Table, float Row, float InStuff)
+{
+	const int Stuff = int(InStuff + .5f);
+	if (Stuff == 5 || Stuff == 7) return float3(.1f, .1f, .1f); // an LED
+	if (Stuff == 6) return float3(.018f, .018f, .018f); // something dark
+	return AnimalCell(Table, Row, Stuff == 0 ? 8 : Stuff == 1 ? 6 : Stuff == 2 ? 7 : Stuff == 3 ? 9 : 10).xyz;
+}
+
+/** What an LED on an animal gives, in the page's light, and how the LEDs light the animal itself. */
+float3 AnimalLamp(Texture2D Table, float Row, float4 Part)
+{
+	const int Stuff = int(Part.y + .5f), Stripe = int(Part.w + .5f);
+	const float3 Lamp = AnimalCell(Table, Row, 4).xyz;
+	if (Stuff == 7) return Stripe == 0 ? float3(1, .02f, .02f) : Stripe == 1 ? float3(1, .22f, 0) : Stripe == 2 ? float3(1, .72f, .02f) : Stripe == 3 ? float3(.04f, .8f, .06f) : Stripe == 4 ? float3(0, .3f, 1) : float3(.3f, .06f, 1); // the rainbow
+	if (Stuff == 5) return Lamp;
+	return Lamp * Part.z * (AnimalPaint(Table, Row, Part.y) * .1f + .006f);
+}

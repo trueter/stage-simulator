@@ -1,10 +1,12 @@
-// The panel for the time of day: clock, slider, a button for each moment worth seeing, clouds, haze, and the joke of the page about moop: only Clean is accepted.
+// The panel for the time of day: clock, slider, a button for each moment worth seeing, clouds, haze, people, animals, and the joke of the page about moop: only Clean is accepted.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Styling/SlateBrush.h"
 #include "Widgets/SCompoundWidget.h"
 
+class AStageAnimals;
+class AStageCrowd;
 class AStageSky;
 
 class STimePanel : public SCompoundWidget
@@ -19,7 +21,7 @@ public:
 		SLATE_EVENT(FSimpleDelegate, OnUse)
 	SLATE_END_ARGS()
 
-	void Construct(const FArguments& Args, AStageSky* InSky);
+	void Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals);
 
 private:
 	TSharedRef<SWidget> Share(const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set);
@@ -28,6 +30,8 @@ private:
 	bool IsRefusing() const;
 
 	TWeakObjectPtr<AStageSky> Sky;
+	TWeakObjectPtr<AStageCrowd> Crowd;
+	TWeakObjectPtr<AStageAnimals> Animals;
 	FSimpleDelegate OnUse;
 	FSlateBrush Panel;
 	float Moop = 0;        // what the slider shows while it refuses

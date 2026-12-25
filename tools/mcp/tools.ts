@@ -102,7 +102,7 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, demo flight, sandworms, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, people, animals, demo flight, sandworms, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
@@ -138,7 +138,7 @@ export function addTools(server: McpServer) {
   server.registerTool('set_light_settings', {
     description: 'Changes how all light demos look in the app: brightness, speed, the pattern that runs along the wire of the flowers and of the pyramid legs, and the pattern of the Why Not sign. They count for every demo until someone changes them, but not for live light data. During the demo flight only the brightness counts; a new pattern or direction ends the flight. Ends a pause or plan mode. What is left out stays as it is. Put back what you changed: everything 1, in_turn 0.5, all patterns "With the program", logo clockwise, edge not. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
-      brightness: lightNumber('bright', 'Of all LEDs of the stage. 1 is full. The laser and the video on the tent stay as they are'), speed: lightNumber('speed', 'Of everything that moves with the lights, also the laser, the mirror balls and the video on the tent. 1 is usual, 0 stands still'),
+      brightness: lightNumber('bright', 'Of all LEDs of the stage. 1 is full. The laser, the video on the tent and what people wear stay as they are'), speed: lightNumber('speed', 'Of everything that moves with the lights, also the laser, the mirror balls, the video on the tent and the dancers. 1 is usual, 0 stands still'),
       flowers: z.enum(PATTERN_MODES).optional(), pyramids: z.enum(PATTERN_MODES).optional(), wire_speed: lightNumber('wires', 'How fast the patterns of flowers and pyramids run'), in_turn: lightNumber('turn', 'How far each flower and each leg is behind the one before. 0 runs all of them together'),
       logo: z.enum(SIGN_MODES).optional().describe('The inner part of the sign'), edge: z.enum(SIGN_MODES).optional().describe('Its outer edge'), logo_clockwise: z.boolean().optional(), edge_clockwise: z.boolean().optional(), sign_speed: lightNumber('sign', 'How fast the patterns of the sign run'),
     }), annotations: CHANGES,
@@ -161,6 +161,14 @@ export function addTools(server: McpServer) {
       clouds: z.number().min(0).max(100).optional().describe('Percent'), haze: z.number().min(0).max(100).optional().describe('Percent. The light of the LEDs shows in it at night'),
     }), annotations: CHANGES,
   }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
+  server.registerTool('set_people', {
+    description: 'Changes how many people are around the stage in the app. By itself there are as many as the time of day brings, most at night. They come from the plain and leave the same way, so it takes a while until as many are there; get_status says how many. Only with 0 all are gone at once. Ends a pause or plan mode.',
+    inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those who would be out at this time of day') }), annotations: CHANGES,
+  }, ({ percent }) => answer(async () => say(await ask('people', { share: percent / 100 }))));
+  server.registerTool('set_animals', {
+    description: 'Changes how many animals run and dance between the people in the app: cats with a rainbow behind them, and bunnies. By itself most are out at night. They come from the plain and leave the same way, so it takes a while until as many are there. Only with 0 all are gone at once. get_status says where every one is, as [x, 0, z] in metres. Ends a pause or plan mode.',
+    inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those that would be out at this time of day') }), annotations: CHANGES,
+  }, ({ percent }) => answer(async () => say(await ask('animals', { share: percent / 100 }))));
   server.registerTool('set_laser', {
     description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives. This only changes the picture: nothing is sent to a real laser.',
     inputSchema: z.object({

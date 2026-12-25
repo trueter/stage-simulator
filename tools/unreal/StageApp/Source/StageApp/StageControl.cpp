@@ -23,6 +23,8 @@
 #include "Serialization/JsonWriter.h"
 #include "SControlBox.h"
 #include "StageCamera.h"
+#include "StageAnimals.h"
+#include "StageCrowd.h"
 #include "StageData.h"
 #include "StageFlight.h"
 #include "StageLaser.h"
@@ -75,8 +77,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageFlight* InFlight, AStageWorms* InWorms, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Flight(InFlight), Worms(InWorms), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -228,6 +230,28 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		LooksStatus(Out);
+		return FString();
+	});
+	On(TEXT("people"), TEXT("Changing how many people are out"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Crowd.IsValid() || !Crowd->IsThere()) return FString(TEXT("The app has no people. Its window says why"));
+		double Share = 0;
+		if (!Ask.TryGetNumberField(TEXT("share"), Share)) return FString(TEXT("Say how many people are to be out"));
+		Crowd->SetShare(float(Share));
+		ToStage();
+		Overlay->GoOn();
+		CrowdStatus(Out);
+		return FString();
+	});
+	On(TEXT("animals"), TEXT("Changing how many animals are out"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Animals.IsValid() || !Animals->IsThere()) return FString(TEXT("The app has no animals. Its window says why"));
+		double Share = 0;
+		if (!Ask.TryGetNumberField(TEXT("share"), Share)) return FString(TEXT("Say how many animals are to be out"));
+		Animals->SetShare(float(Share));
+		ToStage();
+		Overlay->GoOn();
+		AnimalsStatus(Out);
 		return FString();
 	});
 	On(TEXT("flight"), TEXT("Running the demo flight"), [this](const FJsonObject& Ask, FJsonObject& Out)
@@ -523,6 +547,8 @@ FString FStageControl::Status(FJsonObject& Out) const
 	LaserStatus(Out);
 	TentStatus(Out);
 	LooksStatus(Out);
+	CrowdStatus(Out);
+	AnimalsStatus(Out);
 	FlightStatus(Out);
 	DuneStatus(Out);
 	PlanStatus(Out);
@@ -603,6 +629,29 @@ void FStageControl::LooksStatus(FJsonObject& Out) const
 	List(TEXT("wirePatterns"), ELightPlace::Spirals);
 	List(TEXT("signPatterns"), ELightPlace::Logo);
 	Out.SetObjectField(TEXT("lightSettings"), Its);
+}
+
+void FStageControl::CrowdStatus(FJsonObject& Out) const
+{
+	if (!Crowd.IsValid() || !Crowd->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetNumberField(TEXT("percent"), FMath::RoundToInt(Crowd->Share() * 100));
+	Its->SetNumberField(TEXT("there"), Crowd->Number());
+	Out.SetObjectField(TEXT("people"), Its);
+}
+
+void FStageControl::AnimalsStatus(FJsonObject& Out) const
+{
+	if (!Animals.IsValid() || !Animals->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetNumberField(TEXT("percent"), FMath::RoundToInt(Animals->Share() * 100));
+	for (const FStageAnimals& Kind : Animals->Kinds())
+	{
+		TArray<TSharedPtr<FJsonValue>> All;
+		for (const FVector2D& Place : Kind.Places) All.Add(MakeShared<FJsonValueArray>(Metres(FVector(Place.X, Place.Y, 0) * 100)));
+		Its->SetArrayField(Kind.Name, All);
+	}
+	Out.SetObjectField(TEXT("animals"), Its);
 }
 
 void FStageControl::FlightStatus(FJsonObject& Out) const
