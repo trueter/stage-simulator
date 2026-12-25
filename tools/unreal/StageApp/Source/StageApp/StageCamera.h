@@ -38,6 +38,8 @@ public:
 	void Zoom(double Steps);
 	/** Ahead, to the right and up, each from -1 to 1. Holds until it is set again. */
 	FVector Walk = FVector::ZeroVector;
+	/** Shakes the picture, not the place that the camera has. Holds until it is set again. */
+	FRotator Tremble = FRotator::ZeroRotator;
 
 private:
 	struct FPose

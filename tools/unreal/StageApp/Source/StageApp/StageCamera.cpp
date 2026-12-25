@@ -200,7 +200,8 @@ void AStageCamera::Tick(float Seconds)
 	}
 	FVector Eye = Shown.Eye();
 	Eye.Z = FMath::Max(Eye.Z, Floor);
-	SetActorLocationAndRotation(Eye, FRotator(Shown.Pitch, Shown.Yaw, 0));
+	const FRotator Facing(Shown.Pitch, Shown.Yaw, 0);
+	SetActorLocationAndRotation(Eye, Tremble.IsZero() ? Facing : (Facing.Quaternion() * Tremble.Quaternion()).Rotator());
 
 	FVector2D Window(16, 9);
 	if (const UGameViewportClient* View = GetWorld()->GetGameViewport()) View->GetViewportSize(Window);

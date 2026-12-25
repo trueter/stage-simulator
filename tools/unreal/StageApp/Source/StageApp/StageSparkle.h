@@ -26,6 +26,8 @@ public:
 	FString Begin(AStageShow* InShow, AStageSky* InSky, AStageTent* InTent);
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	/** The light of the first zones together, as it reaches the stage, in the page's light. */
+	FLinearColor LightOf(int32 First) const;
 
 private:
 	UStaticMeshComponent* Hang(UStaticMesh* Shape, UMaterialInterface* Skin, const FTransform& Where);
@@ -36,6 +38,7 @@ private:
 	std::vector<Stage::ZoneRun> Runs;
 	float Throws[Stage::Zones] = {}, Fills[Stage::Zones] = {}; // how much of a zone the balls throw back, and how much of it is everywhere under the tent
 	FVector From[2] = {FVector::ZeroVector, FVector::ZeroVector};
+	FLinearColor Lit[Stage::Zones];
 	double Passed = 0; // seconds that balls have turned and candles have burnt
 	TSharedPtr<FSparklePass, ESPMode::ThreadSafe> Pass;
 
