@@ -1,7 +1,9 @@
 // Builds the app for this computer's system and adds it to a release on GitHub. Run it once on a Mac and once on a Windows PC.
 //   node tools/release/release.ts          the newest release that has no file for this system yet, or nothing
 //   node tools/release/release.ts 0.1.0    this one
-//   node tools/release/release.ts 0.1.0 try    builds and packs it, but uploads nothing
+//   node tools/release/release.ts 0.1.0 build     only builds and packs it, to try it out first
+//   node tools/release/release.ts 0.1.0 upload    uploads what build has packed
+// With mise: mise exec -- node tools/release/release.ts
 // It changes to the tag, so give it a folder of its own: git worktree add --detach ../stage-release origin/main
 // It needs what the app needs to be built, see tools/unreal/StageApp/README.md, and a GitHub login that may write to the repo: GITHUB_TOKEN, gh, or the one git uses.
 import { spawnSync } from 'node:child_process';
@@ -36,37 +38,40 @@ async function github<T>(where: string, token?: string, method = 'GET', body?: B
 }
 
 const [wanted, how] = process.argv.slice(2), system = systemOf(process.platform) ?? stop('The app can be built on a Mac or on Windows.');
-if (wanted && !versionOf(wanted) || how && how !== 'try') stop('node tools/release/release.ts [version such as 0.1.0] [try]');
+if (wanted && !versionOf(wanted) || how && how !== 'build' && how !== 'upload') stop('node tools/release/release.ts [version such as 0.1.0] [build or upload]');
 let release: Release | undefined;
-if (how !== 'try') {
+if (how !== 'build') {
   const releases = await github<Release[]>('releases?per_page=30');
   release = wanted ? releases.find(r => versionOf(r.tag_name) === versionOf(wanted)) : waitingFor(system, releases);
   if (!release) { if (wanted) stop(`There is no release ${wanted} yet. README.md says how to make one.`); console.log('Nothing to build.'); process.exit(); }
 }
 const token = release && login(), version = versionOf(release?.tag_name ?? wanted)!, tag = `v${version}`; // the login is checked before the long build
+const name = 'Why Not Stage', folder = path.join(app, 'Saved/Release'), inside = path.join(folder, name), zip = path.join(folder, FILES[system]), note = path.join(folder, 'packed.json');
 
-if (run('git', ['symbolic-ref', '-q', 'HEAD'])) stop('This folder is on a branch. Use a folder of its own for releases: git worktree add --detach ../stage-release origin/main');
-if (git('status', '--porcelain')) stop('This folder has changes that are not committed.');
-git('fetch', '--quiet', 'origin', 'main', '--tags');
-if (run('git', ['merge-base', '--is-ancestor', `refs/tags/${tag}`, 'origin/main']) === undefined) stop(`The tag ${tag} is not on main, so it is not built.`);
-git('checkout', '--quiet', '--detach', `refs/tags/${tag}`);
+if (how !== 'upload') {
+  if (run('git', ['symbolic-ref', '-q', 'HEAD'])) stop('This folder is on a branch. Use a folder of its own for releases: git worktree add --detach ../stage-release origin/main');
+  if (git('status', '--porcelain')) stop('This folder has changes that are not committed.');
+  git('fetch', '--quiet', 'origin', 'main', '--tags');
+  if (run('git', ['merge-base', '--is-ancestor', `refs/tags/${tag}`, 'origin/main']) === undefined) stop(`The tag ${tag} is not on main, so it is not built.`);
+  git('checkout', '--quiet', '--detach', `refs/tags/${tag}`);
 
-console.log(`Building ${version} for ${system}…`);
-const env = { STAGE_VERSION: version };
-show('pnpm', ['install', '--frozen-lockfile'], { shell: system === 'Windows' });
-if (system === 'Mac') show('sh', [path.join(app, 'app.sh')], { env }); else show(process.execPath, [path.join(app, 'windows.ts')], { env });
+  console.log(`Building ${version} for ${system}…`);
+  const env = { STAGE_VERSION: version };
+  show('pnpm', ['install', '--frozen-lockfile'], { shell: system === 'Windows' });
+  if (system === 'Mac') show('sh', [path.join(app, 'app.sh')], { env }); else show(process.execPath, [path.join(app, 'windows.ts')], { env });
 
-const name = 'Why Not Stage', folder = path.join(app, 'Saved/Release'), inside = path.join(folder, name), zip = path.join(folder, FILES[system]);
-fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(inside, { recursive: true });
-fs.copyFileSync(path.join(here, 'licence.txt'), path.join(inside, 'Licence.txt'));
-if (system === 'Mac') { // ditto keeps the signature and the links inside an app
-  show('ditto', [path.join(app, 'App', `${name}.app`), path.join(inside, `${name}.app`)]); show('ditto', ['-c', '-k', '--keepParent', inside, zip]);
-} else {
-  fs.cpSync(path.join(app, 'App', name), inside, { recursive: true }); // Windows brings a tar that writes zip files
-  show(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe'), ['-a', '-c', '-f', zip, '-C', folder, name]);
-}
-const hash = createHash('sha256'); for await (const part of fs.createReadStream(zip)) hash.update(part);
-console.log(`${zip}\n${(fs.statSync(zip).size / 1e6).toFixed()} MB, sha256 ${hash.digest('hex')}`);
+  fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(inside, { recursive: true });
+  fs.copyFileSync(path.join(here, 'licence.txt'), path.join(inside, 'Licence.txt'));
+  if (system === 'Mac') { // ditto keeps the signature and the links inside an app
+    show('ditto', [path.join(app, 'App', `${name}.app`), path.join(inside, `${name}.app`)]); show('ditto', ['-c', '-k', '--keepParent', inside, zip]);
+  } else {
+    fs.cpSync(path.join(app, 'App', name), inside, { recursive: true }); // Windows brings a tar that writes zip files
+    show(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe'), ['-a', '-c', '-f', zip, '-C', folder, name]);
+  }
+  const hash = createHash('sha256'); for await (const part of fs.createReadStream(zip)) hash.update(part);
+  fs.writeFileSync(note, JSON.stringify({ version })); // last, so that it is only there when all went well
+  console.log(`${zip}\n${(fs.statSync(zip).size / 1e6).toFixed()} MB, sha256 ${hash.digest('hex')}`);
+} else if (!fs.existsSync(note) || JSON.parse(fs.readFileSync(note, 'utf8')).version !== version) stop(`${version} is not packed here. Run this with "build" first.`);
 
 if (release) {
   console.log('Uploading…');

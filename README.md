@@ -97,7 +97,7 @@ MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through t
 ### Make a release
 
 1. [Start a release](https://github.com/trueter/stage-simulator/releases/new?prerelease=1) and type a new tag: `v` and the version, such as `v0.2.0`, on `main`. Leave "pre-release" on. The third number goes up for repairs, the second for anything new.
-2. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it.
+2. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`.
 3. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
 
 Only code on `main` is built. The folder is made once with `git worktree add --detach ../stage-release origin/main`. On a Mac, the stage has to be built in it first, as the app's README says.
