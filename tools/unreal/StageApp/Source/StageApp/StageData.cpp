@@ -13,6 +13,16 @@ static FVector Place(const TArray<TSharedPtr<FJsonValue>>& P)
 	return FVector(P[0]->AsNumber(), P[2]->AsNumber(), P[1]->AsNumber()) * 100;
 }
 
+const FString& FStageData::Version()
+{
+	static const FString Its = []
+	{
+		FString Text;
+		return FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/version.txt"))) ? Text.TrimStartAndEnd() : FString(TEXT("unknown"));
+	}();
+	return Its;
+}
+
 FString FStageData::Load()
 {
 	const FString File = FPaths::ProjectContentDir() / TEXT("Data/stage.json");

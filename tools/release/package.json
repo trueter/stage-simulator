@@ -1,0 +1,5 @@
+{
+  "name": "@tools/release",
+  "private": true,
+  "type": "module"
+}

@@ -220,6 +220,8 @@ importers:
         specifier: ^1.56.0
         version: 1.66.1
 
+  tools/release: {}
+
   tools/unreal:
     dependencies:
       '@stage/core':

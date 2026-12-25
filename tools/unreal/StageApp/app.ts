@@ -17,6 +17,7 @@ import { laserData } from './laser.ts';
 import { skyData, skyPictures } from './sky.ts';
 import { tentCloth, tentData } from './tent.ts';
 import { mirrorCode, sparkleData, ZONES } from './sparkle.ts';
+import { appVersion } from './version.ts';
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170; // 510 channels; a pixel is never split across universes
 /** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. The others are behind the button More views. */
@@ -93,6 +94,7 @@ if (import.meta.main) {
   fs.writeFileSync(path.join(paints, 'tent.json'), JSON.stringify(tentCloth()));
   for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script);
+  fs.writeFileSync(path.join(folder, 'version.txt'), appVersion());
   fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));
   console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length + data.moreViews.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`);
 }
