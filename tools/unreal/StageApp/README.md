@@ -37,7 +37,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `set_camera`, `play_demo`, `pause` | As with the keys |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
-| `engine_setting` | Reads or changes a setting of Unreal, such as `stage.LedShader` |
+| `engine_setting` | Reads or changes any setting of Unreal, such as `stage.LedShader`. On purpose without limits, for finding out what makes the app faster. A change lasts until the app closes |
 | `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
 
 - It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Why Not Stage`, on Windows in `%LOCALAPPDATA%\Why Not Stage`.
