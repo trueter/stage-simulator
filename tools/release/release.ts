@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs, { openAsBlob } from 'node:fs';
 import path from 'node:path';
-import { FILES, isComplete, systemOf, versionOf, waitingFor } from './parts.ts';
+import { brokenOff, FILES, isComplete, systemOf, versionOf, waitingFor } from './parts.ts';
 import type { Release } from './parts.ts';
 
 const REPO = 'trueter/stage-simulator', here = import.meta.dirname, root = path.join(here, '../..'), app = path.join(root, 'tools/unreal/StageApp');
@@ -34,7 +34,7 @@ function login() {
 async function github<T>(where: string, token?: string, method = 'GET', body?: BodyInit, type = 'application/json'): Promise<T> {
   const answer = await fetch(new URL(where, `https://api.github.com/repos/${REPO}/`), { method, body, headers: { accept: 'application/vnd.github+json', ...token && { authorization: `Bearer ${token}` }, ...body !== undefined && { 'content-type': type } } });
   if (!answer.ok) stop(`GitHub says ${answer.status} to ${method} ${where}: ${(await answer.text()).slice(0, 300)}`);
-  return await answer.json() as T;
+  return (answer.status === 204 ? undefined : await answer.json()) as T;
 }
 
 const [wanted, how] = process.argv.slice(2), system = systemOf(process.platform) ?? stop('The app can be built on a Mac or on Windows.');
@@ -82,6 +82,7 @@ if (how !== 'upload') {
 
 if (release) {
   console.log('Uploading…');
+  for (const { id } of brokenOff(await github<Release>(`releases/${release.id}`, token), system)) await github(`releases/assets/${id}`, token, 'DELETE');
   await github(`${release.upload_url.replace(/\{.*$/, '')}?name=${FILES[system]}`, token, 'POST', await openAsBlob(zip), 'application/zip');
   const now = await github<Release>(`releases/${release.id}`, token);
   if (isComplete(now)) await github(`releases/${release.id}`, token, 'PATCH', JSON.stringify({ prerelease: false, make_latest: 'true' }));
