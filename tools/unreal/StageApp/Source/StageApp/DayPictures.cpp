@@ -39,7 +39,8 @@ void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageS
 	Add(ViewOf(TEXT("East"), FVector(0, 2, 22), FVector(4, 5, 60), 50), {TEXT("Dawn"), TEXT("Sunrise"), TEXT("Afternoon"), TEXT("Night")});
 	Add(ViewOf(TEXT("West"), FVector(4, 2, -16), FVector(-10, 5, -56), 50), {TEXT("Midday"), TEXT("Sunset"), TEXT("Dusk")});
 	Add(ViewOf(TEXT("Up"), FVector(0, 2, 16), FVector(-8, 14, 26), 60), {TEXT("Midday"), TEXT("Night")});
-	const TPair<const TCHAR*, TArray<FString>> Others[] = {
+	struct FOther { const TCHAR* Key; TArray<FString> Value; }; // a TPair takes no list on Windows
+	const FOther Others[] = {
 		{TEXT("Streets"), {TEXT("Midday"), TEXT("Dusk"), TEXT("Night")}}, {TEXT("From above"), {TEXT("Midday")}}, {TEXT("Open plain"), {TEXT("Afternoon")}}, {TEXT("Sunrise"), {TEXT("Sunrise")}},
 		{TEXT("Sunset"), {TEXT("Sunset")}}, {TEXT("Runners' mountain"), {TEXT("Afternoon")}}, {TEXT("Lounge"), {TEXT("Dusk")}}, {TEXT("Night sky"), {TEXT("Night")}}};
 	for (const auto& Other : Others)
