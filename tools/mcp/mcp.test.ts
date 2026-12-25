@@ -26,8 +26,8 @@ async function agent(t: TestContext, folder: string) {
 }
 
 /** Stands in for the app and remembers what it was asked. */
-async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => object) {
-  const asked: any[] = [], server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => { if (!known) { known = line === 'secret'; if (!known) socket.destroy(); return; } const ask = JSON.parse(line); asked.push(ask); socket.write(JSON.stringify(reply(ask)) + '\n'); }); });
+async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => object | undefined, whos = new Set<string>()) {
+  const asked: any[] = [], server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => { if (!known) { known = line === 'secret'; if (!known) socket.destroy(); return; } const { who, ...ask } = JSON.parse(line); assert.ok(who); whos.add(who); asked.push(ask); const back = reply(ask); if (back) socket.write(JSON.stringify(back) + '\n'); else socket.destroy(); }); });
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
   fs.writeFileSync(path.join(folder, 'control.json'), JSON.stringify({ port: (server.address() as net.AddressInfo).port, token: 'secret' })); return asked;
 }
@@ -47,16 +47,34 @@ test('an agent can use the app through the MCP server', async t => {
   const asked = await fakeApp(t, folder, ask => ask.do === 'picture' ? { ok: true, jpeg, wide: 16, high: 9 } : ask.do === 'demo' ? { error: 'There is no light demo' } : { ok: true, speed: '120 fps' });
   assert.match(text(await call('get_status')), /120 fps/);
   const picture = await call('take_picture', { view: 'Crowd' }); assert.deepEqual(picture.content[0], { type: 'image', data: jpeg, mimeType: 'image/jpeg' });
+  await call('begin_work', { name: 'Tester', goal: 'Look at M2', steps: ['Open it'] }); assert.deepEqual(asked.pop(), { do: 'begin', name: 'Tester', goal: 'Look at M2', steps: ['Open it'] });
+  await call('next_step', { step: 1 }); assert.deepEqual(asked.pop(), { do: 'step', step: 1 }); await call('finish_work'); assert.deepEqual(asked.pop(), { do: 'end' });
   await call('plan_mode', { open: true, sheet: 'front', code: 'M2' }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: 'front', code: 'M2' });
   await call('plan_mode', { open: true, sheet: '3d', whole: true }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: '3d', whole: true });
   assert.equal((await call('plan_mode', { open: true, sheet: 'back' })).isError, true);
   await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true });
   await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true });
   await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 });
-  await call('set_laser', { pattern: 'Cone', beams: 20, brightness: .5 }); assert.deepEqual(asked.pop(), { do: 'laser', pattern: 'Cone', beams: 20, brightness: .5 }); assert.equal((await call('set_laser', { beams: 41 })).isError, true);
   const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/);
   await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true });
   assert.deepEqual(asked.map(a => a.do), ['status', 'picture', 'demo', 'colours']); assert.equal(asked[1].view, 'Crowd'); assert.equal(asked[3].keep, false); assert.equal(asked[3].runs.length, 2);
+});
+
+test('taking its own access away is no error', async t => {
+  const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args }); await fakeApp(t, folder, () => undefined);
+  const out = await call('press_key', { key: 'k', control: true }); assert.ok(!out.isError); assert.match(text(out), /no access/); assert.equal((await call('get_status')).isError, true);
+});
+
+test('an agent that is gone gives up control', async t => {
+  const folder = newFolder(t), asked = await fakeApp(t, folder, () => ({ ok: true })), client = await agent(t, folder);
+  await client.callTool({ name: 'begin_work', arguments: { name: 'Tester', goal: 'Leave' } }); await client.close(); assert.deepEqual(asked.map(a => a.do), ['begin', 'end']);
+  const other = await agent(t, folder); await other.callTool({ name: 'get_status', arguments: {} }); await other.close(); assert.equal(asked.at(-1).do, 'status');
+});
+
+test('two agents have different names, and one keeps its own', async t => {
+  const folder = newFolder(t), whos = new Set<string>(); await fakeApp(t, folder, () => ({ ok: true }), whos);
+  const [a, b] = await Promise.all([agent(t, folder), agent(t, folder)]); for (const one of [a, b, a]) await one.callTool({ name: 'get_status', arguments: {} });
+  assert.equal(whos.size, 2);
 });
 
 test('colours go to the channels of the right lights', () => {
@@ -79,6 +97,11 @@ test('a time is a clock time or a moment', () => {
 test('a log of slow frames is cut down to the slow ones', () => assert.equal(slowFrames('clock,second,kind\n1,1,before\n1,2,DROP\n1,3,after\n'), 'clock,second,kind\n1,2,DROP'));
 
 const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32';
+test('only one agent controls the app at a time', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, t => {
+  const program = path.join(newFolder(t), 'turn'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/turn.cpp'), path.join(APP, 'Source/StageApp/ControlTurn.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr);
+  const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout);
+});
+
 test('the door of the app opens only with the token', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, async t => {
   const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageApp'), file = path.join(folder, 'control.json');
   const { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/control.cpp'), path.join(source, 'ControlDoor.cpp'), path.join(source, 'LightSockets.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr);

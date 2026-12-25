@@ -8,7 +8,6 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "StageCamera.h"
-#include "StageLaser.h"
 #include "StageSky.h"
 #include "UnrealClient.h"
 
@@ -25,11 +24,10 @@ static FStageView ViewOf(const TCHAR* Name, const FVector& At, const FVector& Lo
 	return View;
 }
 
-void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser)
+void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky)
 {
 	Camera = InCamera;
 	Sky = InSky;
-	Laser = InLaser;
 	Began = FPlatformTime::Seconds();
 	const auto Add = [&](const FStageView& From, const TArray<FString>& Only)
 	{
@@ -50,15 +48,12 @@ void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageS
 	for (const auto& Other : Others)
 		for (const FStageView& From : Data.MoreViews)
 			if (From.Name == Other.Key) Add(From, Other.Value);
-	const FStageView Dance = ViewOf(TEXT("Laser"), FVector(3.5, 1.7, 9), FVector(-.5, 3.4, 0), 62);
-	Stops.Add({Dance, 22, TEXT("Without the laser"), -1}); // to see what it costs
-	for (int32 I = 0; I < InLaser->Patterns().Num(); I++) Stops.Add({Dance, 22, TEXT("Laser, ") + InLaser->Patterns()[I].ToString(), I});
 }
 
 void ADayPictures::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
-	if (Stops.IsEmpty() || !Camera.IsValid() || !Sky.IsValid() || !Laser.IsValid()) return;
+	if (Stops.IsEmpty() || !Camera.IsValid() || !Sky.IsValid()) return;
 	const double T = FPlatformTime::Seconds() - Began - Before;
 	const int32 Stop = T < 0 ? -1 : int32(T / Stay);
 	const double Here = T - Stop * Stay;
@@ -74,8 +69,6 @@ void ADayPictures::Tick(float Seconds)
 			return;
 		}
 		Sky->SetHour(Stops[At].Hour);
-		Laser->TurnOn(Stops[At].Pattern >= 0);
-		Laser->SetPattern(Stops[At].Pattern);
 	}
 	if (At < 0) return;
 	Camera->GoTo(Stops[At].View, true); // every time, so that a hand on the mouse moves nothing

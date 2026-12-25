@@ -21,9 +21,9 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SControlBox.h"
 #include "StageCamera.h"
 #include "StageData.h"
-#include "StageLaser.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "StageSky.h"
@@ -33,6 +33,8 @@
 
 static constexpr double Settle = 1.5, LongestSettle = 20, GiveUp = 10; // seconds: bounced light and smoothing need some frames after a change
 static constexpr double HighUp = 6000; // centimetres. Whoever wants to stand higher than that wants to see the city
+static constexpr int32 OverAll = 20; // plan mode has 10
+static constexpr int32 LongestWords = 160;
 static constexpr int32 WidestPicture = 1600, PictureQuality = 85;
 
 /** Where tools/mcp/app.ts looks for control.json. */
@@ -44,9 +46,6 @@ static FString ControlFolder()
 	return FPlatformMisc::GetEnvironmentVariable(TEXT("LOCALAPPDATA")) / TEXT("Why Not Stage");
 #endif
 }
-
-/** What agents call the numbers of the laser, in the order of ELaserPart. */
-static const TCHAR* const LaserWords[AStageLaser::Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("speed"), TEXT("brightness")};
 
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
@@ -65,11 +64,15 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Overlay(InOverlay), Plan(InPlan)
 {
-	On(TEXT("status"), [this](const FJsonObject&, FJsonObject& Out) { return Status(Out); });
-	On(TEXT("camera"), [this](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		TurnStatus(Ask, Out);
+		return Status(Out);
+	});
+	On(TEXT("camera"), TEXT("Moving the camera"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		FStageView View;
 		FString Wrong;
@@ -80,7 +83,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		Overlay->LookFrom(View, bAtOnce);
 		return FString();
 	});
-	On(TEXT("demo"), [this](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("demo"), TEXT("Choosing a light demo"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		FString Wanted;
 		if (!Ask.TryGetStringField(TEXT("name"), Wanted) || !Show.IsValid()) return FString(TEXT("Name a light demo"));
@@ -97,7 +100,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		Overlay->PlayDemo(Found);
 		return FString();
 	});
-	On(TEXT("colours"), [this](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("colours"), TEXT("Colouring lights"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		const TArray<TSharedPtr<FJsonValue>>* Runs = nullptr;
 		int32 Size = 0;
@@ -123,7 +126,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		Show->Paint(Frame);
 		return FString();
 	});
-	On(TEXT("sky"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	On(TEXT("sky"), TEXT("Changing the time of day"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Sky.IsValid() || Sky->Moments().IsEmpty()) return FString(TEXT("The app has no sky. Its window says why"));
 		FString Name;
@@ -143,37 +146,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		SkyStatus(Out);
 		return FString();
 	});
-	On(TEXT("laser"), [this](const FJsonObject& Ask, FJsonObject& Out)
-	{
-		if (!Laser.IsValid() || !Laser->IsThere()) return FString(TEXT("The app has no laser. Its window says why"));
-		FString Pattern, Colour;
-		int32 NextPattern = Laser->Pattern(), NextColour = Laser->Colour();
-		if (Ask.TryGetStringField(TEXT("pattern"), Pattern))
-		{
-			NextPattern = Laser->Patterns().IndexOfByPredicate([&Pattern](const FText& Name) { return Name.ToString().Equals(Pattern, ESearchCase::IgnoreCase); });
-			if (NextPattern == INDEX_NONE) return FString::Printf(TEXT("The laser has no pattern \"%s\". The status lists them"), *Pattern);
-		}
-		if (Ask.TryGetStringField(TEXT("colour"), Colour))
-		{
-			NextColour = Laser->Colours().IndexOfByPredicate([&Colour](const AStageLaser::FColour& One) { return One.Name.ToString().Equals(Colour, ESearchCase::IgnoreCase); });
-			if (NextColour == INDEX_NONE) return FString::Printf(TEXT("The laser has no colour \"%s\". The status lists them"), *Colour);
-		}
-		Laser->SetPattern(NextPattern);
-		Laser->SetColour(NextColour);
-		for (int32 I = 0; I < AStageLaser::Parts; I++)
-		{
-			double Value = 0;
-			if (Ask.TryGetNumberField(LaserWords[I], Value)) Laser->Set(ELaserPart(I), Value);
-		}
-		bool bOn = Laser->IsOn();
-		Ask.TryGetBoolField(TEXT("on"), bOn);
-		Laser->TurnOn(bOn);
-		ToStage();
-		Overlay->GoOn();
-		LaserStatus(Out);
-		return FString();
-	});
-	On(TEXT("pause"), [this](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		bool bPause = true;
 		if (!Ask.TryGetBoolField(TEXT("on"), bPause)) return FString(TEXT("Say whether to pause or to go on"));
@@ -181,7 +154,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (bPause != Overlay->IsPaused()) Overlay->TogglePause();
 		return FString();
 	});
-	On(TEXT("log"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	On(TEXT("log"), TEXT("Logging slow frames"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		bool bLog = true;
 		if (!Ask.TryGetBoolField(TEXT("on"), bLog)) return FString(TEXT("Say whether to start or to end the log"));
@@ -190,7 +163,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		Out.SetNumberField(TEXT("slowFrames"), Overlay->DropLogNow().Drops());
 		return FString();
 	});
-	On(TEXT("setting"), [](const FJsonObject& Ask, FJsonObject& Out)
+	On(TEXT("setting"), TEXT("Changing an engine setting"), [](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		FString Name, Value;
 		Ask.TryGetStringField(TEXT("name"), Name);
@@ -202,10 +175,17 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		return FString();
 	});
 
+	AddTurn();
 	AddPlan();
 	AddHand();
 
 	Overlay->OnControl = [this] { Toggle(); };
+	Box = SNew(SControlBox).Visibility(EVisibility::Collapsed).OnStop_Lambda([this]
+	{
+		if (Door) Toggle();
+		Listen(true); // the button is not part of what has the keys
+	});
+	if (GEngine->GameViewport) GEngine->GameViewport->AddViewportWidgetContent(Box.ToSharedRef(), OverAll);
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageControl"))) Toggle();
 }
 
@@ -213,7 +193,7 @@ FStageControl::~FStageControl()
 {
 	UGameViewportClient::OnScreenshotCaptured().Remove(Capturing);
 	Overlay->OnControl = nullptr;
-	Overlay->ControlSays = FText();
+	if (GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(Box.ToSharedRef());
 }
 
 void FStageControl::Toggle()
@@ -222,24 +202,43 @@ void FStageControl::Toggle()
 	{
 		if (PictureFor) EndPicture(TEXT("The control was turned off"), MakeShared<FJsonObject>());
 		Door.Reset();
-		Overlay->ControlSays = FText();
+		Turn.Clear();
+		Box->SetVisibility(EVisibility::Collapsed);
 		return;
 	}
 	Door = MakeUnique<Stage::ControlDoor>(TCHAR_TO_UTF8(*ControlFolder()));
+	Box->SetVisibility(EVisibility::SelfHitTestInvisible); // the hand goes through it, but not through its button
 	if (Door->Problem().empty())
 	{
-		Overlay->ControlSays = NSLOCTEXT("StageControl", "On", "Agents on this computer can control the app. Control and K ends it.");
+		SayTurn();
 		return;
 	}
-	Overlay->ControlSays = FText::Format(NSLOCTEXT("StageControl", "Problem", "Agents cannot control the app. {0}"), FText::FromString(UTF8_TO_TCHAR(Door->Problem().c_str())));
+	Box->Say({FText(), FText(), FText::Format(NSLOCTEXT("StageControl", "Problem", "Agents cannot control the app. {0}"), FText::FromString(UTF8_TO_TCHAR(Door->Problem().c_str()))), FText(), false});
 	Door.Reset();
+}
+
+/** What the box says, in every frame. */
+void FStageControl::SayTurn()
+{
+	const double Now = FPlatformTime::Seconds();
+	Box->SetInPlan(IsPlanOpen());
+	if (!Turn.IsTaken(Now))
+	{
+		Box->Say({FText(), FText(), NSLOCTEXT("StageControl", "On", "Agents on this computer can control the app. Control and K ends it."), FText(), true});
+		return;
+	}
+	const auto Words = [](const std::string& Text) { return FText::FromString(UTF8_TO_TCHAR(Text.c_str())); };
+	Box->Say({Words(Turn.Head()), Words(Turn.Goal()), Words(Turn.Aim()), Words(Turn.Doing(Now)), true});
 }
 
 void FStageControl::Tick()
 {
+	Box->SetInPlan(IsPlanOpen()); // also when it says why agents cannot get in
 	if (!Door) return;
 	Stage::ControlDoor::Question Q;
 	while (Door && Door->Next(Q)) Answer(Q); // a question can close the door, with Control and K
+	if (!Door) return;
+	SayTurn();
 	if (!PictureFor) return;
 	const double Now = FPlatformTime::Seconds();
 	if (Now > PictureEnds)
@@ -268,14 +267,41 @@ void FStageControl::Answer(const Stage::ControlDoor::Question& Q)
 		Send(Q.From, TEXT("This is not a question"), Out);
 		return;
 	}
-	if (Name == TEXT("picture"))
+	const bool bPicture = Name == TEXT("picture");
+	const FKnown* Its = Known.Find(Name);
+	if (!Its && !bPicture)
 	{
-		const FString Problem = BeginPicture(*Ask, Q.From);
-		if (!Problem.IsEmpty()) Send(Q.From, Problem, Out);
+		Send(Q.From, FString::Printf(TEXT("This app does not know \"%s\". It may be older than the MCP server: build it again"), *Name), Out);
 		return;
 	}
-	const FDo* Do = Known.Find(Name);
-	const FString Problem = Do ? (*Do)(*Ask, *Out) : FString::Printf(TEXT("This app does not know \"%s\". It may be older than the MCP server: build it again"), *Name);
+	const std::string Who = WhoAsks(*Ask);
+	FString Says = bPicture ? FString(TEXT("Taking a picture")) : Its->Says;
+	const bool bOnlyLooks = Says.IsEmpty() || (bPicture && !MovesCamera(*Ask)) || (Name == TEXT("setting") && !Ask->HasField(TEXT("value")));
+	if (!bOnlyLooks)
+	{
+		const std::string No = Turn.Ask(Who, FPlatformTime::Seconds());
+		if (!No.empty())
+		{
+			Send(Q.From, UTF8_TO_TCHAR(No.c_str()), Out);
+			return;
+		}
+	}
+	if (!Says.IsEmpty())
+	{
+		for (const TCHAR* Field : {TEXT("view"), TEXT("name"), TEXT("key"), TEXT("code")}) // "Moving the camera: Crowd"
+		{
+			FString More;
+			if (Ask->TryGetStringField(Field, More) && !More.IsEmpty()) Says += TEXT(": ") + More.Left(LongestWords);
+		}
+		Turn.Does(Who, TCHAR_TO_UTF8(*Says), FPlatformTime::Seconds());
+	}
+	const FString Problem = bPicture ? BeginPicture(*Ask, Q.From) : Its->Do(*Ask, *Out);
+	if (bPicture && Problem.IsEmpty())
+	{
+		PictureBy = Who; // the answer comes later
+		return;
+	}
+	if (!Says.IsEmpty()) Turn.Did(Who, FPlatformTime::Seconds());
 	Send(Q.From, Problem, Out);
 }
 
@@ -287,6 +313,50 @@ void FStageControl::Send(int32 To, const FString& Problem, const TSharedRef<FJso
 	FString Text;
 	FJsonSerializer::Serialize(All, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
 	if (Door) Door->Answer(To, TCHAR_TO_UTF8(*Text));
+}
+
+// ---- Whose turn it is ----
+std::string FStageControl::WhoAsks(const FJsonObject& Ask)
+{
+	FString Who;
+	Ask.TryGetStringField(TEXT("who"), Who);
+	return TCHAR_TO_UTF8(*Who.Left(LongestWords));
+}
+
+void FStageControl::AddTurn()
+{
+	On(TEXT("begin"), nullptr, [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		const auto Short = [](const FString& Text) { return std::string(TCHAR_TO_UTF8(*Text.Left(LongestWords))); };
+		FString Name, Goal;
+		TArray<FString> Given;
+		Ask.TryGetStringField(TEXT("name"), Name);
+		Ask.TryGetStringField(TEXT("goal"), Goal);
+		Ask.TryGetStringArrayField(TEXT("steps"), Given);
+		std::vector<std::string> Steps;
+		for (const FString& One : Given) Steps.push_back(Short(One));
+		return FString(UTF8_TO_TCHAR(Turn.Begin(WhoAsks(Ask), Short(Name), Short(Goal), Steps, FPlatformTime::Seconds()).c_str()));
+	});
+	On(TEXT("step"), nullptr, [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		int32 Step = 0;
+		Ask.TryGetNumberField(TEXT("step"), Step);
+		return FString(UTF8_TO_TCHAR(Turn.GoTo(WhoAsks(Ask), Step, FPlatformTime::Seconds()).c_str()));
+	});
+	On(TEXT("end"), nullptr, [this](const FJsonObject& Ask, FJsonObject&) { return FString(UTF8_TO_TCHAR(Turn.End(WhoAsks(Ask)).c_str())); });
+}
+
+void FStageControl::TurnStatus(const FJsonObject& Ask, FJsonObject& Out) const
+{
+	const double Now = FPlatformTime::Seconds();
+	if (!Turn.IsTaken(Now)) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("isYou"), Turn.Is(WhoAsks(Ask)));
+	Its->SetStringField(TEXT("who"), UTF8_TO_TCHAR(Turn.Head().c_str()));
+	if (!Turn.Goal().empty()) Its->SetStringField(TEXT("goal"), UTF8_TO_TCHAR(Turn.Goal().c_str()));
+	Its->SetStringField(TEXT("step"), UTF8_TO_TCHAR(Turn.Aim().c_str()));
+	Its->SetStringField(TEXT("now"), UTF8_TO_TCHAR(Turn.Doing(Now).c_str()));
+	Out.SetObjectField(TEXT("controlledBy"), Its);
 }
 
 FString FStageControl::Status(FJsonObject& Out) const
@@ -332,7 +402,6 @@ FString FStageControl::Status(FJsonObject& Out) const
 	Out.SetObjectField(TEXT("camera"), From);
 
 	SkyStatus(Out);
-	LaserStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -358,23 +427,6 @@ void FStageControl::SkyStatus(FJsonObject& Out) const
 	Out.SetObjectField(TEXT("sky"), Its);
 }
 
-void FStageControl::LaserStatus(FJsonObject& Out) const
-{
-	if (!Laser.IsValid() || !Laser->IsThere()) return;
-	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
-	Its->SetBoolField(TEXT("on"), Laser->IsOn());
-	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), TEXT("Dark while live light data arrives, which has nothing for the laser"));
-	Its->SetStringField(TEXT("pattern"), Laser->Patterns()[Laser->Pattern()].ToString());
-	Its->SetStringField(TEXT("colour"), Laser->Colours()[Laser->Colour()].Name.ToString());
-	for (int32 I = Laser->HasBeams() ? 0 : 1; I < AStageLaser::Parts; I++) Its->SetNumberField(LaserWords[I], FMath::RoundToDouble(Laser->Get(ELaserPart(I)) * 100) / 100); // a sheet of light has no beams
-	TArray<TSharedPtr<FJsonValue>> Patterns, Colours;
-	for (const FText& Name : Laser->Patterns()) Patterns.Add(MakeShared<FJsonValueString>(Name.ToString()));
-	for (const AStageLaser::FColour& One : Laser->Colours()) Colours.Add(MakeShared<FJsonValueString>(One.Name.ToString()));
-	Its->SetArrayField(TEXT("patterns"), Patterns);
-	Its->SetArrayField(TEXT("colours"), Colours);
-	Out.SetObjectField(TEXT("laser"), Its);
-}
-
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const
 {
 	FString Name;
@@ -396,6 +448,9 @@ bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Pro
 	Out.Name = TEXT("chosen by an agent");
 	return Problem.IsEmpty();
 }
+
+/** Whether a picture needs the camera somewhere else. */
+bool FStageControl::MovesCamera(const FJsonObject& Ask) { return Ask.HasField(TEXT("view")) || Ask.HasField(TEXT("at")) || Ask.HasField(TEXT("look")); }
 
 // ---- A hand ----
 static bool Said(const FJsonObject& Ask, const TCHAR* Name)
@@ -422,16 +477,17 @@ bool FStageControl::OnScreen(const FJsonObject& Ask, const TCHAR* Name, FVector2
 	return true;
 }
 
+/** The keys go nowhere after another program had them. */
+void FStageControl::Listen(bool bAgain)
+{
+	if (!bAgain && FSlateApplication::Get().GetKeyboardFocusedWidget()) return;
+	if (IsPlanOpen()) Plan->TakeFocus();
+	else FSlateApplication::Get().SetAllUserFocus(Overlay, EFocusCause::SetDirectly);
+}
+
 void FStageControl::AddHand()
 {
-	// The keys go nowhere after another program had them
-	const auto Listen = [this]
-	{
-		if (FSlateApplication::Get().GetKeyboardFocusedWidget()) return;
-		if (IsPlanOpen()) Plan->TakeFocus();
-		else FSlateApplication::Get().SetAllUserFocus(Overlay, EFocusCause::SetDirectly);
-	};
-	On(TEXT("key"), [Listen](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("key"), TEXT("Pressing a key"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		FString Name;
 		Ask.TryGetStringField(TEXT("key"), Name);
@@ -444,7 +500,7 @@ void FStageControl::AddHand()
 		App.ProcessKeyUpEvent(Event);
 		return FString();
 	});
-	On(TEXT("type"), [Listen](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("type"), TEXT("Typing"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		FString Text;
 		if (!Ask.TryGetStringField(TEXT("text"), Text)) return FString(TEXT("There is nothing to type"));
@@ -453,7 +509,7 @@ void FStageControl::AddHand()
 		for (const TCHAR Letter : Text) bTaken = FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(Letter, FModifierKeysState(), 0, false)) && bTaken;
 		return bTaken ? FString() : FString(TEXT("Nothing took these letters. Click into a field first"));
 	});
-	On(TEXT("click"), [this](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("click"), TEXT("Using the mouse"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		FVector2D From, To;
 		if (!OnScreen(Ask, TEXT("at"), From)) return FString(TEXT("Take a picture with the buttons first, and name a pixel in it"));
@@ -506,7 +562,7 @@ void FStageControl::ToStage()
 void FStageControl::AddPlan()
 {
 	static const TCHAR* const Missing = TEXT("The drawing could not be loaded");
-	On(TEXT("plan"), [this](const FJsonObject& Ask, FJsonObject&)
+	On(TEXT("plan"), TEXT("Opening or closing plan mode"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		Stage::Plan::Board* Board = Plan ? Plan->Drawing() : nullptr;
 		if (!Board) return FString(Missing);
@@ -526,7 +582,7 @@ void FStageControl::AddPlan()
 		if (bWhole) Board->Fit();
 		return FString();
 	});
-	On(TEXT("measure"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	On(TEXT("measure"), TEXT("Drawing a measurement"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		Stage::Plan::Board* Board = Plan ? Plan->Drawing() : nullptr;
 		if (!Board) return FString(Missing);
@@ -545,7 +601,7 @@ void FStageControl::AddPlan()
 		Out.SetNumberField(TEXT("metres"), FMath::RoundToDouble(Stage::Plan::Distance(Made.A, Made.B) * 1000) / 1000);
 		return FString();
 	});
-	On(TEXT("correct"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	On(TEXT("correct"), TEXT("Writing down a real size"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		Stage::Plan::Board* Board = Plan ? Plan->Drawing() : nullptr;
 		if (!Board) return FString(Missing);
@@ -597,7 +653,7 @@ void FStageControl::PlanStatus(FJsonObject& Out) const
 // ---- Pictures ----
 FString FStageControl::BeginPicture(const FJsonObject& Ask, int32 For)
 {
-	if (PictureFor) return TEXT("Another picture is being taken");
+	if (PictureFor) return TEXT("Another picture is being taken. Try again in a moment");
 	FStageView View;
 	FString Wrong;
 	bButtons = false;
@@ -651,6 +707,7 @@ void FStageControl::EndPicture(const FString& Problem, const TSharedRef<FJsonObj
 {
 	UGameViewportClient::OnScreenshotCaptured().Remove(Capturing);
 	Capturing.Reset();
+	Turn.Did(PictureBy, FPlatformTime::Seconds());
 	if (Door) Send(PictureFor, Problem, Out);
 	PictureFor = 0;
 }

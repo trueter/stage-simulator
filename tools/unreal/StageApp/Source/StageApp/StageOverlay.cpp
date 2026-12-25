@@ -17,7 +17,6 @@
 #include "LedLight.h"
 #include "ProcessorTime.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
-#include "LaserPanel.h"
 #include "StageCamera.h"
 #include "StageData.h"
 #include "StageMarks.h"
@@ -107,11 +106,27 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
 		[
-			SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
+			SNew(SVerticalBox).Visibility(EVisibility::HitTestInvisible)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 			[
-				SNew(STextBlock).Font(Font(12)).WrapTextAt(1000) // wrapping by itself, it would break the lines of the message before
-				.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
-				.Text_Lambda([this] { return Line; })
+				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
+				[
+					SNew(STextBlock).Font(Font(12)).WrapTextAt(1000) // wrapping by itself, it would break the lines of the message before
+					.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
+					.Text_Lambda([this] { return Line; })
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0) // not at the bottom, where the box about agents is
+			[
+				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				[
+					SNew(STextBlock).Font(Font(12)).WrapTextAt(1000).ColorAndOpacity_Lambda([this] { return FSlateColor(DropLog.IsOn() ? FLinearColor(1, .3f, .3f) : FLinearColor::White); })
+					.Text_Lambda([this]
+					{
+						return DropLog.IsOn() ? FText::Format(LOCTEXT("Logging", "Logging slow frames: {0} so far"), FText::AsNumber(DropLog.Drops()))
+							: FText::Format(LOCTEXT("Logged", "{0} slow frames are in {1}"), FText::AsNumber(DropLog.Drops()), FText::FromString(DropLog.File()));
+					})
+				]
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
@@ -121,9 +136,8 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Plan", "Plan"), [this] { if (OnPlan) OnPlan(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { Open(bTime); }, [this] { return bTime; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { bTime = !bTime; bDemos = false; }, [this] { return bTime; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { bDemos = !bDemos; bTime = false; }, [this] { return bDemos; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
@@ -135,19 +149,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
-				SNew(SLaserPanel, Args._Laser).Visibility_Lambda([this] { return bLaser ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[
 				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-			]
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)
-		[
-			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return ControlSays.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-			[
-				SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor(1, .73f, .01f)).Text_Lambda([this] { return ControlSays; })
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
@@ -156,18 +158,6 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			SAssignNew(Bar, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight()[Views]
 			+ SVerticalBox::Slot().AutoHeight()[More]
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)
-		[
-			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-			[
-				SNew(STextBlock).Font(Font(12)).WrapTextAt(1000).ColorAndOpacity_Lambda([this] { return FSlateColor(DropLog.IsOn() ? FLinearColor(1, .3f, .3f) : FLinearColor::White); })
-				.Text_Lambda([this]
-				{
-					return DropLog.IsOn() ? FText::Format(LOCTEXT("Logging", "Logging slow frames: {0} so far"), FText::AsNumber(DropLog.Drops()))
-						: FText::Format(LOCTEXT("Logged", "{0} slow frames are in {1}"), FText::AsNumber(DropLog.Drops()), FText::FromString(DropLog.File()));
-				})
-			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84) // above the views, which can be as wide as the window
 		[
@@ -201,14 +191,6 @@ TSharedRef<SWidget> SStageOverlay::Gauge(int32 Figure, const FText& Name)
 }
 
 SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Remove(Captured); }
-
-void SStageOverlay::Open(bool& bPanel)
-{
-	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = false;
-	bPanel = bOpen;
-	Awake();
-}
 
 // ---- Light demos ----
 /** The names come a moment after the start, when the script has been read. */
@@ -307,7 +289,6 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
-		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{LOCTEXT("PlanKey", "G"), LOCTEXT("PlanWhat", "Plan mode: the measured drawing from where you stand, where you can measure too")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
@@ -510,8 +491,12 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::B) StepDemo(-1);
 	if (Key == EKeys::P) TogglePause();
 	if (Key == EKeys::G && OnPlan) OnPlan();
-	if (Key == EKeys::T) Open(bTime);
-	if (Key == EKeys::L) Open(bLaser);
+	if (Key == EKeys::T)
+	{
+		bTime = !bTime;
+		bDemos = false;
+		Awake();
+	}
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)
 	{

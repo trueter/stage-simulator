@@ -8,7 +8,7 @@
 #   ./app.sh compare    the test once for each setting in question, about seven minutes. compare run: without packaging
 #   ./app.sh shader     the test with Unreal's own lights and with one shader for all LEDs, in the colours of the plan. shader run: without packaging
 #   ./app.sh plan       uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
-#   ./app.sh day        goes through a whole day, measures the speed and takes pictures, about five minutes. day run: without packaging
+#   ./app.sh day        goes through a whole day, measures the speed and takes pictures, about three and a half minutes. day run: without packaging
 #   ./app.sh drops      what the last log of slow frames says. Control and G in the app starts and ends one
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live

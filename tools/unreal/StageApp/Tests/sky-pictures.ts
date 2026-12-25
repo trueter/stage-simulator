@@ -1,4 +1,4 @@
-// The sky of the stage page at twelve times of day, its plain from four places, its mirror balls and its laser, to compare the app's with: sky.png, ground.png, mirror.png and laser.png. After the page's have changed, and the files in Shaders with them:
+// The sky of the stage page at twelve times of day, its plain from four places, and its mirror balls, to compare the app's with: sky.png, ground.png and mirror.png. After the page's have changed, and Shaders/Sky.ush, Ground.ush or Mirror.ush with them:
 //   node tools/unreal/StageApp/Tests/sky-pictures.ts [address of the simulator]
 // Start the simulator first (pnpm dev afrikaburn-2027). Needs Playwright with Chromium, which is not part of this repo.
 import { createHash } from 'node:crypto';
@@ -6,9 +6,6 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { GROUND_PAINT, ROAD_GLSL } from '@stage/renderer/ground-shader';
-import { laserDefaults } from '@stage/renderer/laser-beams';
-import type { LaserSettings } from '@stage/renderer/laser-beams';
-import { BEAM_FRAG, BEAM_VERT, SHEET_FRAG, SPOT } from '@stage/renderer/laser-shader';
 import { ballShader, SPOTS } from '@stage/renderer/mirror-shader';
 import { HILL_FRAG, SKY_FRAG } from '@stage/renderer/sky-shaders';
 import { look } from '../../../../events/afrikaburn-2027/stages/why-not/look.ts';
@@ -42,18 +39,9 @@ export const MIRRORS: MirrorPicture[] = [
 export const MIRROR_LIGHT = {
   spin: 7.31, zones: [[.9, .1, .3], [.2, .3, 1], [1, .5, .1], [.1, .8, .3], [.7, .1, .8], [.9, .8, .2], [.1, .6, .9], [.5, .5, .5]], sky: [.2, .28, .4], ground: [.3, .2, .12], under: [.08, .05, .06], key: [1.1, 1, .8], keyWay: [.35, .5, .79],
 };
-/** The laser alone in the dark, with one box in the way of its beams and nothing above. */
-export interface LaserPicture extends GroundPicture { time: number; laser: LaserSettings }
-export const LASER_FILE = path.join(import.meta.dirname, 'laser.png'), LASER_FINER = 4, LASER_FROM: [number, number, number] = [0, 3.7, -1.3], LASER_BOX = { m: [1, .5, 5], x: [-.8, .8], y: [0, 2.6], z: [-.3, .3] };
-export const LASERS: LaserPicture[] = [
-  { name: 'a fan from the crowd', at: [.6, 1.7, 9], look: [0, 3, -1], fov: 58, white: .6, time: 11.3, laser: { ...laserDefaults(), beams: 9 } },
-  { name: 'a cone from the side', at: [-9, 2.4, 3], look: [0, 2.6, 5], fov: 60, white: .4, time: 40.2, laser: { ...laserDefaults(), pattern: 'Cone', color: 'rainbow', beams: 16, spread: 60 } },
-  { name: 'liquid sky', at: [.6, 1.7, 9], look: [0, 3, -1], fov: 58, white: .3, time: 7.7, laser: { ...laserDefaults(), pattern: 'Liquid sky', color: '#ffffff', spread: 95 } },
-  { name: 'a tunnel', at: [2, 2.2, 8], look: [0, 3.4, -1], fov: 58, white: .3, time: 23.9, laser: { ...laserDefaults(), pattern: 'Tunnel', color: '#2a5aff', spread: 60 } },
-];
 const hash = (code: string) => createHash('sha256').update(code).digest('hex').slice(0, 16);
 /** Change with the page's shaders. */
-export const shaders = () => hash(SKY_FRAG + HILL_FRAG), groundShaders = () => hash(ROAD_GLSL + GROUND_PAINT), mirrorShaders = () => hash(SPOTS + ballShader(look.mirrors)), laserShaders = () => hash(BEAM_VERT + BEAM_FRAG + SHEET_FRAG + JSON.stringify(SPOT));
+export const shaders = () => hash(SKY_FRAG + HILL_FRAG), groundShaders = () => hash(ROAD_GLSL + GROUND_PAINT), mirrorShaders = () => hash(SPOTS + ballShader(look.mirrors));
 /** Averages finer x finer pixels. */
 export function smaller(light: ArrayLike<number>, finer = FINER) {
   const out = new Float64Array(WIDE * HIGH * 3); for (let y = 0, i = 0; y < HIGH * finer; y++) for (let x = 0; x < WIDE * finer; x++) for (let c = 0; c < 3; c++, i++) out[((y / finer | 0) * WIDE + (x / finer | 0)) * 3 + c] += light[i] / finer ** 2; return out;
@@ -69,5 +57,5 @@ if (import.meta.main) {
     pictures.forEach((p, n) => { for (let y = 0; y < HIGH; y++) for (let x = 0; x < WIDE; x++) for (let c = 0; c < 3; c++) sheet[(((n / ACROSS | 0) * HIGH + y) * WIDE * ACROSS + n % ACROSS * WIDE + x) * 3 + c] = toByte(light[n][(y * WIDE + x) * 3 + c], p.white); });
     fs.writeFileSync(file, png(WIDE * ACROSS, HIGH * rows, 3, sheet, note)); console.log(`${pictures.length} pictures in ${file}`);
   };
-  await ask('skies', PICTURES, FINER, FILE, shaders()); await ask('mirrors', MIRRORS.map(p => ({ ...p, light: MIRROR_LIGHT })), MIRROR_FINER, MIRROR_FILE, mirrorShaders()); await ask('lasers', LASERS.map(p => ({ ...p, from: LASER_FROM, box: LASER_BOX })), LASER_FINER, LASER_FILE, laserShaders()); await ask('grounds', GROUND, GROUND_FINER, GROUND_FILE, groundShaders()); await browser.close();
+  await ask('skies', PICTURES, FINER, FILE, shaders()); await ask('mirrors', MIRRORS.map(p => ({ ...p, light: MIRROR_LIGHT })), MIRROR_FINER, MIRROR_FILE, mirrorShaders()); await ask('grounds', GROUND, GROUND_FINER, GROUND_FILE, groundShaders()); await browser.close();
 }

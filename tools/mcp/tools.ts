@@ -3,10 +3,9 @@ import fs from 'node:fs';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { channelText, findFixtures, readings } from '@stage/core';
 import type { Fixture } from '@stage/core';
-import { LASER_RANGES } from '@stage/lights';
 import * as z from 'zod/v4';
 import { lightList } from '../bridge/light-list.ts';
-import { ask, start } from './app.ts';
+import { ask, Closed, start } from './app.ts';
 
 const stage = async () => (await lightList('afrikaburn-2027', 'why-not')).built;
 type Built = Awaited<ReturnType<typeof stage>>;
@@ -27,7 +26,7 @@ export function colourRuns(st: Built, colours: Colouring[]) {
   const runs: number[][] = []; let count = 0;
   for (const { lights, colour, first_pixel = 1, last_pixel = Infinity } of colours) {
     const found = lightsFor(st, lights).filter(f => f.kind !== 'laser'), rgb = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
-    if (!found.length) throw new Error(`No light fits "${lights}". find_lights shows what there is. The laser has its own tool, set_laser.`);
+    if (!found.length) throw new Error(`No light fits "${lights}". find_lights shows what there is. The laser is not shown in the app.`);
     for (const f of found) {
       const pixels = f.kind === 'line' ? f.px : 1, last = Math.min(last_pixel, pixels); if (first_pixel > last) continue;
       runs.push([from.get(f)! + (first_pixel - 1) * 3, last - first_pixel + 1, ...rgb]); count++;
@@ -78,6 +77,12 @@ const say = (what: unknown): CallToolResult => ({ content: [{ type: 'text', text
 /** What went wrong is an answer too, so that the agent can do something about it. */
 const answer = (work: () => Promise<CallToolResult>) => work().catch((e: Error): CallToolResult => ({ isError: true, content: [{ type: 'text', text: e.message }] }));
 
+/** A key or a click can take the agent's own access away. Then the app hangs up before it can answer. */
+const byHand = async (how: 'key' | 'click', input: Record<string, unknown>, done: string) => {
+  try { await (how === 'key' ? ask('key', input) : ask('click', input)); return say(done); } catch (e) { if (!(e instanceof Closed)) throw e; }
+  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K. Otherwise the app was closed.');
+};
+
 const place = (what: string) => z.array(z.number()).length(3).describe(`${what}, as [x, y, z] in metres`);
 const camera = {
   view: z.string().optional().describe('One of the views that get_status lists, such as "Crowd". By day some of them, such as "Sunrise", also set the clock'),
@@ -88,17 +93,29 @@ const pixel = z.array(z.number()).length(2).describe('[x, y] in the last picture
 const HELD = { shift: z.boolean().optional(), control: z.boolean().optional(), alt: z.boolean().optional().describe('Option on a Mac') };
 const spot = z.union([z.string(), z.array(z.number()).length(3)]).describe('The id of a light, or [x, y, z] in metres');
 const sheet = z.enum(['plan', 'front', 'side', '3d']).describe('From above, from the front, from the side, or in 3D');
-const laserNumber = (what: keyof typeof LASER_RANGES, about: string) => z.number().min(LASER_RANGES[what].min).max(LASER_RANGES[what].max).optional().describe(about);
 const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, pause, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
+  server.registerTool('begin_work', {
+    description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
+    inputSchema: z.object({
+      name: z.string().min(1).max(40).describe('Who you are, for the person who watches, such as "Plan mode agent"'), goal: z.string().min(1).max(160).describe('What you want to find out or do, in a few words'),
+      steps: z.array(z.string().min(1).max(160)).max(20).optional().describe('What you are about to do, one short line each, such as "Check that the card of M2 opens". The box starts with the first'),
+    }), annotations: CHANGES,
+  }, input => answer(async () => { await ask('begin', input); return say('You control the app now. Call next_step whenever you go on to another step, and finish_work at the end.'); }));
+  server.registerTool('next_step', {
+    description: 'Shows the person in the app that you have gone on to another of the steps from begin_work. What you do within a step shows by itself.',
+    inputSchema: z.object({ step: z.number().int().min(1).describe('Counted from 1') }), annotations: CHANGES,
+  }, input => answer(async () => { await ask('step', input); return say('Shown.'); }));
+  server.registerTool('finish_work', { description: 'Gives up control of the app, so that other agents can use it. Leave the app as you would like to find it.', annotations: CHANGES },
+    () => answer(async () => { await ask('end'); return say('Done.'); }));
   server.registerTool('take_picture', {
-    description: 'A picture of the stage from the app. With a view, or with at and look, the camera goes there first and stays there, and a pause or plan mode ends. Without them it shows what the window shows now, also the drawing if plan mode is open.',
+    description: 'A picture of the stage from the app. With a view, or with at and look, the camera goes there first and stays there, and a pause or plan mode ends. Without them it shows what the window shows now, also the drawing if plan mode is open, and do not need begin_work.',
     inputSchema: z.object({ ...camera, buttons: z.boolean().optional().describe('With the buttons and panels of the app, to see how those look'), wait: z.number().min(0).max(20).optional().describe('Seconds until the picture is taken, 1.5 without it. Light and shadows need a moment after a change') }), annotations: CHANGES,
   }, input => answer(async () => {
     const { jpeg, wide, high } = await ask('picture', input);
@@ -119,14 +136,6 @@ export function addTools(server: McpServer) {
       clouds: z.number().min(0).max(100).optional().describe('Percent'), haze: z.number().min(0).max(100).optional().describe('Percent. The light of the LEDs shows in it at night'),
     }), annotations: CHANGES,
   }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
-  server.registerTool('set_laser', {
-    description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives. This only changes the picture: nothing is sent to a real laser.',
-    inputSchema: z.object({
-      on: z.boolean().optional(), pattern: z.string().optional().describe('One of the patterns that get_status lists, such as "Cone"'), colour: z.string().optional().describe('One of the colours that get_status lists, such as "Rainbow"'),
-      beams: laserNumber('beams', 'How many. Liquid sky and Tunnel are one sheet of light and take no notice'), spread: laserNumber('spread', 'Degrees from the first beam to the last'), tilt: laserNumber('tilt', 'Degrees up, or down if negative'),
-      speed: laserNumber('speed', 'How fast it moves. 0 stands still'), brightness: laserNumber('bright', '1 is full'),
-    }), annotations: CHANGES,
-  }, input => answer(async () => say(await ask('laser', input))));
   server.registerTool('set_light_colours', {
     description: 'Gives lights in the app a fixed colour, until a demo or light data takes over. Later entries go over earlier ones. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
@@ -171,14 +180,14 @@ export function addTools(server: McpServer) {
   server.registerTool('press_key', {
     description: 'Presses a key in the app, to test its keys. For anything that has a tool of its own, use that. Control and K takes your own access away.',
     inputSchema: z.object({ key: z.string().describe('A letter, a digit, or a name such as Escape, Enter, Delete, Comma or Up'), ...HELD }), annotations: { ...CHANGES, idempotentHint: false },
-  }, ({ key, ...held }) => answer(async () => { await ask('key', { key: keyName(key), ...held }); return say('Pressed.'); }));
+  }, ({ key, ...held }) => answer(() => byHand('key', { key: keyName(key), ...held }, 'Pressed.')));
   server.registerTool('click', {
     description: 'Clicks or drags in the window of the app, to test its buttons and plan mode. Take a picture with buttons first and name pixels in it.',
     inputSchema: z.object({
       at: pixel, to: pixel.optional().describe('Drags to this pixel'), right: z.boolean().optional().describe('With the right button'),
       only_point: z.boolean().optional().describe('Moves the pointer there without pressing'), ...HELD,
     }), annotations: { ...CHANGES, idempotentHint: false },
-  }, ({ only_point: onlyPoint, ...input }) => answer(async () => { await ask('click', { ...input, onlyPoint }); return say('Done. Take a picture to see what it did.'); }));
+  }, ({ only_point: onlyPoint, ...input }) => answer(() => byHand('click', { ...input, onlyPoint }, 'Done. Take a picture to see what it did.')));
   server.registerTool('type_text', {
     description: 'Types into the field of the app that has been clicked, such as the real size on a card in plan mode. Press Enter afterwards with press_key.',
     inputSchema: z.object({ text: z.string().min(1) }), annotations: { ...CHANGES, idempotentHint: false },

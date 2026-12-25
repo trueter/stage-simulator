@@ -52,11 +52,8 @@ function lean(o: Colour, b: number, q: number, g: number) { // mixes in a second
   const c = o[0] > .75 * b && o[1] > .4 * b ? ROSY : o[2] > .6 * b && o[0] < .7 * b ? CREAM : GOLDEN, m = sat(q) * .8; for (let i = 0; i < 3; i++) o[i] = (o[i] / b + (c[i] - o[i] / b) * m) * g;
 }
 
-/** What the laser can draw; packages/renderer/src/laser-beams.ts has their shapes. */
+/** What the laser can draw; packages/renderer/src/laser.ts has their shapes. */
 export const LASER_PATTERNS = ['Fan', 'Wave', 'Cone', 'Scissors', 'Cross', 'Liquid sky', 'Tunnel'];
-export const LASER_COLORS: [string, string][] = [['#30ff60', 'Green'], ['#ff2030', 'Red'], ['#2a5aff', 'Blue'], ['#ff2ad0', 'Pink'], ['#20e0d0', 'Turquoise'], ['#ffb020', 'Amber'], ['#ffffff', 'White'], ['rainbow', 'Rainbow']];
-/** How far its sliders go. */
-export const LASER_RANGES = { beams: { min: 1, max: 40, step: 1 }, spread: { min: 5, max: 150, step: 1 }, tilt: { min: -35, max: 35, step: 1 }, speed: { min: 0, max: 3, step: .1 }, bright: { min: 0, max: 1.5, step: .05 } };
 
 // Round signs, in two parts: 0 is the logo, 1 the edge. v runs once round it in the chosen direction, from the top; the edge has more lights chasing than the logo.
 export const SIGN_FX: Record<string, (p: Pixel, t: number, v: number) => number[]> = {

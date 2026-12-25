@@ -2,7 +2,7 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { clock, createFlight, createSky, defaults, exportFiles, outline } from '@stage/core';
 import type { EventDefinition, Fixture, Point2, View } from '@stage/core';
-import { byName, EVENING, LASER_COLORS, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
+import { byName, EVENING, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
 import { createScene, laserDefaults, QUALITIES } from '@stage/renderer';
 import type { LaserSettings, Look, QualityName } from '@stage/renderer';
 import { drawingPage } from './drawing.ts';
@@ -153,7 +153,8 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   btns('s-dir', [['1', 'Clockwise'], ['-1', 'Counterclockwise']], k => { play(false); sign.parts[sign.at].dir = +k; signUi(); }); signUi();
   // laser
   const LASER: LaserSettings = laserDefaults();
-  btns('l-pattern', LASER_PATTERNS, n => { LASER.pattern = n; laserUi(); }); btns('l-color', LASER_COLORS, c => { LASER.color = c; laserUi(); });
+  const COLORS: [string, string][] = [['#30ff60', 'Green'], ['#ff2030', 'Red'], ['#2a5aff', 'Blue'], ['#ff2ad0', 'Pink'], ['#20e0d0', 'Turquoise'], ['#ffb020', 'Amber'], ['#ffffff', 'White'], ['rainbow', 'Rainbow']];
+  btns('l-pattern', LASER_PATTERNS, n => { LASER.pattern = n; laserUi(); }); btns('l-color', COLORS, c => { LASER.color = c; laserUi(); });
   for (const b of $('l-color').children) { b.setAttribute('aria-label', b.textContent); b.title = b.textContent; b.textContent = ''; b.style.background = b.dataset.k === 'rainbow' ? 'conic-gradient(#f33,#fc3,#3f6,#3cf,#63f,#f3c,#f33)' : b.dataset.k; }
   for (const k of ['beams', 'spread', 'tilt', 'speed', 'bright'] as const) $('l-' + k).oninput = (e: any) => { LASER[k] = +e.target.value; laserUi(); };
   $('l-on').onchange = (e: any) => { LASER.on = e.target.checked; }; $('l-auto').onchange = (e: any) => { LASER.auto = e.target.checked; playUi(); };

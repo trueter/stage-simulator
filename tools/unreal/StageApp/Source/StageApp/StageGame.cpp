@@ -17,7 +17,6 @@
 #include "Plan/PlanMode.h"
 #include "StageCamera.h"
 #include "StageControl.h"
-#include "StageLaser.h"
 #include "StageOverlay.h"
 #include "StagePlain.h"
 #include "StageShow.h"
@@ -56,10 +55,9 @@ void AStageGame::BeginPlay()
 		if (Camera) Camera->GoTo(Data.Views[0], true);
 	}
 	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();
-	AStageLaser* Laser = GetWorld()->SpawnActor<AStageLaser>();
-	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), GetWorld()->SpawnActor<AStageSparkle>()->Begin(Show, Sky), Laser->Begin(Show, Sky)}) // the stage shows without them too
+	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), GetWorld()->SpawnActor<AStageSparkle>()->Begin(Show, Sky)}) // the stage shows without them too
 		if (Problem.IsEmpty()) Problem = Missing;
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser);
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
@@ -69,9 +67,9 @@ void AStageGame::BeginPlay()
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !Data.Views.IsEmpty()) Pictures = 0;
 	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
-	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser);
+	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky);
 	Began = FPlatformTime::Seconds();
-	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Overlay.ToSharedRef(), Plan);
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Overlay.ToSharedRef(), Plan);
 }
 
 void AStageGame::EndPlay(const EEndPlayReason::Type Reason)

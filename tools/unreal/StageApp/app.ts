@@ -12,7 +12,6 @@ import { planText } from './plan.ts';
 import type { PackedLight } from './demos.ts';
 import { plainData } from './plain.ts';
 import { png } from './png.ts';
-import { laserData } from './laser.ts';
 import { skyData, skyPictures } from './sky.ts';
 import { mirrorCode, sparkleData, ZONES } from './sparkle.ts';
 
@@ -80,7 +79,7 @@ export async function demoScript(windows = process.platform === 'win32') {
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
   const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData();
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData() }, plain, string, flame };
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle }, plain, string, flame };
 }
 
 if (import.meta.main) {
