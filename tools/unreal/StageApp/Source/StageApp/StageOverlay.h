@@ -43,6 +43,8 @@ public:
 	const FString& ViewNow() const { return ViewName; }
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
+	/** Shows the buttons, which go when nobody touches anything for a while. */
+	void Awake() { Idle = 0; }
 
 	/** Opens the measured drawing. */
 	TFunction<void()> OnPlan;
@@ -79,7 +81,6 @@ private:
 	void Steer();
 	void Measure(double Now);
 	void Log();
-	void Awake() { Idle = 0; }
 
 	const FStageData* Data = nullptr;
 	TWeakObjectPtr<AStageCamera> Camera;
