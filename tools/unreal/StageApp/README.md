@@ -70,7 +70,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
-| `set_laser` | On or off, pattern, colour, beams, spread, tilt, speed and brightness |
+| `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
@@ -228,6 +228,7 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 - `Source/StageLight/LaserBeams.h` has the patterns and finds out what stops each beam: the ground, any part of the stage, or the tent. Where a beam lands, there is a spot. `laser.ts` writes what the beams can hit into `Content/Data/laser.json`, together with the patterns, colours and limits of the page, whose own code for this is `packages/renderer/src/laser-beams.ts`.
 - `Shaders/Laser.ush` is the light of a beam in drifting dust, brightest when it comes towards you. `Source/StageLight/LaserPass.cpp` draws everything in one step after Unreal's haze. Before it, the haze would dim a beam by whatever is far behind it.
 - By day it hardly shows, as on the page.
+- **Rotation** turns the whole pattern round its middle. The slider is off in the middle. To the right the pattern turns clockwise as the audience sees it, to the left the other way, up to half a turn a second. Off brings it back to level, and a new pattern begins level. Until somebody moves the slider, Cone and Cross turn and the others do not. After that, all patterns turn as it says. The speed does not change it, the speed in the light settings does. A Tunnel is round, so only its rainbow shows the turning.
 - Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) does.
 
 `laser.test.ts` runs both on the processor: every beam of all seven patterns ends within a tenth of a millimetre of where the page has it, and four pictures are 0.1 to 0.7% away from the page's (`Tests/laser.png`).
@@ -257,7 +258,7 @@ What the page has in its Lights panel, for all light demos: brightness and speed
 
 One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the page: every light program and every laser pattern has its hour. The panel has play, back and next for its parts, a slider for its seconds, Stand still and Fly along.
 
-- Whoever moves the camera, or picks a view, has it from then on, while the day and the lights go on. Fly along gives it back. Whoever picks a pattern, a colour or a direction for the laser has the laser. A light demo, a pattern from the [light settings](#the-light-settings) or a time of day that somebody picks ends the flight, and what shows just then stays.
+- Whoever moves the camera, or picks a view, has it from then on, while the day and the lights go on. Fly along gives it back. Whoever picks a pattern, a colour, a direction or a rotation for the laser has the laser. A light demo, a pattern from the [light settings](#the-light-settings) or a time of day that somebody picks ends the flight, and what shows just then stays.
 - Live light data goes first here too. The camera and the day go on meanwhile, and the light demo comes back when the data ends.
 - While it stands still, so do the light demo, the laser, the mirror balls and the clouds. The camera can look around.
 - The route and its times are in the stage's `show.ts`, the curve through them is in `packages/core/src/flight.ts`. `flight.ts` writes the curve into `Content/Data/flight.json`. `Source/StageApp/Flight.h` flies it and knows nothing about Unreal. `StageFlight` leads camera, clock, light demos and laser with it, and `FlightPanel` has the buttons.

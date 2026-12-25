@@ -10,8 +10,8 @@ class AStageShow;
 class AStageSky;
 class FLaserPass;
 
-/** What a slider changes. Spread and tilt are in degrees, 1 is the usual speed and the full brightness. */
-enum class ELaserPart : uint8 { Beams, Spread, Tilt, Speed, Bright };
+/** What a slider changes. Spread and tilt are in degrees, rotation in degrees a second, clockwise as the audience sees it. 1 is the usual speed and the full brightness. */
+enum class ELaserPart : uint8 { Beams, Spread, Tilt, Rotation, Speed, Bright };
 
 UCLASS()
 class AStageLaser : public AActor
@@ -19,7 +19,7 @@ class AStageLaser : public AActor
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 Parts = 5; // as many as there are in ELaserPart
+	static constexpr int32 Parts = 6; // as many as there are in ELaserPart
 	struct FRange
 	{
 		double Least = 0, Most = 1, Step = 1;
@@ -64,7 +64,7 @@ public:
 
 	const FRange& Range(ELaserPart Part) const { return Ranges[int32(Part)]; }
 	double Get(ELaserPart Part) const;
-	/** Stays within the range, and on its steps. */
+	/** Stays within the range, and on its steps. Until somebody sets the rotation, each pattern has its own. */
 	void Set(ELaserPart Part, double Value);
 
 private:
@@ -72,12 +72,14 @@ private:
 	TWeakObjectPtr<AStageSky> Sky;
 	Stage::LaserSettings Its, Cued;
 	double CuedBright = 0;
-	bool bLed = false;
+	bool bLed = false, bOwnRotation = false;
 	Stage::LaserRoom Room;
 	TArray<FText> PatternNames;
+	TArray<double> Usual; // how each pattern turns, unless somebody has set the rotation
 	TArray<FColour> Known;
 	FRange Ranges[Parts];
 	int32 Picked = 0;
-	double Passed = 0; // seconds that it has moved
+	double Passed = 0, Moved = 0, Turned = 0; // seconds, seconds times the speed, and radians. They add up, so that nothing jumps when a slider moves
+	Stage::LaserPattern Last = Stage::LaserPattern::Fan; // the one that has turned
 	TSharedPtr<FLaserPass, ESPMode::ThreadSafe> Pass;
 };

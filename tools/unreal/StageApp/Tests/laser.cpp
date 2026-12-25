@@ -1,6 +1,6 @@
 // Draws the laser on the processor, without Unreal and without a graphics chip, for laser.test.ts. Needs clang, for its vectors.
-// laser <folder> <picture>...   with 20 numbers for each picture: eye and what it looks at, both x, y and z in metres on the stage, degrees from top to bottom, wide, high,
-//   then seconds, the pattern by its number, beams, spread, tilt, speed, 1 for a rainbow, red, green and blue, and how much night it is
+// laser <folder> <picture>...   with 21 numbers for each picture: eye and what it looks at, both x, y and z in metres on the stage, degrees from top to bottom, wide, high,
+//   then seconds, the pattern by its number, beams, spread, tilt, speed, 1 for a rainbow, red, green and blue, how far it has turned in radians, and how much night it is
 // It writes red, green and blue of every pixel as 32-bit numbers. "room" says what the beams can hit, see room.h.
 #include "room.h"
 
@@ -81,7 +81,7 @@ struct FPaper
 
 int main(int Count, char** Words)
 {
-	constexpr int Each = 20;
+	constexpr int Each = 21;
 	if (Count < 2 + Each || (Count - 2) % Each) return 1;
 	Folder = Words[1];
 	const Stage::LaserRoom Room = ReadRoom();
@@ -94,7 +94,7 @@ int main(int Count, char** Words)
 		FPaper Paper{int(Number(7)), int(Number(8)), std::tan(Number(6) * 3.14159265358979 / 360), {}};
 		Paper.Light.resize(size_t(Paper.Wide * Paper.High * 3));
 		Stage::LaserSettings L;
-		const float Time = float(Number(9)), Night = float(Number(19));
+		const float Time = float(Number(9)), Night = float(Number(20));
 		L.Pattern = Stage::LaserPattern(int(Number(10)));
 		L.Beams = Number(11);
 		L.Spread = Number(12);
@@ -103,7 +103,7 @@ int main(int Count, char** Words)
 		L.bRainbow = Number(15) > 0;
 		for (int I = 0; I < 3; I++) L.Colour[I] = float(Number(16 + I));
 		const float Dust = Stage::DustLight(L, Night), Spots = Stage::SpotLight(L, Night);
-		const std::vector<Stage::LaserBeam> Beams = Stage::BeamsNow(L, Number(9), Room);
+		const std::vector<Stage::LaserBeam> Beams = Stage::BeamsNow(L, Number(9), Number(19), Room);
 		const auto End = [&](size_t I) { return MakeFloat3(float(Beams[I].End[0]), float(Beams[I].End[1]), float(Beams[I].End[2])); };
 		const auto Colour = [&](size_t I) { return MakeFloat3(Beams[I].Colour[0], Beams[I].Colour[1], Beams[I].Colour[2]); };
 		const auto See = [&](float3 At, float3 A, float3 B) { return FCorner{dot(At - Eye, Right), dot(At - Eye, Up), dot(At - Eye, Ahead), {A.x, A.y, A.z, B.x, B.y, B.z}}; };
