@@ -6,6 +6,8 @@ import { findStage } from '@tools/events';
 
 /** One row for every minute of the day. */
 const ROWS = 1440;
+/** When the app opens, unless the event says something else: late enough for the LEDs to be the brightest there is. The page opens at dusk instead. */
+const OPENS = 23;
 /** Degrees between two points of a mountain's outline. */
 const STEP = .16;
 /** The page puts the ranges on rings of these sizes, in metres, one behind the other. */
@@ -17,11 +19,11 @@ const REACH = .008;
 
 /** What a row says, in the order of FStageHour in Source/StageApp/StageSky.h. Directions as on the page: x to the audience's right, y up, z towards the audience. */
 export const HOUR = {
-  SunDir: 3, MoonDir: 3, KeyDir: 3, KeyColour: 3, KeyStrength: 1, Above: 3, Ambient: 1, Fog: 3, Zenith: 3, Near: 3, Far: 3, Sun: 3, SunStrength: 1, Exposure: 1, Night: 1, Clear: 1, Milky: 1, Stars: 1, TurnX: 3, TurnY: 3, TurnZ: 3,
+  SunDir: 3, MoonDir: 3, KeyDir: 3, KeyColour: 3, KeyStrength: 1, Above: 3, Below: 3, Ambient: 1, Fog: 3, Zenith: 3, Near: 3, Far: 3, Sun: 3, SunStrength: 1, Exposure: 1, Night: 1, Clear: 1, Milky: 1, Stars: 1, TurnX: 3, TurnY: 3, TurnZ: 3,
 };
 function row(sky: Sky, hour: number): Record<keyof typeof HOUR, number | number[]> {
   const d = daylight(sky, hour), [TurnX, TurnY, TurnZ] = sky.skyTurn(d.hour);
-  return { SunDir: d.sunDir, MoonDir: d.moonDir, KeyDir: d.key.dir, KeyColour: d.key.colour, KeyStrength: d.key.strength, Above: d.above, Ambient: d.ambient, Fog: d.fog, Zenith: d.zenith, Near: d.near, Far: d.far, Sun: d.sun, SunStrength: d.sunI, Exposure: d.exposure, Night: d.night, Clear: d.clear, Milky: d.milky, Stars: d.stars, TurnX, TurnY, TurnZ };
+  return { SunDir: d.sunDir, MoonDir: d.moonDir, KeyDir: d.key.dir, KeyColour: d.key.colour, KeyStrength: d.key.strength, Above: d.above, Below: d.below, Ambient: d.ambient, Fog: d.fog, Zenith: d.zenith, Near: d.near, Far: d.far, Sun: d.sun, SunStrength: d.sunI, Exposure: d.exposure, Night: d.night, Clear: d.clear, Milky: d.milky, Stars: d.stars, TurnX, TurnY, TurnZ };
 }
 
 /** The place of a direction on the folded square, 0 to 1. As SkyFold in Shaders/Sky.ush. */
@@ -58,7 +60,7 @@ export async function skyData() {
     for (let i = 0; i <= n; i++) { const h = Math.max(0, at(from + (to - from) * i / n)); highest = Math.max(highest, h); outline.push(h); }
   });
   return {
-    rows: ROWS, wide: hours.length / ROWS, hours: packed(hours), parts, moments: sky.moments, galaxy: GALAXY.flat(), compass: [...toStage(1, 0), ...toStage(0, 1)], // north, then east, on x and z
+    opens: event.site.opens ?? OPENS, rows: ROWS, wide: hours.length / ROWS, hours: packed(hours), parts, moments: sky.moments, galaxy: GALAXY.flat(), compass: [...toStage(1, 0), ...toStage(0, 1)], // north, then east, on x and z
     stars: packed(stars.flat()), cells: CELLS, starCells: packed(new Uint32Array(starCells(stars))), ranges: packed(ranges), outline: packed(outline), highest,
   };
 }

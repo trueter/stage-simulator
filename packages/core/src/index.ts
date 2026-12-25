@@ -10,3 +10,4 @@ export * from './madmapper.ts';
 export * from './glb.ts';
 export * from './flight.ts';
 export * from './sky.ts';
+export * from './plain.ts';

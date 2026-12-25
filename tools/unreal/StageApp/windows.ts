@@ -5,7 +5,7 @@
 //   node tools/unreal/StageApp/windows.ts test    runs the packaged app with a moving test signal that stays on this PC, measures the speed and takes pictures
 //   node tools/unreal/StageApp/windows.ts test run   the same without packaging
 //   node tools/unreal/StageApp/windows.ts plan    uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
-//   node tools/unreal/StageApp/windows.ts day     goes through a whole day, measures the speed and takes pictures, about two and a half minutes. day run: without packaging
+//   node tools/unreal/StageApp/windows.ts day     goes through a whole day, measures the speed and takes pictures, about three and a half minutes. day run: without packaging
 //   node tools/unreal/StageApp/windows.ts drops   what the last log of slow frames says. Control and G in the app starts and ends one
 // The first time it also builds the stage itself (StageTest), and again when that has changed.
 // UNREAL_ENGINE=<path to the folder Engine> if the Epic Games Launcher does not know the engine.
@@ -94,7 +94,7 @@ function makeLevel(engine: string) {
   const python = ['.', ...fs.readdirSync(pythons)].map(version => path.join(pythons, version, 'Win64', 'python.exe')).find(file => fs.existsSync(file));
   const data = spawnSync(process.execPath, [at('app.ts')], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1', PYTHON: process.env.PYTHON || python } });
   if (data.status !== 0) stop('The data about the lights was not made.');
-  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
+  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), at('Shaders', 'Mirror.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
   if (isMade('level', now) && fs.existsSync(at('Content', 'Show.umap'))) return;
   console.log('Making the level…');
   const report = path.join(saved, 'level.json'), log = path.join(saved, 'level.log');
@@ -139,7 +139,7 @@ const resultSince = (began: number) => kept.map(place => path.join(place, 'Pictu
 const TRIES = {
   test: { as: '-StageTest', light: 'sacn', says: 'Measuring, a bit more than a minute' },
   plan: { as: '-StagePlanTest', light: 'none', says: 'Trying plan mode, less than a minute' },
-  day: { as: '-StageDay', light: 'none', says: 'Going through a day, about two and a half minutes' },
+  day: { as: '-StageDay', light: 'none', says: 'Going through a day, about three and a half minutes' },
 };
 function test(packaged: boolean, what: keyof typeof TRIES) {
   const program = packaged ? path.join(app, 'StageApp.exe') : path.join(findEngine(), 'Binaries', 'Win64', 'UnrealEditor.exe');

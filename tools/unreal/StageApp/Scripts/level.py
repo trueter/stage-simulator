@@ -15,7 +15,7 @@ from rig import PROBLEMS, bounced_light, put
 from tuning import choose
 
 sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
-from ground import paint_of, plain, sky_pictures
+from ground import paint_of, pictures, plain, sparkle
 
 SCENE = json.load(open(os.path.join(PROJECT, '..', 'StageTest', 'Scene', 'scene.json')))
 REPORT = {'problems': PROBLEMS}
@@ -41,7 +41,8 @@ def shining(number, about, texture):
 def main():
     levels, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     levels.new_level_from_template('/Game/Show', '/Game/StageTest')
-    noise = sky_pictures()
+    painted = pictures()
+    sparkle()
     materials, missing = {}, dict(SCENE['live']['shines'])
     for actor in actors.get_all_level_actors():
         if isinstance(actor, (unreal.PointLight, unreal.CameraActor)):
@@ -54,8 +55,10 @@ def main():
             part = actor.static_mesh_component
             name = part.static_mesh.get_name().lower()
             if name.startswith('ground'):
-                plain(part, noise)
+                plain(part, painted)
                 continue
+            if name.startswith('lantern_flame'):  # Shaders/Candle.ush already gives its light
+                put(part, affect_dynamic_indirect_lighting=False)
             about = {'shine': [.9, 0, 0], 'paint': [.03, .027, .025], 'textured': False} if name.startswith('leds_') else missing.pop(name, None)
             if not about:
                 continue

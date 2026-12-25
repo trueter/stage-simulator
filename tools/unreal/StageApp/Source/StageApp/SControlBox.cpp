@@ -21,7 +21,7 @@ void SControlBox::Construct(const FArguments& Args)
 	ChildSlot
 	[
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)[Box(false)] // above the views
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(96, 20, 20, 84)[Box(false)] // above the views and next to the compass
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(20, 20, 20, 48)[Box(true)] // above the line that explains the drawing
 	];
 }
