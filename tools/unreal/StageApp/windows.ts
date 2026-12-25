@@ -4,10 +4,12 @@
 //   node tools/unreal/StageApp/windows.ts full    the same, all from the beginning
 //   node tools/unreal/StageApp/windows.ts test    runs the packaged app with a moving test signal that stays on this PC, measures the speed and takes pictures
 //   node tools/unreal/StageApp/windows.ts test run   the same without packaging
+//   node tools/unreal/StageApp/windows.ts plan    uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
+//   node tools/unreal/StageApp/windows.ts day     goes through a whole day, measures the speed and takes pictures, about two and a half minutes. day run: without packaging
 //   node tools/unreal/StageApp/windows.ts drops   what the last log of slow frames says. Control and G in the app starts and ends one
 // The first time it also builds the stage itself (StageTest), and again when that has changed.
 // UNREAL_ENGINE=<path to the folder Engine> if the Epic Games Launcher does not know the engine.
-// STAGE_SIGNAL, STAGE_SET, STAGE_TUNING and STAGE_CONFIG work as in app.sh.
+// STAGE_SIGNAL, STAGE_SET, STAGE_HOUR, STAGE_TUNING and STAGE_CONFIG work as in app.sh.
 import { spawn, spawnSync } from 'node:child_process';
 import type { StdioOptions } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -92,13 +94,13 @@ function makeLevel(engine: string) {
   const python = ['.', ...fs.readdirSync(pythons)].map(version => path.join(pythons, version, 'Win64', 'python.exe')).find(file => fs.existsSync(file));
   const data = spawnSync(process.execPath, [at('app.ts')], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1', PYTHON: process.env.PYTHON || python } });
   if (data.status !== 0) stop('The data about the lights was not made.');
-  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), at('Scripts', 'level.py'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
+  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
   if (isMade('level', now) && fs.existsSync(at('Content', 'Show.umap'))) return;
   console.log('Making the level…');
   const report = path.join(saved, 'level.json'), log = path.join(saved, 'level.log');
-  remove(at('Content', 'Stage'), at('Content', 'Live'), at('Content', 'StageTest.umap'), at('Content', 'Show.umap'), report);
+  remove(at('Content', 'Stage'), at('Content', 'Live'), at('Content', 'Sky'), at('Content', 'StageTest.umap'), at('Content', 'Show.umap'), report);
   fs.cpSync(path.join(built, 'Stage'), at('Content', 'Stage'), { recursive: true }); fs.copyFileSync(path.join(built, 'StageTest.umap'), at('Content', 'StageTest.umap'));
-  run(path.join(engine, 'Binaries', 'Win64', 'UnrealEditor-Cmd.exe'), [`"${project}"`, '-run=pythonscript', `-script="${at('Scripts', 'level.py')}"`, '-unattended', '-nosplash', '-nullrhi'], log);
+  run(path.join(engine, 'Binaries', 'Win64', 'UnrealEditor-Cmd.exe'), [`"${project}"`, '-run=pythonscript', `-script="${at('Scripts', 'level.py')}"`, '-unattended', '-nosplash', '-AllowCommandletRendering'], log);
   if (!fs.existsSync(report)) failed('The level was not made', log);
   const text = fs.readFileSync(report, 'utf8'); console.log(text); if (JSON.parse(text).error) process.exit(1);
   fs.writeFileSync(madeFile('level'), now);
@@ -119,7 +121,7 @@ function makePackage(engine: string) {
   const fresh = path.join(saved, 'New'), log = path.join(saved, 'package.log'); // the app there is stays until a new one is ready
   remove(fresh); console.log('Packaging…');
   const status = run(path.join(engine, 'Build', 'BatchFiles', 'RunUAT.bat'), ['BuildCookRun', `-project="${project}"`, '-platform=Win64', `-clientconfig=${config}`, isMade(name, now) ? '-skipbuild' : '-build', '-cook',
-    ...fs.existsSync(path.join(saved, 'Cooked', 'Windows')) ? ['-cookincremental'] : [], '-stage', '-pak', '-iostore', '-compressed', '-prereqs', '-package', '-archive', `-archivedirectory="${fresh}"`, '-map=/Game/Show', '-nop4', '-utf8output', '-unattended'], log);
+    ...fs.existsSync(path.join(saved, 'Cooked', 'Windows')) ? ['-cookincremental'] : [], '-stage', '-pak', '-iostore', '-compressed', '-prereqs', '-nodebuginfo', '-package', '-archive', `-archivedirectory="${fresh}"`, '-map=/Game/Show', '-nop4', '-utf8output', '-unattended'], log);
   const made = path.join(fresh, 'Windows');
   if (status !== 0) failed('Packaging failed', log);
   if (!fs.existsSync(path.join(made, 'StageApp.exe'))) stop(`Unreal made no app, see ${log}`);
@@ -133,14 +135,20 @@ const kept = [path.join(process.env.LOCALAPPDATA ?? '', 'StageApp', 'Saved'), pa
 /** The result of a test, unless it is older than this one. */
 const resultSince = (began: number) => kept.map(place => path.join(place, 'Pictures', 'test.txt')).find(file => fs.existsSync(file) && fs.statSync(file).mtimeMs >= began);
 
-function test(packaged: boolean) {
+/** What the app can do by itself. It writes down how it went, and closes. */
+const TRIES = {
+  test: { as: '-StageTest', light: 'sacn', says: 'Measuring, a bit more than a minute' },
+  plan: { as: '-StagePlanTest', light: 'none', says: 'Trying plan mode, less than a minute' },
+  day: { as: '-StageDay', light: 'none', says: 'Going through a day, about two and a half minutes' },
+};
+function test(packaged: boolean, what: keyof typeof TRIES) {
   const program = packaged ? path.join(app, 'StageApp.exe') : path.join(findEngine(), 'Binaries', 'Win64', 'UnrealEditor.exe');
-  if (!fs.existsSync(program)) stop('Package the app first: run this without "test".');
-  const { STAGE_SIGNAL: signal = 'sacn', STAGE_SET: set } = process.env, began = Date.now(), log = fs.openSync(path.join(saved, 'signal.log'), 'w');
+  if (!fs.existsSync(program)) stop(`Package the app first: run this without "${what}".`);
+  const { as, light, says } = TRIES[what], { STAGE_SET: set, STAGE_HOUR: hour } = process.env, signal = what !== 'plan' && process.env.STAGE_SIGNAL || light, began = Date.now(), log = fs.openSync(path.join(saved, 'signal.log'), 'w');
   const demo = signal === 'none' ? 'off' : signal === 'demo' ? '0' : undefined; // as in app.sh: the colours of the plan, or the light demos
   const sender = demo ? undefined : spawn(process.execPath, [path.join(here, '..', '..', 'bridge', 'fake-madmapper.ts'), signal, 'afrikaburn-2027', 'why-not', '--interface', '127.0.0.1'], { stdio: ['ignore', log, log] });
-  console.log('Measuring, a bit more than a minute. Leave the window of the app in front.');
-  const status = run(program, [...packaged ? [] : [`"${project}"`, '-game', '-log'], '-StageTest', '-StageSpeed', '-StageInterface=127.0.0.1', ...demo ? [`-StageDemo=${demo}`] : [], ...set ? [`-StageSet=${set}`] : []]);
+  console.log(`${says}. Leave the window of the app in front.`);
+  const status = run(program, [...packaged ? [] : [`"${project}"`, '-game', '-log'], as, '-StageSpeed', '-StageInterface=127.0.0.1', ...demo ? [`-StageDemo=${demo}`] : [], ...set ? [`-StageSet=${set}`] : [], ...hour ? [`-StageHour=${hour}`] : []]);
   sender?.kill(); if (status !== 0) console.log(`It ended with status ${status}.`);
   const result = resultSince(began) ?? stop('The app wrote no result.');
   console.log(`${fs.readFileSync(result, 'utf8')}Pictures: ${path.dirname(result)}`);
@@ -169,14 +177,14 @@ function drops(file = lastLog()) {
 
 const [mode = 'package', how] = process.argv.slice(2);
 if (process.platform !== 'win32') stop('This is for Windows. On a Mac: app.sh');
-if (!['run', 'package', 'full', 'test', 'drops'].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 10).map(line => line.replace(/^\/\/ ?/, '')).join('\n'));
+if (!['run', 'package', 'full', 'drops', ...Object.keys(TRIES)].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 12).map(line => line.replace(/^\/\/ ?/, '')).join('\n'));
 fs.mkdirSync(saved, { recursive: true });
 if (mode === 'drops') drops(how);
-else if (mode === 'test') test(how !== 'run');
+else if (mode in TRIES && how !== 'run') test(true, mode as keyof typeof TRIES);
 else {
   const engine = findEngine(), editor = path.join(engine, 'Binaries', 'Win64', 'UnrealEditor.exe');
   if (mode === 'full') remove(at('Content'), at('Intermediate'), at('Binaries'), path.join(saved, 'Cooked'), path.join(saved, 'StagedBuilds'), ...['stage', 'level', 'editor', `code-${config}`].map(madeFile));
   fs.mkdirSync(at('Content'), { recursive: true }); settings(here);
   makeStage(editor); buildEditor(engine); makeLevel(engine);
-  if (mode === 'run') run(editor, [`"${project}"`, '-game']); else makePackage(engine);
+  if (mode === 'run') run(editor, [`"${project}"`, '-game']); else if (mode in TRIES) test(false, mode as keyof typeof TRIES); else makePackage(engine);
 }

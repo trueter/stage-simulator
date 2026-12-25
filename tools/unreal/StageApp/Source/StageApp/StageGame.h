@@ -31,6 +31,7 @@ private:
 	TArray<TPair<FString, FString>> Tried; // -StageSet: name and value
 	bool bCovered = false; // during a test
 	bool bAsked = false; // -StagePauseAt
+	bool bDay = false; // -StageDay
 	double AtPicture = 0;
 	double Began = 0;
 	int32 Pictures = -1; // -StageTest: how many are made. Otherwise -1

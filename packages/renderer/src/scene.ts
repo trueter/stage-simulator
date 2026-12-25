@@ -5,8 +5,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildStage, GALAXY, siteToStage, skyAt } from '@stage/core';
-import type { Fixture, Placement, Point2, Point3, Program, Site, Sizes, Sky, SkyColours, Stage, View } from '@stage/core';
+import { buildStage, daylight, GALAXY, siteToStage } from '@stage/core';
+import type { Daylight, Fixture, Placement, Point2, Program, Site, Sizes, Sky, Stage, View } from '@stage/core';
 import { applyCheck, channelMap, lightPoints, pixelMap, receive, run } from '@stage/lights';
 import type { ChannelMap, Check, PatternLook, Pixel } from '@stage/lights';
 import { baker } from './bake.ts';
@@ -147,14 +147,13 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function mark(f: Fixture | null) { U.uHit.value = f ? f.first! : -1; target.visible = !!f && f.kind !== 'line'; if (f) target.position.copy(f.pts[0]); }
 
   // ---- Time of day ----
-  let hour = site.opens ?? 18.55, lastKey = new T.Vector3(), colours: SkyColours, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
+  let hour = site.opens ?? 18.55, lastKey = new T.Vector3(), colours: Daylight, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
   function setHour(h: number) {
-    hour = ((h % 24) + 24) % 24; const s = sky.sunAt(hour), moon = sky.moonAt(hour), sun = s.alt > -1.2; colours = skyAt(s.alt); const up = sky.clearance(hour), clear = Math.max(0, Math.min(1, up / .5 + .5)); skyU.clear.value = clear;
-    skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...s.dir); skyU.moonD.value.set(...moon); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night;
-    const d = new T.Vector3(...(sun ? s.dir : moon)); if (d.y < .015) d.y = .015; d.normalize(); key.position.copy(key.target.position).addScaledVector(d, 45);
-    if (sun) { key.color.setRGB(...colours.sun); key.intensity = colours.sunI * clear; } else { key.color.setRGB(.55, .68, 1); key.intensity = .3 * Math.max(0, Math.min(1, (-1.2 - s.alt) / 8)) * Math.min(1, moon[1] * 4); }
-    hemi.color.setRGB(...colours.zenith.map((v, i) => (v * .6 + colours.far[i] * .55) * 1.15) as Point3); hemi.groundColor.setRGB(...colours.far.map((v, i) => v * [.6, .46, .34][i]) as Point3); hemi.intensity = colours.skyI * 2.5; if (high) { const l = .1 * colours.night / Math.max(1e-3, hemi.intensity); hemi.color.r += l; hemi.color.g += l; hemi.color.b += l * 1.25; }
-    const f = colours.far.map((v, i) => v * .75 + colours.near[i] * .25) as Point3; fog.color.setRGB(...f); turnSky(); skyU.milky.value = .62 * Math.max(0, Math.min(1, (-8 - s.alt) / 9)); for (const p of stars.children) ((p as T.Points).material as T.PointsMaterial).opacity = Math.max(0, colours.night * 1.3 - .3); stars.visible = !high && colours.night > .25;
+    colours = daylight(sky, h); hour = colours.hour; const { key: k, ambient } = colours, d = new T.Vector3(...k.dir);
+    skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...colours.sunDir); skyU.moonD.value.set(...colours.moonDir); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night; skyU.clear.value = colours.clear;
+    key.position.copy(key.target.position).addScaledVector(d, 45); key.color.setRGB(...k.colour); key.intensity = k.strength;
+    hemi.color.setRGB(...colours.above); hemi.groundColor.setRGB(...colours.below); hemi.intensity = ambient; if (high) { const l = .1 * colours.night / Math.max(1e-3, ambient); hemi.color.r += l; hemi.color.g += l; hemi.color.b += l * 1.25; }
+    fog.color.setRGB(...colours.fog); turnSky(); skyU.milky.value = colours.milky; for (const p of stars.children) ((p as T.Points).material as T.PointsMaterial).opacity = colours.stars; stars.visible = !high && colours.night > .25;
     gl.toneMappingExposure = colours.exposure * (high ? 1 + 5 * colours.night : 1); pin.material.color.setScalar(.68 / gl.toneMappingExposure); /* from high up there is little else to see by */ if (lastKey.distanceTo(d) > .012) { lastKey.copy(d); gl.shadowMap.needsUpdate = true; }
   }
 
