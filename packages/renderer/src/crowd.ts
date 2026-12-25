@@ -17,22 +17,25 @@ type Spot = [x: number, z: number];
 export function bodyShapes() { // [what it is, its shape]: first the body, then everything that can be worn
   const list: Part[] = [], add = (g: any, bone: number, mat: number, wear: number = HIDE, u: Part['u'] = null) => { if (!g.index) { const n = g.attributes.position.count; g.setIndex(Array.from({ length: n }, (_, i) => i)); } list.push({ g, bone, mat, wear, u }); };
   const lathe = (pts: number[][], n = 9) => new T.LatheGeometry(pts.map((p: any) => new T.Vector2(...p)), n), ring = (r: number, tube: number, n = 12) => new T.TorusGeometry(r, tube, 3, n).rotateX(Math.PI / 2), rod = (a: number, b: number, l: number, y: number, x: number, n = 6) => new T.CylinderGeometry(a, b, l, n, 1, true).translate(x, y, 0);
-  add(lathe([[.001, .84], [.14, .86], [.158, .94], [.13, 1.09], [.165, 1.27], [.175, 1.37], [.125, 1.45], [.052, 1.485]]).scale(1.1, 1, .68), BODY, TOP);
+  const joint = (r: number, n: number, m: number) => new T.SphereGeometry(r, n, m).rotateY(Math.PI / 2); // its corners stand where those of a rod do. So it stays hidden inside a wider rod, and the edge between two colours is clean
+  const top = lathe([[.001, .885], [.168, .885], [.158, .95], [.13, 1.09], [.165, 1.27], [.175, 1.37], [.125, 1.45], [.052, 1.485]], 12).scale(1.1, 1, .68), at = top.attributes.position;
+  for (let i = 0; i < at.count; i++) if (at.getY(i) < .9) at.setZ(i, at.getZ(i) * 1.15); // the hem has room for a leg that swings forward
+  add(top, BODY, TOP); add(lathe([[.001, .79], [.1, .8], [.15, .86], [.155, .89]], 12).scale(1.1, 1, .68), BODY, LEGS);
   add(rod(.05, .055, .12, 1.5, 0), BODY, SKIN);
   add(new T.SphereGeometry(.1, 10, 8).scale(.86, 1.18, 1).translate(0, 1.645, 0), HEAD, SKIN);
   add(new T.ConeGeometry(.017, .05, 4).rotateX(-1.9).translate(0, 1.635, -.105), HEAD, SKIN);
   for (const s of [-1, 1]) {
     const r = s < 0 ? 0 : 2; add(new T.SphereGeometry(.012, 5, 4).translate(s * .034, 1.665, -.089), HEAD, DARK);
     add(rod(.052, .043, .29, 1.265, s * .195), UARM + r, TOP); add(new T.SphereGeometry(.057, 7, 5).translate(s * .19, 1.405, 0), UARM + r, TOP);
-    add(rod(.041, .03, .26, .99, s * .195), FARM + r, ARM); add(new T.SphereGeometry(.042, 6, 4).translate(s * .195, 1.12, 0), FARM + r, ARM); add(new T.SphereGeometry(.041, 6, 4).scale(.7, 1.25, 1).translate(s * .195, .83, 0), FARM + r, SKIN);
-    add(rod(.084, .062, .42, .69, s * .09, 7), THIGH + r, LEGS); add(new T.SphereGeometry(.088, 7, 5).translate(s * .088, .885, 0), THIGH + r, LEGS);
-    add(rod(.062, .046, .42, .27, s * .09, 7), CALF + r, SHIN); add(new T.SphereGeometry(.063, 7, 4).translate(s * .09, .48, 0), CALF + r, SHIN);
-    add(new T.BoxGeometry(.085, .085, .25).translate(s * .09, .0425, -.045), CALF + r, SHOE);
+    add(rod(.041, .034, .26, .99, s * .195), FARM + r, ARM); add(joint(.042, 6, 4).translate(s * .195, 1.12, 0), FARM + r, ARM); add(joint(.041, 6, 4).scale(.75, 1.25, 1).translate(s * .195, .824, 0), FARM + r, SKIN);
+    add(lathe([[.062, .48], [.08, .8], [.068, .9]], 7).translate(s * .09, 0, 0), THIGH + r, LEGS); add(joint(.072, 7, 5).translate(s * .088, .885, 0), THIGH + r, LEGS);
+    add(rod(.062, .046, .42, .27, s * .09, 7), CALF + r, SHIN); add(joint(.061, 7, 4).translate(s * .09, .48, 0), CALF + r, SHIN);
+    add(new T.BoxGeometry(.1, .085, .25).translate(s * .09, .0425, -.045), CALF + r, SHOE);
     add(ring(.043, .013, 9).translate(s * .195, .9, 0), FARM + r, LED, WEAR.wrists); add(ring(.066, .014, 9).translate(s * .09, .13, 0), CALF + r, LED, WEAR.ankles);
     add(new T.ConeGeometry(.032, .15, 5).translate(s * .055, 1.82, 0), HEAD, LED, WEAR.ears);
     add(new T.TorusGeometry(.03, .008, 4, 9).translate(s * .037, 1.665, -.1), HEAD, LED, WEAR.specs);
     add(new T.BoxGeometry(.062, .034, .012).translate(s * .036, 1.667, -.098), HEAD, DARK, WEAR.shades);
-    add(rod(.066, .06, .3, 1.262, s * .195), UARM + r, SECOND, WEAR.coat);
+    add(rod(.066, .06, .3, 1.262, s * .195), UARM + r, SECOND, WEAR.coat); add(new T.SphereGeometry(.068, 7, 5).translate(s * .19, 1.405, 0), UARM + r, SECOND, WEAR.coat);
     add(rod(.012, .012, .46, 1.2, s * .1, 4).rotateX(0).translate(0, 0, -.118), BODY, LED, WEAR.hems, (x: number, y: number) => y);
   }
   // hats and hair
@@ -43,7 +46,7 @@ export function bodyShapes() { // [what it is, its shape]: first the body, then 
   for (let i = 0; i < 5; i++) add(new T.ConeGeometry(.026, .15, 4).rotateX(-.75 + i * .42).translate(0, 1.8 - Math.abs(i - 1.6) * .024, -.06 + i * .042), HEAD, LED, WEAR.mohawk, () => i / 5);
   add(new T.SphereGeometry(.068, 7, 5).scale(1, 1.1, .7).translate(0, 1.575, -.058), HEAD, HAIR, WEAR.beard);
   // clothes
-  add(lathe([[.25, .62], [.17, .92], [.135, 1.0]], 11).scale(1, 1, .85), BODY, LEGS, WEAR.skirt); for (const [a, y] of [[.27, .74], [.25, .81], [.21, .87]]) add(lathe([[a, y], [.19, y + .08], [.135, .99]], 13), BODY, SECOND, WEAR.tutu); add(ring(.268, .009, 18).translate(0, .742, 0), BODY, LED, WEAR.tutu);
+  add(lathe([[.25, .62], [.2, .885], [.185, .945], [.1, 1.0]], 12).scale(1, 1, .82), BODY, LEGS, WEAR.skirt); for (const [a, y] of [[.27, .74], [.25, .81], [.21, .87]]) add(lathe([[a, y], [.19, y + .08], [.1, .99]], 13), BODY, SECOND, WEAR.tutu); add(ring(.268, .009, 18).translate(0, .742, 0), BODY, LED, WEAR.tutu);
   add(lathe([[.27, .5], [.22, .8], [.18, 1.05], [.2, 1.3], [.17, 1.42], [.08, 1.48]], 10).scale(1.08, 1, .78), BODY, SECOND, WEAR.coat); add(ring(.27, .013, 16).scale(1.08, 1, .78).translate(0, .5, 0), BODY, LED, WEAR.hems);
   add(new T.TorusGeometry(.082, .034, 5, 10).rotateX(1.5).translate(0, 1.485, 0), BODY, SECOND, WEAR.scarf);
   add(new T.BoxGeometry(.25, .34, .13).translate(0, 1.25, .17), BODY, DARK, WEAR.pack); add(new T.TorusGeometry(.085, .011, 4, 14).translate(0, 1.27, .24), BODY, LED, WEAR.pack);

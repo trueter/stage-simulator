@@ -18,6 +18,10 @@ public:
 	void Construct(const FArguments& Args, const TSharedRef<Stage::Plan::Board>& InBoard);
 	/** Milliseconds that the last picture of the drawing took. */
 	double LastPaint() const;
+	/** A drag that began on the stage with this button goes on in the drawing. Nothing is fine too. */
+	void Expect(const FKey& Button);
+	/** Gives away the button that drags the drawing just now, if one is down. */
+	FKey LetGo();
 	/** For a test: the drawing takes no notice of the mouse. */
 	void Ignore(bool bMouse);
 	/** Where a place in the drawing, and the field for the real size, are on the desktop. */
@@ -27,6 +31,7 @@ public:
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual void Tick(const FGeometry& Geometry, const double Now, const float Seconds) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
+	virtual FReply OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual FReply OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event) override { return FReply::Handled(); } // the stage behind has no part in this
 	virtual FReply OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event) override;
 	virtual FReply OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event) override;

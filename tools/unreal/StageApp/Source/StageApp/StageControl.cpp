@@ -26,6 +26,7 @@
 #include "StageAnimals.h"
 #include "StageCrowd.h"
 #include "StageData.h"
+#include "StageFire.h"
 #include "StageFlight.h"
 #include "StageLaser.h"
 #include "StageOverlay.h"
@@ -77,8 +78,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -284,6 +285,17 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (bSays) bPlay ? Worms->Play() : Worms->Stop();
 		if (bTo) Worms->Seek(Second);
 		DuneStatus(Out);
+		return FString();
+	});
+	On(TEXT("fire"), TEXT("Lighting or putting out a fire"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Fire.IsValid() || !Fire->IsThere()) return FString(TEXT("The app has no fire. Its window says why"));
+		bool bIt = false;
+		if (Ask.TryGetBoolField(TEXT("symbols"), bIt)) Fire->ShowSky(bIt);
+		if (Ask.TryGetBoolField(TEXT("heart"), bIt)) Fire->ShowHeart(bIt);
+		ToStage();
+		Overlay->GoOn();
+		FireStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -551,6 +563,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	AnimalsStatus(Out);
 	FlightStatus(Out);
 	DuneStatus(Out);
+	FireStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -681,6 +694,16 @@ void FStageControl::DuneStatus(FJsonObject& Out) const
 	Out.SetObjectField(TEXT("dune"), Its);
 }
 
+void FStageControl::FireStatus(FJsonObject& Out) const
+{
+	if (!Fire.IsValid() || !Fire->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("symbols"), Fire->HasSky());
+	Its->SetBoolField(TEXT("heart"), Fire->HasHeart());
+	Its->SetArrayField(TEXT("heartAt"), Metres(Fire->Place()));
+	Out.SetObjectField(TEXT("fire"), Its);
+}
+
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const
 {
 	FString Name;
@@ -699,6 +722,7 @@ bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Pro
 	Ask.TryGetNumberField(TEXT("fov"), Fov);
 	Out.Fov = FMath::Clamp(Fov, 10., 100.);
 	Out.bHigh = Out.At.Z > HighUp;
+	if (Fire.IsValid() && Fire->IsThere() && FVector::Dist2D(Out.Look, Fire->Place()) < Out.Look.Size2D()) Out.Home = Fire->Place(); // closer to the heart than to the stage
 	Out.Name = TEXT("chosen by an agent");
 	return Problem.IsEmpty();
 }

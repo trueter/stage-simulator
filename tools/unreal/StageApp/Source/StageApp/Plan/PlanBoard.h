@@ -22,17 +22,21 @@ namespace Stage::Plan
 		void GoTo(const Stand& Place);
 		/** Where that is by now. Nothing when the 3D drawing has no perspective. */
 		std::optional<Stand> Standing() const { return Eye.Standing(); }
+		/** Whether a hand has moved it away from there since. */
+		bool HasGone() const { return Eye.HasGone(); }
 		/** Taken: where no label may be. Window: the whole window, seen from here. */
 		void Resize(double Wide, double High, const std::vector<Room>& Taken, const Room& Window);
 		void Write(Letters In);
 
 		// ---- The hand ----
 		void Down(const Spot& At, bool bMain);
+		/** A hand that is dragging already goes on here: whatever it does now is no click. */
+		void Grab(const Spot& At, bool bMain);
 		void Move(const Spot& At, bool bAlt, bool bShift);
 		void Up(const Spot& At, bool bAlt, bool bShift);
 		void Cancel() { bDown = false; }
 		void Leave();
-		bool IsDragging() const { return bDown && Moved >= 5; }
+		bool IsDragging() const { return bDown && Moved >= Slack; }
 		void Zoom(double By, const Spot& Round);
 		void Fit();
 
@@ -78,6 +82,8 @@ namespace Stage::Plan
 		double Bar();
 
 	private:
+		static constexpr double Slack = 5; // a hand that moves less than this between down and up clicks
+
 		void Changed();
 
 		Drawing About;

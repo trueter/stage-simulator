@@ -1,0 +1,19 @@
+// The wood of the burning heart: planks that are charred from above, and glow in their cracks.
+// Knows nothing about Unreal, so Tests/fire.cpp runs it on the processor.
+#pragma once
+
+/** How far a plank is burnt, 0 to 1. Up: metres above the ground. Coarse, Fine: the page's noise. */
+float WoodChar(float Up, float Coarse) { return saturate(.25f + Up * .2f + (Coarse - .5f) * 1.8f); }
+
+/** Shade: how dark this plank is by itself. */
+float3 WoodPaint(float Shade, float Up, float Coarse, float Fine)
+{
+	return lerp(float3(.3f, .165f, .075f) * (Shade * (.6f + .8f * Fine)), float3(.014f, .011f, .01f), WoodChar(Up, Coarse) * .92f);
+}
+
+/** The glow of the embers, in the page's units of light. Flicker: about 1. */
+float3 WoodGlow(float Up, float Coarse, float Fine, float Flicker)
+{
+	const float Crack = 1 - saturate(abs(Fine - .5f) * 14), Hot = saturate((Coarse - .42f) * 5) * WoodChar(Up, Coarse);
+	return float3(2.6f, .62f, .07f) * ((Crack * .9f + .12f) * Hot * Flicker);
+}

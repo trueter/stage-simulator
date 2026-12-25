@@ -15,7 +15,7 @@
 
 #define LOCTEXT_NAMESPACE "TimePanel"
 
-static constexpr float PanelWide = 400, NameWide = 84, ValueWide = 48, RefusalWide = 104;
+static constexpr float PanelWide = 400, NameWide = 94, ValueWide = 48, RefusalWide = 104;
 static constexpr double Refuses = 1.8; // seconds until it is clean again
 static constexpr double SliderBegins = 12; // the slider goes from noon to noon, so that the night is in one piece
 

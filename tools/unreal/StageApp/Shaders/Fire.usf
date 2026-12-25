@@ -1,0 +1,107 @@
+// Draws the symbols that burn in the sky, the flames of the heart and its sparks. FirePass.cpp starts it when Unreal has drawn all surfaces and the haze.
+#include "/Engine/Private/Common.ush"
+
+Texture2D FireNoiseTexture;
+SamplerState FireNoiseSampler;
+Texture2D FireShapesTexture;
+SamplerState FireShapesSampler;
+float4 FireShapesAbout;  // pixels of a symbol's square, how many half heights it reaches, and how to read its distances: the least, and how much more white is
+float FireNoise(float2 At) { return FireNoiseTexture.SampleLevel(FireNoiseSampler, At, 0).r; }
+float FireShape(float2 At, int Which)
+{
+	const float Least = .5f / FireShapesAbout.x;
+	const float2 In = clamp(float2(At.x, -At.y) / FireShapesAbout.y * .5f + .5f, Least, 1 - Least);
+	return FireShapesTexture.SampleLevel(FireShapesSampler, (In + float2(Which & 1, Which >> 1)) / 2, 0).r * FireShapesAbout.w + FireShapesAbout.z;
+}
+#include "/Stage/Fire.ush"
+
+Texture2D SurfaceDepth;
+float4 FireSymbols[4];   // the direction to its middle, and half its height, one metre away
+float4 FireTalls;        // how far the flames of each reach
+float3 FireEye;          // the camera, in metres as on the page
+float3 FirePlace;        // the middle of the heart on the ground
+float FireSize;
+float FireHigh;
+float FireTime;
+float FireUnit;          // candela for one unit of the page's light
+float FireRows;          // of the picture
+float FireAspect;        // width of the picture through its height
+int FireHasSky;
+int FireHasHeart;
+
+static const int FireFirstWall = 24, FireFirstSpark = 60; // corners: six for each symbol, then a box round the heart, then six for each spark
+
+struct FFirePoint
+{
+	float4 Position : SV_POSITION;
+	float4 Own : TEXCOORD0;                  // of a symbol: from its middle. Of the box: metres from the camera. Of a spark: from its middle, and how bright it is
+	nointerpolation int Which : TEXCOORD1;   // 0 to 3 a symbol, 4 the box, 5 a spark
+};
+
+float4 FireOnScreen(float3 FromEye) { return mul(float4(FromEye.xzy * 100 + View.TranslatedWorldCameraOrigin, 1), View.TranslatedWorldToClip); } // Unreal has z up
+
+void MainVS(uint Number : SV_VertexID, out FFirePoint Out)
+{
+	Out = (FFirePoint)0; // whatever is off has all its corners in one place, and so no size
+	const int N = int(Number), Corner = N % 6;
+	const float2 Square = float2(Corner == 1 || Corner == 2 || Corner == 4 ? 1 : -1, Corner == 2 || Corner == 4 || Corner == 5 ? 1 : -1); // two triangles: 0 1 2 and 0 4 5
+	if (N < FireFirstWall)
+	{
+		if (!FireHasSky) return;
+		Out.Which = N / 6;
+		const float4 Its = FireSymbols[Out.Which];
+		const float3 Aside = normalize(cross(Its.xyz, float3(0, 1, 0))), Up = cross(Aside, Its.xyz);
+		Out.Own = float4(Square * FireShapesAbout.y, 0, 0);
+		Out.Position = FireOnScreen((Its.xyz + (Aside * Out.Own.x + Up * Out.Own.y) * Its.w) * 1000);
+		return;
+	}
+	if (!FireHasHeart) return;
+	if (N < FireFirstSpark)
+	{
+		Out.Which = 4;
+		const int Face = (N - FireFirstWall) / 6, Axis = Face / 2;
+		const float Side = Face % 2 ? 1 : -1;
+		const float3 Unit = Axis == 0 ? float3(Side, Square) : Axis == 1 ? float3(Square.x, Side, Square.y) : float3(Square, Side);
+		const float Half = FireHalf(FireSize);
+		const float3 At = FirePlace + float3(Unit.x * Half, (Unit.y * .5f + .5f) * (FireTop + FireHigh), Unit.z * Half) - FireEye;
+		Out.Own = float4(At, 0);
+		Out.Position = FireOnScreen(At);
+		return;
+	}
+	Out.Which = 5;
+	const float4 Spark = FireSpark((N - FireFirstSpark) / 6, FireSize, FireHigh, FireTime);
+	Out.Position = FireOnScreen(Spark.xyz + FirePlace - FireEye);
+	const float Right = 3.5f * View.ViewToClip[1][1], Least = 2.2f / FireRows * Out.Position.w, Wide = max(Right, Least); // 3.5 centimetres to each side, but never less than about a pixel. Then it is as much darker
+	Out.Position.xy += Square * float2(Wide / FireAspect, Wide);
+	Out.Own = float4(Square, Spark.w * max(Right * Right / (Wide * Wide), .02f), 0);
+}
+
+void MainPS(FFirePoint In, out float4 Out : SV_Target0)
+{
+	Out = 0;
+	const float Depth = SurfaceDepth.Load(int3(In.Position.xy, 0)).r;
+	float4 Fire;
+	if (In.Which < 4)
+	{
+		if (Depth > 0) discard; // 0 is endlessly far away
+		Fire = FireSymbol(In.Own.xy, In.Which, FireTalls[In.Which], FireTime);
+	}
+	else if (In.Which == 5)
+	{
+		if (Depth > In.Position.z) discard;
+		Fire = float4(float3(6, 2.5f, .6f) * (In.Own.z * saturate(1 - length(In.Own.xy))), 0);
+	}
+	else
+	{
+		const float4 There = mul(float4(In.Position.xy, .5f, 1), View.SVPositionToTranslatedWorld), Stands = mul(float4(In.Position.xy, max(Depth, 1e-9f), 1), View.SVPositionToTranslatedWorld);
+		const float3 Way = normalize(There.xyz / There.w - View.TranslatedWorldCameraOrigin).xzy, Eye = FireEye - FirePlace;
+		const float2 Within = FireBox(Eye, Way, FireSize, FireHigh);
+		const float Here = length(In.Own.xyz);
+		if (Within.x > 0 && abs(Here - Within.x) < abs(Here - Within.y)) discard; // every look meets the box twice, and the fire is drawn where it leaves
+		const float Far = Depth > 0 ? length(Stands.xyz / Stands.w - View.TranslatedWorldCameraOrigin) / 100 : 1e6f;
+		const float2 Pixel = In.Position.xy + 5.588238f * float(View.StateFrameIndexMod8); // another one in every frame, which Unreal smooths
+		Fire = FireLook(Eye, Way, Far, FireSize, FireHigh, FireTime, frac(52.9829189f * frac(dot(Pixel, float2(.06711056f, .00583715f)))));
+		Fire.rgb *= FireFlicker(FireTime);
+	}
+	Out = float4(Fire.rgb * (FireUnit * View.PreExposure), Fire.a);
+}

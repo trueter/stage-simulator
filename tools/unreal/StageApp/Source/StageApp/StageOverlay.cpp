@@ -3,6 +3,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "InputCoreTypes.h"
@@ -22,6 +23,7 @@
 #include "LooksPanel.h"
 #include "StageCamera.h"
 #include "StageData.h"
+#include "StageFire.h"
 #include "StageFlight.h"
 #include "StageMarks.h"
 #include "StageShow.h"
@@ -66,6 +68,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Sky = InSky;
 	Flight = Args._Flight;
 	Worms = Args._Worms;
+	Fire = Args._Fire;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
@@ -149,6 +152,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Looks", "Light settings"), [this] { Open(bLooks); }, [this] { return bLooks; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Fire", "Fire"), [this] { Open(bFire); }, [this] { return bFire; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
@@ -172,6 +176,18 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SFlightPanel, Args._Flight, Args._Worms).Visibility_Lambda([this] { return bFlight ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { ClearView(); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SNew(SVerticalBox).Visibility_Lambda([this] { return bFire ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 5)
+				[
+					Button(LOCTEXT("FireSky", "Symbols in the sky"), [this] { GoOn(); if (Fire.IsValid()) Fire->ShowSky(!Fire->HasSky()); }, [this] { return Fire.IsValid() && Fire->IsThere() && Fire->HasSky(); })
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+				[
+					Button(LOCTEXT("FireHeart", "Heart on the playa"), [this] { GoOn(); if (Fire.IsValid()) Fire->ShowHeart(!Fire->HasHeart()); }, [this] { return Fire.IsValid() && Fire->IsThere() && Fire->HasHeart(); })
+				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
@@ -225,7 +241,7 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bPanel)
 {
 	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = bFlight = bLooks = false;
+	bTime = bLaser = bDemos = bFlight = bLooks = bFire = false;
 	bPanel = bOpen;
 	Awake();
 }
@@ -449,6 +465,7 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 {
 	Awake();
 	bHelp = false;
+	Expected = FKey();
 	Dragging = Event.GetEffectingButton();
 	return FReply::Handled().CaptureMouse(AsShared()).SetUserFocus(AsShared());
 }
@@ -461,6 +478,7 @@ FReply SStageOverlay::OnMouseButtonDoubleClick(const FGeometry& Geometry, const 
 
 FReply SStageOverlay::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
 {
+	Expected = FKey();
 	if (Event.GetEffectingButton() != Dragging) return FReply::Handled();
 	Dragging = FKey();
 	return FReply::Handled().ReleaseMouseCapture();
@@ -468,15 +486,29 @@ FReply SStageOverlay::OnMouseButtonUp(const FGeometry& Geometry, const FPointerE
 
 void SStageOverlay::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Dragging = FKey(); }
 
+FKey SStageOverlay::LetGo()
+{
+	const FKey Its = Dragging.IsValid() ? Dragging : Expected;
+	Expected = FKey();
+	if (Dragging.IsValid()) FSlateApplication::Get().ReleaseAllPointerCapture(); // OnMouseCaptureLost does the rest
+	return Its;
+}
+
 FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	Awake();
-	if (!HasMouseCapture() || !Dragging.IsValid() || !Camera.IsValid() || bPaused) return FReply::Unhandled();
+	const bool bJoins = Expected.IsValid() && Event.IsMouseButtonDown(Expected);
+	if (bJoins) Dragging = Expected;
+	Expected = FKey();
+	FReply Out = FReply::Handled();
+	if (bJoins) Out.CaptureMouse(AsShared());
+	else if (!HasMouseCapture() || !Dragging.IsValid()) return FReply::Unhandled();
+	if (!Camera.IsValid() || bPaused) return Out;
 	const FVector2D By = FVector2D(Event.GetCursorDelta()) / FMath::Max(1., double(Geometry.GetAbsoluteSize().Y));
 	if (Dragging != EKeys::LeftMouseButton || Event.IsShiftDown()) Camera->Move(By);
 	else if (Event.IsAltDown()) Camera->LookAround(By);
 	else Camera->Turn(By);
-	return FReply::Handled();
+	return Out;
 }
 
 FReply SStageOverlay::OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)

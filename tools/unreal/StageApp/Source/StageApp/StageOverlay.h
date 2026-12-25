@@ -9,6 +9,7 @@
 #include "Widgets/SCompoundWidget.h"
 
 class AStageCamera;
+class AStageFire;
 class AStageFlight;
 class AStageWorms;
 class AStageLaser;
@@ -23,13 +24,14 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 		SLATE_ARGUMENT(AStageTent*, Tent)
 		SLATE_ARGUMENT(AStageCrowd*, Crowd)
 		SLATE_ARGUMENT(AStageAnimals*, Animals)
 		SLATE_ARGUMENT(AStageFlight*, Flight)
 		SLATE_ARGUMENT(AStageWorms*, Worms)
+		SLATE_ARGUMENT(AStageFire*, Fire)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
@@ -64,8 +66,14 @@ public:
 	TFunction<void()> OnPlan;
 	/** Says for good that something is missing. */
 	void Report(const FString& What) { if (Problem.IsEmpty()) Problem = What; }
-	/** The stage is there again. */
-	void Return() { DropLog.Skip(); }
+	/** The stage is there again. If the hand holds this button down already, the drag goes on here with the next move. */
+	void Return(const FKey& Button)
+	{
+		DropLog.Skip();
+		Expected = Button;
+	}
+	/** Gives away the button that moves the camera just now, if one is down. */
+	FKey LetGo();
 
 	virtual ~SStageOverlay();
 	virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -104,6 +112,7 @@ private:
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
+	TWeakObjectPtr<AStageFire> Fire;
 	FString Problem;
 	FText Line;
 	FButtonStyle Look;
@@ -114,7 +123,7 @@ private:
 	FSlateBrush StillBrush;
 	FDelegateHandle Captured;
 	TSet<FKey> Held;
-	FKey Dragging;
+	FKey Dragging, Expected; // the button that moves the camera, and the one that will, because the hand came from plan mode with it down
 	FFrameLog DropLog;
 	FString ViewName;
 	double LogShown = 0; // seconds that the place of a finished log still shows
@@ -124,7 +133,7 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bMore = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bFire = false, bMore = false;
 };
 
 /** Between a window and the whole screen. */

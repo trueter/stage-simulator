@@ -89,8 +89,8 @@ test('an agent can measure without a hand', { skip }, () => {
 /** The view of the stage's camera, as StageCamera.cpp has it: the angle goes from the top to the bottom of the window. The drawing is only a part of that window. */
 const DRAWN = 'size 1019 685 1', WINDOW = [0, -52, 1391, 731];
 function fromStage(name: string) {
-  const { at, look, fov = 50 } = stage.def.views![name], [left, top, right, bottom] = WINDOW, camera = new PerspectiveCamera(fov, (right - left) / (bottom - top), .1, 500); camera.position.set(...at); camera.lookAt(...look); camera.updateMatrixWorld();
-  return { orders: [DRAWN, `window ${WINDOW.join(' ')}`, `stage ${[...at, ...look, fov].join(' ')}`], camera, spot: (p: Vector3): Spot | null => { const s = p.clone().project(camera); return p.clone().applyMatrix4(camera.matrixWorldInverse).z < -.1 ? [left + (s.x + 1) / 2 * (right - left), top + (1 - s.y) / 2 * (bottom - top)] : null; } };
+  const { at, look, fov = 50, aerial = false } = stage.def.views![name], [left, top, right, bottom] = WINDOW, camera = new PerspectiveCamera(fov, (right - left) / (bottom - top), .1, 500); camera.position.set(...at); camera.lookAt(...look); camera.updateMatrixWorld();
+  return { orders: [DRAWN, `window ${WINDOW.join(' ')}`, `stage ${[...at, ...look, fov, +aerial].join(' ')}`], camera, spot: (p: Vector3): Spot | null => { const s = p.clone().project(camera); return p.clone().applyMatrix4(camera.matrixWorldInverse).z < -.1 ? [left + (s.x + 1) / 2 * (right - left), top + (1 - s.y) / 2 * (bottom - top)] : null; } };
 }
 
 test('from the stage, the 3D drawing has everything where the camera sees it', { skip }, () => {
@@ -108,6 +108,27 @@ test('measuring works from the stage too, and Fit shows the whole drawing again'
   const [flat] = kept(plan(...orders, `click ${at(-1.5, 0, 3)} 1 0`, `click ${at(1.5, 0, 2)} 1 0`, 'keep')); assert.ok(Math.abs(flat.long - Math.hypot(3, 1)) < .001, `along the ground: ${flat.long}`);
   assert.equal(plan(...orders, `move ${at(-3, 30, -20)} 0 0`).at(-1)!.split('|')[0], 'nothing', 'the sky');
   assert.deepEqual(plan(...orders, 'fit', 'standing', 'screen 1 2 3'), ['nowhere', plan(DRAWN, `window ${WINDOW.join(' ')}`, 'sheet 3d', 'screen 1 2 3')[0]]);
+});
+
+test('a drag that began on the stage goes on in the drawing, as fast as there', { skip }, () => {
+  const { orders } = fromStage('Crowd'), high = WINDOW[3] - WINDOW[1], numbers = (l: string) => l.split(' ').map(Number), facing = ([x, , z, tx, , tz]: number[]) => Math.atan2(tx - x, z - tz) * 180 / Math.PI;
+  // StageCamera.cpp turns all the way round for the height of the window. Already the first pixel counts
+  const [before, one, many, up] = plan(...orders, 'standing', 'grab 400 300 0', 'hand 401 300', 'standing', `hand ${400 + high / 8} 300`, 'standing', `let ${400 + high / 8} 300`);
+  near(facing(numbers(one)) - facing(numbers(before)), 360 / high, 'one pixel'); near(facing(numbers(many)) - facing(numbers(before)), 45, 'an eighth of the window'); assert.equal(up, 'gone|', 'letting go is no click');
+  const [from, to] = plan(...orders, 'standing', 'grab 400 300 1', 'hand 430 300', 'standing').map(numbers); near(facing(from), facing(to), 'with Shift it moves sideways'); assert.ok(Math.hypot(to[0] - from[0], to[2] - from[2]) > .1);
+  // a label under the pointer stays closed, although the hand has hardly moved
+  const [code, , x, y] = plan(...orders, 'labels').map(l => l.split('|')).find(l => l[0])!; assert.equal(plan(...orders, `click ${x} ${y} 0 0`)[0].split('|')[1], code); assert.equal(plan(...orders, `grab ${x} ${y} 0`, `hand ${x} ${y}`, `let ${x} ${y}`)[0].split('|')[1], '');
+});
+
+test('far above the city, the drawing has the wide limits of the camera there', { skip }, () => {
+  const { orders } = fromStage('Streets'), numbers = (l: string) => l.split(' ').map(Number), [from, turned, closer] = plan(...orders, 'standing', 'drag 400 300 440 300', 'standing', 'zoom 2 510 339', 'standing').map(numbers), long = ([x, y, z, tx, ty, tz]: number[]) => Math.hypot(x - tx, y - ty, z - tz);
+  assert.ok(Math.hypot(turned[3] - from[3], turned[5] - from[5]) < .001, `it turns round the same place: ${turned.slice(3, 6)}, not ${from.slice(3, 6)}`); assert.ok(Math.abs(long(closer) - long(from) / 2) < 1, `${long(closer)}, not half of ${long(from)}`);
+});
+
+test('the camera of the stage goes along only if a hand has moved the 3D drawing', { skip }, () => {
+  const { orders } = fromStage('Crowd'), end = (...what: string[]) => plan(...orders, ...what, 'let 0 0').at(-1);
+  assert.equal(end(), 'still there|'); assert.equal(end('sheet plan', 'drag 200 200 300 300', 'zoom 1.5 300 300', 'sheet 3d'), 'still there|');
+  assert.equal(end('drag 200 200 300 300'), 'gone|'); assert.equal(end('zoom 1.5 300 300'), 'gone|'); assert.equal(end('drag 200 200 300 300', 'fit'), 'still there|'); assert.equal(end('drag 200 200 300 300', orders[2]), 'still there|', 'opened again');
 });
 
 test('from the stage, a drag turns round what the camera looked at, and zooming keeps the place under the pointer', { skip }, () => {

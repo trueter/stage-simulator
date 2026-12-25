@@ -26,8 +26,8 @@ AStageCamera::AStageCamera()
 void AStageCamera::FPose::Hold()
 {
 	const double Aside = bHigh ? HighAside : 6000;
-	Target.X = FMath::Clamp(Target.X, -Aside, Aside);
-	Target.Y = FMath::Clamp(Target.Y, -Aside, Aside);
+	Target.X = FMath::Clamp(Target.X, Home.X - Aside, Home.X + Aside);
+	Target.Y = FMath::Clamp(Target.Y, Home.Y - Aside, Home.Y + Aside);
 	Target.Z = FMath::Clamp(Target.Z, Floor + 10, 2000.);
 	Distance = FMath::Clamp(Distance, bHigh ? HighNearest : Nearest, bHigh ? HighFurthest : Furthest);
 	if (bHigh)
@@ -86,13 +86,22 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	Goal.Yaw = Shown.Yaw + FMath::FindDeltaAngleDegrees(Shown.Yaw, Facing.Yaw); // the short way round
 	Goal.Fov = View.Fov;
 	Goal.bHigh = View.bHigh;
+	Goal.Home = View.Home;
 	Goal.Hold();
 	Hide(View.Hide);
 	From = Shown;
 	Shown.bHigh = Goal.bHigh;
+	Shown.Home = Goal.Home;
 	FlightSeconds = FVector::Dist(From.Eye(), Goal.Eye()) > FarAway ? LongFlight : ShortFlight;
 	Flight = bAtOnce ? 1 : 0;
 	if (bAtOnce) Shown = Goal;
+}
+
+void AStageCamera::Join(const FStageView& Place)
+{
+	FStageView View = Place;
+	View.Hide = Away;
+	GoTo(View, true);
 }
 
 /** Takes away what would be in the way, such as the tent from above, until the next view. */
@@ -128,6 +137,7 @@ FStageView AStageCamera::Now() const
 	View.Look = Shown.Target;
 	View.Fov = Shown.Fov;
 	View.bHigh = Shown.bHigh;
+	View.Home = Shown.Home;
 	return View;
 }
 
@@ -205,6 +215,10 @@ void AStageCamera::Tick(float Seconds)
 
 	FVector2D Window(16, 9);
 	if (const UGameViewportClient* View = GetWorld()->GetGameViewport()) View->GetViewportSize(Window);
-	if (Window.X > 0 && Window.Y > 0) // Unreal wants the angle from left to right
+	if (Window.X > 0 && Window.Y > 0)
+	{
+		// Unreal wants the angle from left to right, and the shape it is meant for: it works out the height with that, and would take 16 : 9 for every window
+		Camera->SetAspectRatio(float(Window.X / Window.Y));
 		Camera->SetFieldOfView(float(FMath::RadiansToDegrees(2 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Shown.Fov / 2)) * Window.X / Window.Y))));
+	}
 }

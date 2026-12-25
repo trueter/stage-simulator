@@ -4,6 +4,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformMisc.h"
+#include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -43,7 +44,7 @@ FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InS
 	}
 	Kept = Board->KeepVersion();
 	bHelp = Board->bHelp;
-	Page = SNew(SPlanPage, Board).OnBack(FSimpleDelegate::CreateLambda([this] { bWanted = false; }));
+	Page = SNew(SPlanPage, Board).OnBack(FSimpleDelegate::CreateLambda([this] { SetOpen(false); }));
 	Overlay->OnPlan = [this] { Toggle(); };
 	if (Stage::Plan::Sheet At = Stage::Plan::Sheet::Plan; FParse::Value(FCommandLine::Get(), TEXT("StagePlan="), Sheet) && Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Sheet), At)) // -StagePlan=front begins there
 	{
@@ -58,14 +59,27 @@ FPlanMode::~FPlanMode()
 	if (bOpen && GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(Page.ToSharedRef());
 }
 
+FStageView FPlanMode::ViewOf(const Stage::Plan::Stand& Place)
+{
+	const auto There = [](const Stage::Plan::Vec& P) { return FVector(P.X, P.Z, P.Y) * 100; };
+	FStageView View;
+	View.At = There(Place.At);
+	View.Look = There(Place.Target);
+	View.Fov = Place.Fov;
+	View.bHigh = Place.bHigh;
+	return View;
+}
+
 void FPlanMode::SetOpen(bool bIt)
 {
 	if (bIt && !bOpen && !bWanted && Camera.IsValid())
 	{
 		const FStageView Now = Camera->Now();
 		const auto Place = [](const FVector& P) { return Stage::Plan::Vec{P.X / 100, P.Z / 100, P.Y / 100}; }; // the drawing has metres with y up
-		Board->GoTo({Place(Now.At), Place(Now.Look), Now.Fov});
+		Board->GoTo({Place(Now.At), Place(Now.Look), Now.Fov, Now.bHigh});
 	}
+	// Now and not in Close, because an agent may close this and send the camera elsewhere at once. While the stage is paused, its last picture stays, so the camera does too
+	if (!bIt && bOpen && bWanted && Camera.IsValid() && Board->HasGone() && !Overlay->IsPaused()) Camera->Join(ViewOf(*Board->Standing()));
 	bWanted = bIt;
 }
 
@@ -86,6 +100,7 @@ void FPlanMode::Open()
 	UGameViewportClient* View = GEngine->GameViewport;
 	if (!View) return;
 	bOpen = true;
+	Page->Expect(Overlay->LetGo());
 	View->AddViewportWidgetContent(Page.ToSharedRef(), 10);
 	Overlay->SetVisibility(EVisibility::Collapsed);
 	TakeFocus();
@@ -101,9 +116,10 @@ void FPlanMode::Close()
 	UGameViewportClient* View = GEngine->GameViewport;
 	if (!View) return;
 	bOpen = false;
+	const FKey Button = Page->LetGo();
 	View->RemoveViewportWidgetContent(Page.ToSharedRef());
 	Overlay->SetVisibility(EVisibility::Visible);
-	Overlay->Return();
+	Overlay->Return(Button);
 	FSlateApplication::Get().SetAllUserFocus(Overlay, EFocusCause::SetDirectly);
 	View->bDisableWorldRendering = Overlay->IsPaused(); // as it was left
 	if (Show.IsValid()) Show->Pause(Overlay->IsPaused());
