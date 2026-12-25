@@ -47,11 +47,21 @@ export function flightMistakes(plan: FlightPlan, st: Stage) {
   return problems;
 }
 
-/** Are two models the same? Versions of Node differ in the last digit of some colours, so numbers in the description may differ by a hair. */
-function sameModel(a: Uint8Array, b: Uint8Array) {
-  const read = (x: Uint8Array) => { const n = new DataView(x.buffer, x.byteOffset).getUint32(12, true); return { json: JSON.parse(new TextDecoder().decode(x.subarray(20, 20 + n))), rest: x.subarray(20 + n) }; }, A = read(a), B = read(b);
-  const same = (x: any, y: any): boolean => typeof x === 'number' && typeof y === 'number' ? Math.abs(x - y) < 1e-9 : x && y && typeof x === 'object' && typeof y === 'object' ? Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(k => same(x[k], y[k])) : x === y;
-  return same(A.json, B.json) && Buffer.compare(A.rest, B.rest) === 0;
+/** Are two numbers the same, but for rounding? Computers and versions of Node differ in the last digit of a sine or a power. */
+const close = (x: number, y: number) => Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x));
+/** Are two GLB models the same? Fractions, in the description and in the data behind it, may differ by a rounding error. Everything else has to be equal. */
+export function sameModel(a: Uint8Array, b: Uint8Array) {
+  const read = (x: Uint8Array) => { const n = new DataView(x.buffer, x.byteOffset).getUint32(12, true); return { json: JSON.parse(new TextDecoder().decode(x.subarray(20, 20 + n))), data: Buffer.from(x.subarray(28 + n)) }; }, A = read(a), B = read(b);
+  const same = (x: any, y: any): boolean => typeof x === 'number' && typeof y === 'number' ? close(x, y) : x && y && typeof x === 'object' && typeof y === 'object' ? Object.keys(x).length === Object.keys(y).length && Object.keys(x).every(k => same(x[k], y[k])) : x === y;
+  if (A.data.length !== B.data.length || !same(A.json, B.json)) return false;
+  const FLOAT = 5126, fractions = new Set<number>(A.json.accessors.filter((x: any) => x.componentType === FLOAT).map((x: any) => x.bufferView));
+  for (const [i, { byteOffset = 0, byteLength }] of A.json.bufferViews.entries()) {
+    const x = A.data.subarray(byteOffset, byteOffset + byteLength), y = B.data.subarray(byteOffset, byteOffset + byteLength);
+    if (x.equals(y)) continue;
+    if (!fractions.has(i)) return false;
+    for (let at = 0; at < byteLength; at += 4) if (!close(x.readFloatLE(at), y.readFloatLE(at))) return false;
+  }
+  return true;
 }
 export async function exportMistakes(st: Stage, { event, placement, exportsDir }: Found) {
   const files = await exportFiles(st), old: string[] = [], again = `Run: pnpm export ${event.id} ${placement.stage.id}`;
