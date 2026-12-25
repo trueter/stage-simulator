@@ -1,6 +1,6 @@
 // The page: panels, views, the demo and the files, for any stage of any event.
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { clock, createFlight, createSky, defaults, exportFiles, outline } from '@stage/core';
+import { clock, createFlight, createSky, defaults, exportFiles, outline, wordsOf } from '@stage/core';
 import type { EventDefinition, Fixture, Point2, View } from '@stage/core';
 import { byName, EVENING, LASER_COLORS, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
 import { createScene, laserDefaults, QUALITIES } from '@stage/renderer';
@@ -10,7 +10,7 @@ import type { Extra, MakeExtra } from './extras.ts';
 import { fixturesPanel } from './fixtures.ts';
 import { fullScreen } from './full.ts';
 import { TAP, watchGrip } from './grip.ts';
-import { esc, page, wordsOf } from './page.ts';
+import { esc, page } from './page.ts';
 import { createPlayback } from './playback.ts';
 import { browserStorage, createPrefs, read, write } from './prefs.ts';
 import { previews } from './previews.ts';
@@ -51,7 +51,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, roomy = matchMedia('(min-width:900px) and (min-height:521px)') /* the panel can stay open while something plays */, sky = createSky(event.site, placement.heading), programs = def.show?.programs ?? EVENING, plan = def.show?.flight?.(sky), flight = plan && createFlight(plan), playback = flight && createPlayback(flight);
   const views: Record<string, View> = def.views ?? { Front: { at: [0, 1.7, 12], look: [0, 2, 0], fov: 50 } }, first = Object.keys(views)[0], names = { views: Object.keys(views), programs: programs.map(p => p.name) }, storage = browserStorage(), prefs = createPrefs(storage, `${event.id}/${def.id}/choices`, names);
-  const route = flight ? Array.from({ length: 700 }, (_, i) => flight.at(i / 699 * flight.long).p).filter(p => p[1] < 2.7).map((p): Point2 => [p[0], p[2]]) : [];
+  const route = flight?.low() ?? [];
   let joins: ReturnType<MakeExtra>[] = []; const extras: Extra[] = [];
   const scene = createScene({ canvas: $('c'), view: $('view'), site: event.site, sky, placement, look: looks[def.id], route, calm, extras: (s, noise) => { joins = makers.map(make => make(s, noise)); } }), { gl, cam, ctl } = scene;
   const built = () => { for (const x of extras) x.built?.(scene.stage); store(); fixtures.built(scene.stage); pictures.rebuilt(); shelves.views.stale(); shelves.programs.stale(); }, rebuild = () => { scene.rebuild(sizes); built(); };

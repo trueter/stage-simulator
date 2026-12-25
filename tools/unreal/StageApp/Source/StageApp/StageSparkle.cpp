@@ -32,6 +32,7 @@ AStageSparkle::AStageSparkle()
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent->SetMobility(EComponentMobility::Movable);
+	for (FLinearColor& One : Lit) One = FLinearColor(0, 0, 0); // it leaves them as they were otherwise
 }
 
 UStaticMeshComponent* AStageSparkle::Hang(UStaticMesh* Shape, UMaterialInterface* Skin, const FTransform& Where)
@@ -122,13 +123,20 @@ void AStageSparkle::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+FLinearColor AStageSparkle::LightOf(int32 First) const
+{
+	FLinearColor All(0, 0, 0);
+	for (int32 I = 0; I < FMath::Min(First, int32(Stage::Zones)); I++) All += Lit[I];
+	return All;
+}
+
 /** The light of this moment, in the numbers of the page: light() in packages/renderer/src/scene.ts. */
 void AStageSparkle::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	if (!Pass || !Show.IsValid() || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	Passed += Seconds;
+	Passed += Seconds * Show->Look().Pace();
 
 	static const FName Names[Stage::Zones] = {TEXT("Zone0"), TEXT("Zone1"), TEXT("Zone2"), TEXT("Zone3"), TEXT("Zone4"), TEXT("Zone5"), TEXT("Zone6"), TEXT("Zone7")};
 	const Stage::Hour& Now = Sky->Light();
@@ -140,9 +148,9 @@ void AStageSparkle::Tick(float Seconds)
 	{
 		const FLinearColor Its(Given[I].Rgb[0], Given[I].Rgb[1], Given[I].Rgb[2]);
 		const float Grey = (Its.R + Its.G + Its.B) / 3;
-		const FLinearColor Lit = FMath::Lerp(Its, FLinearColor(Grey, Grey, Grey), .2f) * (1.25f * (.22f + .78f * Now.Night));
-		Mirrors->SetVectorParameterValue(Names[I], Lit);
-		Thrown += Lit * Throws[I];
+		Lit[I] = FMath::Lerp(Its, FLinearColor(Grey, Grey, Grey), .2f) * (1.25f * (.22f + .78f * Now.Night));
+		Mirrors->SetVectorParameterValue(Names[I], Lit[I]);
+		Thrown += Lit[I] * Throws[I];
 		Under += Its * (Fills[I] * .03f * Now.Night);
 	}
 	const float Spin = float(FMath::Fmod(Passed * TurnsPerSecond, 100.));

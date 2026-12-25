@@ -127,7 +127,7 @@ void AStageLaser::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Pass || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	Passed += Seconds;
+	Passed += Seconds * (Show.IsValid() ? Show->Look().Pace() : 1);
 	FLaserNow Now;
 	Stage::LaserSettings L = bLed ? Cued : Its;
 	if (bLed)

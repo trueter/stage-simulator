@@ -19,12 +19,14 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "FlightPanel.h"
 #include "LaserPanel.h"
+#include "LooksPanel.h"
 #include "StageCamera.h"
 #include "StageData.h"
 #include "StageFlight.h"
 #include "StageMarks.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageWorms.h"
 #include "TentPanel.h"
 #include "WindowSight.h"
 #include "Styling/CoreStyle.h"
@@ -63,6 +65,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Show = InShow;
 	Sky = InSky;
 	Flight = Args._Flight;
+	Worms = Args._Worms;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
@@ -144,6 +147,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { Open(bTime); }, [this] { return bTime; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Looks", "Light settings"), [this] { Open(bLooks); }, [this] { return bLooks; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
@@ -151,7 +155,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 10, 0, 0)
 			[
-				SNew(STimePanel, InSky).Visibility_Lambda([this] { return bTime ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				SNew(STimePanel, InSky, Args._Crowd).Visibility_Lambda([this] { return bTime ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press) { return Button(Words, MoveTemp(Press)); }).OnUse_Lambda([this] { ChangeTime(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
@@ -161,7 +165,12 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
-				SNew(SFlightPanel, Args._Flight).Visibility_Lambda([this] { return bFlight ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				SNew(SLooksPanel, InShow).Visibility_Lambda([this] { return bLooks ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SNew(SFlightPanel, Args._Flight, Args._Worms).Visibility_Lambda([this] { return bFlight ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { ClearView(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
@@ -216,7 +225,7 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bPanel)
 {
 	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = bFlight = false;
+	bTime = bLaser = bDemos = bFlight = bLooks = false;
 	bPanel = bOpen;
 	Awake();
 }
@@ -360,6 +369,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	LogShown = FMath::Max(0., LogShown - Seconds);
 	Log();
 	if (Flight.IsValid() && Flight->Clock().IsFollowing()) ViewName = TEXT("Demo flight");
+	else if (Worms.IsValid() && Worms->Leads()) ViewName = TEXT("Dune");
 	Asked += Seconds;
 	if (Asked < .5) return;
 	Asked = 0;

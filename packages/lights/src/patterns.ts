@@ -58,6 +58,9 @@ export const LASER_COLORS: [string, string][] = [['#30ff60', 'Green'], ['#ff2030
 /** How far its sliders go. */
 export const LASER_RANGES = { beams: { min: 1, max: 40, step: 1 }, spread: { min: 5, max: 150, step: 1 }, tilt: { min: -35, max: 35, step: 1 }, speed: { min: 0, max: 3, step: .1 }, bright: { min: 0, max: 1.5, step: .05 } };
 
+/** How far the sliders for the light programs go, and where they stand at first. wires: spirals and poles. turn: how far one of them is behind the one before. */
+export const LIGHT_RANGES = { bright: { min: 0, max: 1, step: .01, opens: 1 }, speed: { min: 0, max: 2, step: .05, opens: 1 }, wires: { min: 0, max: 3, step: .05, opens: 1 }, turn: { min: 0, max: 1, step: .05, opens: .5 }, sign: { min: 0, max: 3, step: .05, opens: 1 } };
+
 // Round signs, in two parts: 0 is the logo, 1 the edge. v runs once round it in the chosen direction, from the top; the edge has more lights chasing than the logo.
 export const SIGN_FX: Record<string, (p: Pixel, t: number, v: number) => number[]> = {
   Wash: SPIRAL_FX.Wash,

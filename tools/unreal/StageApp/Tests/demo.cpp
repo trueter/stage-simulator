@@ -7,6 +7,14 @@
 #include <fstream>
 #include <sstream>
 
+/** Nothing chosen, and all clocks alike. */
+static Stage::Choices At(double Seconds)
+{
+	Stage::Choices Out;
+	Out.WireTime = Out.SignTime = Out.Clock = Seconds;
+	return Out;
+}
+
 int main(int Count, char** Words)
 {
 	if (Count < 3) return 2;
@@ -16,7 +24,7 @@ int main(int Count, char** Words)
 	Stage::DemoScript Demo(All.str(), size_t(std::atoi(Words[2])));
 	for (int I = 3; I + 1 < Count && Demo.Problem.empty(); I += 2)
 	{
-		const int Shows = Demo.Draw(std::atoi(Words[I]), std::atof(Words[I + 1]));
+		const int Shows = Demo.Draw(std::atoi(Words[I]), std::atof(Words[I + 1]), At(std::atof(Words[I + 1])));
 		if (Shows < 0) break;
 		std::printf("%s ", Demo.Names[size_t(Shows)].c_str());
 		for (uint8_t V : Demo.Frame) std::printf("%02x", V);
@@ -24,6 +32,6 @@ int main(int Count, char** Words)
 	}
 	if (!Demo.Problem.empty()) return std::fprintf(stderr, "%s\n", Demo.Problem.c_str()), 1;
 	const auto Begin = std::chrono::steady_clock::now();
-	for (int I = 0; I < 300; I++) Demo.Draw(0, 1000 + I * .5); // through several programs, fades included
+	for (int I = 0; I < 300; I++) Demo.Draw(0, 1000 + I * .5, At(1000 + I * .5)); // through several programs, fades included
 	std::printf("%.2f\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - Begin).count() / 300);
 }

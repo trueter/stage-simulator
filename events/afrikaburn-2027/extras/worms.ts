@@ -7,7 +7,9 @@ type V3 = T.Vector3;
 /** The light of the scene as the worms see it: their shader is separate from the stage's. */
 export interface Surroundings { key: T.DirectionalLight; hemi: T.HemisphereLight; led: V3; fog: T.Fog; high: number; crowd: V3; night: number }
 
-const N = 28, ease = (k: number) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, between = (t: number, a: number, b: number) => ease((t - a) / (b - a));
+/** Points along the middle of a worm. */
+export const N = 28;
+const ease = (k: number) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, between = (t: number, a: number, b: number) => ease((t - a) / (b - a));
 
 // The hide, throat and teeth share one mesh. q = distance behind the head (share of the body; metres for throat and teeth), angle, part (0 hide, 1 throat, 2 tooth), reach towards the centre
 function wormShape(rows: number, A: number) {
@@ -16,20 +18,13 @@ function wormShape(rows: number, A: number) {
   for (let ring = 0; ring < 4; ring++) for (let j = 0, n = 30 - ring * 4; j < n; j++) { const b = q.length / 4, a = (j + ring * .5) / n * 6.283185, w = 2.2 / n, d = .1 + ring * .34; q.push(d, a - w, 2, 0, d, a + w, 2, 0, d + .2, a, 2, 0, d - .12, a, 2, .5 - ring * .05); ix.push(b, b + 1, b + 3, b + 1, b + 2, b + 3, b + 2, b, b + 3); }
   const g = new T.BufferGeometry(); g.setAttribute('q', new T.Float32BufferAttribute(q, 4)); g.setAttribute('position', new T.BufferAttribute(new Float32Array(q.length / 4 * 3), 3)); g.setIndex(ix); return g;
 }
-const MOON = new T.Vector3(.36, .46, .7);
-const LIGHT = `uniform vec3 keyC,keyD,skyC,gndC,ledC,fogC;uniform vec2 fogR;
-vec3 light(vec3 n,vec3 w){vec3 s=vec3(0.,2.5,0.)-w;float l=length(s);return keyC*max(dot(n,keyD),0.)+mix(gndC,skyC,n.y*.5+.5)+ledC*max(dot(n,s/l)*.7+.3,0.)*40./(40.+l*l*.12);}
-vec3 haze(vec3 c,vec3 w){return mix(c,fogC,clamp((distance(w,cameraPosition)-fogR.x)/(fogR.y-fogR.x)*.85,0.,1.));}`;
-
-interface Pace { key: string; total: number; up: number; down: number; where(k: number): number }
-
-export function sandworms(scene: T.Scene, noiseT: { value: T.Texture }) {
-  const L = { keyC: { value: new T.Vector3() }, keyD: { value: new T.Vector3(0, 1, 0) }, skyC: { value: new T.Vector3() }, gndC: { value: new T.Vector3() }, ledC: { value: new T.Vector3() }, fogC: { value: new T.Vector3() }, fogR: { value: new T.Vector2(40, 330) }, noiseT, high: { value: 800 } };
-  const group = new T.Group(), shapes = [wormShape(110, 30), wormShape(56, 16)]; group.visible = false; scene.add(group);
-  const mk = (R: number, detail = 1) => {
-    const u = { ...L, sp: { value: Array.from({ length: N }, () => new T.Vector3(0, -50, 0)) }, side: { value: new T.Vector3(1, 0, 0) }, len: { value: 20 }, R: { value: R }, open: { value: 0 }, tail: { value: 0 } };
-    const body = new T.Mesh(shapes[detail], new T.ShaderMaterial({ uniforms: u, side: T.DoubleSide, vertexShader: `attribute vec4 q;uniform vec3 sp[${N}],side;uniform float len,R,open,tail;varying vec3 w,n;varying vec4 k;
-      void main(){float a=q.y,part=q.z,jaw=pow(abs(cos(a*1.5))+1e-4,.7),d=part<.5?q.x*len:q.x*R; // three jaws, folded shut or spread
+/** The worm beside the stage, and a coarser one for those far out. */
+export const wormShapes = () => [wormShape(110, 30), wormShape(56, 16)];
+/** Some moonlight, so that they can be seen at night. */
+export const MOON = new T.Vector3(.36, .46, .7);
+// What the shaders calculate, in functions of their own: tools/unreal/StageApp has them in the words of Unreal, and its tests compare the two.
+/** The skin round the middle. q is a corner of wormShape. Out come its place, where it faces, and for the paint: distance behind the head in girths, angle, part, reach. */
+export const WORM_GLSL = `void worm(vec4 q,out vec3 w,out vec3 n,out vec4 k){float a=q.y,part=q.z,jaw=pow(abs(cos(a*1.5))+1e-4,.7),d=part<.5?q.x*len:q.x*R; // three jaws, folded shut or spread
         float r=part<.5?R*mix(sqrt(clamp((d+.12*R)/(2.5*R),1e-4,1.))*.97,.93+.16*exp(-d*d/(R*R*.35)),open):R*mix(.1,1.02-.36*q.x,open);
         r*=1.-tail*smoothstep(.55,1.,d/len);
         if(part>1.5)r*=1.-q.w*mix(.2,1.,open);
@@ -38,35 +33,53 @@ export function sandworms(scene: T.Scene, noiseT: { value: T.Texture }) {
         vec3 c=.5*((1.-t)*(1.-t)*p0+(1.+2.*t-2.*t*t)*p1+t*t*p2),dir=normalize((t-1.)*p0+(1.-2.*t)*p1+t*p2+vec3(0.,1e-5,0.));
         c-=dir*max(-front,0.);vec3 up=normalize(cross(dir,side)+vec3(0.,0.,1e-5)),s=normalize(cross(up,dir)),o=s*cos(a)+up*sin(a);
         if(part<.5)r*=1.+.035*(abs(sin(d*5.2/R))-.5);
-        w=c+o*r;n=part<.5?o:-o;k=vec4(d/R,a,part,q.w);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-    fragmentShader: `uniform sampler2D noiseT;uniform float open;varying vec3 w,n;varying vec4 k;${LIGHT}
-      void main(){vec3 m=normalize(n+1e-5),c;float g=texture2D(noiseT,vec2(k.y*.32,k.x*.11)).r,g2=texture2D(noiseT,vec2(k.y*1.27,k.x*.6)).r;
+        w=c+o*r;n=part<.5?o:-o;k=vec4(d/R,a,part,q.w);}`;
+/** Hide, throat or tooth. g and g2 are two sizes of noise, m is where the place faces, which gets a little rough. */
+export const HIDE_GLSL = `vec3 hide(vec4 k,float g,float g2,inout vec3 m){
         if(k.z<.5){float f=k.x*5.2/3.14159,e=abs(fract(f)-.5)*2.,groove=smoothstep(.6,1.,e),plate=smoothstep(.36,.5,abs(fract(k.y*3.8197+floor(f)*.5)-.5));
-          c=mix(vec3(.30,.205,.135),vec3(.50,.36,.235),g*.7+g2*.4)*(1.-.62*groove)*(1.-.3*plate);c=mix(c,vec3(.56,.41,.27),smoothstep(.35,.95,m.y)*.55);
-          m=normalize(m+.5*(g2-.5)*vec3(1.,.6,-1.));c*=light(m,w)*.318;}
-        else if(k.z<1.5){c=mix(vec3(.34,.10,.06),vec3(.02,.006,.005),smoothstep(0.,.8,k.w))*(.55+.7*g2)*light(m,w)*.318;}
-        else{vec3 f=normalize(cross(dFdx(w),dFdy(w))+1e-9);c=mix(vec3(.42,.29,.17),vec3(.9,.8,.62),smoothstep(0.,.5,k.w))*light(f,w)*.318;}
-        gl_FragColor=vec4(haze(max(c,vec3(0.)),w),1.);}` }));
+          vec3 c=mix(vec3(.30,.205,.135),vec3(.50,.36,.235),g*.7+g2*.4)*(1.-.62*groove)*(1.-.3*plate);c=mix(c,vec3(.56,.41,.27),smoothstep(.35,.95,m.y)*.55);
+          m=normalize(m+.5*(g2-.5)*vec3(1.,.6,-1.));return c;}
+        if(k.z<1.5)return mix(vec3(.34,.10,.06),vec3(.02,.006,.005),smoothstep(0.,.8,k.w))*(.55+.7*g2);
+        return mix(vec3(.42,.29,.17),vec3(.9,.8,.62),smoothstep(0.,.5,k.w));}`;
+/** A cloud of sand where it breaks the surface: its place, how dense it is and how wide, in metres. */
+export const PUFF_GLSL = `void puff(vec4 seed,out vec3 w,out float o,out float wide){vec4 e=seed.w<.5?at[0]:at[1];float l=fract(t*(.28+.22*seed.x)+seed.y),a=seed.z*6.2832,fine=step(.55,seed.x),up=mix(1.1,3.2,fine)*(.5+seed.y);
+        w=e.xyz+vec3(cos(a),0.,sin(a))*R*(.75+l*(1.1+seed.x))+vec3(0.,R*up*2.*l*(1.-l*mix(.55,1.,fine))+.1,0.);o=e.w*smoothstep(0.,.12,l)*(1.-l)*mix(.62,.9,fine);wide=mix(R*(1.+1.7*l),R*.16,fine);}`;
+/** The same for the blow of a landing, age seconds after it. */
+export const BLAST_GLSL = `void blast(vec4 seed,out vec3 w,out float o,out float wide){float a=seed.x*6.2832,clod=step(.2,seed.w),q=sqrt(R*G),up=q*mix(.25+2.9*seed.y*seed.y,1.3+2.2*seed.y*seed.y,clod)*at.w,side=q*mix((.5+2.1*seed.z)*(1.15-.7*seed.y),.25+.75*seed.z,clod)*at.w,run=mix((1.-exp(-age*1.9))/1.9,age,clod);
+        float y=up*run-.5*G*age*age*clod;w=at.xyz+vec3(cos(a),0.,sin(a))*(R*.8+side*run)+vec3(0.,max(y,0.)+.05,0.);
+        o=smoothstep(0.,.05,age)*mix((.24+.22*seed.z)*exp(-age*.9)*smoothstep(3.,1.8,age),.95*step(-.05,y)*smoothstep(3.,2.4,age),clod)*min(1.,at.w*1.2);wide=R*mix((.7+1.1*seed.z)*(1.+.9*age),.08+.26*seed.z*seed.z,clod);}`;
+/** Sun or moon, sky and the glow of the stage on a place that faces n. */
+export const LIGHT_GLSL = `vec3 light(vec3 n,vec3 w){vec3 s=vec3(0.,2.5,0.)-w;float l=length(s);return keyC*max(dot(n,keyD),0.)+mix(gndC,skyC,n.y*.5+.5)+ledC*max(dot(n,s/l)*.7+.3,0.)*40./(40.+l*l*.12);}`;
+const LIGHT = `uniform vec3 keyC,keyD,skyC,gndC,ledC,fogC;uniform vec2 fogR;
+${LIGHT_GLSL}
+vec3 haze(vec3 c,vec3 w){return mix(c,fogC,clamp((distance(w,cameraPosition)-fogR.x)/(fogR.y-fogR.x)*.85,0.,1.));}`;
+
+interface Pace { key: string; total: number; up: number; down: number; where(k: number): number }
+
+export function sandworms(scene: T.Scene, noiseT: { value: T.Texture }) {
+  const L = { keyC: { value: new T.Vector3() }, keyD: { value: new T.Vector3(0, 1, 0) }, skyC: { value: new T.Vector3() }, gndC: { value: new T.Vector3() }, ledC: { value: new T.Vector3() }, fogC: { value: new T.Vector3() }, fogR: { value: new T.Vector2(40, 330) }, noiseT, high: { value: 800 } };
+  const group = new T.Group(), shapes = wormShapes(); group.visible = false; scene.add(group);
+  const mk = (R: number, detail = 1) => {
+    const u = { ...L, sp: { value: Array.from({ length: N }, () => new T.Vector3(0, -50, 0)) }, side: { value: new T.Vector3(1, 0, 0) }, len: { value: 20 }, R: { value: R }, open: { value: 0 }, tail: { value: 0 } };
+    const body = new T.Mesh(shapes[detail], new T.ShaderMaterial({ uniforms: u, side: T.DoubleSide, vertexShader: `attribute vec4 q;uniform vec3 sp[${N}],side;uniform float len,R,open,tail;varying vec3 w,n;varying vec4 k;${WORM_GLSL}void main(){vec3 at,to;vec4 what;worm(q,at,to,what);w=at;n=to;k=what;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+    fragmentShader: `uniform sampler2D noiseT;varying vec3 w,n;varying vec4 k;${LIGHT}${HIDE_GLSL}
+      void main(){vec3 m=normalize(n+1e-5),f=normalize(cross(dFdx(w),dFdy(w))+1e-9);if(k.z>1.5)m=f;float g=texture2D(noiseT,vec2(k.y*.32,k.x*.11)).r,g2=texture2D(noiseT,vec2(k.y*1.27,k.x*.6)).r;
+        vec3 c=hide(k,g,g2,m)*light(m,w)*.318;gl_FragColor=vec4(haze(max(c,vec3(0.)),w),1.);}` }));
     body.frustumCulled = false; group.add(body);
     // sand thrown up where it breaks the surface: every grain cloud follows its own small arc
     const M = detail ? 60 : 170, seed = new Float32Array(M * 4); for (let i = 0; i < seed.length; i++) seed[i] = (Math.sin(i * 127.1 + 3) * 43758.5453 % 1 + 1) % 1;
     const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(new Float32Array(M * 3), 3)); dg.setAttribute('seed', new T.BufferAttribute(seed, 4));
     const du = { ...L, R: { value: R }, t: { value: 0 }, at: { value: [new T.Vector4(), new T.Vector4()] } };
-    const puff = new T.Points(dg, new T.ShaderMaterial({ uniforms: du, transparent: true, depthWrite: false, vertexShader: `attribute vec4 seed;uniform vec4 at[2];uniform float t,R,high;varying float o;varying vec3 w;
-      void main(){vec4 e=seed.w<.5?at[0]:at[1];float l=fract(t*(.28+.22*seed.x)+seed.y),a=seed.z*6.2832,fine=step(.55,seed.x),up=mix(1.1,3.2,fine)*(.5+seed.y);
-        w=e.xyz+vec3(cos(a),0.,sin(a))*R*(.75+l*(1.1+seed.x))+vec3(0.,R*up*2.*l*(1.-l*mix(.55,1.,fine))+.1,0.);o=e.w*smoothstep(0.,.12,l)*(1.-l)*mix(.62,.9,fine);
-        vec4 p=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*p;gl_PointSize=o<.004?0.:min(220.,mix(R*(1.+1.7*l),R*.16,fine)*projectionMatrix[1][1]*high*.5/max(-p.z,.5));}`,
+    const puff = new T.Points(dg, new T.ShaderMaterial({ uniforms: du, transparent: true, depthWrite: false, vertexShader: `attribute vec4 seed;uniform vec4 at[2];uniform float t,R,high;varying float o;varying vec3 w;${PUFF_GLSL}
+      void main(){vec3 here;float dense,wide;puff(seed,here,dense,wide);w=here;o=dense;vec4 p=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*p;gl_PointSize=o<.004?0.:min(220.,wide*projectionMatrix[1][1]*high*.5/max(-p.z,.5));}`,
     fragmentShader: `varying float o;varying vec3 w;${LIGHT}void main(){float r=length(gl_PointCoord-.5)*2.,a=o*smoothstep(1.,.1,r);if(a<.004)discard;gl_FragColor=vec4(haze(vec3(.52,.38,.25)*light(vec3(0.,1.,0.),w)*.318*1.15,w),a);}` }));
     puff.frustumCulled = false; puff.renderOrder = 4; group.add(puff);
     // the blow of a landing: clods fly up and fall back, dust rolls outwards along the ground
     const K = detail ? 130 : 420, hs = new Float32Array(K * 4); for (let i = 0; i < hs.length; i++) hs[i] = (Math.sin(i * 91.7 + 5) * 24634.6345 % 1 + 1) % 1;
     const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.BufferAttribute(new Float32Array(K * 3), 3)); hg.setAttribute('seed', new T.BufferAttribute(hs, 4));
     const hu = { ...L, R: { value: R }, G: { value: 9.8 * (detail ? 1.3 : 1) }, age: { value: 0 }, at: { value: new T.Vector4() } };
-    const blast = new T.Points(hg, new T.ShaderMaterial({ uniforms: hu, transparent: true, depthWrite: false, vertexShader: `attribute vec4 seed;uniform vec4 at;uniform float age,R,G,high;varying float o;varying vec3 w;
-      void main(){float a=seed.x*6.2832,clod=step(.2,seed.w),q=sqrt(R*G),up=q*mix(.25+2.9*seed.y*seed.y,1.3+2.2*seed.y*seed.y,clod)*at.w,side=q*mix((.5+2.1*seed.z)*(1.15-.7*seed.y),.25+.75*seed.z,clod)*at.w,run=mix((1.-exp(-age*1.9))/1.9,age,clod);
-        float y=up*run-.5*G*age*age*clod;w=at.xyz+vec3(cos(a),0.,sin(a))*(R*.8+side*run)+vec3(0.,max(y,0.)+.05,0.);
-        o=smoothstep(0.,.05,age)*mix((.24+.22*seed.z)*exp(-age*.9)*smoothstep(3.,1.8,age),.95*step(-.05,y)*smoothstep(3.,2.4,age),clod)*min(1.,at.w*1.2);
-        vec4 p=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*p;gl_PointSize=o<.004?0.:min(240.,R*mix((.7+1.1*seed.z)*(1.+.9*age),.08+.26*seed.z*seed.z,clod)*projectionMatrix[1][1]*high*.5/max(-p.z,.5));}`,
+    const blast = new T.Points(hg, new T.ShaderMaterial({ uniforms: hu, transparent: true, depthWrite: false, vertexShader: `attribute vec4 seed;uniform vec4 at;uniform float age,R,G,high;varying float o;varying vec3 w;${BLAST_GLSL}
+      void main(){vec3 here;float dense,wide;blast(seed,here,dense,wide);w=here;o=dense;vec4 p=viewMatrix*vec4(w,1.);gl_Position=projectionMatrix*p;gl_PointSize=o<.004?0.:min(240.,wide*projectionMatrix[1][1]*high*.5/max(-p.z,.5));}`,
     fragmentShader: puff.material.fragmentShader.replace('vec3(.52,.38,.25)', 'vec3(.5,.34,.2)') }));
     blast.frustumCulled = false; blast.visible = false; blast.renderOrder = 4; group.add(blast);
     return { R, u, du, hu, body, puff, blast, mounds: [] as T.Mesh[], hit: -1, pace: null as Pace | null };
@@ -123,6 +136,7 @@ export function sandworms(scene: T.Scene, noiseT: { value: T.Texture }) {
   const LOOP = 26; let t = 0, floorMat: T.Material | undefined;
   return {
     group, home: () => v.set(edge + 9, 4, -5), // where the near worm shows itself
+    near, far: FAR, edge: () => edge, // for tools/unreal/StageApp
     stage(st: Stage, mat: T.Material) { let x = 0; for (const m of st.meshes) if (m.mat !== 'floor' && m.group !== 'Tent') { m.geo.computeBoundingBox(); x = Math.max(x, m.geo.boundingBox!.max.x); } edge = Math.max(12, x + 2); if (!floorMat) { floorMat = mat; near.mounds = [heap(mat, true, 40), heap(mat, true, 40), heap(mat, false, 40), heap(mat, true, 40)]; for (const m of FAR) m.mounds = [heap(mat, true, 20), heap(mat, true, 20), heap(mat, true, 20)]; } },
     set(on: boolean) { group.visible = on; t = 0; },
     update(dt: number, { key, hemi, led, fog, high, crowd, night }: Surroundings) {

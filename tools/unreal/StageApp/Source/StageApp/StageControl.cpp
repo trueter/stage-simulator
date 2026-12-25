@@ -23,6 +23,7 @@
 #include "Serialization/JsonWriter.h"
 #include "SControlBox.h"
 #include "StageCamera.h"
+#include "StageCrowd.h"
 #include "StageData.h"
 #include "StageFlight.h"
 #include "StageLaser.h"
@@ -30,6 +31,7 @@
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageTent.h"
+#include "StageWorms.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
 #include "WindowSight.h"
@@ -52,6 +54,10 @@ static FString ControlFolder()
 
 /** What agents call the numbers of the laser, in the order of ELaserPart. */
 static const TCHAR* const LaserWords[AStageLaser::Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("speed"), TEXT("brightness")};
+/** And the light settings, in the order of ELightPart and ELightPlace. Only the sign has directions. */
+static const TCHAR* const LookWords[FLightLook::Parts] = {TEXT("brightness"), TEXT("speed"), TEXT("wireSpeed"), TEXT("inTurn"), TEXT("signSpeed")};
+static const TCHAR* const LookPlaces[FLightLook::Places] = {TEXT("flowers"), TEXT("pyramids"), TEXT("logo"), TEXT("edge")};
+static const TCHAR* const LookWays[FLightLook::Places] = {nullptr, nullptr, TEXT("logoClockwise"), TEXT("edgeClockwise")};
 
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
@@ -70,8 +76,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageFlight* InFlight, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Flight(InFlight), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageFlight* InFlight, AStageWorms* InWorms, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Flight(InFlight), Worms(InWorms), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -193,6 +199,49 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		TentStatus(Out);
 		return FString();
 	});
+	On(TEXT("looks"), TEXT("Changing the light settings"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid() || !Show->Look().IsThere()) return FString(TEXT("The app has no light settings. Its window says why"));
+		FLightLook& Look = Show->Look();
+		int32 Next[FLightLook::Places];
+		for (int32 I = 0; I < FLightLook::Places; I++)
+		{
+			FString Wanted;
+			Next[I] = INDEX_NONE;
+			if (!Ask.TryGetStringField(LookPlaces[I], Wanted)) continue;
+			const TArray<FText>& Patterns = Look.Patterns(ELightPlace(I));
+			Next[I] = Patterns.IndexOfByPredicate([&Wanted](const FText& Name) { return Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
+			if (Next[I] == INDEX_NONE) return FString::Printf(TEXT("There is no pattern \"%s\" for that. The status lists them"), *Wanted);
+		}
+		const uint32 Before = Look.Picks();
+		for (int32 I = 0; I < FLightLook::Places; I++)
+		{
+			bool bClockwise = false;
+			if (Next[I] != INDEX_NONE) Look.SetPattern(ELightPlace(I), Next[I]);
+			if (LookWays[I] && Ask.TryGetBoolField(LookWays[I], bClockwise)) Look.SetClockwise(ELightPlace(I), bClockwise);
+		}
+		if (Look.Picks() != Before && Flight.IsValid()) Flight->Stop(); // it would end by itself, but only after this answer
+		for (int32 I = 0; I < FLightLook::Parts; I++)
+		{
+			double Value = 0;
+			if (Ask.TryGetNumberField(LookWords[I], Value)) Look.Set(ELightPart(I), Value);
+		}
+		ToStage();
+		Overlay->GoOn();
+		LooksStatus(Out);
+		return FString();
+	});
+	On(TEXT("people"), TEXT("Changing how many people are out"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Crowd.IsValid() || !Crowd->IsThere()) return FString(TEXT("The app has no people. Its window says why"));
+		double Share = 0;
+		if (!Ask.TryGetNumberField(TEXT("share"), Share)) return FString(TEXT("Say how many people are to be out"));
+		Crowd->SetShare(float(Share));
+		ToStage();
+		Overlay->GoOn();
+		CrowdStatus(Out);
+		return FString();
+	});
 	On(TEXT("flight"), TEXT("Running the demo flight"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Flight.IsValid() || !Flight->IsThere()) return FString(TEXT("The app has no demo flight. Its window says why"));
@@ -209,6 +258,20 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("still"), bIt)) Flight->Pause(bIt);
 		if (Ask.TryGetBoolField(TEXT("follow"), bIt)) Flight->Follow(bIt);
 		FlightStatus(Out);
+		return FString();
+	});
+	On(TEXT("dune"), TEXT("Playing Dune"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Worms.IsValid() || !Worms->IsThere()) return FString(TEXT("The app has no sandworms. Its window says why"));
+		bool bPlay = false;
+		double Second = 0;
+		const bool bTo = Ask.TryGetNumberField(TEXT("second"), Second), bSays = Ask.TryGetBoolField(TEXT("play"), bPlay);
+		if (bTo && !(bSays ? bPlay : Worms->IsOn())) return FString(TEXT("The sandworms are not there. Say play as well"));
+		ToStage();
+		Overlay->ClearView();
+		if (bSays) bPlay ? Worms->Play() : Worms->Stop();
+		if (bTo) Worms->Seek(Second);
+		DuneStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -470,7 +533,10 @@ FString FStageControl::Status(FJsonObject& Out) const
 	SkyStatus(Out);
 	LaserStatus(Out);
 	TentStatus(Out);
+	LooksStatus(Out);
+	CrowdStatus(Out);
 	FlightStatus(Out);
+	DuneStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -527,6 +593,40 @@ void FStageControl::TentStatus(FJsonObject& Out) const
 	Out.SetObjectField(TEXT("tentVideo"), Its);
 }
 
+void FStageControl::LooksStatus(FJsonObject& Out) const
+{
+	if (!Show.IsValid() || !Show->Look().IsThere()) return;
+	const FLightLook& Look = Show->Look();
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	const FText Note = Show->LookNote();
+	if (!Note.IsEmpty()) Its->SetStringField(TEXT("note"), Note.ToString());
+	for (int32 I = 0; I < FLightLook::Parts; I++) Its->SetNumberField(LookWords[I], FMath::RoundToDouble(Look.Get(ELightPart(I)) * 100) / 100);
+	for (int32 I = 0; I < FLightLook::Places; I++)
+	{
+		Its->SetStringField(LookPlaces[I], Look.Patterns(ELightPlace(I))[Look.Pattern(ELightPlace(I))].ToString());
+		if (LookWays[I]) Its->SetBoolField(LookWays[I], Look.IsClockwise(ELightPlace(I)));
+	}
+	const auto List = [&Its, &Look](const TCHAR* Name, ELightPlace Place)
+	{
+		TArray<TSharedPtr<FJsonValue>> Names;
+		for (const FText& One : Look.Patterns(Place)) Names.Add(MakeShared<FJsonValueString>(One.ToString()));
+		Its->SetArrayField(Name, Names);
+	};
+	List(TEXT("wirePatterns"), ELightPlace::Spirals);
+	List(TEXT("signPatterns"), ELightPlace::Logo);
+	Out.SetObjectField(TEXT("lightSettings"), Its);
+}
+
+void FStageControl::CrowdStatus(FJsonObject& Out) const
+{
+	if (!Crowd.IsValid() || !Crowd->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetNumberField(TEXT("percent"), FMath::RoundToInt(Crowd->Share() * 100));
+	Its->SetNumberField(TEXT("there"), Crowd->Number());
+	Its->SetStringField(TEXT("figures"), Crowd->AreReal() ? TEXT("real") : TEXT("simple"));
+	Out.SetObjectField(TEXT("people"), Its);
+}
+
 void FStageControl::FlightStatus(FJsonObject& Out) const
 {
 	if (!Flight.IsValid() || !Flight->IsThere()) return;
@@ -542,6 +642,16 @@ void FStageControl::FlightStatus(FJsonObject& Out) const
 	for (int32 I = 0; I < Flight->Parts(); I++) Parts.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%d, from second %.0f: %s"), I + 1, Flight->Begins(I), *Flight->Shows(I).ToString())));
 	Its->SetArrayField(TEXT("parts"), Parts);
 	Out.SetObjectField(TEXT("demoFlight"), Its);
+}
+
+void FStageControl::DuneStatus(FJsonObject& Out) const
+{
+	if (!Worms.IsValid() || !Worms->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("on"), Worms->IsOn());
+	Its->SetBoolField(TEXT("cameraFollows"), Worms->Leads());
+	Its->SetNumberField(TEXT("second"), FMath::RoundToDouble(Worms->Seconds() * 10) / 10);
+	Out.SetObjectField(TEXT("dune"), Its);
 }
 
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const

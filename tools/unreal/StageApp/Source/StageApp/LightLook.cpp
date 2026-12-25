@@ -1,0 +1,74 @@
+#include "LightLook.h"
+
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+
+FString FLightLook::Begin()
+{
+	FString Text;
+	TSharedPtr<FJsonObject> All;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/looks.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/looks.json is missing or cannot be read");
+	const TArray<TSharedPtr<FJsonValue>>& Named = All->GetArrayField(TEXT("places"));
+	const TArray<TSharedPtr<FJsonValue>>& Ways = All->GetArrayField(TEXT("ways"));
+	if (Named.Num() != Places || Ways.Num() != 2) return TEXT("Data/looks.json does not belong to this app");
+	for (int32 I = 0; I < Places; I++) PlaceNames[I] = FText::FromString(Named[I]->AsString());
+	for (int32 I = 0; I < 2; I++) bClockwise[int32(ELightPlace::Logo) + I] = Ways[I]->AsNumber() > 0;
+	WireName = FText::FromString(All->GetStringField(TEXT("both")));
+	SignName = FText::FromString(All->GetStringField(TEXT("sign")));
+
+	static const TCHAR* const Names[Parts] = {TEXT("bright"), TEXT("speed"), TEXT("wires"), TEXT("turn"), TEXT("sign")};
+	const TSharedPtr<FJsonObject> Limits = All->GetObjectField(TEXT("ranges"));
+	for (int32 I = 0; I < Parts; I++)
+	{
+		const TSharedPtr<FJsonObject> One = Limits->GetObjectField(Names[I]);
+		Ranges[I].Least = One->GetNumberField(TEXT("min"));
+		Ranges[I].Most = One->GetNumberField(TEXT("max"));
+		Ranges[I].Step = One->GetNumberField(TEXT("step"));
+		Set(ELightPart(I), One->GetNumberField(TEXT("opens")));
+	}
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("signPatterns"))) SignPatterns.Add(FText::FromString(V->AsString()));
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("wirePatterns"))) WirePatterns.Add(FText::FromString(V->AsString()));
+	return FString();
+}
+
+void FLightLook::SetPattern(ELightPlace Place, int32 Number)
+{
+	if (!Patterns(Place).IsValidIndex(Number)) return;
+	Picked[int32(Place)] = Number;
+	Picking++;
+}
+
+void FLightLook::SetClockwise(ELightPlace Place, bool bIt)
+{
+	if (!IsSign(Place)) return;
+	bClockwise[int32(Place)] = bIt;
+	Picking++;
+}
+
+void FLightLook::Set(ELightPart Part, double Value)
+{
+	const FRange& Limits = Range(Part);
+	Values[int32(Part)] = FMath::Clamp(Limits.Least + FMath::RoundToDouble((Value - Limits.Least) / Limits.Step) * Limits.Step, Limits.Least, Limits.Most);
+}
+
+void FLightLook::Send(Stage::DemoPlayer& To) const
+{
+	Stage::Choices Now;
+	Stage::DemoSpeeds Fast;
+	Now.Level = Get(ELightPart::Bright);
+	if (!bLed)
+	{
+		Now.Spirals = Pattern(ELightPlace::Spirals);
+		Now.Poles = Pattern(ELightPlace::Poles);
+		Now.Turn = Get(ELightPart::Turn);
+		Now.Logo = Pattern(ELightPlace::Logo);
+		Now.LogoWay = IsClockwise(ELightPlace::Logo) ? 1 : -1;
+		Now.Edge = Pattern(ELightPlace::Edge);
+		Now.EdgeWay = IsClockwise(ELightPlace::Edge) ? 1 : -1;
+		Fast = {Get(ELightPart::Speed), Get(ELightPart::WireSpeed), Get(ELightPart::SignSpeed)};
+	}
+	To.Choose(Now, Fast);
+}

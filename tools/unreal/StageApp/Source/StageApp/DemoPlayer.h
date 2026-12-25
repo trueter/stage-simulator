@@ -9,6 +9,12 @@
 
 namespace Stage
 {
+	/** How fast something runs, 1 being the usual speed. Wires: the patterns along the wire. They and the sign stand still when All is 0. */
+	struct DemoSpeeds
+	{
+		double All = 1, Wires = 1, Sign = 1;
+	};
+
 	/** Runs the script on a thread of its own, 40 times a second. */
 	class DemoPlayer
 	{
@@ -18,8 +24,10 @@ namespace Stage
 
 		/** A number from Names, or -1 for a rest. */
 		void Play(int InChoice) { Choice = InChoice; }
-		/** Time stands still. Another program shows at once then. */
+		/** Time stands still. Another program, or another choice, shows at once then. */
 		void Hold(bool bOn) { Held = bOn; }
+		/** What people want of all programs. The three times in it are not theirs, those run in here. */
+		void Choose(const Choices& What, const DemoSpeeds& How);
 		/** Fills both and returns true, if there is a new frame. */
 		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent);
 		/** Empty until the script has been read, which takes a moment. */
@@ -35,6 +43,8 @@ namespace Stage
 		std::mutex Lock; // guards everything below
 		std::vector<uint8_t> Frame;
 		Tent Video;
+		Choices Chosen;
+		DemoSpeeds Fast;
 		std::vector<std::string> Known;
 		std::string Wrong;
 		bool News = false;

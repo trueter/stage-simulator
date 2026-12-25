@@ -70,7 +70,7 @@ void AStageTent::Tick(float Seconds)
 	Spill = FLinearColor(0, 0, 0);
 	if (Video)
 	{
-		Flowed += Seconds * Pace * Video->Speed;
+		Flowed += Seconds * Pace * Video->Speed * Show->Look().Pace();
 		for (int32 I = 0; I < 3; I++)
 		{
 			const FLinearColor Colour(Video->Colours[I][0], Video->Colours[I][1], Video->Colours[I][2]);
