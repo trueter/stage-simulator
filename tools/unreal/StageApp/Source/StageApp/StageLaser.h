@@ -37,6 +37,12 @@ public:
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
+	/** The demo flight runs it, until somebody picks a pattern, a colour or a direction. On and off, speed and brightness stay as they are set here. */
+	void Lead(bool bIt);
+	bool IsLed() const { return bLed; }
+	/** What the flight wants, off for none. Bright: from 0 to 1, of the brightness that is set here. */
+	void Cue(const Stage::LaserSettings& Wanted, double Bright);
+
 	/** Whether there is one. */
 	bool IsThere() const { return Pass.IsValid(); }
 	bool IsOn() const { return Its.bOn; }
@@ -47,6 +53,8 @@ public:
 	const TArray<FText>& Patterns() const { return PatternNames; }
 	int32 Pattern() const { return int32(Its.Pattern); }
 	void SetPattern(int32 Number);
+	/** What the picture shows now: that of the demo flight while it runs the laser. -1 for none. */
+	int32 PatternNow() const { return !Its.bOn || (bLed && !Cued.bOn) || IsHeldBack() ? -1 : int32((bLed ? Cued : Its).Pattern); }
 	/** Some patterns are one sheet of light. Those have no number of beams. */
 	bool HasBeams() const { return !Stage::IsSheet(Its.Pattern); }
 
@@ -62,7 +70,9 @@ public:
 private:
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
-	Stage::LaserSettings Its;
+	Stage::LaserSettings Its, Cued;
+	double CuedBright = 0;
+	bool bLed = false;
 	Stage::LaserRoom Room;
 	TArray<FText> PatternNames;
 	TArray<FColour> Known;

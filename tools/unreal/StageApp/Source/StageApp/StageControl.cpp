@@ -24,6 +24,7 @@
 #include "SControlBox.h"
 #include "StageCamera.h"
 #include "StageData.h"
+#include "StageFlight.h"
 #include "StageLaser.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
@@ -69,8 +70,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageFlight* InFlight, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Flight(InFlight), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -166,8 +167,8 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			NextColour = Laser->Colours().IndexOfByPredicate([&Colour](const AStageLaser::FColour& One) { return One.Name.ToString().Equals(Colour, ESearchCase::IgnoreCase); });
 			if (NextColour == INDEX_NONE) return FString::Printf(TEXT("The laser has no colour \"%s\". The status lists them"), *Colour);
 		}
-		Laser->SetPattern(NextPattern);
-		Laser->SetColour(NextColour);
+		if (!Pattern.IsEmpty()) Laser->SetPattern(NextPattern); // only then, because it takes the laser from the demo flight
+		if (!Colour.IsEmpty()) Laser->SetColour(NextColour);
 		for (int32 I = 0; I < AStageLaser::Parts; I++)
 		{
 			double Value = 0;
@@ -190,6 +191,24 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		TentStatus(Out);
+		return FString();
+	});
+	On(TEXT("flight"), TEXT("Running the demo flight"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Flight.IsValid() || !Flight->IsThere()) return FString(TEXT("The app has no demo flight. Its window says why"));
+		bool bIt = false;
+		int32 Part = 0;
+		double Second = 0;
+		const bool bPart = Ask.TryGetNumberField(TEXT("part"), Part);
+		if (bPart && (Part < 1 || Part > Flight->Parts())) return FString::Printf(TEXT("The demo flight has the parts 1 to %d"), Flight->Parts());
+		ToStage();
+		Overlay->ClearView();
+		if (Ask.TryGetBoolField(TEXT("play"), bIt)) bIt ? Flight->Play() : Flight->Stop();
+		if (bPart) Flight->GoToPart(Part - 1);
+		if (Ask.TryGetNumberField(TEXT("second"), Second)) Flight->Seek(Second);
+		if (Ask.TryGetBoolField(TEXT("still"), bIt)) Flight->Pause(bIt);
+		if (Ask.TryGetBoolField(TEXT("follow"), bIt)) Flight->Follow(bIt);
+		FlightStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -452,6 +471,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	SkyStatus(Out);
 	LaserStatus(Out);
 	TentStatus(Out);
+	FlightStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -483,6 +503,9 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
 	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread and tilt now. Those here come back when it ends, or when somebody changes one"));
+	const int32 Shown = Laser->PatternNow();
+	Its->SetStringField(TEXT("shows"), Shown < 0 ? FString(TEXT("nothing")) : Laser->Patterns()[Shown].ToString());
 	Its->SetStringField(TEXT("pattern"), Laser->Patterns()[Laser->Pattern()].ToString());
 	Its->SetStringField(TEXT("colour"), Laser->Colours()[Laser->Colour()].Name.ToString());
 	for (int32 I = Laser->HasBeams() ? 0 : 1; I < AStageLaser::Parts; I++) Its->SetNumberField(LaserWords[I], FMath::RoundToDouble(Laser->Get(ELaserPart(I)) * 100) / 100); // a sheet of light has no beams
@@ -503,6 +526,23 @@ void FStageControl::TentStatus(FJsonObject& Out) const
 	Its->SetBoolField(TEXT("shows"), Dark.IsEmpty() && Tent->Bright() > 0);
 	if (!Dark.IsEmpty()) Its->SetStringField(TEXT("note"), Dark.ToString());
 	Out.SetObjectField(TEXT("tentVideo"), Its);
+}
+
+void FStageControl::FlightStatus(FJsonObject& Out) const
+{
+	if (!Flight.IsValid() || !Flight->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	const Stage::FlightClock& Clock = Flight->Clock();
+	Its->SetBoolField(TEXT("on"), Clock.IsOn());
+	Its->SetBoolField(TEXT("still"), Clock.IsPaused());
+	Its->SetBoolField(TEXT("cameraFollows"), Clock.IsFollowing());
+	Its->SetNumberField(TEXT("second"), FMath::RoundToDouble(Clock.Now() * 10) / 10);
+	Its->SetNumberField(TEXT("seconds"), FMath::RoundToDouble(Flight->Long() * 10) / 10);
+	Its->SetNumberField(TEXT("part"), Flight->Part() + 1);
+	TArray<TSharedPtr<FJsonValue>> Parts;
+	for (int32 I = 0; I < Flight->Parts(); I++) Parts.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%d, from second %.0f: %s"), I + 1, Flight->Begins(I), *Flight->Shows(I).ToString())));
+	Its->SetArrayField(TEXT("parts"), Parts);
+	Out.SetObjectField(TEXT("demoFlight"), Its);
 }
 
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const

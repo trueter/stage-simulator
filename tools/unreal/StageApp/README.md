@@ -2,7 +2,7 @@
 
 The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
-It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown, nor is the crowd.
+It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. The list also has Pixel test and Lights off, which are not among those that come in turn. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown, nor is the crowd.
 
 ## Looking around
 
@@ -21,6 +21,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | G, or Plan | Opens [plan mode](#plan-mode), and goes back to the stage |
 | F, H | Full screen, help |
+| Space, or Demo flight | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. The button opens its panel |
 | L, or the button Laser | Opens the panel for [the laser](#the-laser): on or off, pattern, colour and how it moves |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
@@ -62,6 +63,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
+| `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
@@ -220,7 +222,7 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 - `Source/StageLight/LaserBeams.h` has the patterns and finds out what stops each beam: the ground, any part of the stage, or the tent. Where a beam lands, there is a spot. `laser.ts` writes what the beams can hit into `Content/Data/laser.json`, together with the patterns, colours and limits of the page, whose own code for this is `packages/renderer/src/laser-beams.ts`.
 - `Shaders/Laser.ush` is the light of a beam in drifting dust, brightest when it comes towards you. `Source/StageLight/LaserPass.cpp` draws everything in one step after Unreal's haze. Before it, the haze would dim a beam by whatever is far behind it.
 - By day it hardly shows, as on the page.
-- Not taken over: the glow round the laser in the haze, and the light demos do not choose a pattern, which the page does only in its demo flight.
+- Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) does.
 
 `laser.test.ts` runs both on the processor: every beam of all seven patterns ends within a tenth of a millimetre of where the page has it, and four pictures are 0.1 to 0.7% away from the page's (`Tests/laser.png`).
 
@@ -233,6 +235,18 @@ When it gets dark, every light demo projects three colours on the inner side of 
 - The page adds an even light under the tent for the video. Here Unreal's bounced light does that. Only the mirror balls get the page's number, because they do not see bounced light.
 
 `tent.test.ts` compares colours, brightness and speed with the page for every light program, and runs the pattern on the processor.
+
+## The demo flight
+
+One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the page: every light program and every laser pattern has its hour. The panel has play, back and next for its parts, a slider for its seconds, Stand still and Fly along.
+
+- Whoever moves the camera, or picks a view, has it from then on, while the day and the lights go on. Fly along gives it back. Whoever picks a pattern, a colour or a direction for the laser has the laser. A light demo or a time of day that somebody picks ends the flight, and what shows just then stays.
+- Live light data goes first here too. The camera and the day go on meanwhile, and the light demo comes back when the data ends.
+- While it stands still, so do the light demo, the laser, the mirror balls and the clouds. The camera can look around.
+- The route and its times are in the stage's `show.ts`, the curve through them is in `packages/core/src/flight.ts`. `flight.ts` writes the curve into `Content/Data/flight.json`. `Source/StageApp/Flight.h` flies it and knows nothing about Unreal. `StageFlight` leads camera, clock, light demos and laser with it, and `FlightPanel` has the buttons.
+- Not taken over: the page shows single pictures instead of a flight if the computer asks for less motion.
+
+`flight.test.ts` presses 3,000 buttons in the app's code and in the page's and wants the same second and state each time. It also compares camera and clock at 2,000 moments, and checks that the camera never jumps when the flight takes it.
 
 ## One shader for all LEDs
 

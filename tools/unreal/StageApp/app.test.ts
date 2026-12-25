@@ -114,7 +114,7 @@ for (const system of PLAYERS) test(`the app plays the light programs of the stag
   const { file, first, env } = compile(system, 'demo', 'DemoScript'), script = path.join(newFolder(), 'demos.js');
   if (system.wine) { spawnSync('wine', ['cmd', '/c', 'exit'], { env }); fs.copyFileSync(chakra!, path.join(home, 'wine/drive_c/windows/system32/chakra.dll')); }
   const { built: stage } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(stage), { at, size } = channelMap(stage, px); lightPoints(px, stage); fs.writeFileSync(script, await demoScript(system.wine));
-  const programs = show.programs.filter(p => p.name !== 'Pixel test' && p.name !== 'Lights off'), when = programs.map((_, i) => 10 + i * 20);
+  const { programs } = show, when = programs.map((_, i) => 10 + i * 20);
   // Every program twice: the first frame begins to fade, the second one shows it alone
   const { status, stdout, stderr } = spawnSync(file, [...first, script, size, ...programs.flatMap((_, i) => [i + 1, when[i], i + 1, when[i] + 5])].map(String), { encoding: 'utf8', maxBuffer: 1 << 26, env }); assert.equal(status, 0, stderr);
   const lines = stdout.trim().split(/\r?\n/), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24);

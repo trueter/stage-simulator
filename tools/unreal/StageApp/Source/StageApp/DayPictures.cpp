@@ -8,6 +8,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "StageCamera.h"
+#include "StageFlight.h"
 #include "StageLaser.h"
 #include "StageShow.h"
 #include "StageSky.h"
@@ -26,12 +27,13 @@ static FStageView ViewOf(const TCHAR* Name, const FVector& At, const FVector& Lo
 	return View;
 }
 
-void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser, AStageShow* InShow)
+void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser, AStageShow* InShow, AStageFlight* InFlight)
 {
 	Camera = InCamera;
 	Sky = InSky;
 	Laser = InLaser;
 	Show = InShow;
+	Flight = InFlight;
 	Began = FPlatformTime::Seconds();
 	const auto Add = [&](const FStageView& From, const TArray<FString>& Only)
 	{
@@ -59,6 +61,7 @@ void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageS
 	Stops.Add({Roof, 12.5, TEXT("Tent, midday"), -1}); // the sun comes through the cloth
 	Stops.Add({Roof, 23, TEXT("Tent without a video"), -1});
 	for (int32 I = 1; I <= 3; I++) Stops.Add({Roof, 23, FString::Printf(TEXT("Tent, light demo %d"), I), -1, I});
+	for (const double Second : {15., 45., 68., 100., 112., 140., 170., 195.}) Stops.Add({FStageView(), 0, FString::Printf(TEXT("Demo flight, %.0f s"), Second), 0, -1, Second});
 }
 
 void ADayPictures::Tick(float Seconds)
@@ -79,13 +82,19 @@ void ADayPictures::Tick(float Seconds)
 			FPlatformMisc::RequestExit(false);
 			return;
 		}
-		Sky->SetHour(Stops[At].Hour);
+		if (Stops[At].Second < 0) Sky->SetHour(Stops[At].Hour);
 		Laser->TurnOn(Stops[At].Pattern >= 0);
 		Laser->SetPattern(Stops[At].Pattern);
-		if (Show.IsValid() && Stops[At].Demo >= 0) Show->Pick(Stops[At].Demo); // these are the last stops, so nothing has to be put back
+		if (Show.IsValid() && Stops[At].Demo >= 0) Show->Pick(Stops[At].Demo); // nothing puts it back: after these stops come only those of the flight
+		if (Flight.IsValid() && Stops[At].Second >= 0) // it flies on, and is there when the picture is taken
+		{
+			Flight->Stop();
+			Flight->Play();
+			Flight->Seek(Stops[At].Second - Settle - Measure);
+		}
 	}
 	if (At < 0) return;
-	Camera->GoTo(Stops[At].View, true); // every time, so that a hand on the mouse moves nothing
+	if (Stops[At].Second < 0) Camera->GoTo(Stops[At].View, true); // every time, so that a hand on the mouse moves nothing
 	if (Here > Settle && Here <= Settle + Measure) Times.Add(float(FApp::GetDeltaTime()));
 	if (Here <= Settle + Measure || bTaken || Times.IsEmpty()) return;
 	bTaken = true;

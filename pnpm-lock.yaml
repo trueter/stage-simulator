@@ -233,6 +233,9 @@ importers:
       '@stage/renderer':
         specifier: workspace:*
         version: link:../../packages/renderer
+      '@stage/viewer':
+        specifier: workspace:*
+        version: link:../../packages/viewer
       '@tools/events':
         specifier: workspace:*
         version: link:../events

@@ -57,7 +57,7 @@ export function sizes(st: Built, search = '') {
   return { date: drawing.date, sizes: all.filter(s => words.every(w => `${s.code} ${s.name} ${s.part}`.toLowerCase().includes(w))) };
 }
 
-const NAMES: Record<string, string> = { 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', ',': 'Comma', '.': 'Period', '+': 'Equals', '-': 'Hyphen' };
+const NAMES: Record<string, string> = { 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', ',': 'Comma', '.': 'Period', '+': 'Equals', '-': 'Hyphen', ' ': 'SpaceBar', Space: 'SpaceBar' };
 /** What Unreal calls a key. */
 export const keyName = (key: string) => NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
 
@@ -101,7 +101,7 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, video on the tent, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, video on the tent, demo flight, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
@@ -134,6 +134,13 @@ export function addTools(server: McpServer) {
     if (name === undefined && brightness === undefined) throw new Error('Name a light demo, or say how bright the video on the tent is to be');
     if (name !== undefined) await ask('demo', { name }); return say(brightness === undefined ? 'Done.' : await ask('tent', { brightness }));
   }));
+  server.registerTool('demo_flight', {
+    description: 'Runs the demo flight: one whole day in about three and a half minutes without a cut, with the camera, the time of day, a light demo and a laser pattern for each part, which get_status lists. Ends a pause or plan mode. Meanwhile set_camera takes only the camera, set_laser only the laser, and play_demo or a new time of day end the flight. For a picture of one place: play, second and still, then take_picture without a view. What is left out stays as it is.',
+    inputSchema: z.object({
+      play: z.boolean().optional().describe('true starts it, or goes on where it was stopped. false stops it and leaves everything as it is'), part: z.number().int().min(1).optional().describe('Flies to the beginning of a part, counted from 1'),
+      second: z.number().min(0).optional().describe('Is there at once'), still: z.boolean().optional().describe('Flight, day, light demo and laser stand still. The camera can still move'), follow: z.boolean().optional().describe('Whether the camera flies along'),
+    }), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('flight', input))));
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({

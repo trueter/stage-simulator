@@ -42,6 +42,7 @@ void AStageCamera::FPose::Hold()
 /** Somebody takes the camera: a flight ends where it is. */
 void AStageCamera::Take()
 {
+	bLed = false;
 	if (Flight < 1)
 	{
 		Goal = Shown;
@@ -49,8 +50,34 @@ void AStageCamera::Take()
 	}
 }
 
+void AStageCamera::Lead(bool bIt)
+{
+	if (bIt)
+	{
+		Take();
+		Hide({});
+	}
+	bLed = bIt;
+}
+
+void AStageCamera::Put(const FStageView& View)
+{
+	if (!bLed) return;
+	const FVector Way = View.Look - View.At;
+	const FRotator Facing = Way.Rotation();
+	FPose Next;
+	Next.Target = View.Look;
+	Next.Distance = Way.Size();
+	Next.Pitch = Facing.Pitch;
+	Next.Yaw = Facing.Yaw;
+	Next.Fov = View.Fov;
+	bShifts = !Next.Eye().Equals(Shown.Eye(), .01) || !Next.Ahead().Equals(Shown.Ahead(), 1e-5);
+	Goal = Shown = Next;
+}
+
 void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 {
+	bLed = false;
 	const FVector Way = View.Look - View.At;
 	const FRotator Facing = Way.Rotation();
 	Goal.Target = View.Look;

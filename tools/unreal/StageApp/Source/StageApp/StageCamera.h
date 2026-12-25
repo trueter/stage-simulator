@@ -21,6 +21,11 @@ public:
 	void GoTo(const FStageView& View, bool bAtOnce = false);
 	/** Where it is now, without a name. */
 	FStageView Now() const;
+	/** The demo flight takes the camera. A hand takes it back, and so does a view. */
+	void Lead(bool bIt);
+	bool IsLed() const { return bLed; }
+	/** There at once, while it is led. */
+	void Put(const FStageView& View);
 	/** All in shares of the height of the window. */
 	void Turn(const FVector2D& By);
 	void Move(const FVector2D& By);
@@ -28,7 +33,7 @@ public:
 	/** Where a place shows, from the middle of the window to the right and down in shares of its height. False if it is behind the camera. */
 	bool Sees(const FVector& Place, FVector2D& Out) const;
 	/** True while the picture still glides. */
-	bool IsMoving() const { return Flight < 1 || !Shown.Eye().Equals(Goal.Eye(), .5) || !Shown.Ahead().Equals(Goal.Ahead(), .001); }
+	bool IsMoving() const { return (bLed && bShifts) || Flight < 1 || !Shown.Eye().Equals(Goal.Eye(), .5) || !Shown.Ahead().Equals(Goal.Ahead(), .001); }
 	/** More than 0 goes closer. 1 is one step of a mouse wheel. */
 	void Zoom(double Steps);
 	/** Ahead, to the right and up, each from -1 to 1. Holds until it is set again. */
@@ -50,6 +55,7 @@ private:
 
 	FPose Goal, Shown, From;
 	double Flight = 1, FlightSeconds = 1; // Flight: 0 to 1; at 1 no flight is on
+	bool bLed = false, bShifts = false; // bShifts: the last Put was another place than the one before
 	TArray<FString> Away; // what the view hides
 	TArray<TWeakObjectPtr<AActor>> Gone;
 

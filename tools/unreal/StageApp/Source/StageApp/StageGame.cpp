@@ -17,6 +17,7 @@
 #include "Plan/PlanMode.h"
 #include "StageCamera.h"
 #include "StageControl.h"
+#include "StageFlight.h"
 #include "StageLaser.h"
 #include "StageOverlay.h"
 #include "StagePlain.h"
@@ -59,9 +60,11 @@ void AStageGame::BeginPlay()
 	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();
 	AStageLaser* Laser = GetWorld()->SpawnActor<AStageLaser>();
 	AStageTent* Tent = GetWorld()->SpawnActor<AStageTent>();
-	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), GetWorld()->SpawnActor<AStageSparkle>()->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky)}) // the stage shows without them too
+	AStageSparkle* Sparkle = GetWorld()->SpawnActor<AStageSparkle>();
+	AStageFlight* Flight = GetWorld()->SpawnActor<AStageFlight>();
+	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), Sparkle->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky), Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle})}) // the stage shows without them too
 		if (Problem.IsEmpty()) Problem = Missing;
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent);
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Flight(Flight);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
@@ -71,9 +74,9 @@ void AStageGame::BeginPlay()
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !Data.Views.IsEmpty()) Pictures = 0;
 	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
-	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser, Show);
+	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser, Show, Flight);
 	Began = FPlatformTime::Seconds();
-	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Overlay.ToSharedRef(), Plan);
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Flight, Overlay.ToSharedRef(), Plan);
 }
 
 void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
