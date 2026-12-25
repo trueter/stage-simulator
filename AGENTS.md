@@ -1,0 +1,96 @@
+# Working on the stage simulator
+
+For everyone who joins the project, and for the AI agents they work with. Claude Code reads this file through `CLAUDE.md`.
+
+This repo is a virtual version of real festival stages. It is used to plan the build and to prepare the light show in MadMapper. The main stage is **Why Not** at AfrikaBurn 2027. The second, the **prayer grove**, is an art installation.
+
+## The direction: replace assumptions with facts
+
+The model looks finished, but much of it is not known. It was built from a few drawings and pictures, a page of lighting notes, and guesses that filled the gaps. No height has been confirmed, we have no list of the gear we own, and nobody has measured how much power the lights use.
+
+**The most useful thing anyone can add now is a fact**: a size taken with a tape, the model number on a controller, the watts a strip really draws.
+
+Start here:
+
+1. [`facts.md`](events/afrikaburn-2027/stages/why-not/facts.md): what is known about devices, lights and power, what is only assumed, and **what to find out first**.
+2. The measured drawing: run `pnpm dev afrikaburn-2027` and add `#plan-list` to the address. It lists every size with a code such as M2, and says where the number comes from.
+3. [`lighting-setup.md`](events/afrikaburn-2027/stages/why-not/lighting-setup.md): open questions and the next steps for the real light setup.
+
+### How sure are we
+
+Every number that matters for the build has one of these states:
+
+| State | Meaning | In `drawing.ts` |
+| --- | --- | --- |
+| **Measured** | Someone measured the real thing | `given`, and the source text starts with "Measured" |
+| **Documented** | Written on a plan, in our notes, on a label or in the data sheet of that exact model | `given` |
+| **Assumed** | A guess, a usual value, read off a picture, or worked out from another assumed number | `est` |
+| **Conflict** | Two sources disagree | `clash` |
+
+A measurement of the real thing beats a data sheet or a plan, and those beat a picture. A plan says what was intended, not what was built.
+
+### Rules for facts
+
+- **Every fact has a source and a date**: who or what, how, and when. "Measured with a tape, 12 January 2027" or a link to the data sheet. Use a role such as "the builder" instead of a full name, because the repo is public.
+- **Never present a guess as a fact.** If you need a number that nobody knows, write down that it is assumed and what would settle it. This goes for agents above all: do not fill a gap with a likely number and leave it unmarked.
+- **Write down the raw reading**, not only the result: 24.1 V and 3.2 A, not just 77 W.
+- **A result is only as sure as its weakest input.** Watts per metre can be measured while the length is assumed. Then the total is assumed.
+- **Do not settle a conflict by picking a side.** Keep both numbers with their sources until a measurement decides.
+- **When a fact arrives, remove the assumption everywhere.** Search the repo for the old number.
+- When you come across an assumption that is not marked, mark it. That is a useful pull request too.
+
+If you are an agent: before you work on sizes, devices or power, read `facts.md`. When the person you work with could settle an open item, say so and ask for the reading, with its unit and how it was taken. When they tell you a fact, offer to record it.
+
+### Record a fact
+
+**Devices, lights or power**: edit `facts.md`. Move the item to the right state, and add source and date. If it answers a question in `lighting-setup.md`, tick it there.
+
+**A size of the Why Not stage**, for example the height of the main pyramid (M2):
+
+1. `events/afrikaburn-2027/stages/why-not/stage.ts`: change the number, and the text in the same line that says where it comes from. Most sizes are in `SIZES` at the top, some are further down.
+2. `drawing.ts` in the same folder: in the row with the code, change the state and the source text. Change `date` at the bottom. Rows that depend on this size may need a new text too: M2 settles part of L1 and L2.
+3. Run `pnpm export afrikaburn-2027 why-not`. This writes the files in `exports/` again. Never edit those by hand.
+4. Make the Unreal scene again, because tests compare it with the stage. You do not need Unreal, only [Playwright](https://playwright.dev) with Chromium, installed outside this repo. While `pnpm dev afrikaburn-2027` runs: `PLAYWRIGHT=/path/to/node_modules/playwright node tools/unreal/prepare.ts`.
+5. Run `mise run check`. If only "the lights for Unreal" still fails, look at `tools/unreal/StageTest/Scripts/test_tuning.py`: some of its expected counts belong to the stage as it was. Change them only when you understand why they moved.
+6. If the number of pixels changed, update the tables in `lighting-setup.md` and `facts.md`. Addresses may have moved as well, so say in the pull request that the lights must be imported into MadMapper again.
+
+The page still labels every `given` size "From the plan", also a measured one. The source text says which it is.
+
+**The prayer grove** has no such file yet. Almost all its sizes were read off one picture. Only the flags follow a drawing, and its place is not known. Add a `facts.md` to `events/prayer-grove/stages/prayer-tree/` with the first fact.
+
+**No time for the code?** Send the reading anyway. On `#plan-list`, open a size, type the right number and press "Copy corrections". You get a text to send. Corrections stay in your own browser until someone enters them here.
+
+## Get it running
+
+[mise](https://mise.jdx.dev) installs Node and pnpm:
+
+    mise install
+    pnpm install
+    pnpm dev afrikaburn-2027
+
+You do not need MadMapper, Unreal or any lights for this. The [README](README.md) explains the page, the commands, and how to add a stage.
+
+## Where things are
+
+| To change | Look in |
+| --- | --- |
+| Sizes, parts and lights of Why Not | `events/afrikaburn-2027/stages/why-not/stage.ts` |
+| The measured drawing and its sources | `drawing.ts`, same folder |
+| Light programs and the demo flight | `show.ts`, same folder |
+| Pictures and the old show's light list | `reference/`, same folder |
+| The prayer grove | `events/prayer-grove/` |
+| The engine: building a stage, light programs, 3D picture, page | `packages/core`, `lights`, `renderer`, `viewer` |
+| Receiving light data from MadMapper | `tools/bridge` |
+| The Unreal version, with its own README files | `tools/unreal` |
+
+Lengths are in metres. In a stage, x points right as the audience sees it, y up and z towards the audience.
+
+## Rules
+
+- **Run `mise run check` before every push.** It checks types, tests, exports and builds. Nothing runs on GitHub, on purpose, so do not add GitHub Actions. A change to Markdown files alone does not need it.
+- **Work on a branch and open a pull request against `main`.** Say what became a fact, with its source, and what is still assumed.
+- **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.
+- `packages/` never imports from `events/`. A test checks this.
+- Use TypeScript for new code where possible.
+- **Never run `pnpm fake-madmapper sacn` on a network with real lights** without `--interface 127.0.0.1`. It would light them.
+- The addresses in the light list are placeholders until the controllers are chosen. Do not wire or label anything after them yet.
