@@ -48,8 +48,10 @@ export const PUFF_GLSL = `void puff(vec4 seed,out vec3 w,out float o,out float w
 export const BLAST_GLSL = `void blast(vec4 seed,out vec3 w,out float o,out float wide){float a=seed.x*6.2832,clod=step(.2,seed.w),q=sqrt(R*G),up=q*mix(.25+2.9*seed.y*seed.y,1.3+2.2*seed.y*seed.y,clod)*at.w,side=q*mix((.5+2.1*seed.z)*(1.15-.7*seed.y),.25+.75*seed.z,clod)*at.w,run=mix((1.-exp(-age*1.9))/1.9,age,clod);
         float y=up*run-.5*G*age*age*clod;w=at.xyz+vec3(cos(a),0.,sin(a))*(R*.8+side*run)+vec3(0.,max(y,0.)+.05,0.);
         o=smoothstep(0.,.05,age)*mix((.24+.22*seed.z)*exp(-age*.9)*smoothstep(3.,1.8,age),.95*step(-.05,y)*smoothstep(3.,2.4,age),clod)*min(1.,at.w*1.2);wide=R*mix((.7+1.1*seed.z)*(1.+.9*age),.08+.26*seed.z*seed.z,clod);}`;
+/** Sun or moon, sky and the glow of the stage on a place that faces n. */
+export const LIGHT_GLSL = `vec3 light(vec3 n,vec3 w){vec3 s=vec3(0.,2.5,0.)-w;float l=length(s);return keyC*max(dot(n,keyD),0.)+mix(gndC,skyC,n.y*.5+.5)+ledC*max(dot(n,s/l)*.7+.3,0.)*40./(40.+l*l*.12);}`;
 const LIGHT = `uniform vec3 keyC,keyD,skyC,gndC,ledC,fogC;uniform vec2 fogR;
-vec3 light(vec3 n,vec3 w){vec3 s=vec3(0.,2.5,0.)-w;float l=length(s);return keyC*max(dot(n,keyD),0.)+mix(gndC,skyC,n.y*.5+.5)+ledC*max(dot(n,s/l)*.7+.3,0.)*40./(40.+l*l*.12);}
+${LIGHT_GLSL}
 vec3 haze(vec3 c,vec3 w){return mix(c,fogC,clamp((distance(w,cameraPosition)-fogR.x)/(fogR.y-fogR.x)*.85,0.,1.));}`;
 
 interface Pace { key: string; total: number; up: number; down: number; where(k: number): number }
