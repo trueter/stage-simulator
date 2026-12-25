@@ -13,7 +13,7 @@
 static const FLinearColor Ink = FLinearColor::FromSRGBColor(FColor(0xff, 0xea, 0xdb)), Soft = FLinearColor::FromSRGBColor(FColor(0xdc, 0xae, 0x9d)), Hot = FLinearColor::FromSRGBColor(FColor(0xff, 0x8a, 0x2b)), DialColour = FLinearColor::FromSRGBColor(FColor(0x1a, 0x09, 0x14));
 static const FLinearColor SignColour = FLinearColor::FromSRGBColor(FColor(0xff, 0x7a, 0x2e)), SignInk = FLinearColor::FromSRGBColor(FColor(0x25, 0x0c, 0x02));
 
-static constexpr float DialWide = 62, Aside = 20, FromBelow = 132; // units of the window. The log of slow frames and the views are below it
+static constexpr float DialWide = 62, Aside = 20, FromBelow = 84; // units of the window. The views are below it, and the box about agents is on its right
 static constexpr float SignWide = .19f, SignHigh = .058f, SignTip = .05f, SignFont = .03f; // shares of the height of the window
 
 static void WriteAround(const FString& Text, const FSlateFontInfo& Font, const FVector2f& Middle, const FLinearColor& Colour, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer)
@@ -62,7 +62,7 @@ void SStageMarks::Compass(const FGeometry& Geometry, FSlateWindowElementList& Ou
 	FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(FVector2f(DialWide, DialWide), FSlateLayoutTransform(Middle - FVector2f(DialWide / 2, DialWide / 2))), &Dial, ESlateDrawEffect::None, DialColour.CopyWithNewOpacity(.65f * Opacity));
 	Arrow(At(-Looks, 16), At(-Looks - UE_DOUBLE_HALF_PI, 3.5f), At(-Looks + UE_DOUBLE_HALF_PI, 3.5f), See(Hot), Geometry, Out, Layer + 1);
 	Arrow(At(-Looks + UE_DOUBLE_PI, 16), At(-Looks - UE_DOUBLE_HALF_PI, 3.5f), At(-Looks + UE_DOUBLE_HALF_PI, 3.5f), See(Soft), Geometry, Out, Layer + 1);
-	Arrow(Middle - FVector2f(0, DialWide / 2 - 5), Middle - FVector2f(5, DialWide / 2 + 2), Middle - FVector2f(-5, DialWide / 2 + 2), See(Ink), Geometry, Out, Layer + 1);
+	Arrow(Middle - FVector2f(0, DialWide / 2), Middle - FVector2f(5, DialWide / 2 + 7), Middle - FVector2f(-5, DialWide / 2 + 7), See(Ink), Geometry, Out, Layer + 1); // outside the dial, so that it never covers a letter
 	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 9);
 	const TCHAR* Letters[] = {TEXT("N"), TEXT("E"), TEXT("S"), TEXT("W")};
 	for (int32 I = 0; I < 4; I++) WriteAround(Letters[I], Font, At(I * UE_DOUBLE_HALF_PI - Looks, 22.5f), See(I ? Ink : Hot), Geometry, Out, Layer + 2);
