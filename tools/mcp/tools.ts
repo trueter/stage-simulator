@@ -1,7 +1,7 @@
 // Everything agents can do with the stage. A tool that needs the app sends a question to Source/StageApp/StageControl.cpp.
 import fs from 'node:fs';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
-import { channelText, findFixtures } from '@stage/core';
+import { channelText, findFixtures, readings } from '@stage/core';
 import type { Fixture } from '@stage/core';
 import * as z from 'zod/v4';
 import { lightList } from '../bridge/light-list.ts';
@@ -51,12 +51,8 @@ export function distance(st: Built, from: string | number[], to: string | number
 
 const SURE = { given: 'given: measured or written on a plan, the source says which', est: 'assumed', clash: 'conflict: two sources disagree' };
 export function sizes(st: Built, search = '') {
-  const drawing = st.def.drawing!, words = search.toLowerCase().split(/\s+/).filter(Boolean); let part = '';
-  const all = drawing.measure(st, st.sizes).flatMap(([code, name, kind, source = '', at = {}, fixed, other]) => {
-    if (!kind) { part = name; return []; }
-    const [a, b] = Object.values(at)[0] ?? [], metres = round(fixed ?? a.distanceTo(b));
-    return [{ code, name, part, metres, ...(other ? { alternative: other } : {}), how_sure: SURE[kind], source }];
-  });
+  const drawing = st.def.drawing!, words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = readings(drawing.measure(st, st.sizes)).map(({ code, name, part, kind, why, v, text }) => ({ code, name, part, metres: round(v), written: text, how_sure: SURE[kind], source: why }));
   return { date: drawing.date, sizes: all.filter(s => words.every(w => `${s.code} ${s.name} ${s.part}`.toLowerCase().includes(w))) };
 }
 
@@ -77,6 +73,7 @@ const camera = {
   fov: z.number().min(10).max(100).optional().describe('Angle from top to bottom in degrees, 50 without it'),
 };
 const spot = z.union([z.string(), z.array(z.number()).length(3)]).describe('The id of a light, or [x, y, z] in metres');
+const sheet = z.enum(['plan', 'front', 'side', '3d']).describe('From above, from the front, from the side, or in 3D');
 const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export function addTools(server: McpServer) {
@@ -86,8 +83,8 @@ export function addTools(server: McpServer) {
   server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera, pause, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
   server.registerTool('take_picture', {
-    description: 'A picture of the stage from the app, without its buttons. With a view, or with at and look, the camera goes there first and stays there, and a pause ends. Without them it shows what the window shows now.',
-    inputSchema: z.object({ ...camera, wait: z.number().min(0).max(20).optional().describe('Seconds until the picture is taken, 1.5 without it. Light and shadows need a moment after a change') }), annotations: CHANGES,
+    description: 'A picture of the stage from the app. With a view, or with at and look, the camera goes there first and stays there, and a pause or plan mode ends. Without them it shows what the window shows now, also the drawing if plan mode is open.',
+    inputSchema: z.object({ ...camera, buttons: z.boolean().optional().describe('With the buttons and panels of the app, to see how those look'), wait: z.number().min(0).max(20).optional().describe('Seconds until the picture is taken, 1.5 without it. Light and shadows need a moment after a change') }), annotations: CHANGES,
   }, input => answer(async () => {
     const { jpeg, wide, high } = await ask('picture', input);
     return { content: [{ type: 'image', data: jpeg, mimeType: 'image/jpeg' }, { type: 'text', text: `${wide} x ${high}` }] };
@@ -126,6 +123,19 @@ export function addTools(server: McpServer) {
     description: 'Reads an Unreal engine setting such as r.ScreenPercentage, or changes it until the app ends. stage.LedShader is 1 for one shader for all LEDs and 0 for Unreal\'s own lights. Put a changed setting back when you are done.',
     inputSchema: z.object({ name: z.string(), value: z.string().optional().describe('Leave it out to only read') }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('setting', input))));
+
+  server.registerTool('plan_mode', {
+    description: 'Opens plan mode in the app, the measured drawing for the builders, or closes it. take_picture then shows it. The stage stands still behind it.',
+    inputSchema: z.object({ open: z.boolean(), sheet: sheet.optional(), code: z.string().optional().describe('Opens the card of a size, such as M2, on a sheet that has it. Empty closes the card. list_sizes has the codes') }), annotations: CHANGES,
+  }, input => answer(async () => { await ask('plan', input); return say(input.open ? 'Plan mode is open.' : 'The stage is back.'); }));
+  server.registerTool('draw_measurement', {
+    description: 'Draws a measurement between two places into plan mode and says how long it is, or removes one by its number. They stay on this computer until someone removes them. get_status lists them; do not remove any that you did not draw unless the person asks. To only know a distance, use measure_distance.',
+    inputSchema: z.object({ from: place('One end').optional(), to: place('The other end').optional(), sheet: sheet.optional().describe('3d without it. On a flat sheet only the part that can be seen there counts'), remove: z.number().int().optional().describe('The number of the measurement to remove, instead of from and to') }), annotations: { ...CHANGES, idempotentHint: false },
+  }, input => answer(async () => say(await ask('measure', input))));
+  server.registerTool('correct_size', {
+    description: 'Writes down the real size of something in plan mode, as someone measured it, and gives back the text to send. Only for a number that a person gave you, never for a guess. It does not change the model: AGENTS.md says how a fact gets into the repo.',
+    inputSchema: z.object({ code: z.string().describe('Such as M2, see list_sizes'), metres: z.number().gt(0).lt(100).optional().describe('Leave it out to take the correction away') }), annotations: { ...CHANGES, destructiveHint: true },
+  }, input => answer(async () => say(await ask('correct', input))));
 
   // ---- Without the app ----
   server.registerTool('find_lights', {

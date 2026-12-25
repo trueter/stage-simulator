@@ -13,6 +13,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Plan/PlanMode.h"
 #include "StageCamera.h"
 #include "StageControl.h"
 #include "StageOverlay.h"
@@ -51,6 +52,7 @@ void AStageGame::BeginPlay()
 	}
 	Overlay = SNew(SStageOverlay, Data, Camera, Show, Problem);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
+	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show);
 	if (Player)
 	{
 		Player->SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Overlay));
@@ -58,7 +60,7 @@ void AStageGame::BeginPlay()
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !Data.Views.IsEmpty()) Pictures = 0;
 	Began = FPlatformTime::Seconds();
-	Control = MakeShared<FStageControl>(Data, Camera, Show, Overlay.ToSharedRef());
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Overlay.ToSharedRef(), Plan);
 }
 
 void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
@@ -73,7 +75,8 @@ void AStageGame::Tick(float Seconds)
 	// Nobody sees more than that. In a test it would only spoil the numbers
 	const bool bInSight = Stage::IsWindowInSight();
 	bCovered |= !bInSight;
-	const float Most = Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 ? 0 : 30;
+	if (Plan) Plan->Tick();
+	const float Most = Plan && Plan->IsOpen() ? (bInSight ? 60 : 10) : Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 ? 0 : 30;
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
 	if (Control) Control->Tick();
 	if (Pictures >= 0) Test();

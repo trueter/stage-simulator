@@ -28,6 +28,8 @@ public:
 
 	/** Once in every frame. */
 	void Frame(const FFrameFacts& Facts);
+	/** Plan mode was open: the time since the last frame says nothing. */
+	void Skip() { Last = 0; }
 
 private:
 	struct FTimes

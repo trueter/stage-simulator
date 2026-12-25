@@ -43,6 +43,13 @@ public:
 	/** Shows as long as it is not empty, so that nobody wonders who moves the camera. */
 	FText ControlSays;
 
+	/** Opens the measured drawing. */
+	TFunction<void()> OnPlan;
+	/** Says for good that something is missing. */
+	void Report(const FString& What) { if (Problem.IsEmpty()) Problem = What; }
+	/** The stage is there again. */
+	void Return() { DropLog.Skip(); }
+
 	virtual ~SStageOverlay();
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual void Tick(const FGeometry& Geometry, const double Now, const float Seconds) override;

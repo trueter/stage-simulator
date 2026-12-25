@@ -17,27 +17,47 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
+| G, or Plan | Opens [plan mode](#plan-mode), and goes back to the stage |
 | F, H | Full screen, help |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
 
+## Plan mode
+
+The measured drawing for the people who build the stage, as in the Plan tab of the stage page: from above, from the front, from the side and in 3D, with every measurement, where its number comes from, and which ones to check first. The numbers come from the same source as the page's.
+
+| Hand | What it does |
+| --- | --- |
+| Click two points | Measures between them. The pointer catches corners, the middles of edges, ends of lines and a grid |
+| Hold Option (Alt on Windows) | Takes any point |
+| Hold Shift | Keeps the line straight. In 3D it goes straight up from a spot |
+| Delete, or Command and Z | Removes the last measurement |
+| Escape | Starts again, then closes the card, then goes back to the stage |
+| Drag, and two fingers, pinch or mouse wheel | Moves the drawing, or turns it in 3D, and zooms |
+| 1 to 4 | Plan, Front, Side, 3D |
+| M, H | Measuring on and off, its explanation |
+| 0, + and − | Shows all, closer, further away |
+
+A click on a number or on a line of the list opens its card. The real size, typed there, becomes part of a text for a message: Copy corrections. Measurements and corrections stay in `Saved/Plan.txt` on this computer. The stage is not drawn meanwhile and its light stands still.
+
 ## Agents
 
 AI agents such as Claude Code can use the running app through an MCP server, `tools/mcp`. For example: "Show me the booth with only the pyramids lit."
 
 1. Once: `mise install` and `pnpm install`. Claude Code finds the server through `.mcp.json` in this repo and asks before it uses it the first time. Other programs start it with `mise exec -- node tools/mcp/server.ts`.
-2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, the app says so above the views.
+2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, the app says so above the views, though not in plan mode.
 
 | Tool | What it does |
 | --- | --- |
 | `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |
-| `take_picture` | A picture from a view or from any place, without the buttons |
+| `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
 | `engine_setting` | Reads or changes any setting of Unreal, such as `stage.LedShader`. On purpose without limits, for finding out what makes the app faster. A change lasts until the app closes |
+| `plan_mode`, `draw_measurement`, `correct_size` | Opens [plan mode](#plan-mode) on a sheet or with the card of a size, draws a measurement into it, and writes down a real size. What people have measured and corrected stays |
 | `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
 
 - It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Why Not Stage`, on Windows in `%LOCALAPPDATA%\Why Not Stage`.
@@ -54,6 +74,7 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
     ./app.sh test    # runs the packaged app with a test signal that stays on this Mac, measures and takes pictures
     ./app.sh compare # the test once for each engine setting in question, about seven minutes
     ./app.sh shader  # the test with Unreal's own lights and with one shader for all LEDs, and pictures of both
+    ./app.sh plan    # uses plan mode by itself, as a hand would, and takes pictures of it
     ./app.sh drops   # what the last log of slow frames says
     ./app.sh waits   # how long the graphics chip stands still between drawing steps, without Unreal
 
@@ -95,6 +116,7 @@ What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (th
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
 - `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
+- `plan.ts` writes `Content/Data/plan.txt`, the drawing for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageApp/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
 
 ## Speed

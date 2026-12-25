@@ -10,6 +10,7 @@
 class AStageCamera;
 class AStageShow;
 class FJsonObject;
+class FPlanMode;
 class SStageOverlay;
 struct FStageData;
 struct FStageView;
@@ -17,7 +18,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, const TSharedRef<SStageOverlay>& InOverlay);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -33,6 +34,12 @@ private:
 	void Answer(const Stage::ControlDoor::Question& Q);
 	void Send(int32 To, const FString& Problem, const TSharedRef<FJsonObject>& Out);
 	FString Status(FJsonObject& Out) const;
+	void PlanStatus(FJsonObject& Out) const;
+	bool IsPlanOpen() const;
+	/** Closes plan mode, for whatever only shows on the stage. */
+	void ToStage();
+	/** What plan mode can do: open and close, a measurement, a correction. */
+	void AddPlan();
 	/** The camera that a question names: a view, or a place to stand and one to look at, in metres. False with an empty Problem: it names none. */
 	bool ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const;
 
@@ -45,10 +52,12 @@ private:
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageShow> Show;
 	TSharedRef<SStageOverlay> Overlay;
+	TSharedPtr<FPlanMode> Plan;
 	TMap<FString, FDo> Known;
 	TUniquePtr<Stage::ControlDoor> Door;
 
 	int32 PictureFor = 0;                 // who waits for one, or 0
+	bool bButtons = false;                // they are to be in it
 	double PictureAt = 0, PictureEnds = 0; // seconds: when it is taken, and when to give up
 	FDelegateHandle Capturing;
 };

@@ -1,0 +1,95 @@
+#include "PlanMode.h"
+
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
+#include "HAL/PlatformMisc.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "PlanTest.h"
+#include "SPlanPage.h"
+#include "../StageOverlay.h"
+#include "../StageShow.h"
+
+static std::string PlanBytes(const FString& From)
+{
+	TArray<uint8> Bytes;
+	FFileHelper::LoadFileToArray(Bytes, *From, FILEREAD_Silent);
+	return std::string(reinterpret_cast<const char*>(Bytes.GetData()), size_t(Bytes.Num()));
+}
+
+FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InShow) : Board(MakeShared<Stage::Plan::Board>()), Overlay(InOverlay), Show(InShow)
+{
+	const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("StagePlanTest"));
+	if (!Board->Load(PlanBytes(FPaths::ProjectContentDir() / TEXT("Data/plan.txt"))))
+	{
+		const FString Problem = TEXT("Data/plan.txt is missing, so there is no plan mode");
+		Overlay->Report(Problem);
+		if (!bTest) return;
+		FFileHelper::SaveStringToFile(Problem + TEXT("\n"), *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt")));
+		FPlatformMisc::RequestExit(false);
+		return;
+	}
+	FString Sheet;
+	if (bTest) Test = MakeShared<FPlanTest>(*this); // leaves alone what somebody has measured
+	else
+	{
+		File = FPaths::ProjectSavedDir() / TEXT("Plan.txt");
+		Board->Restore(PlanBytes(File));
+	}
+	Kept = Board->KeepVersion();
+	bHelp = Board->bHelp;
+	Page = SNew(SPlanPage, Board).OnBack(FSimpleDelegate::CreateLambda([this] { bWanted = false; }));
+	Overlay->OnPlan = [this] { Toggle(); };
+	if (Stage::Plan::Sheet At = Stage::Plan::Sheet::Plan; FParse::Value(FCommandLine::Get(), TEXT("StagePlan="), Sheet) && Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Sheet), At)) // -StagePlan=front begins there
+	{
+		Board->Go(At);
+		bWanted = true;
+	}
+}
+
+FPlanMode::~FPlanMode()
+{
+	Overlay->OnPlan = nullptr;
+	if (bOpen && GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(Page.ToSharedRef());
+}
+
+void FPlanMode::Tick()
+{
+	if (!Page) return;
+	if (Test) Test->Tick();
+	if (bWanted != bOpen) bWanted ? Open() : Close();
+	if (File.IsEmpty() || (Kept == Board->KeepVersion() && bHelp == Board->bHelp)) return;
+	Kept = Board->KeepVersion();
+	bHelp = Board->bHelp;
+	const std::string Text = Board->Keep();
+	FFileHelper::SaveArrayToFile(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text.data()), int32(Text.size())), *File);
+}
+
+void FPlanMode::Open()
+{
+	UGameViewportClient* View = GEngine->GameViewport;
+	if (!View) return;
+	bOpen = true;
+	View->AddViewportWidgetContent(Page.ToSharedRef(), 10);
+	Overlay->SetVisibility(EVisibility::Collapsed);
+	FSlateApplication::Get().SetAllUserFocus(Page, EFocusCause::SetDirectly);
+	// Nobody sees the stage meanwhile
+	View->bDisableWorldRendering = true;
+	if (Show.IsValid()) Show->Pause(true);
+}
+
+void FPlanMode::Close()
+{
+	UGameViewportClient* View = GEngine->GameViewport;
+	if (!View) return;
+	bOpen = false;
+	View->RemoveViewportWidgetContent(Page.ToSharedRef());
+	Overlay->SetVisibility(EVisibility::Visible);
+	Overlay->Return();
+	FSlateApplication::Get().SetAllUserFocus(Overlay, EFocusCause::SetDirectly);
+	View->bDisableWorldRendering = Overlay->IsPaused(); // as it was left
+	if (Show.IsValid()) Show->Pause(Overlay->IsPaused());
+}
