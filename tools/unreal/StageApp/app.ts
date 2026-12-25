@@ -78,17 +78,15 @@ export async function demoScript(windows = process.platform === 'win32') {
 
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
-  const stage = await appData(), plain = await plainData();
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass }, plain };
+  const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData();
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle }, plain, string, flame };
 }
 
 if (import.meta.main) {
-  const { files, plain } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky');
+  const { files, plain, string, flame } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky');
   fs.mkdirSync(folder, { recursive: true }); for (const [name, its] of Object.entries(files)) fs.writeFileSync(path.join(folder, name + '.json'), JSON.stringify(its));
   fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })); // Scripts/ground.py makes textures and materials of all this
-  const { string, ...sparkle } = await sparkleData();
-  fs.writeFileSync(path.join(path.dirname(file), 'sparkle.json'), JSON.stringify(sparkle));
-  fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string }));
+  fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string, flame }));
   for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script);
   fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));

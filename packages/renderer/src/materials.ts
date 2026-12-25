@@ -1,6 +1,7 @@
 // Materials: standard surfaces that also receive the LED light worked out in bake.ts.
 import * as T from 'three';
 import { SPIRAL_START } from '@stage/core';
+import { FLAME } from './candles.ts';
 import { BODY_GLSL } from './crowd.ts';
 import { HAZE, hazeUniforms } from './haze.ts';
 import { SPOTS } from './mirror-shader.ts';
@@ -99,7 +100,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       case 'tent': return lit({ color: 0xd8bfa2, map: X.cloth, side: T.DoubleSide, roughness: .95 }, 'tent');
       case 'floor': return lit({ map: X.sand, bumpMap: X.sandBump, bumpScale: .4, roughness: 1 }, 'ground');
       case 'deck': return lit({ map: X.planks, bumpMap: X.planks, bumpScale: 1.5, roughness: .75 });
-      case 'flame': return new T.MeshBasicMaterial({ color: new T.Color(4, 1.9, .55), fog: false });
+      case 'flame': return new T.MeshBasicMaterial({ color: new T.Color(...FLAME), fog: false });
       case 'cloud': return lit({ color: 0xf3ecf4, roughness: 1 }, 'cloud');
       case 'speaker': return lit({ color: 0x4a4346, map: repeat(X.sandBump, 2, 2), roughness: .75 });
       case 'grille': return lit({ color: 0x3a3538, map: repeat(X.cloth, 3, 3), roughness: .6, metalness: .3 });

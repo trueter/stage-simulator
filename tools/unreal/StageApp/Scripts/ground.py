@@ -1,4 +1,4 @@
-"""The plain out to the horizon with its streets, the mirror balls, and the pictures that sky and plain are made of. For level.py."""
+"""The plain out to the horizon with its streets, mirror balls and flames, and the pictures that sky and plain are made of. For level.py."""
 import json
 import os
 
@@ -152,8 +152,8 @@ def plain(ground, painted):
     shape('Plane', 'Plain')
 
 
-def mirror_balls():
-    """What StageSparkle.cpp needs for the mirror balls: a ball that shines by itself with what Shaders/Mirror.ush sees in each of its small mirrors, and the string it hangs from."""
+def sparkle():
+    """What StageSparkle.cpp needs: a mirror ball that shines by itself with what Shaders/Mirror.ush sees in each of its small mirrors, the string it hangs from, and the flame of a candle."""
     with open(os.path.join(PROJECT, 'Saved', 'Sky', 'sparkle.json')) as f:
         about = json.load(f)
     sheet = Sheet('M_Mirror', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
@@ -177,3 +177,5 @@ def mirror_balls():
     rope = Sheet('M_String')
     rope.end(base_color=rope.node('Constant3Vector', constant=unreal.LinearColor(*about['string'], 1)), roughness=rope.node('Constant', r=1))
     shape('Cylinder', 'String')
+    fire = Sheet('M_Flame', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
+    fire.end(emissive_color=fire.node('Multiply', (('A', fire.node('Constant3Vector', constant=unreal.LinearColor(*about['flame'], 1))), ('B', fire.node('ScalarParameter', parameter_name='Candela', default_value=10.0)))))
