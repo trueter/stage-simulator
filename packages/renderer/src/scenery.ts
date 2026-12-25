@@ -1,6 +1,6 @@
 // Everything round the stage: sky, stars, mountains, dry grass, dust and the view from high up.
 import * as T from 'three';
-import { BRIGHT, GALAXY, starDir } from '@stage/core';
+import { starList } from '@stage/core';
 import type { Sky } from '@stage/core';
 import { HAZE, hazy } from './haze.ts';
 import type { Uniforms } from './materials.ts';
@@ -13,11 +13,9 @@ export function skyDome(scene: T.Scene, skyU: Uniforms['skyU']) {
   const dome = new T.Mesh(new T.SphereGeometry(400, 32, 20), new T.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VERT, fragmentShader: hazy(SKY_FRAG, 'cameraPosition+normalize(d)*60.'), side: T.BackSide, depthWrite: false })); dome.frustumCulled = false; dome.renderOrder = -2; scene.add(dome); return dome;
 }
 
-export function starField(scene: T.Scene, dot: T.Texture) { // faint stars crowd towards the Milky Way; the bright ones are real, and all turn with the sky
-    const p: number[] = [], c: number[] = [], v = new T.Vector3(), gz = new T.Vector3().fromArray(GALAXY[2]), gx = new T.Vector3().fromArray(GALAXY[0]); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    while (p.length < 21000) { v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); const l = v.length(); if (l > 1 || l < .1) continue; v.divideScalar(l); const b = Math.asin(v.dot(gz)); if (r() > .16 + (.45 + .4 * Math.max(0, v.dot(gx))) * Math.exp(-((b / .2) ** 2))) continue; p.push(v.x * 380, v.y * 380, v.z * 380); const k = .1 + .8 * r() ** 5, w = r(); c.push(k * (.8 + .2 * w), k * .9, k * (1.1 - .2 * w)); }
+export function starField(scene: T.Scene, dot: T.Texture) { // they turn with the sky
     const put = (p: number[], c: number[], size: number) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); const o = new T.Points(g, new T.PointsMaterial({ size: size * Math.min(devicePixelRatio || 1, 2), sizeAttenuation: false, map: dot, vertexColors: true, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending })); o.renderOrder = -1; o.frustumCulled = false; return o; };
-    const o = new T.Group(); o.add(put(p, c, 1.6)); for (const [size, lo, hi] of [[5.6, -9, .7], [4.2, .7, 1.7], [3.1, 1.7, 9]]) { const p: number[] = [], c: number[] = []; for (const [ra, dec, m, w] of BRIGHT) if (m >= lo && m < hi) { p.push(...starDir(ra, dec).map(x => x * 380)); const k = 1.5 * Math.pow(.75, Math.max(0, m)); c.push(k * (.72 + .5 * w), k * (.85 - .12 * w), k * (1.2 - .75 * w)); } o.add(put(p, c, size)); }
+    const o = new T.Group(); for (const { size, at, colour } of starList()) o.add(put(at.map(v => v * 380), colour, size));
     o.matrixAutoUpdate = false; scene.add(o); return o;
 }
 

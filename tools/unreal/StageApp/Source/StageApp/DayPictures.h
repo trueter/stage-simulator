@@ -1,0 +1,39 @@
+// For app.sh day: goes through a whole day, measures the speed and takes a picture at every stop, and ends the app.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "StageData.h"
+#include "DayPictures.generated.h"
+
+class AStageCamera;
+class AStageSky;
+
+UCLASS()
+class ADayPictures : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADayPictures();
+	void Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky);
+	virtual void Tick(float Seconds) override;
+
+private:
+	/** Seconds: before the first stop, and at every stop until the measuring begins, how long it takes, and until the next one. */
+	static constexpr double Before = 10, Settle = 3, Measure = 2, Stay = 6;
+	struct FStop
+	{
+		FStageView View;
+		double Hour;
+		FString Name;
+	};
+	TArray<FStop> Stops;
+	TArray<float> Times;
+	FString Result;
+	TWeakObjectPtr<AStageCamera> Camera;
+	TWeakObjectPtr<AStageSky> Sky;
+	double Began = 0;
+	int32 At = -1;
+	bool bTaken = false;
+};
