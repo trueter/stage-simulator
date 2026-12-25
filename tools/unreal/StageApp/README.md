@@ -37,7 +37,7 @@ On an M1 Max packaging takes about three and a half minutes the first time and o
 
 ## On Windows
 
-The code has a Windows side, but **nobody has built or run it on a PC yet**. What has been checked: the part that receives light data, compiled for Windows and run in Wine, gives the same frame as `tools/bridge`; the light demos and the check for a covered window work there too; and `windows.ts` ran in Wine with a stand-in for Unreal.
+Built, packaged and run on a PC on 25 December 2026: Windows 11, Unreal 5.9.0, Visual Studio 2022 with MSVC 14.44, GeForce RTX 4090, Core i9-12900K. Light data over sACN and Art-Net from the same PC, light demos, pause and the check for a covered window work there. Not checked yet: light data from another computer, MadMapper itself, and other graphics cards.
 
 As far as we know, a Windows app has to be built on a PC: Unreal on a Mac does not offer Windows as a target. The PC needs:
 
@@ -53,7 +53,11 @@ Then, in a folder with a short path, because Unreal makes long ones:
     node tools/unreal/StageApp/windows.ts full   # the same from the beginning
     node tools/unreal/StageApp/windows.ts test   # measures the speed and takes pictures
 
-It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder and start `StageApp.exe` in it. It is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive.
+It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder and start `StageApp.exe` in it. It is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive. If nobody answers, Windows may keep a rule that blocks the app, and does not ask again: look for "Why Not Stage" under the allowed apps of the firewall.
+
+On that PC the first build took about three minutes with the stage and the level, and packaging 88 seconds. In a window of 1600 × 900 all nine views had 159 to 167 frames a second, with live data and with demos. The display has 164 Hz, which is probably what limits it. Right after the first start of a new package the first two views had only 67 to 82, with the processor at 88%; from the second start on that was gone.
+
+Unreal's log says that 43 materials have no permission for Nanite. In the pictures all of them look right.
 
 What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
 
