@@ -7,7 +7,6 @@ static float smoothstep(float From, float To, float At)
 	const float K = saturate((At - From) / (To - From));
 	return K * K * (3 - 2 * K);
 }
-static float abs(float V) { return std::fabs(V); }
 
 int main(int Count, char** Words)
 {
