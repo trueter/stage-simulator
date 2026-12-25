@@ -304,7 +304,7 @@ namespace Stage::Plan
 			To(-6.5, 5, 0, -6.5);
 			break;
 		case Snap::Mark:
-			for (int I = 0; I < 20; I++)
+			for (int I = 0; I < 21; I++) // the last one lies on the first, so that no gap shows
 			{
 				const double A = I * .314159265, B = A + .314159265;
 				To(6 * std::cos(A), 6 * std::sin(A), 6 * std::cos(B), 6 * std::sin(B));

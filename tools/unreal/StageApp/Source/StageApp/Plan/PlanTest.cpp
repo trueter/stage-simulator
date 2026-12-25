@@ -68,8 +68,11 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	}});
 	Steps.Add({TEXT("card"), [this]
 	{
+		Point(On({0, 0, 12})); // away from the last measurement, or the click would be for that
 		Click();
-		Tap(EKeys::Escape); // drops what has begun, and does not close plan mode
+		const bool bBegun = Mode.Board->Tool().HasBegun();
+		if (bBegun) Tap(EKeys::Escape); // it would close plan mode if nothing had begun
+		Say(FString::Printf(TEXT("Escape %s"), !bBegun ? TEXT("was not tried, because no measurement had begun") : Mode.Board->Tool().HasBegun() ? TEXT("did not drop what had begun") : TEXT("dropped what had begun")));
 		Tap(EKeys::Two);
 		for (const Label& L : Mode.Board->Over().Labels)
 			if (L.Code == "M2") Point(L.At);
