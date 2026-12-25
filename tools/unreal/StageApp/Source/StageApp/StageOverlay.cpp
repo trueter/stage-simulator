@@ -23,6 +23,7 @@
 #include "StageMarks.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "TentPanel.h"
 #include "WindowSight.h"
 #include "Styling/CoreStyle.h"
 #include "TimePanel.h"
@@ -157,6 +158,10 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
 				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 3, 0, 0)
+			[
+				SNew(STentPanel, Args._Tent).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }).OnUse_Lambda([this] { Awake(); GoOn(); })
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]

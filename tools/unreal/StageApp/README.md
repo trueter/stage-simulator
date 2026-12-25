@@ -2,7 +2,7 @@
 
 The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
-It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser is dark meanwhile, because the app does not read its channels. The fourth channel of the sign's filled areas is not shown, nor is the crowd.
+It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown, nor is the crowd.
 
 ## Looking around
 
@@ -15,7 +15,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
 | 1 to 9, or the buttons | Flies to a view. More views has the other eight of the stage page, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city |
 | 0, or a double-click | Back to the first view |
-| N and B, or Light demos | Next light demo, the one before, or a list of them |
+| N and B, or Light demos | Next light demo, the one before, or a list of them with a slider for [the video on the tent](#the-video-on-the-tent) |
 | T, or Time of day | Clock, clouds and haze, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
@@ -60,7 +60,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |
 | `begin_work`, `next_step`, `finish_work` | Takes control under a name, with a goal and steps, says which step it is at, and gives control up |
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
-| `set_camera`, `play_demo`, `pause` | As with the keys |
+| `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
@@ -127,7 +127,7 @@ What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (th
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
 - `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds), [the sky](#the-sky-and-the-time-of-day), [mirror balls and candles](#mirror-balls-and-candles) and [the laser](#the-laser).
-- `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
+- `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The colours of the video on the tent come after the channels in the same frame. The laser is not part of it.
 - `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `plan.ts` writes `Content/Data/plan.txt`, the drawing for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageApp/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
@@ -221,6 +221,16 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 - Not taken over: the glow round the laser in the haze, and the light demos do not choose a pattern, which the page does only in its demo flight.
 
 `laser.test.ts` runs both on the processor: every beam of all seven patterns ends within a tenth of a millimetre of where the page has it, and four pictures are 0.1 to 0.7% away from the page's (`Tests/laser.png`).
+
+## The video on the tent
+
+When it gets dark, every light demo projects three colours on the inner side of the tent, where they flow into each other. By day some of the sun comes through the cloth instead. Both are as on the page.
+
+- `packages/lights/src/tent.ts` knows what a light program shows there and how bright it is at which hour. `demos.ts` writes that behind the channels of every frame, and `StageTent` gives it to the material.
+- The pattern is the page's own shader code (`packages/renderer/src/tent-shader.ts`). `shader-code.ts` puts it into Unreal's words, and `Scripts/ground.py` into the material of the cloth, so nothing has to be written twice.
+- The page adds an even light under the tent for the video. Here Unreal's bounced light does that. Only the mirror balls get the page's number, because they do not see bounced light.
+
+`tent.test.ts` compares colours, brightness and speed with the page for every light program, and runs the pattern on the processor.
 
 ## One shader for all LEDs
 

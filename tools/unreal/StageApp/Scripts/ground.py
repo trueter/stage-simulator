@@ -1,4 +1,4 @@
-"""The plain out to the horizon with its streets, mirror balls and flames, and the pictures that sky and plain are made of. For level.py."""
+"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, and the pictures that sky and plain are made of. For level.py."""
 import json
 import os
 
@@ -83,13 +83,13 @@ class Sheet:
         return made
 
     def code(self, text, kind, about, file='Ground', **inputs):
-        """A piece of shader code that can use a file in Shaders."""
+        """A piece of shader code that can use a file in Shaders, or None."""
         sockets = []
         for name in inputs:
             socket = unreal.CustomInput()
             socket.set_editor_property('input_name', name)
             sockets.append(socket)
-        made = self.node('Custom', code=text, output_type=kind, description=about, inputs=sockets, include_file_paths=[f'/Stage/{file}.ush'])
+        made = self.node('Custom', code=text, output_type=kind, description=about, inputs=sockets, include_file_paths=[f'/Stage/{file}.ush'] if file else [])
         for name, source in inputs.items():
             self.wire(source, made, name)
         return made
@@ -179,3 +179,26 @@ def sparkle():
     shape('Cylinder', 'String')
     fire = Sheet('M_Flame', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
     fire.end(emissive_color=fire.node('Multiply', (('A', fire.node('Constant3Vector', constant=unreal.LinearColor(*about['flame'], 1))), ('B', fire.node('ScalarParameter', parameter_name='Candela', default_value=10.0)))))
+
+
+def tent(cloth):
+    """The cloth of the tent. Its inner side shines with the video of the light demo, and some of the sun comes through. The code for the video is the page's own, StageTent.cpp gives it its numbers. cloth: the painted texture."""
+    with open(os.path.join(PROJECT, 'Saved', 'Sky', 'tent.json')) as f:
+        about = json.load(f)
+    if not cloth:
+        raise RuntimeError('The tent has no painted texture. Run StageTest/run.sh first.')
+    sheet = Sheet('M_Tent', two_sided=True)
+    node = sheet.node
+    paint = node('Multiply', (('A', node('TextureSample', texture=cloth)), ('B', node('Constant3Vector', constant=unreal.LinearColor(*about['paint'], 1)))))
+    text = '\n'.join((
+        'const float3 vW = At.xzy / 100;',  # the names of the page
+        'const float3 uP[3] = {First, Second, Third};',
+        'const float uT = Flowed;',
+        about['video'],
+        'const float3 Out = Normal.xzy * Side;',  # towards the camera
+        f'const float Through = max(dot(-Out, KeyWay), 0) * {about["sun"]:.4f} / 3.14159265f;',
+        'return ((Side > 0 ? Strength : 0) * c + Key * Through) * Paint * Candela;'))
+    colours = {name: node('VectorParameter', parameter_name=name) for name in ('First', 'Second', 'Third', 'KeyWay', 'Key')}
+    shows = sheet.code(text, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 'Video', None, At=node('TruncateLWC', (('', node('WorldPosition')),)), Normal=node('VertexNormalWS'), Side=node('TwoSidedSign'), Paint=paint,
+                       Flowed=node('ScalarParameter', parameter_name='Flowed'), Strength=node('ScalarParameter', parameter_name='Strength'), Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **colours)
+    return sheet.end(base_color=paint, roughness=node('Constant', r=.95), emissive_color=shows)

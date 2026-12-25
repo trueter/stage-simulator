@@ -119,7 +119,7 @@ void AStageShow::Tick(float Seconds)
 		bPainted = false;
 		Show(Newest);
 	}
-	else if (!bLive && Choice >= 0 && Player->Newest(Newest)) Show(Newest);
+	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video)) Show(Newest);
 }
 
 const TArray<FText>& AStageShow::Demos()

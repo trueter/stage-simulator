@@ -8,6 +8,7 @@
 
 class AStageShow;
 class AStageSky;
+class AStageTent;
 class FSparklePass;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
@@ -22,7 +23,7 @@ class AStageSparkle : public AActor
 public:
 	AStageSparkle();
 	/** Empty if it worked, otherwise what went wrong. */
-	FString Begin(AStageShow* InShow, AStageSky* InSky);
+	FString Begin(AStageShow* InShow, AStageSky* InSky, AStageTent* InTent);
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -31,6 +32,7 @@ private:
 
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
+	TWeakObjectPtr<AStageTent> Tent;
 	std::vector<Stage::ZoneRun> Runs;
 	float Throws[Stage::Zones] = {}, Fills[Stage::Zones] = {}; // how much of a zone the balls throw back, and how much of it is everywhere under the tent
 	FVector From[2] = {FVector::ZeroVector, FVector::ZeroVector};

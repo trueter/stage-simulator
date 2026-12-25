@@ -17,6 +17,7 @@
 #include "SparklePass.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageTent.h"
 
 static constexpr double TurnsPerSecond = .012;
 
@@ -42,10 +43,11 @@ UStaticMeshComponent* AStageSparkle::Hang(UStaticMesh* Shape, UMaterialInterface
 	return Part;
 }
 
-FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky)
+FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky, AStageTent* InTent)
 {
 	Show = InShow;
 	Sky = InSky;
+	Tent = InTent;
 	UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/Ball.Ball"));
 	UStaticMesh* String = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/String.String"));
 	UMaterialInterface* Mirror = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Mirror.M_Mirror"));
@@ -118,6 +120,7 @@ void AStageSparkle::Tick(float Seconds)
 	const auto Colour = [](const Stage::Three& C, float Times) { return FLinearColor(C.X, C.Y, C.Z) * Times; };
 	const std::array<Stage::Light3, Stage::Zones> Given = Stage::LightOfZones(Runs, Show->Shown());
 	FLinearColor Thrown(0, 0, 0), Under = Colour(Now.KeyColour, Now.KeyStrength * FMath::Max(0.f, Now.KeyDir.Y) * .055f);
+	if (Tent.IsValid()) Under += Tent->Under();
 	for (int32 I = 0; I < Stage::Zones; I++)
 	{
 		const FLinearColor Its(Given[I].Rgb[0], Given[I].Rgb[1], Given[I].Rgb[2]);

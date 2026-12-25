@@ -9,6 +9,13 @@
 
 namespace Stage
 {
+	/** What a light program projects on the tent: three colours as light, how bright, and how fast they flow. demos.ts writes it after the channels of a frame. */
+	struct Tent
+	{
+		float Colours[3][3] = {};
+		float Strength = 0, Speed = 0;
+	};
+
 	/** Use it from one thread only. */
 	class DemoScript
 	{
@@ -23,7 +30,7 @@ namespace Stage
 		int Draw(int Choice, double Seconds);
 
 		std::vector<std::string> Names; // the first one plays all others in turn
-		std::vector<uint8_t> Frame;     // the script writes straight into it, so it never changes its size
+		std::vector<uint8_t> Frame;     // the script writes straight into it, so it never changes its size. A Tent comes after the channels
 		std::string Problem;
 
 	private:
