@@ -86,11 +86,11 @@ struct Stage::DemoScript::Engine
 		return Out;
 	}
 
-	bool Begin(std::vector<uint8_t>& Frame)
+	bool Begin(std::vector<uint8_t>& Into)
 	{
 		Value Buffer = nullptr;
 		Function = Run("demos.draw");
-		return Function && Worked(CreateExternalArrayBuffer(Frame.data(), unsigned(Frame.size()), nullptr, nullptr, &Buffer)) && Worked(CreateTypedArray(Uint8, Buffer, 0, unsigned(Frame.size()), &Array))
+		return Function && Worked(CreateExternalArrayBuffer(Into.data(), unsigned(Into.size()), nullptr, nullptr, &Buffer)) && Worked(CreateTypedArray(Uint8, Buffer, 0, unsigned(Into.size()), &Array))
 			&& Worked(AddRef(Function, nullptr)) && Worked(AddRef(Array, nullptr));
 	}
 
@@ -173,7 +173,7 @@ struct Stage::DemoScript::Engine
 		return Out;
 	}
 
-	bool Begin(std::vector<uint8_t>& Frame)
+	bool Begin(std::vector<uint8_t>& Into)
 	{
 		const JSValueRef Draws = Run("demos.draw");
 		if (!Draws) return false;
@@ -181,7 +181,7 @@ struct Stage::DemoScript::Engine
 		Function = JSValueToObject(Context, Draws, &Error);
 		if (Failed(Error)) return false;
 		JSValueProtect(Context, Function);
-		Array = JSObjectMakeTypedArrayWithBytesNoCopy(Context, kJSTypedArrayTypeUint8Array, Frame.data(), Frame.size(), nullptr, nullptr, &Error);
+		Array = JSObjectMakeTypedArrayWithBytesNoCopy(Context, kJSTypedArrayTypeUint8Array, Into.data(), Into.size(), nullptr, nullptr, &Error);
 		if (Failed(Error)) return false;
 		JSValueProtect(Context, Array);
 		return true;
