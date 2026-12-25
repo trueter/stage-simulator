@@ -160,7 +160,8 @@ float3 CrowdGlow(Texture2D Table, float Row, float3 At, float2 Part)
 	if ((Bone == 7 || Bone == 9) && ((Wears >> 15) & 1)) Near += CrowdNear(length(float2(Beside - .09f, At.z)) - .066f, At.y - .13f); // ankles
 	const float4 One = CrowdCell(Table, Row, 4);
 	const float3 Lamp = One.w < .01f ? One.xyz : (One.xyz + CrowdCell(Table, Row, 5).xyz) * .39f; // the middle of the pattern
-	return Lamp * Near * (CrowdPaint(Table, Row, Part.y) * .1f + .012f);
+	Near /= 1 + .4f * Near; // somebody with many of them does not become one bright patch
+	return Lamp * Near * (CrowdPaint(Table, Row, Part.y) * .07f + .0085f);
 }
 
 /** Where the shadow under somebody is. Off: from -1 to 1 both ways. */
