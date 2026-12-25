@@ -34,7 +34,7 @@ ${lightSlider('Speed', 'f-speed', 'wires', { unit: '×' })}${lightSlider('In tur
 ${lightSlider('Speed', 's-speed', 'sign', { unit: '×' })}</details></div></section>
 <section id="p-laser" inert hidden><p id="over-laser" role="status" hidden></p><div class="two"><label class="sw"><input type="checkbox" id="l-on"> Laser on</label><label class="sw"><input type="checkbox" id="l-auto" checked> Let the demo run it</label></div>
 <div class="chips" id="l-pattern"></div><div class="chips" id="l-color"></div>
-${laserSlider('Beams', 'beams', 14)}${laserSlider('Spread', 'spread', 70)}${laserSlider('Up or down', 'tilt', -4)}${laserSlider('Speed', 'speed', .5)}${laserSlider('Brightness', 'bright', .8)}</section>
+${laserSlider('Beams', 'beams', 14)}${laserSlider('Spread', 'spread', 70)}${laserSlider('Up or down', 'tilt', -4)}${laserSlider('Rotation', 'turn', 0)}${laserSlider('Speed', 'speed', .5)}${laserSlider('Brightness', 'bright', .8)}</section>
 <section id="p-view" inert hidden><div class="cards" id="views"></div><p>Drag to look around, pinch to zoom. Tap a light to see what it is.</p>
 </section>
 <section id="p-patch" inert hidden><div id="find"><input type="search" id="q" placeholder="Name, u12, ch 100 or 12.100" aria-label="Find a light by its name, universe or channel" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><output id="found" for="q"></output></div>

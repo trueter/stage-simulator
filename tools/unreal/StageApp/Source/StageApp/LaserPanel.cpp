@@ -77,6 +77,7 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Beams", "Beams"), ELaserPart::Beams, [](double V) { return FText::AsNumber(FMath::RoundToInt(V)); })]
 				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Spread", "Spread"), ELaserPart::Spread, Degrees)]
 				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Tilt", "Up or down"), ELaserPart::Tilt, Degrees)]
+				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Rotation", "Rotation"), ELaserPart::Rotation, [](double V) { return V == 0 ? LOCTEXT("Off", "Off") : FText::FromString(FString::Printf(TEXT("%+.0f\u00b0/s"), V)); })]
 				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Speed", "Speed"), ELaserPart::Speed, [](double V) { return FText::Format(LOCTEXT("Times", "{0}\u00d7"), FText::FromString(FString::Printf(TEXT("%.1f"), V))); })]
 				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Bright", "Brightness"), ELaserPart::Bright, [](double V) { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(V * 100))); })]
 			]
@@ -99,13 +100,17 @@ TSharedRef<SWidget> SLaserPanel::Slider(const FText& Name, ELaserPart Part, TFun
 			})
 			.OnValueChanged_Lambda([this, Part](float Value)
 			{
-				if (Laser.IsValid()) Laser->Set(Part, FMath::Lerp(Laser->Range(Part).Least, Laser->Range(Part).Most, double(Value)));
+				if (Laser.IsValid())
+				{
+					const double Wanted = FMath::Lerp(Laser->Range(Part).Least, Laser->Range(Part).Most, double(Value));
+					Laser->Set(Part, Part == ELaserPart::Rotation && FMath::Abs(Wanted) < 8 ? 0 : Wanted); // off is easy to hit
+				}
 				OnUse.ExecuteIfBound();
 			})
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(48).HAlign(HAlign_Right)[SNew(STextBlock).Font(LaserFont(12)).Text_Lambda([this, Part, Say = MoveTemp(Say)] { return Laser.IsValid() ? Say(Laser->Get(Part)) : FText(); })]
+			SNew(SBox).WidthOverride(62).HAlign(HAlign_Right)[SNew(STextBlock).Font(LaserFont(12)).Text_Lambda([this, Part, Say = MoveTemp(Say)] { return Laser.IsValid() ? Say(Laser->Get(Part)) : FText(); })]
 		];
 }
 

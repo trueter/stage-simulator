@@ -3,7 +3,7 @@ import { MathUtils, Quaternion, Vector3 } from 'three';
 import { clock, createFlight, createSky, defaults, exportFiles, outline, wordsOf } from '@stage/core';
 import type { EventDefinition, Fixture, Point2, View } from '@stage/core';
 import { byName, EVENING, LASER_COLORS, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
-import { createScene, laserDefaults, QUALITIES } from '@stage/renderer';
+import { createScene, laserDefaults, QUALITIES, turnOf } from '@stage/renderer';
 import type { LaserSettings, Look, QualityName } from '@stage/renderer';
 import { drawingPage } from './drawing.ts';
 import type { Extra, MakeExtra } from './extras.ts';
@@ -156,8 +156,9 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   btns('l-pattern', LASER_PATTERNS, n => { LASER.pattern = n; laserUi(); }); btns('l-color', LASER_COLORS, c => { LASER.color = c; laserUi(); });
   for (const b of $('l-color').children) { b.setAttribute('aria-label', b.textContent); b.title = b.textContent; b.textContent = ''; b.style.background = b.dataset.k === 'rainbow' ? 'conic-gradient(#f33,#fc3,#3f6,#3cf,#63f,#f3c,#f33)' : b.dataset.k; }
   for (const k of ['beams', 'spread', 'tilt', 'speed', 'bright'] as const) $('l-' + k).oninput = (e: any) => { LASER[k] = +e.target.value; laserUi(); };
+  $('l-turn').oninput = (e: any) => { const v = +e.target.value; LASER.turn = Math.abs(v) < 8 ? 0 : v; laserUi(); }; // off is easy to hit
   $('l-on').onchange = (e: any) => { LASER.on = e.target.checked; }; $('l-auto').onchange = (e: any) => { LASER.auto = e.target.checked; playUi(); };
-  function laserUi() { press('l-pattern', LASER.pattern); press('l-color', LASER.color); $('l-on').checked = LASER.on; for (const [k, f] of [['beams', (v: number) => v], ['spread', (v: number) => v + '°'], ['tilt', (v: number) => (v > 0 ? '+' : '') + v + '°'], ['speed', (v: number) => v.toFixed(1) + '×'], ['bright', (v: number) => Math.round(v * 100) + '%']] as const) { $('l-' + k).value = LASER[k]; $('l-' + k).nextElementSibling.textContent = f(LASER[k]); } $('l-beams').disabled = ['Liquid sky', 'Tunnel'].includes(LASER.pattern); }
+  function laserUi() { press('l-pattern', LASER.pattern); press('l-color', LASER.color); $('l-on').checked = LASER.on; for (const [k, f] of [['beams', (v: number) => v], ['spread', (v: number) => v + '°'], ['tilt', (v: number) => (v > 0 ? '+' : '') + v + '°'], ['speed', (v: number) => v.toFixed(1) + '×'], ['bright', (v: number) => Math.round(v * 100) + '%']] as const) { $('l-' + k).value = LASER[k]; $('l-' + k).nextElementSibling.textContent = f(LASER[k]); } const turn = turnOf(LASER); $('l-turn').value = turn; $('l-turn').nextElementSibling.textContent = turn ? `${turn > 0 ? '+' : ''}${turn}°/s` : 'Off'; $('l-beams').disabled = ['Liquid sky', 'Tunnel'].includes(LASER.pattern); }
   // setup
   btns('setup', [['s-size', 'Sizes'], ['s-show', 'Show and hide'], ['s-gfx', 'Graphics'], ['s-file', 'Files']], k => { for (const i of ['s-size', 's-show', 's-gfx', 's-file']) $(i).hidden = i !== k; press('setup', k); }); press('setup', 's-size');
   function groups() { const g = [...new Set([...(def.crowd ? ['Crowd'] : []), ...scene.stage.meshes.map(m => m.group), ...scene.stage.fixtures.map(f => f.group)])]; $('groups').replaceChildren(...g.map(n => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = !scene.hidden.has(n); i.onchange = () => { i.checked ? scene.hidden.delete(n) : scene.hidden.add(n); scene.show(); }; l.append(i, n); return l; })); }
@@ -210,7 +211,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     scene.light({
       dt, time, from: programs[progA], to: programs[progB], m: ease(fade), level: +$('master').value, pace, projection: received || alone ? 0 : +$('proj').value, haze: +$('haze').value, people: +$('folk').value,
       patterns: { spirals: on ? auto : petals.mode, poles: on ? auto : petals.legs, t: petals.t, spread: on ? .5 : +$('f-spread').value, sign: on ? SIGN_AUTO : sign.parts, signT: sign.t },
-      laser: dark ? { ...LASER, on: false } : on && LASER.auto ? { ...LASER, tilt: -4, ...demoLaser, on: LASER.on && !!demoLaser.on } : LASER, received, check,
+      laser: dark ? { ...LASER, on: false } : on && LASER.auto ? { ...LASER, tilt: -4, turn: undefined, ...demoLaser, on: LASER.on && !!demoLaser.on } : LASER, received, check,
     });
     for (const x of extras) x.update?.(dt);
     if (!extras.some(x => x.camera?.(dt)) && !playback?.following) ctl.update();

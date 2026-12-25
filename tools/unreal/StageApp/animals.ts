@@ -61,6 +61,7 @@ function cat(): AnimalKind {
     for (const up of [-1, 1]) add(new T.BoxGeometry(.085, .0045, .0045).rotateZ(side * up * .15).translate(side * .165, y - .02 + up * .013, out(side * .11, y - .02) - .004), 'head', 'dark');
     for (const [bone, from] of [['front', LEG.front], ['back', LEG.back]] as const) {
       const x = side * LEG.x; add(ball(x, LEG.y, from, .052), bone, 'fur', { side }); add(rod(.05, .043, .03, LEG.y, x, from), bone, 'fur', { side }); add(ball(x, .034, from - .018, .05, .034, .064), bone, 'extra', { side });
+      add(new T.LatheGeometry([[.05, .03], [.05, .066], [.04, .074]].map(([r, up]) => new T.Vector2(r, up)), 14).translate(x, 0, from), bone, 'extra', { side }); // a short sock, for a clean edge
     }
   }
   add(ball(0, .36, .01, .098, .115, .24, 16), 'body', 'fur'); add(ball(0, .4, -.17, .1, .1, .1), 'body', 'fur');

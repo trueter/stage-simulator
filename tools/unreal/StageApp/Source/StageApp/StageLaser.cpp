@@ -14,7 +14,7 @@
 #include "StageSky.h"
 
 /** In the order of ELaserPart. */
-static constexpr double Stage::LaserSettings::* LaserNumbers[AStageLaser::Parts] = {&Stage::LaserSettings::Beams, &Stage::LaserSettings::Spread, &Stage::LaserSettings::Tilt, &Stage::LaserSettings::Speed, &Stage::LaserSettings::Bright};
+static constexpr double Stage::LaserSettings::* LaserNumbers[AStageLaser::Parts] = {&Stage::LaserSettings::Beams, &Stage::LaserSettings::Spread, &Stage::LaserSettings::Tilt, &Stage::LaserSettings::Rotation, &Stage::LaserSettings::Speed, &Stage::LaserSettings::Bright};
 
 AStageLaser::AStageLaser() { PrimaryActorTick.bCanEverTick = true; }
 
@@ -47,7 +47,11 @@ FString AStageLaser::Begin(AStageShow* InShow, AStageSky* InSky)
 		Room.Blocks.push_back(Block);
 	}
 
-	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("patterns"))) PatternNames.Add(FText::FromString(V->AsObject()->GetStringField(TEXT("name"))));
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("patterns")))
+	{
+		PatternNames.Add(FText::FromString(V->AsObject()->GetStringField(TEXT("name"))));
+		Usual.Add(V->AsObject()->GetNumberField(TEXT("turn")));
+	}
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("colors")))
 	{
 		const TSharedPtr<FJsonObject> One = V->AsObject();
@@ -59,7 +63,7 @@ FString AStageLaser::Begin(AStageShow* InShow, AStageSky* InSky)
 		Known.Add(Next);
 	}
 
-	static const TCHAR* const Names[Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("speed"), TEXT("bright")};
+	static const TCHAR* const Names[Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("turn"), TEXT("speed"), TEXT("bright")};
 	const TSharedPtr<FJsonObject> Limits = All->GetObjectField(TEXT("ranges")), Opens = All->GetObjectField(TEXT("opens"));
 	for (int32 I = 0; I < Parts; I++)
 	{
@@ -69,6 +73,7 @@ FString AStageLaser::Begin(AStageShow* InShow, AStageSky* InSky)
 		Ranges[I].Step = One->GetNumberField(TEXT("step"));
 		Set(ELaserPart(I), Opens->GetNumberField(Names[I]));
 	}
+	bOwnRotation = false;
 	Its.bOn = Opens->GetBoolField(TEXT("on"));
 	SetColour(Opens->GetIntegerField(TEXT("color")));
 	Pass = FSceneViewExtensions::NewExtension<FLaserPass>(GetWorld());
@@ -90,13 +95,17 @@ void AStageLaser::Lead(bool bIt)
 void AStageLaser::Cue(const Stage::LaserSettings& Wanted, double Bright)
 {
 	Cued = Wanted;
+	const int32 Number = int32(Wanted.Pattern);
+	Cued.Rotation = Usual.IsValidIndex(Number) ? Usual[Number] : 0;
 	CuedBright = Bright;
 }
 
 void AStageLaser::SetPattern(int32 Number)
 {
 	bLed = false;
-	if (PatternNames.IsValidIndex(Number)) Its.Pattern = Stage::LaserPattern(Number);
+	if (!PatternNames.IsValidIndex(Number)) return;
+	Its.Pattern = Stage::LaserPattern(Number);
+	if (!bOwnRotation) Its.Rotation = Usual[Number];
 }
 
 void AStageLaser::SetColour(int32 Number)
@@ -117,6 +126,7 @@ void AStageLaser::Set(ELaserPart Part, double Value)
 {
 	const FRange& Limits = Range(Part);
 	if (Part != ELaserPart::Speed && Part != ELaserPart::Bright) bLed = false;
+	if (Part == ELaserPart::Rotation) bOwnRotation = true;
 	Its.*LaserNumbers[int32(Part)] = FMath::Clamp(Limits.Least + FMath::RoundToDouble((Value - Limits.Least) / Limits.Step) * Limits.Step, Limits.Least, Limits.Most);
 }
 
@@ -127,7 +137,8 @@ void AStageLaser::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Pass || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	Passed += Seconds * (Show.IsValid() ? Show->Look().Pace() : 1);
+	const double Step = Seconds * (Show.IsValid() ? Show->Look().Pace() : 1);
+	Passed += Step;
 	FLaserNow Now;
 	Stage::LaserSettings L = bLed ? Cued : Its;
 	if (bLed)
@@ -136,10 +147,14 @@ void AStageLaser::Tick(float Seconds)
 		L.Speed = Its.Speed;
 		L.Bright = Its.Bright * CuedBright;
 	}
+	Moved += Step * L.Speed;
+	Turned = Stage::TurnFurther(L.Pattern == Last ? Turned : 0, L.Rotation, Step); // a new pattern begins level
+	Last = L.Pattern;
+	L.Speed = 1; // it is in Moved
 	if (L.bOn && !IsHeldBack())
 	{
 		const float Night = Sky->Light().Night;
-		Now.Beams = Stage::BeamsNow(L, Passed, Room);
+		Now.Beams = Stage::BeamsNow(L, Moved, Turned, Room);
 		Now.From = FVector3f(float(Room.From[0]), float(Room.From[1]), float(Room.From[2]));
 		Now.bSheet = Stage::IsSheet(L.Pattern);
 		Now.Time = float(FMath::Fmod(Passed, 10000.));
