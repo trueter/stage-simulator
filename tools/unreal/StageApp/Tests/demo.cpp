@@ -1,6 +1,6 @@
 // Runs the light programs as the app does, without Unreal, for app.test.ts.
 // demo <demos.js> <channels> [<choice> <seconds>]...   Prints a line for every pair: the program that shows, and the frame in hex. The last line: milliseconds a frame.
-#include "../Source/StageApp/DemoPlayer.h"
+#include "../Source/StageApp/DemoScript.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
