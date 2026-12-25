@@ -47,7 +47,7 @@ export function awayFrom([ax, az, bx, bz]: number[], x: number, z: number) {
 }
 
 /** Colour of dry grass, for a shade of 1. */
-export const GRASS = [.95, .78, .5];
+export const GRASS = [.5, .37, .18];
 const TUFTS = 1500, BLADES = 16;
 
 /** One tuft, a metre tall: three corners for each blade with x, y and z, the direction they face, and their shade. Then every tuft on the plain: x, z, how far it is turned (radians), its size. */

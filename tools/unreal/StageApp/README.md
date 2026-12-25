@@ -175,6 +175,7 @@ Seen on 25 December 2026, on the M1 Max, with the demos:
 
 ### Finding out more
 
+- `STAGE_TRY="stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
 
@@ -206,6 +207,7 @@ Six mirror balls hang over the booth. Each of their small mirrors shows what it 
 - They have no address of their own. `sparkle.ts` writes which channels light which zone of the stage, and `Sparkle.h` adds up how much light every zone gives now. So the balls follow a demo and light data from MadMapper alike.
 - `Shaders/Mirror.ush` has the mirrors and the spots, as `mirror-shader.ts` has them for the page. What a mirror sees of the stage comes from the stage's own `look.ts`. `Scripts/ground.py` puts the mirrors into a material, and `Source/StageLight/SparklePass.cpp` adds the spots to everything round the balls.
 - The same step adds the light of the candles (`Shaders/Candle.ush`), so they need no lights of Unreal's. The page works it out only at the corners of a surface. Here every pixel has its own, so a table is brighter right under the flame.
+- The glow round a flame is a small picture that faces the camera. On the page the flame itself makes it, because the camera there lets everything bright glow. Here the LEDs are so much brighter that nothing of it was left.
 - Spots and candlelight go through things that stand in their way, as on the page, and do not bounce.
 - There is nothing to switch, so agents have no tool for them.
 
