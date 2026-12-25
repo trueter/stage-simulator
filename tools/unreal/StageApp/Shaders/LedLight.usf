@@ -1,0 +1,29 @@
+// Adds the light of all LEDs to the picture in one step. LedLight.cpp starts it when Unreal has drawn all surfaces and not yet lit them.
+#include "/Engine/Private/Common.ush"
+#include "/Stage/LedLight.ush"
+
+// What Unreal has written down about every surface (its GBuffer)
+Texture2D SurfaceNormal; // GBufferA
+Texture2D SurfaceKind;   // GBufferB: metallic, specular, roughness, and in the lower four bits of alpha how it takes light
+Texture2D SurfacePaint;  // GBufferC
+Texture2D SurfaceDepth;
+float3 LedCorner;        // the corner of the grid, as seen from the camera
+
+void MainPS(float4 SvPosition : SV_POSITION, out float4 Out : SV_Target0)
+{
+	Out = 0;
+	const int3 Pixel = int3(SvPosition.xy, 0);
+	const float4 Kind = SurfaceKind.Load(Pixel);
+	if ((uint(round(Kind.a * 255)) & 15) == 0) return; // the sky, and what only shines by itself
+
+	const float4 Place = mul(float4(SvPosition.xy, SurfaceDepth.Load(Pixel).r, 1), View.SVPositionToTranslatedWorld);
+	const float3 At = Place.xyz / Place.w, Paint = SurfacePaint.Load(Pixel).rgb;
+	FLedSurface S;
+	S.At = At - LedCorner;
+	S.Normal = normalize(SurfaceNormal.Load(Pixel).xyz * 2 - 1);
+	S.ToEye = normalize(View.TranslatedWorldCameraOrigin - At);
+	S.Matt = Paint * (1 - Kind.r);
+	S.Shine = lerp((.08 * Kind.g).xxx, Paint, Kind.r);
+	S.Roughness = max(Kind.b, .04);
+	Out.rgb = LightOfAllLeds(S) * View.PreExposure;
+}

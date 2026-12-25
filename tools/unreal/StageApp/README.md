@@ -16,6 +16,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until the first light data
 | 1 to 9, or the buttons | Flies to a view |
 | 0, or a double-click | Back to the first view |
 | F, H | Full screen, help |
+| Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
 
 ## Two ways to run it
@@ -26,7 +27,8 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
     ./app.sh         # to use it or hand it on: packages App/Why Not Stage.app, which needs no Unreal
     ./app.sh full    # the same from the beginning, if something seems stale
     ./app.sh test    # runs the packaged app with a test signal that stays on this Mac, measures and takes pictures
-    ./app.sh compare # the test once for each engine setting in question, about six minutes
+    ./app.sh compare # the test once for each engine setting in question, about seven minutes
+    ./app.sh shader  # the test with Unreal's own lights and with one shader for all LEDs, and pictures of both
     ./app.sh waits   # how long the graphics chip stands still between drawing steps, without Unreal
 
 On an M1 Max packaging takes about three and a half minutes the first time and one to one and a half after that. Packaging again does only what has changed. The app is signed for the Mac that built it. Another Mac will warn before opening it, because it is not notarised by Apple.
@@ -36,6 +38,7 @@ On an M1 Max packaging takes about three and a half minutes the first time and o
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `../StageTest/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data and knows nothing about Unreal. `app.test.ts` checks that it gives the same frame as `tools/bridge`.
+- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds).
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
 
@@ -66,3 +69,26 @@ Still pictures look the same. How thin strips look while the camera moves has no
 
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
+
+## One shader for all LEDs
+
+Off unless you turn it on: Control and L in the app, or `STAGE_SET=stage.LedShader=1 ./app.sh test`. With Control and R the app says which of the two is on.
+
+Unreal draws one step over the picture for each light. With the shader, the 146 lights that throw no shadow are one step together. The six that throw one stay Unreal's.
+
+- `LedGrid.cpp` notes once which lights reach which cubic metre of the stage, because the lights never move. So the shader asks about 26 lights for a point on a surface instead of 146 (counted in the front view, where 19 of them reach it).
+- `LedLight.cpp` starts the shader through Unreal's official hook right after all surfaces are drawn, and sends it the colours of every frame. The engine is not changed.
+- `Shaders/LedLight.ush` has the light itself: reach and falloff are those of Unreal's own point lights, as in the shaders of 5.9.0, and the reflection is close to theirs.
+- `HideLights.cpp` keeps Unreal from drawing the same 146 lights again. Unreal still knows them, so bounced light and haze stay. This is the only part that needs the inside of Unreal's renderer, so look here first if a new version of Unreal breaks something. If the lights are ever left on, the stage is twice as bright.
+- If Unreal keeps its surfaces in another way than expected (Substrate's adaptive GBuffer), the shader does nothing and Unreal's lights stay. `./app.sh test` says so in its result.
+
+`app.test.ts` runs the shader on the processor, without Unreal: a lamp gives as much light as it should, a surface never gives back more than it gets, and the grid gives the same light as asking all 146 lights.
+
+Measured on 25 December 2026 like the numbers under Speed, over the nine views:
+
+| Frames a second | Unreal's own lights | One shader |
+| --- | --- | --- |
+| Packaged app | 52 to 84 | 96 to 123 |
+| `./app.sh run` | 67 to 94 | 99 to 123 |
+
+Two runs of each in turn for the packaged app, one for `./app.sh run`. The view Logo fell to 65 in one of the two runs with the shader and had 105 in the other. The display has 120 Hz, which may be what limits the fastest views. In still pictures the brightness of each view differs by less than 1%, and bounced light and haze are still there. Unreal left out 62 to 146 of its steps, depending on how many lights a view sees. Not checked yet: flicker while the camera moves, and a show from MadMapper itself. Further lights should cost the shader less than they cost Unreal, because they add no steps; that is not measured.

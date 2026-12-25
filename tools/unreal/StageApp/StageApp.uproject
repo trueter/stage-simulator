@@ -4,6 +4,7 @@
 	"Category": "",
 	"Description": "The Why Not stage as an app of its own, lit by MadMapper",
 	"Modules": [
+		{ "Name": "StageLight", "Type": "Runtime", "LoadingPhase": "PostConfigInit" },
 		{ "Name": "StageApp", "Type": "Runtime", "LoadingPhase": "Default" }
 	],
 	"Plugins": [

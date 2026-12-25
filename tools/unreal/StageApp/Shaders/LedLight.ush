@@ -1,0 +1,62 @@
+// What all LED lights together do to one point of a surface.
+// Knows nothing about Unreal, so Tests/light.cpp runs it on the processor and checks it.
+// Lengths are in centimetres from the corner of the grid. Light is in candela times 10000, so that dividing by square centimetres gives lux.
+#pragma once
+
+StructuredBuffer<float4> LedPlaces;  // for every light: where it is, and 1 / the square of its reach
+StructuredBuffer<float4> LedColours; // for every light: red, green and blue now, and its size
+StructuredBuffer<uint> LedCells;     // from LedGrid.cpp: which lights reach which cell of the grid
+int3 LedCellCount;
+float LedCellsPerCm;
+
+struct FLedSurface
+{
+	float3 At;
+	float3 Normal;
+	float3 ToEye;
+	float3 Matt;    // colour of the light that the surface scatters
+	float3 Shine;   // colour of the light that it reflects when seen from the front
+	float Roughness;
+};
+
+/** One light on a surface, with the reach, the falloff and the GGX reflection of Unreal's own point lights. */
+float3 LightOfLed(FLedSurface S, float EyeAngle, float4 Place, float4 Colour)
+{
+	const float3 Way = Place.xyz - S.At;
+	const float Far2 = dot(Way, Way), Part = Far2 * Place.w;
+	if (Part >= 1) return float3(0, 0, 0);
+	const float3 ToLight = Way * rsqrt(max(Far2, .0001f));
+
+	// A light with a size is not gone at once when its middle sinks below the surface
+	const float Wide = min(Colour.w * rsqrt(Far2 + 1), 1.f), Straight = dot(S.Normal, ToLight);
+	if (Straight <= -Wide) return float3(0, 0, 0);
+	const float Angle = Straight < Wide ? (Straight + Wide) * (Straight + Wide) / (4 * Wide) : Straight;
+	const float Edge = 1 - Part * Part, Falloff = Edge * Edge / (Far2 + 1);
+
+	const float3 Half = normalize(ToLight + S.ToEye);
+	const float NoH = saturate(dot(S.Normal, Half)), VoH = saturate(dot(S.ToEye, Half));
+	// The reflection of a larger light is wider and so much darker that it stays the same amount of light
+	const float A = S.Roughness * S.Roughness, Wider = min(A + Wide * .5f, 1.f);
+	const float Lobe = NoH * NoH * (Wider * Wider - 1) + 1, Peak = Wider * Wider / (3.14159265f * Lobe * Lobe);
+	const float Hidden = .5f / (Angle * (EyeAngle * (1 - A) + A) + EyeAngle * (Angle * (1 - A) + A) + .00001f);
+	const float Flat = 1 - VoH, Flat2 = Flat * Flat, Fresnel = Flat2 * Flat2 * Flat;
+	const float3 Reflected = S.Shine + (float3(1, 1, 1) - S.Shine) * Fresnel;
+
+	return Colour.xyz * (S.Matt / 3.14159265f + Reflected * (Peak * Hidden)) * (Falloff * Angle);
+}
+
+/** All lights that reach this place. The lights never move, so the grid already knows which ones. */
+float3 LightOfAllLeds(FLedSurface S)
+{
+	const int3 Cell = int3(floor(S.At * LedCellsPerCm));
+	if (Cell.x < 0 || Cell.y < 0 || Cell.z < 0 || Cell.x >= LedCellCount.x || Cell.y >= LedCellCount.y || Cell.z >= LedCellCount.z) return float3(0, 0, 0);
+	const uint List = uint((Cell.z * LedCellCount.y + Cell.y) * LedCellCount.x + Cell.x), End = LedCells[List + 1];
+	const float EyeAngle = saturate(abs(dot(S.Normal, S.ToEye)) + .00001f);
+	float3 Sum = float3(0, 0, 0);
+	for (uint I = LedCells[List]; I < End; I++)
+	{
+		const uint Led = LedCells[I];
+		Sum += LightOfLed(S, EyeAngle, LedPlaces[Led], LedColours[Led]);
+	}
+	return Sum;
+}

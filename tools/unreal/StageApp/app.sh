@@ -5,10 +5,12 @@
 #   ./app.sh full    the same, all from the beginning
 #   ./app.sh test    runs the packaged app with a moving test signal that stays on this Mac, measures the speed and takes pictures
 #   ./app.sh test run   the same without packaging
-#   ./app.sh compare    the test once for each setting in question, about six minutes. compare run: without packaging
+#   ./app.sh compare    the test once for each setting in question, about seven minutes. compare run: without packaging
+#   ./app.sh shader     the test with Unreal's own lights and with one shader for all LEDs, in the colours of the plan. shader run: without packaging
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
 # UNREAL_ENGINE=<path to the folder Engine> if the engine is not in the usual place, nor in ~/dev/unreal.
+# STAGE_SIGNAL=none   a test without light data, so every LED keeps the colour of the plan and pictures can be compared
 # STAGE_SET=r.One=1+r.Two=0 engine settings to try in a test
 # STAGE_TUNING=... other lights, see choose() in ../StageTest/Scripts/tuning.py
 set -e
@@ -17,8 +19,8 @@ app="$here/App/Why Not Stage.app" project="$here/StageApp.uproject" saved="$here
 node=node
 command -v mise >/dev/null && node="mise exec -- node"
 case ${1:-package} in
-  run | package | full | test | compare | waits) mode=${1:-package} ;;
-  *) sed -n '2,10p' "$0"; exit 1 ;;
+  run | package | full | test | compare | shader | waits) mode=${1:-package} ;;
+  *) sed -n '2,11p' "$0"; exit 1 ;;
 esac
 mkdir -p "$saved"
 
@@ -83,12 +85,25 @@ if [ "$mode" = waits ]; then
   exec "$saved/waits"
 fi
 
+if [ "$mode" = shader ]; then
+  for on in 0 1; do
+    echo "== $([ $on = 1 ] && echo "One shader for all LEDs" || echo "Unreal's own lights")"
+    STAGE_SIGNAL=none STAGE_SET=stage.LedShader=$on${STAGE_SET:++$STAGE_SET} "$0" test $2 | tee "$saved/shader-$on.txt"
+    pictures=$(sed -n 's/^Pictures: //p' "$saved/shader-$on.txt")
+    [ -n "$pictures" ] || exit 1
+    rm -rf "$saved/shader-$on"; cp -R "$pictures" "$saved/shader-$on"
+  done
+  echo "Both sets of pictures: $saved/shader-0 and shader-1"
+  exit
+fi
+
 if [ "$mode" = compare ]; then
   # First and last as it is: if those two differ, something else on the Mac changed and the rest does not count
   for set in "" \
     r.AntiAliasingMethod=4 \
     r.AntiAliasingMethod=1+r.ScreenPercentage=83 \
     r.LumenScene.SurfaceCache.CardCaptureRefreshFraction=0.125 \
+    stage.LedShader=1 \
     ""; do
     echo "== ${set:-as it is}"
     STAGE_SET=$set "$0" test $2 || echo "No result."
@@ -102,9 +117,11 @@ if [ "$mode" = test ]; then
     set -- open -W -n "$app" --args # opened like this it is in front. A covered window draws several times slower
   fi
   cd "$here/../../bridge"
-  $node fake-madmapper.ts "${STAGE_SIGNAL:-sacn}" afrikaburn-2027 why-not --interface 127.0.0.1 >"$saved/signal.log" 2>&1 &
-  signal=$!
-  trap 'kill $signal 2>/dev/null' EXIT
+  if [ "$STAGE_SIGNAL" != none ]; then
+    $node fake-madmapper.ts "${STAGE_SIGNAL:-sacn}" afrikaburn-2027 why-not --interface 127.0.0.1 >"$saved/signal.log" 2>&1 &
+    signal=$!
+    trap 'kill $signal 2>/dev/null' EXIT
+  fi
   touch "$saved/began"
   "$@" -StageTest -StageSpeed -StageInterface=127.0.0.1 ${STAGE_SET:+"-StageSet=$STAGE_SET"} >"$saved/output.log" 2>&1 || echo "It ended with status $?."
   # A finished app keeps its files in the Library
