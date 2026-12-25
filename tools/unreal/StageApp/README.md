@@ -11,7 +11,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | Drag | Turns round the stage |
 | Two fingers up or down, pinch, mouse wheel | Closer or further away |
 | Shift and drag, or drag with the right button | Moves sideways, up and down |
-| Option and drag | Looks around from where you stand |
+| Option and drag, on Windows Alt and drag | Looks around from where you stand |
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
 | 1 to 9, or the buttons | Flies to a view |
 | 0, or a double-click | Back to the first view |
@@ -37,14 +37,41 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
 
 On an M1 Max packaging takes about three and a half minutes the first time and one to one and a half after that. Packaging again does only what has changed. The app is signed for the Mac that built it. Another Mac will warn before opening it, because it is not notarised by Apple.
 
+## On Windows
+
+Built, packaged and run on a PC on 25 December 2026: Windows 11, Unreal 5.9.0, Visual Studio 2022 with MSVC 14.44, GeForce RTX 4090, Core i9-12900K. Light data over sACN and Art-Net from the same PC, light demos, pause and the check for a covered window work there. Not checked yet: light data from another computer, MadMapper itself, and other graphics cards.
+
+As far as we know, a Windows app has to be built on a PC: Unreal on a Mac does not offer Windows as a target. The PC needs:
+
+- Unreal Engine 5.9 from the Epic Games Launcher
+- Visual Studio 2026, or 2022 from 17.14 on, with "Desktop development with C++" and "Game development with C++", MSVC 14.44 or 14.50 (not 14.51) and a Windows SDK from 10.0.22621 on
+- Node 26 and pnpm (`mise install`, `pnpm install`)
+- a graphics card for Direct3D 12 with shader model 6
+
+Then, in a folder with a short path, because Unreal makes long ones:
+
+    node tools/unreal/StageApp/windows.ts run    # builds what has changed and starts it at once
+    node tools/unreal/StageApp/windows.ts        # packages the folder App\Why Not Stage, which needs no Unreal
+    node tools/unreal/StageApp/windows.ts full   # the same from the beginning
+    node tools/unreal/StageApp/windows.ts test   # measures the speed and takes pictures
+    node tools/unreal/StageApp/windows.ts drops  # what the last log of slow frames says
+
+It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder and start `StageApp.exe` in it. It is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive. If nobody answers, Windows may keep a rule that blocks the app, and does not ask again: look for "Why Not Stage" under the allowed apps of the firewall.
+
+On that PC the first build took about three minutes with the stage and the level, and packaging 88 seconds. In a window of 1600 × 900 all nine views had 159 to 167 frames a second, with live data and with demos. The display has 164 Hz, which is probably what limits it. Right after the first start of a new package the first two views had only 67 to 82, with the processor at 88%; from the second start on that was gone.
+
+Unreal's log says that 43 materials have no permission for Nanite. In the pictures all of them look right.
+
+What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number, and how busy other programs are) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
+
 ## How it is made
 
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `../StageTest/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
-- `Source/StageApp/LightReceiver` receives the light data and knows nothing about Unreal. `app.test.ts` checks that it gives the same frame as `tools/bridge`.
+- `Source/StageApp/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
 - `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds).
-- `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in macOS's own JavaScript engine: about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
-- `WindowSight` says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
+- `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
+- `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
 
@@ -74,10 +101,11 @@ Still pictures look the same. How thin strips look while the camera moves has no
 
 ### Frame drops
 
-Control and G starts a log, and the app says at the bottom left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, and `./app.sh drops` sums up the last one.
+Control and G starts a log, and the app says at the bottom left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, on Windows in `%LOCALAPPDATA%\StageApp\Saved\Logs`, and `./app.sh drops` (`windows.ts drops`) sums up the last one.
 
 - A frame counts as slow if it takes 1.8 times as long as usual, and at least 6 ms longer. Usual is the middle one of about the last second. The log holds each slow frame, the three before and the two after, a line every ten seconds, and when the window was covered or the scene paused.
-- For each frame: how long the parts of the app, the graphics chip, the light and Unreal's clean-up of memory took, shaders being compiled, whether the camera moved, how busy the whole computer was, and its three busiest programs. Unreal knows the times of its parts only for a frame or two earlier.
+- For each frame: how long the parts of the app, the graphics chip, the light and Unreal's clean-up of memory took, shaders being compiled, whether the camera moved, how busy the whole computer was, and its three busiest programs. Unreal knows the times of its parts only for a frame or two earlier. The list of programs is a second or two old, so one that has only just started is missing: look at the next line of ten seconds too.
+- The first second is not judged, because the log has to learn first what is usual.
 - "The app waited" means that no part of the app took longer.
 
 Seen on 25 December 2026, on the M1 Max, with the demos:

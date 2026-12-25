@@ -30,7 +30,7 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
   const { built, patch } = await lightList('afrikaburn-2027', 'why-not'), fixtures = patch.fixtures as (ListedLight & { kind: string })[];
   const { live, exposure, candelaPerUnit } = JSON.parse(fs.readFileSync(path.join(here, '../StageTest/Scene/scene.json'), 'utf8'));
   const list = path.join(here, '../../../events/afrikaburn-2027/stages/why-not/exports/pixel-positions.json');
-  const python = spawnSync('python3', ['-B', path.join(here, 'Scripts/lights.py'), list, tuning], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const python = spawnSync(process.env.PYTHON || 'python3', ['-B', path.join(here, 'Scripts/lights.py'), list, tuning], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (python.status !== 0) throw new Error(`lights.py: ${python.stderr || python.error}`);
   const { runs, size } = runsOf(fixtures), { settings, lights, plan } = JSON.parse(python.stdout);
   if (Buffer.from(plan, 'base64').length !== size) throw new Error('exports/pixel-positions.json is not up to date. Run pnpm export.');
@@ -57,9 +57,9 @@ export async function demoLights() {
   return { lights, size };
 }
 
-/** One script with the light programs and all they need. It leaves an object called demos behind, which has begun already. */
-export async function demoScript() {
-  const packed = await build({ configFile: false, logLevel: 'error', build: { write: false, target: 'safari17', lib: { entry: path.join(here, 'demos.ts'), formats: ['iife'], name: 'demos' } } });
+/** One script with the light programs and all they need. It leaves an object called demos behind, which has begun already. Windows' own JavaScript engine knows the language of 2017 and no more. */
+export async function demoScript(windows = process.platform === 'win32') {
+  const packed = await build({ configFile: false, logLevel: 'error', build: { write: false, target: windows ? 'es2017' : 'safari17', lib: { entry: path.join(here, 'demos.ts'), formats: ['iife'], name: 'demos' } } });
   const [out] = [packed].flat() as { output: { type: string; code: string }[] }[], { lights } = await demoLights();
   return `${out.output.find(o => o.type === 'chunk')!.code}\ndemos.begin(${JSON.stringify(lights)});\n`;
 }

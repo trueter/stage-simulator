@@ -1,4 +1,4 @@
-// The light programs of the stage page, for the app: app.ts packs this file and everything it needs into Content/Data/demos.js, and Source/StageApp/DemoPlayer runs it in macOS's own JavaScript engine.
+// The light programs of the stage page, for the app: app.ts packs this file and everything it needs into Content/Data/demos.js, and Source/StageApp/DemoPlayer runs it in the JavaScript engine of macOS or Windows.
 import { run } from '@stage/lights';
 import type { Pixel } from '@stage/lights';
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
@@ -16,7 +16,8 @@ const spill = new Float32Array(24);
 
 export function begin(lights: PackedLight[]) {
   px = []; at = [];
-  const keys = [...new Set(lights.flatMap(l => [...Object.keys(l.same), ...Object.keys(l.differ)]))].sort();
+  const all = new Set<string>(); for (const l of lights) for (const k of [...Object.keys(l.same), ...Object.keys(l.differ)]) all.add(k); // not flatMap, which Windows' engine does not know
+  const keys = [...all].sort();
   for (const l of lights) for (let i = 0; i < l.count; i++) {
     const p: Record<string, unknown> = {}; for (const k of keys) p[k] = k in l.differ ? l.differ[k][i] : l.same[k]; // all in the same order: the engine is then twice as fast
     px.push(p as unknown as Pixel); at.push(l.at[i]);

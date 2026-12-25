@@ -1,4 +1,4 @@
-#include "WindowSight.h"
+#include "../WindowSight.h"
 
 #define FVector AppleFVector // the name is Unreal's too
 #import <AppKit/AppKit.h>
