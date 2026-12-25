@@ -13,7 +13,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | Shift and drag, or drag with the right button | Moves sideways, up and down |
 | Option and drag, on Windows Alt and drag | Looks around from where you stand |
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
-| 1 to 9, or the buttons | Flies to a view. More views has the other eight of the stage page, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city |
+| 1 to 9, or the buttons | Flies to a view. More views has the other eight of the stage page, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Light settings | [Brightness, speed and patterns](#the-light-settings) of all light demos |
@@ -24,6 +24,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | F, H | Full screen, help |
 | Space, or Demo flight | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. The button opens its panel, which also has Play Dune, for [the sandworms](#the-sandworms) |
 | L, or the button Laser | Opens the panel for [the laser](#the-laser): on or off, pattern, colour and how it moves |
+| Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
@@ -68,6 +69,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
+| `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
@@ -289,6 +291,20 @@ A joke of the stage page: Play Dune in the panel of the demo flight, or the tool
 `worms.test.ts` compares the motion of all worms with the page at many moments, and both shaders for every corner and every cloud of sand.
 
 The other joke of the page is in the panel for the time of day (T): no moop level but Clean is accepted. It does nothing, so agents have no tool for it.
+
+## The fire
+
+Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and two characters of a neon sign. A wooden heart, 3 metres high, lies in the middle of the open playa and burns too. Both are on when the app starts. The button Fire, or the tool `set_fire` for agents, switches each of them. The stage page does not have them.
+
+**What is known and what is assumed**: only the height of the heart was given (by the project lead, 25 December 2026). Assumed are its length of 16 metres, the way it is built, and its exact place in the middle of the ring of the widest street, 455 metres from the stage. The size of the symbols and their place, behind the stage as the audience sees it, are assumed too. All of it is in `fire.ts`.
+
+- `fire.ts` draws the symbols from lines, writes a picture that says how far each spot is from the next line, and builds the heart from beams.
+- `Shaders/Fire.ush` lets them burn. The symbols are endlessly far away, so they are equally huge from everywhere, and mountains and stage hide them. For the flames of the heart, each pixel looks through the fire in 44 steps. `Source/StageLight/FirePass.cpp` draws both over Unreal's picture.
+- `Shaders/Wood.ush` paints the charred beams with embers in their cracks. `Source/StageApp/StageFire.cpp` builds them, with one lamp that lights the ground around and throws no shadow.
+- The heart is too far away for the camera's usual limits. In the view Burning heart they count from the heart.
+- Smoke, and heat that bends the picture, are missing. The symbols don't light the plain.
+
+`fire.test.ts` checks the shapes, the beams and the place, and runs the shader on the processor: the lines must be bright and the sky beside them dark.
 
 ## One shader for all LEDs
 

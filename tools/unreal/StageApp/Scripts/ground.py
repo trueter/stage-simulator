@@ -48,6 +48,7 @@ def pictures():
         'Noise': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_SIMPLE_AVERAGE),
         'Galaxy': dict(compression_settings=packing.TC_VECTOR_DISPLACEMENTMAP, mip_gen_settings=sizes.TMGS_NO_MIPMAPS),
         'StreetsNear': dict(compression_settings=packing.TC_VECTOR_DISPLACEMENTMAP, mip_gen_settings=sizes.TMGS_SIMPLE_AVERAGE, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
+        'Symbols': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_NO_MIPMAPS, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
         'StreetsWide': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_SIMPLE_AVERAGE, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
     }.items():
         fresh(name)
@@ -215,6 +216,21 @@ def tent(cloth):
     shows = sheet.code(text, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 'Video', None, At=node('TruncateLWC', (('', node('WorldPosition')),)), Normal=node('VertexNormalWS'), Side=node('TwoSidedSign'), Paint=paint,
                        Flowed=node('ScalarParameter', parameter_name='Flowed'), Strength=node('ScalarParameter', parameter_name='Strength'), Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **colours)
     return sheet.end(base_color=paint, roughness=node('Constant', r=.95), emissive_color=shows)
+
+
+def wood(noise):
+    """The planks of the heart that StageFire.cpp builds on the playa. noise: the texture."""
+    sheet, output = Sheet('M_Wood'), unreal.CustomMaterialOutputType
+    node, code, grey = sheet.node, sheet.code, dict(sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE, texture=noise)
+    at = node('TruncateLWC', (('', node('WorldPosition')),))
+    coarse = node('TextureSample', (('UVs', code('return float2(At.x + At.z, At.y - At.z) * .0021f;', output.CMOT_FLOAT2, 'Coarse', None, At=at)),), **grey)
+    fine = node('TextureSample', (('UVs', code('return float2(At.x + At.z * .7f, At.y - At.z * .9f) * .0113f;', output.CMOT_FLOAT2, 'Fine', None, At=at)),), **grey)
+    sheet.end(
+        base_color=code('return WoodPaint(Own.x, At.z / 100, Coarse.r, Fine.r);', output.CMOT_FLOAT3, 'Paint', 'Wood', Own=node('TextureCoordinate'), At=at, Coarse=coarse, Fine=fine),
+        emissive_color=code('return WoodGlow(At.z / 100, Coarse.r, Fine.r, Flicker) * Candela;', output.CMOT_FLOAT3, 'Embers', 'Wood', At=at, Coarse=coarse, Fine=fine,
+                            Flicker=node('ScalarParameter', parameter_name='Flicker', default_value=1.0), Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0)),
+        roughness=node('Constant', r=.95),
+        specular=node('Constant', r=.1))
 
 
 def moved(name, **values):

@@ -12,6 +12,7 @@ struct FStageView
 	double Fov = 50;                    // from top to bottom, in degrees
 	double Hour = -1;                   // by day, the clock goes there. Less than 0: no matter when
 	bool bHigh = false;                 // far above the whole city
+	FVector Home = FVector::ZeroVector; // the camera stays near this place, which is the stage or the burning heart
 	TArray<FString> Hide;               // parts of the stage that would be in the way: what their names begin with
 };
 

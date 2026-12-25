@@ -10,6 +10,7 @@
 
 class AStageCamera;
 class AStageCrowd;
+class AStageFire;
 class AStageFlight;
 class AStageLaser;
 class AStageTent;
@@ -26,7 +27,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageFlight* InFlight, AStageWorms* InWorms, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -61,6 +62,7 @@ private:
 	void CrowdStatus(FJsonObject& Out) const;
 	void FlightStatus(FJsonObject& Out) const;
 	void DuneStatus(FJsonObject& Out) const;
+	void FireStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
 	bool IsPlanOpen() const;
 	/** Closes plan mode, for whatever only shows on the stage. */
@@ -89,6 +91,7 @@ private:
 	TWeakObjectPtr<AStageCrowd> Crowd;
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
+	TWeakObjectPtr<AStageFire> Fire;
 	TSharedRef<SStageOverlay> Overlay;
 	TSharedPtr<FPlanMode> Plan;
 	TMap<FString, FKnown> Known;
