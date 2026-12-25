@@ -1,0 +1,250 @@
+{
+ "date": "2026-12-25",
+ "engine": "5.9.0-61469031+++UE5+Release-5.9",
+ "mac": "M1 Max, 24 GPU cores, on mains power",
+ "window": [
+  1938,
+  1090
+ ],
+ "how": "run.sh live-test, a moving Art-Net test signal, 5 seconds a step. The Mac was in use, so each step was measured two or three times; this is the round with the shortest graphics time. From the profiles that Unreal writes (Saved/Profiling/CSV).",
+ "steps": [
+  {
+   "name": "1 before, a still picture",
+   "settings": "before",
+   "lights": 182,
+   "shadows": 12,
+   "fps": 29.6,
+   "frame_ms": 33.8,
+   "slowest_twentieth_ms": 35.5,
+   "frames": 149,
+   "graphics_ms": {
+    "all": 32.8,
+    "lights": 14.5,
+    "shadows": 1.9,
+    "bounced light": 7.3,
+    "edge smoothing": 4.7
+   }
+  },
+  {
+   "name": "2 before",
+   "settings": "before",
+   "lights": 182,
+   "shadows": 12,
+   "fps": 29.6,
+   "frame_ms": 33.7,
+   "slowest_twentieth_ms": 35.7,
+   "frames": 148,
+   "graphics_ms": {
+    "all": 33.0,
+    "lights": 14.6,
+    "shadows": 2.0,
+    "bounced light": 7.2,
+    "edge smoothing": 4.7
+   }
+  },
+  {
+   "name": "3 bounced light at normal speed",
+   "settings": "before, update=1",
+   "lights": 182,
+   "shadows": 12,
+   "fps": 31.8,
+   "frame_ms": 31.4,
+   "slowest_twentieth_ms": 34.4,
+   "frames": 159,
+   "graphics_ms": {
+    "all": 30.6,
+    "lights": 14.5,
+    "shadows": 1.9,
+    "bounced light": 5.1,
+    "edge smoothing": 4.8
+   }
+  },
+  {
+   "name": "4 as 3, shorter reach at the edge",
+   "settings": "before, update=1, reach.Front stage=0.65, reach.Trees=0.7, reach.Flowers=0.7, reach.Umbrellas=0.75, reach.Clouds=0.75",
+   "lights": 182,
+   "shadows": 12,
+   "fps": 35.3,
+   "frame_ms": 28.4,
+   "slowest_twentieth_ms": 31.3,
+   "frames": 176,
+   "graphics_ms": {
+    "all": 27.6,
+    "lights": 12.0,
+    "shadows": 1.4,
+    "bounced light": 5.1,
+    "edge smoothing": 4.8
+   }
+  },
+  {
+   "name": "5 as 3, three lights for each tree",
+   "settings": "before, update=1, regions=3",
+   "lights": 148,
+   "shadows": 12,
+   "fps": 33.7,
+   "frame_ms": 29.7,
+   "slowest_twentieth_ms": 31.9,
+   "frames": 169,
+   "graphics_ms": {
+    "all": 28.9,
+    "lights": 12.9,
+    "shadows": 1.9,
+    "bounced light": 5.1,
+    "edge smoothing": 4.7
+   }
+  },
+  {
+   "name": "6 as 3, four lights for each tree",
+   "settings": "before, update=1, regions=4",
+   "lights": 152,
+   "shadows": 12,
+   "fps": 33.4,
+   "frame_ms": 29.9,
+   "slowest_twentieth_ms": 31.9,
+   "frames": 168,
+   "graphics_ms": {
+    "all": 28.9,
+    "lights": 13.1,
+    "shadows": 1.9,
+    "bounced light": 5.3,
+    "edge smoothing": 4.7
+   }
+  },
+  {
+   "name": "7 as 3, 12 shadows where they show",
+   "settings": "before, update=1, shadow_order=stage",
+   "lights": 182,
+   "shadows": 12,
+   "fps": 30.0,
+   "frame_ms": 33.3,
+   "slowest_twentieth_ms": 35.6,
+   "frames": 150,
+   "graphics_ms": {
+    "all": 32.5,
+    "lights": 14.7,
+    "shadows": 3.6,
+    "bounced light": 5.2,
+    "edge smoothing": 4.7
+   }
+  },
+  {
+   "name": "8 as 7, 8 shadows",
+   "settings": "before, update=1, shadow_order=stage, shadows=8",
+   "lights": 182,
+   "shadows": 8,
+   "fps": 30.8,
+   "frame_ms": 32.5,
+   "slowest_twentieth_ms": 35.2,
+   "frames": 154,
+   "graphics_ms": {
+    "all": 31.7,
+    "lights": 14.6,
+    "shadows": 2.8,
+    "bounced light": 5.3,
+    "edge smoothing": 4.7
+   }
+  },
+  {
+   "name": "9 as 7, 6 shadows",
+   "settings": "before, update=1, shadow_order=stage, shadows=6",
+   "lights": 182,
+   "shadows": 6,
+   "fps": 31.2,
+   "frame_ms": 32.0,
+   "slowest_twentieth_ms": 34.3,
+   "frames": 154,
+   "graphics_ms": {
+    "all": 31.2,
+    "lights": 14.5,
+    "shadows": 2.3,
+    "bounced light": 5.2,
+    "edge smoothing": 4.8
+   }
+  },
+  {
+   "name": "10 as 7, 4 shadows",
+   "settings": "before, update=1, shadow_order=stage, shadows=4",
+   "lights": 182,
+   "shadows": 4,
+   "fps": 31.9,
+   "frame_ms": 31.4,
+   "slowest_twentieth_ms": 33.3,
+   "frames": 160,
+   "graphics_ms": {
+    "all": 30.5,
+    "lights": 14.5,
+    "shadows": 1.8,
+    "bounced light": 5.0,
+    "edge smoothing": 4.7
+   }
+  },
+  {
+   "name": "11 now",
+   "settings": "now",
+   "lights": 152,
+   "shadows": 6,
+   "fps": 35.4,
+   "frame_ms": 28.2,
+   "slowest_twentieth_ms": 30.5,
+   "frames": 177,
+   "graphics_ms": {
+    "all": 27.5,
+    "lights": 11.2,
+    "shadows": 2.3,
+    "bounced light": 5.0,
+    "edge smoothing": 4.8
+   }
+  },
+  {
+   "name": "12 now, bounced light at double speed",
+   "settings": "now, update=2",
+   "lights": 152,
+   "shadows": 6,
+   "fps": 33.6,
+   "frame_ms": 29.8,
+   "slowest_twentieth_ms": 34.9,
+   "frames": 164,
+   "graphics_ms": {
+    "all": 28.7,
+    "lights": 11.3,
+    "shadows": 2.3,
+    "bounced light": 5.8,
+    "edge smoothing": 4.8
+   }
+  },
+  {
+   "name": "13 now, bounced light at four times the speed",
+   "settings": "now, update=4",
+   "lights": 152,
+   "shadows": 6,
+   "fps": 32.7,
+   "frame_ms": 30.6,
+   "slowest_twentieth_ms": 32.3,
+   "frames": 164,
+   "graphics_ms": {
+    "all": 29.7,
+    "lights": 11.4,
+    "shadows": 2.4,
+    "bounced light": 7.2,
+    "edge smoothing": 4.8
+   }
+  },
+  {
+   "name": "14 now, a still picture",
+   "settings": "now",
+   "lights": 152,
+   "shadows": 6,
+   "fps": 35.6,
+   "frame_ms": 28.1,
+   "slowest_twentieth_ms": 29.6,
+   "frames": 178,
+   "graphics_ms": {
+    "all": 27.3,
+    "lights": 11.2,
+    "shadows": 2.3,
+    "bounced light": 5.0,
+    "edge smoothing": 4.7
+   }
+  }
+ ]
+}

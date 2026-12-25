@@ -4,7 +4,8 @@
 #   ./run.sh speed       measures the speed at several quality levels
 #   ./run.sh live        shows live light data (Art-Net or sACN) and stays open
 #   ./run.sh live-test   measures the speed with a moving test signal
-# UNREAL=<path to UnrealEditor> if the engine is not in the usual place.
+# UNREAL=<path to UnrealEditor> if the engine is not in the usual place, nor in ~/dev/unreal.
+# STAGE_TUNING=update=4 ./run.sh live   other lights and settings, see choose() in Scripts/tuning.py
 here=$(cd "$(dirname "$0")" && pwd)
 mode=${1:-simple}
 script=build result=report
@@ -12,8 +13,11 @@ case $mode in
   speed) script=speed result=speed ;;
   live | live-test) script=live result=live ;;
 esac
-editor=${UNREAL:-"/Users/Shared/Epic Games/UE_5.9/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"}
-[ -x "$editor" ] || { echo "Unreal Editor not found: $editor"; exit 1; }
+editor=$UNREAL
+for place in "/Users/Shared/Epic Games" "$HOME/dev/unreal"; do
+  [ -n "$editor" ] || { try="$place/UE_5.9/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"; [ -x "$try" ] && editor=$try; }
+done
+[ -x "$editor" ] || { echo "Unreal Editor not found${editor:+: $editor}. Put its path in UNREAL."; exit 1; }
 [ "$mode" = full ] && config=-CustomConfig=full || config=
 out="$here/Saved/StageTest/$mode"
 report="$out/$result.json"
@@ -34,7 +38,7 @@ if [ "$script" = live ]; then # the helper that receives the light data, and for
   trap 'kill $helpers 2>/dev/null' EXIT
   trap 'exit 1' INT TERM
 fi
-STAGE_MODE=$mode "$editor" "$here/StageTest.uproject" $config -ExecutePythonScript="$here/Scripts/$script.py" -nosplash
+STAGE_MODE=$mode STAGE_POWER=$(pmset -g batt 2>/dev/null | sed -n "s/.*'\(.*\)'.*/\1/p") "$editor" "$here/StageTest.uproject" $config -ExecutePythonScript="$here/Scripts/$script.py" -nosplash
 status=$?
 [ $status = 0 ] || { echo "Unreal ended with status $status."; exit $status; }
 [ -f "$report" ] || { echo "Unreal wrote no report: $report"; exit 1; }

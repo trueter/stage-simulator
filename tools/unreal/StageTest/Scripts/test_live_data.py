@@ -4,17 +4,20 @@ import os
 import sys
 import time
 
-from live_data import LINEAR, Bridge, Stage
+from live_data import Bridge, Stage
+from tuning import LINEAR, NOW
 
 here = os.path.dirname(os.path.abspath(__file__))
 live = json.load(open(os.path.join(here, '..', 'Scene', 'scene.json')))['live']
 patch = os.path.join(here, '..', '..', '..', '..', 'events', 'afrikaburn-2027', 'stages', 'why-not', 'exports', 'pixel-positions.json')
-stage = Stage(patch, live['places'], *live['picture'])
+stage = Stage(patch, live['places'], *live['picture'], NOW)
 
 red = bytearray(stage.size)
 light = stage.lights[0]
-red[light['from']:light['to']:3] = b'\xff' * len(range(light['from'], light['to'], 3))
-assert stage.colours(bytes(red))[0] == (1.0, [1.0, 0.0, 0.0]) and sum(top > 0 for top, _ in stage.colours(bytes(red))) == 1
+for begin, end, _ in light['parts']:
+    red[begin:end:3] = b'\xff' * len(range(begin, end, 3))
+(top, rgb), others = stage.colours(bytes(red))[0], sum(top > 0 for top, _ in stage.colours(bytes(red)))
+assert abs(top - 1) < 1e-9 and rgb == [1.0, 0.0, 0.0] and others == 1
 assert stage.colours(bytes([128]) * stage.size)[5][0] - LINEAR[128] < 1e-9
 
 bridge, seen, spent, until = Bridge(), [], [], time.time() + 3

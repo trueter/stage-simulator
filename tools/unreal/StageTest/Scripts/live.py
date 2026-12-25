@@ -3,44 +3,57 @@
 Run build.py first (run.sh). Then: run.sh live       the editor stays open, to design a show
                                    run.sh live-test  measures the speed with a moving test signal, takes pictures and closes
 tools/bridge receives the light data and sends it on; run.sh starts it. The result of the test is in Saved/StageTest/live-test/live.json.
+STAGE_TUNING changes the lights, see choose() in tuning.py: STAGE_TUNING=update=4 run.sh live has bounced light that follows fast cuts at once,
+STAGE_TUNING=before has the settings of 23 December 2026. STAGE_STEPS=2,3,11 measures only those steps, and STAGE_ROUNDS=5 goes
+through them five times (3 without it). Leave the Unreal window in front meanwhile: rounds behind another window do not count. STAGE_PICTURES=0 leaves out the pictures, STAGE_ROUNDS=0 the measurements.
 """
+import csv
+import glob
 import json
 import os
+import re
+import statistics
+import subprocess
 import sys
 import time
 import traceback
 
 import unreal
 
-PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
+sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Scripts'))
 from live_data import Bridge, Stage
+from rig import PATCH, PROBLEMS, PROJECT, arrange, bounced_light, console, full_speed, put, spawn
+from tuning import EDGE, choose, lights_of, plan_frame, read
 
-PATCH = os.path.join(PROJECT, '..', '..', '..', 'events', 'afrikaburn-2027', 'stages', 'why-not', 'exports', 'pixel-positions.json')
 SCENE = json.load(open(os.path.join(PROJECT, 'Scene', 'scene.json')))
 MODE = os.environ.get('STAGE_MODE', 'live')
 OUT = os.path.join(PROJECT, 'Saved', 'StageTest', MODE)
 os.makedirs(OUT, exist_ok=True)
-REPORT = {'engine': unreal.SystemLibrary.get_engine_version(), 'steps': [], 'pictures': [], 'problems': []}
-# The best of speed.py for an M1 Max is step 21. With the LEDs lit it needs a reach of .5 instead of .6 to stay above 30 frames a second.
-SHADOWS, REACH, QUALITY, SHARE = 12, .5, 2, 67
-
-
-def console(command):
-    unreal.SystemLibrary.execute_console_command(None, command)
-
-
-def put(thing, **values):
-    for name, value in values.items():
-        try:
-            thing.set_editor_property(name, value)
-        except Exception as e:
-            REPORT['problems'].append(f'{type(thing).__name__}.{name}: {str(e)[:160]}')
-
-
-def place(p):
-    """Metres with y up to centimetres with z up."""
-    return unreal.Vector(p[0] * 100, p[2] * 100, p[1] * 100)
+REPORT = {'engine': unreal.SystemLibrary.get_engine_version(), 'power': os.environ.get('STAGE_POWER', ''), 'date': time.strftime('%Y-%m-%d'), 'steps': [], 'pictures': [], 'problems': PROBLEMS}
+QUALITY, SHARE = 2, 67  # quality of light (engine levels: 3 = epic, 2 = high) and share of the resolution, from speed.py for an M1 Max
+NORMAL = 'before, update=1'
+STEP_4 = ', '.join([NORMAL, *(f'reach.{group}={k}' for group, k in EDGE.items())])
+# Each change on its own, then all of them. With several rounds, whatever else the Mac does meanwhile slows all steps alike.
+STEPS = [
+    ('1 before, a still picture', 'before', False),
+    ('2 before', 'before', True),
+    ('3 bounced light at normal speed', NORMAL, True),
+    ('4 as 3, shorter reach at the edge', STEP_4, True),
+    ('5 as 3, three lights for each tree', NORMAL + ', regions=3', True),
+    ('6 as 3, four lights for each tree', NORMAL + ', regions=4', True),
+    ('7 as 3, 12 shadows where they show', NORMAL + ', shadow_order=stage', True),
+    ('8 as 7, 8 shadows', NORMAL + ', shadow_order=stage, shadows=8', True),
+    ('9 as 7, 6 shadows', NORMAL + ', shadow_order=stage, shadows=6', True),
+    ('10 as 7, 4 shadows', NORMAL + ', shadow_order=stage, shadows=4', True),
+    ('11 now', 'now', True),
+    ('12 now, bounced light at double speed', 'now, update=2', True),
+    ('13 now, bounced light at four times the speed', 'now, update=4', True),
+    ('14 now, a still picture', 'now', False),
+]
+if os.environ.get('STAGE_TRY'):  # settings of your own instead, for example STAGE_TRY='now; now, shadows=4; now, reach.Trees=.5'
+    STEPS = [(f'{i} {text.strip()}', text.strip(), True) for i, text in enumerate(os.environ['STAGE_TRY'].split(';'), 1)]
+if os.environ.get('STAGE_STEPS'):
+    STEPS = [s for s in STEPS if s[0].split(' ')[0] in os.environ['STAGE_STEPS'].split(',')]
 
 
 def led_material():
@@ -58,7 +71,7 @@ def led_material():
         put(made, **values)
         for socket, source in inputs:
             if not library.connect_material_expressions(source, '', made, socket):
-                REPORT['problems'].append(f'M_LiveLight: could not connect {source.get_name()} to {made.get_name()} {socket}')
+                PROBLEMS.append(f'M_LiveLight: could not connect {source.get_name()} to {made.get_name()} {socket}')
         return made
 
     def two(kind, a, b):
@@ -94,9 +107,9 @@ def paint_of(part):
 
 
 class Show:
-    def __init__(self, there):
-        live, actors = SCENE['live'], unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-        self.stage, self.bridge = Stage(PATCH, live['places'], *live['picture']), Bridge()
+    def __init__(self, there, volume, tuning):
+        live = SCENE['live']
+        self.stage, self.bridge, self.volume, self.sets = Stage(PATCH, live['places'], *live['picture'], tuning), Bridge(), volume, {}
         self.world, self.last, self.shown, self.spent = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), None, 0, []
         for actor in there:
             if isinstance(actor, unreal.PointLight):
@@ -112,7 +125,7 @@ class Show:
                 continue
             texture = paint_of(part) if about['textured'] else None
             if about['textured'] and not texture:
-                REPORT['problems'].append(f'{name}: its painted texture was not found')
+                PROBLEMS.append(f'{name}: its painted texture was not found')
             key = (*about['shine'], *about['paint'], texture and texture.get_path_name())
             if key not in self.materials:
                 material = self.materials[key] = unreal.MaterialLibrary.create_dynamic_material_instance(self.world, base)
@@ -125,18 +138,23 @@ class Show:
                 part.set_material(i, self.materials[key])
             put(part, affect_dynamic_indirect_lighting=False)  # the light sources already give this light, so the glow must not count twice
         if missing:
-            REPORT['problems'].append('Not in the level, run run.sh first: ' + ', '.join(missing))
-        self.lights = []
-        for i, light in enumerate(self.stage.lights):
-            actor = actors.spawn_actor_from_class(unreal.PointLight, place(light['at']))
-            actor.set_actor_label('live_' + light['name'])
-            actor.set_folder_path('Live')
-            part, candela = actor.point_light_component, light['candela']
-            put(part, mobility=unreal.ComponentMobility.MOVABLE, intensity_units=unreal.LightUnits.CANDELAS, source_radius=light['size'] * 100, cast_shadows=i < SHADOWS,
-                attenuation_radius=REACH * min(1000.0, max(150.0, 320 * candela ** .5)))
-            part.set_intensity(0)
-            self.lights.append((part, candela))
-        REPORT['lights'], REPORT['shining_meshes'], REPORT['materials'] = len(self.lights), len(live['shines']) - len(missing), len(self.materials)
+            PROBLEMS.append('Not in the level, run run.sh first: ' + ', '.join(missing))
+        REPORT['shining_meshes'], REPORT['materials'] = len(live['shines']) - len(missing), len(self.materials)
+        self.tune(tuning)
+
+    def tune(self, tuning):
+        """Takes the lights for other settings. Lights that have been made stay in the level, dark and hidden, until they are needed again."""
+        self.tuning, lights, kind = tuning, lights_of(self.stage.fixtures, tuning), (tuning.longer, tuning.regions)
+        if kind not in self.sets:
+            self.sets[kind] = spawn(lights, 'live_' + '_'.join(str(v).replace('.', '_') for v in kind))
+        for other, parts in self.sets.items():
+            for part in parts:
+                part.set_visibility(other == kind)
+        self.stage.lights, self.parts = lights, self.sets[kind]
+        arrange(self.parts, lights)
+        bounced_light(self.volume, tuning.update)
+        if self.last:
+            self.show(self.last)
 
     def show(self, frame):
         clock = [time.perf_counter()]
@@ -148,8 +166,8 @@ class Show:
         for material in self.materials.values():
             material.set_texture_parameter_value('LEDs', texture)
         clock.append(time.perf_counter())
-        for (part, candela), (top, rgb) in zip(self.lights, colours):
-            part.set_intensity(candela * top)
+        for part, light, (top, rgb) in zip(self.parts, self.stage.lights, colours):
+            part.set_intensity(light['candela'] * top)
             if top > 0:
                 part.set_light_color(unreal.LinearColor(*rgb, 1), True)
         clock.append(time.perf_counter())
@@ -163,15 +181,6 @@ class Show:
             if len(frame) != self.stage.size:
                 raise RuntimeError(f'The bridge sends {len(frame)} channels, the stage has {self.stage.size}. Is the bridge running for another stage?')
             self.show(frame)
-
-
-def look(volume, quick):
-    settings, gi = volume.get_editor_property('settings'), unreal.DynamicGlobalIlluminationMethod.LUMEN
-    speed = 4.0 if quick else 1.0  # how quickly bounced light follows the LEDs, 4 is the most
-    for key, value in dict(dynamic_global_illumination_method=gi, reflection_method=unreal.ReflectionMethod.LUMEN, lumen_final_gather_quality=1.0, lumen_scene_detail=1.0, lumen_scene_lighting_quality=1.0,
-                           lumen_scene_lighting_update_speed=speed, lumen_final_gather_lighting_update_speed=speed).items():
-        put(settings, **{'override_' + key: True, key: value})
-    volume.set_editor_property('settings', settings)
 
 
 def wait(show, seconds, moving=True):
@@ -192,7 +201,8 @@ def picture(show, camera, name, moving=True, delay=0.0):
     if os.path.exists(file):
         os.remove(file)
     task = unreal.AutomationLibrary.take_high_res_screenshot(1920, 1080, file, camera=camera, delay=delay)
-    for _ in range(1500):
+    begin = time.time()
+    while time.time() - begin < delay + 30:
         if moving:
             show.follow()
         yield
@@ -201,17 +211,58 @@ def picture(show, camera, name, moving=True, delay=0.0):
     REPORT['pictures'].append({'name': name, 'made': os.path.exists(file)})
 
 
+PROFILES = os.path.join(PROJECT, 'Saved', 'Profiling', 'CSV', '*.csv')
+WORK = {'lights': ('Lights',), 'shadows': ('ShadowDepths', 'ShadowProjection'), 'bounced light': ('Lumen',), 'edge smoothing': ('TemporalSuperResolution',)}
+
+
+def graphics_times(files):
+    """What the graphics chip spent its time on, in milliseconds a frame: the middle of all frames in a profile. Other programs on the Mac disturb this less than the frame rate."""
+    for file in files:
+        with open(file, errors='replace') as f:
+            first, *rows = csv.reader(f)
+        # New columns can turn up while Unreal writes, so the complete head stands at the end once more
+        head = next((row for row in reversed(rows) if row and row[0] == first[0]), first)
+        rows = [row for row in rows if row and row[0] != first[0] and not row[0].startswith('[')]
+        if len(rows) < 10 or 'GPUTime' not in head:
+            continue
+        middle = {name: statistics.median(float(row[i] or 0) for row in rows if i < len(row)) for i, name in enumerate(head) if name == 'GPUTime' or name.startswith('GPU/')}
+        out = {'all': middle['GPUTime'], **{what: sum(v for name, v in middle.items() if any(name.startswith('GPU/' + part) for part in parts)) for what, parts in WORK.items()}}
+        return {k: round(v, 2) for k, v in out.items()}
+    return None
+
+
+def in_front():
+    """Is Unreal the program in front? While another window covers it, macOS lets it draw about six times more slowly, and a measurement says nothing."""
+    try:
+        front = subprocess.run(['lsappinfo', 'front'], capture_output=True, text=True, timeout=2).stdout.strip()
+        about = subprocess.run(['lsappinfo', 'info', '-only', 'pid', front], capture_output=True, text=True, timeout=2).stdout
+        return re.search(r'"?pid"?\s*=\s*(\d+)', about)[1] == str(os.getpid())
+    except (OSError, TypeError, subprocess.SubprocessError):
+        return True  # it cannot be told here
+
+
+def summary(name, settings, moving, rounds):
+    """The middle one of all rounds, and the best and worst of them."""
+    def middle(key):
+        return statistics.median(r[key] for r in rounds)
+    lights, spent, graphics = lights_of(read(PATCH), choose(settings)), [r['spent'] for r in rounds if r['spent']], [r['graphics'] for r in rounds if r['graphics']]
+    return {'name': name, 'settings': settings, 'lights': len(lights), 'shadows': sum(light['shadow'] for light in lights), 'fps': round(1 / middle('middle'), 1), 'frame_ms': round(middle('middle') * 1000, 1),
+            'frame_ms_best_and_worst_round': [round(f(r['middle'] for r in rounds) * 1000, 1) for f in (min, max)], 'slowest_twentieth_ms': round(middle('twentieth') * 1000, 1), 'slowest_ms': round(max(r['slowest'] for r in rounds) * 1000, 1), 'rounds': len(rounds),
+            'graphics_ms_in_the_best_round': min(graphics, key=lambda g: g['all']) if graphics else None,
+            'light_updates_a_second': round(middle('updates'), 1), 'from_bridge_a_second': round(middle('bridge'), 1), 'update_ms': {part: round(statistics.median(v[i] for v in spent) * 1000, 2) for i, part in enumerate(('arithmetic', 'texture', 'lights'))} if spent else None}
+
+
 def run():
     levels, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     levels.load_level('/Game/StageTest')
     there = actors.get_all_level_actors()
     volume = next(a for a in there if isinstance(a, unreal.PostProcessVolume))
-    camera = next(a for a in there if a.get_actor_label() == 'camera_front')
-    show = Show(there)
-    look(volume, True)
-    # In the background the editor runs at 3 frames a second, unless this is off
-    put(unreal.load_object(None, '/Script/UnrealEd.Default__EditorPerformanceSettings'), bThrottleCPUWhenNotForeground=False)
-    for c in ('r.VSync 0', 't.IdleWhenNotForeground 0', 'r.Editor.Viewport.ScreenPercentageMode.RealTime 0', f'r.Editor.Viewport.ScreenPercentage {SHARE}', f'r.ScreenPercentage {SHARE}'):
+    cameras = {a.get_actor_label()[7:]: a for a in there if a.get_actor_label().startswith('camera_')}
+    camera, tuning = cameras['front'], choose(os.environ.get('STAGE_TUNING') if MODE == 'live' else 'before')
+    show = Show(there, volume, tuning)
+    REPORT['settings'], REPORT['lights'] = str(tuning), len(show.parts)
+    full_speed()
+    for c in (f'r.Editor.Viewport.ScreenPercentage {SHARE}', f'r.ScreenPercentage {SHARE}'):
         console(c)
     for group in ('GlobalIllumination', 'Reflection', 'Shadow', 'Effects', 'PostProcess', 'AntiAliasing'):
         console(f'sg.{group}Quality {QUALITY}')
@@ -236,31 +287,64 @@ def run():
         show.follow()
         yield
     unreal.AutomationLibrary.finish_loading_before_screenshot()
+    console('HighResShot 1')  # one picture as large as the window, to know its size
     yield from wait(show, 10)  # shaders and light settle
-    for name, moving, quick in (('still', False, True), ('moving', True, True), ('moving, bounced light at normal speed', True, False), ('moving again', True, True)):
-        look(volume, quick)
-        yield from wait(show, 3, moving)
-        show.spent.clear()
-        frames, shown = show.bridge.frames, show.shown
-        console('csvprofile start')  # Unreal's own times, in Saved/Profiling/CSV
-        begin = time.time()
-        times = yield from wait(show, 8, moving)
-        console('csvprofile stop')
-        seconds, middle = time.time() - begin, times[len(times) // 2]
-        REPORT['steps'].append({'name': name, 'fps': round(1 / middle, 1), 'frame_ms': round(middle * 1000, 1), 'slowest_twentieth_ms': round(times[int(len(times) * .95)] * 1000, 1), 'slowest_ms': round(times[-1] * 1000, 1),
-                                'light_updates_a_second': round((show.shown - shown) / seconds, 1), 'from_bridge_a_second': round((show.bridge.frames - frames) / seconds, 1), 'update_ms': {part: round(sorted(spent[i] for spent in show.spent)[len(show.spent) // 2] * 1000, 2) for i, part in enumerate(('arithmetic', 'texture', 'lights'))} if show.spent else None})
-        if moving and show.shown - shown < 5 * seconds:
-            raise RuntimeError(f'"{name}" had only {show.shown - shown} light updates in {seconds:.0f} seconds, so it does not show the speed of a moving show.')
-        save()
+    measured = {name: [] for name, *_ in STEPS}
+    for _ in range(int(os.environ.get('STAGE_ROUNDS', '3'))):
+        for name, settings, moving in STEPS:
+            show.tune(choose(settings))
+            yield from wait(show, 3, moving)
+            show.spent.clear()
+            frames, shown = show.bridge.frames, show.shown
+            profiles, front = set(glob.glob(PROFILES)), in_front()
+            console('csvprofile start')
+            begin = time.time()
+            times = yield from wait(show, 5, moving)
+            console('csvprofile stop')
+            seconds, updates = time.time() - begin, show.shown - shown
+            profile, begin = None, time.time()
+            while not profile and time.time() - begin < 5:  # Unreal writes its own times to a file a moment later
+                yield from wait(show, .3, moving)
+                profile = graphics_times(set(glob.glob(PROFILES)) - profiles)
+            if not (front and in_front()):
+                REPORT['rounds_behind_another_window'] = REPORT.get('rounds_behind_another_window', 0) + 1
+                continue
+            if moving and updates < 5 * seconds:
+                raise RuntimeError(f'"{name}" had only {updates} light updates in {seconds:.0f} seconds, so it does not show the speed of a moving show.')
+            measured[name].append({'middle': times[len(times) // 2], 'twentieth': times[int(len(times) * .95)], 'slowest': times[-1], 'updates': updates / seconds, 'bridge': (show.bridge.frames - frames) / seconds, 'spent': [sorted(v)[len(v) // 2] for v in zip(*show.spent)], 'graphics': profile})
+            REPORT['steps'] = [summary(*step, measured[step[0]]) for step in STEPS if measured[step[0]]]
+            save()
+    if any(not rounds for rounds in measured.values()) and os.environ.get('STAGE_ROUNDS') != '0':
+        raise RuntimeError('Unreal was behind another window in every round of these steps, which makes it several times slower. Leave its window in front while it measures: ' + ', '.join(name for name, rounds in measured.items() if not rounds))
+    if os.environ.get('STAGE_PICTURES') == '0':
+        return
+    # The same light with each change, so that the pictures can be compared: every LED in the colour of the light list, then a single branch
+    fixtures = show.stage.fixtures
+    plan, branch = plan_frame(fixtures), plan_frame(fixtures, bytes((255, 60, 180)), 'left_tree_front_branch_2')
+    for short, settings in (('before', 'before'), ('reach', STEP_4), ('regions_3', NORMAL + ', regions=3'), ('regions_4', NORMAL + ', regions=4'), ('shadows_12', NORMAL + ', shadow_order=stage'), ('shadows_6', NORMAL + ', shadow_order=stage, shadows=6'), ('now', 'now')):
+        show.tune(choose(settings))
+        show.show(plan)
+        for name, there in cameras.items():
+            if name != 'front' or short in ('before', 'now', 'reach', 'regions_4', 'shadows_6'):
+                yield from picture(show, there, f'{short}_{name}', False, 2.0)
+        if short in ('before', 'regions_3', 'regions_4'):
+            show.show(branch)
+            yield from picture(show, cameras['tent'], f'{short}_one_branch', False, 15.0)  # until the light from before has gone
+    # How long does the light linger? A cut from red to blue and a blackout, with a picture right away, after three seconds and after ten.
+    red, blue, white, dark = (plan_frame(fixtures, bytes(rgb)) for rgb in ((255, 0, 0), (0, 0, 255), (255, 255, 255), (0, 0, 0)))
+    for speed, settings in (('normal', 'now'), ('double', 'now, update=2'), ('fast', 'now, update=4')):
+        show.tune(choose(settings))
+        for name, first, then in (('cut', red, blue), ('blackout', white, dark)):
+            show.show(first)
+            yield from picture(show, camera, f'{speed}_{name}_0_first', False, 5.0)
+            show.show(then)
+            yield from picture(show, camera, f'{speed}_{name}_1_at_once', False)
+            yield from picture(show, camera, f'{speed}_{name}_2_after_3_seconds', False, 3.0)
+            yield from picture(show, camera, f'{speed}_{name}_3_after_10_seconds', False, 7.0)
+    show.tune(choose('now'))
     for name in ('moving_1', 'moving_2', 'moving_3'):
         yield from picture(show, camera, name)
         yield from wait(show, 1)
-    # How long does the light linger? Everything on, then off: a picture right away and one after three seconds.
-    show.show(b'\xff' * show.stage.size)
-    yield from picture(show, camera, 'all_on', False, 3.0)
-    show.show(bytes(show.stage.size))
-    yield from picture(show, camera, 'off_at_once', False)
-    yield from picture(show, camera, 'off_after_3_seconds', False, 3.0)
 
 
 def save():
