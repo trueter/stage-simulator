@@ -15,7 +15,7 @@ from rig import PROBLEMS, bounced_light, put
 from tuning import choose
 
 sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
-from ground import REPAIRED, paint_of, pictures, plain, sparkle
+from ground import REPAIRED, paint_of, pictures, plain, sparkle, tent
 
 SCENE = json.load(open(os.path.join(PROJECT, '..', 'StageTest', 'Scene', 'scene.json')))
 REPORT = {'problems': PROBLEMS}
@@ -43,7 +43,7 @@ def main():
     levels.new_level_from_template('/Game/Show', '/Game/StageTest')
     painted = pictures()
     sparkle()
-    materials, missing = {}, dict(SCENE['live']['shines'])
+    materials, missing, cloth = {}, dict(SCENE['live']['shines']), None
     for actor in actors.get_all_level_actors():
         if isinstance(actor, (unreal.PointLight, unreal.CameraActor)):
             actors.destroy_actor(actor)
@@ -57,6 +57,11 @@ def main():
             paint = paint_of(part)
             if name.startswith('ground'):
                 plain(part, painted)
+                continue
+            if name.startswith('tent_'):
+                cloth = cloth or tent(paint)
+                for i in range(part.get_num_materials()):
+                    part.set_material(i, cloth)
                 continue
             if name.startswith('lantern_flame'):  # Shaders/Candle.ush already gives its light
                 put(part, affect_dynamic_indirect_lighting=False)
@@ -72,6 +77,8 @@ def main():
             for i in range(part.get_num_materials()):
                 part.set_material(i, materials[key])
             put(part, affect_dynamic_indirect_lighting=False)  # the light sources already give this light, so the glow must not count twice
+    if not cloth:
+        PROBLEMS.append('The level has no tent to show a video on')
     if missing:
         PROBLEMS.append('Not in the level, run StageTest/run.sh first: ' + ', '.join(missing))
     REPORT['materials'], REPORT['paint_taken_for_bumps'] = len(materials), REPAIRED

@@ -10,6 +10,7 @@
 
 class AStageCamera;
 class AStageLaser;
+class AStageTent;
 class AStageShow;
 class AStageSky;
 class FJsonObject;
@@ -22,7 +23,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -52,6 +53,7 @@ private:
 	FString Status(FJsonObject& Out) const;
 	void SkyStatus(FJsonObject& Out) const;
 	void LaserStatus(FJsonObject& Out) const;
+	void TentStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
 	bool IsPlanOpen() const;
 	/** Closes plan mode, for whatever only shows on the stage. */
@@ -76,6 +78,7 @@ private:
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageLaser> Laser;
+	TWeakObjectPtr<AStageTent> Tent;
 	TSharedRef<SStageOverlay> Overlay;
 	TSharedPtr<FPlanMode> Plan;
 	TMap<FString, FKnown> Known;

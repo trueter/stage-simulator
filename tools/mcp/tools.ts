@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { channelText, findFixtures, readings } from '@stage/core';
 import type { Fixture } from '@stage/core';
-import { LASER_RANGES } from '@stage/lights';
+import { LASER_RANGES, TENT_RANGE } from '@stage/lights';
 import * as z from 'zod/v4';
 import { lightList } from '../bridge/light-list.ts';
 import { ask, Closed, start } from './app.ts';
@@ -101,7 +101,7 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, video on the tent, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
@@ -128,9 +128,12 @@ export function addTools(server: McpServer) {
     inputSchema: z.object({ ...camera, at_once: z.boolean().optional().describe('Jump instead of flying there') }), annotations: CHANGES,
   }, ({ at_once: atOnce, ...input }) => answer(async () => { await ask('camera', { ...input, atOnce }); return say('Done.'); }));
   server.registerTool('play_demo', {
-    description: 'Plays one of the light demos that get_status lists. "off" shows every light in its planned colour. Light data from MadMapper takes over as soon as it arrives.',
-    inputSchema: z.object({ name: z.string() }), annotations: CHANGES,
-  }, input => answer(async () => { await ask('demo', input); return say('Done.'); }));
+    description: 'Plays one of the light demos that get_status lists. "off" shows every light in its planned colour. Light data from MadMapper takes over as soon as it arrives. The demos also project a video on the inner side of the tent, which shows when it is dark. What is left out stays as it is.',
+    inputSchema: z.object({ name: z.string().optional(), tent_video: z.number().min(TENT_RANGE.min).max(TENT_RANGE.max).optional().describe('How bright the video on the tent is: 0 for none, 1 as the demo wants it') }), annotations: CHANGES,
+  }, ({ name, tent_video: brightness }) => answer(async () => {
+    if (name === undefined && brightness === undefined) throw new Error('Name a light demo, or say how bright the video on the tent is to be');
+    if (name !== undefined) await ask('demo', { name }); return say(brightness === undefined ? 'Done.' : await ask('tent', { brightness }));
+  }));
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({

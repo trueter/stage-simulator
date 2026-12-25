@@ -18,8 +18,8 @@ namespace Stage
 
 		/** A number from Names, or -1 for a rest. */
 		void Play(int InChoice) { Choice = InChoice; }
-		/** Fills Frame and returns true, if there is a new one. */
-		bool Newest(std::vector<uint8_t>& Out);
+		/** Fills both and returns true, if there is a new frame. */
+		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent);
 		/** Empty until the script has been read, which takes a moment. */
 		std::vector<std::string> Names();
 		std::string Problem();
@@ -32,6 +32,7 @@ namespace Stage
 		std::atomic<bool> Stop{false};
 		std::mutex Lock; // guards everything below
 		std::vector<uint8_t> Frame;
+		Tent Video;
 		std::vector<std::string> Known;
 		std::string Wrong;
 		bool News = false;

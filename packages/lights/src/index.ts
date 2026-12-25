@@ -5,3 +5,4 @@ export * from './programs.ts';
 export * from './run.ts';
 export * from './received.ts';
 export * from './check.ts';
+export * from './tent.ts';
