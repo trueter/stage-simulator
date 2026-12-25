@@ -43,7 +43,7 @@ FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InS
 	bHelp = Board->bHelp;
 	Page = SNew(SPlanPage, Board).OnBack(FSimpleDelegate::CreateLambda([this] { bWanted = false; }));
 	Overlay->OnPlan = [this] { Toggle(); };
-	if (Stage::Plan::Sheet At; FParse::Value(FCommandLine::Get(), TEXT("StagePlan="), Sheet) && Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Sheet), At)) // -StagePlan=front begins there
+	if (Stage::Plan::Sheet At = Stage::Plan::Sheet::Plan; FParse::Value(FCommandLine::Get(), TEXT("StagePlan="), Sheet) && Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Sheet), At)) // -StagePlan=front begins there
 	{
 		Board->Go(At);
 		bWanted = true;
