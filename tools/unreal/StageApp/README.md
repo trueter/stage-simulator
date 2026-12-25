@@ -243,6 +243,7 @@ When it gets dark, every light demo projects three colours on the inner side of 
 
 What the page has in its Lights panel, for all light demos: brightness and speed, one of 14 patterns along the wire for the flowers and the legs of the pyramids, and one of nine patterns and a direction for each of the two parts of the Why Not sign. In turn says how far one flower is behind the one before. The button Light settings and the tool `set_light_settings` for agents change the same things. They say nothing to live light data.
 
+- Brightness is for the LEDs of the stage. The laser, the video on the tent and what people wear stay as they are, as on the page.
 - Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles, the video on the tent and the beat that people dance to. All demos still come in turn every 24 seconds. Unlike on the page, the clouds go on at their own speed.
 - During [the demo flight](#the-demo-flight) every program has its own patterns at the usual speed, and only the brightness counts. Whoever picks a pattern or a direction ends the flight.
 - `looks.ts` writes the names and limits of the page into `Content/Data/looks.json`. `LightLook` knows what is chosen, and `LooksPanel` has the buttons. `DemoPlayer` keeps the clocks and hands everything to `demos.ts` in the frame itself, behind the video on the tent.

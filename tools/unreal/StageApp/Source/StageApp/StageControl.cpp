@@ -212,12 +212,14 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			Next[I] = Patterns.IndexOfByPredicate([&Wanted](const FText& Name) { return Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
 			if (Next[I] == INDEX_NONE) return FString::Printf(TEXT("There is no pattern \"%s\" for that. The status lists them"), *Wanted);
 		}
+		const uint32 Before = Look.Picks();
 		for (int32 I = 0; I < FLightLook::Places; I++)
 		{
 			bool bClockwise = false;
 			if (Next[I] != INDEX_NONE) Look.SetPattern(ELightPlace(I), Next[I]);
 			if (LookWays[I] && Ask.TryGetBoolField(LookWays[I], bClockwise)) Look.SetClockwise(ELightPlace(I), bClockwise);
 		}
+		if (Look.Picks() != Before && Flight.IsValid()) Flight->Stop(); // it would end by itself, but only after this answer
 		for (int32 I = 0; I < FLightLook::Parts; I++)
 		{
 			double Value = 0;
