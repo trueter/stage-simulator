@@ -74,6 +74,7 @@ FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky)
 		UStaticMeshComponent* Part = Hang(Ball, Mirrors, FTransform(FRotator::ZeroRotator, At, FVector(One->GetNumberField(TEXT("radius")) * 2))); // it is a metre wide
 		Part->SetCustomPrimitiveDataVector4(0, FVector4(At.X / 100, At.Z / 100, At.Y / 100, Middles.Num())); // M_Mirror wants the page's metres
 		Middles.Add(At);
+		Turning.Add(Part);
 	}
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("strings")))
 	{
@@ -127,6 +128,8 @@ void AStageSparkle::Tick(float Seconds)
 		Under += Its * (Fills[I] * .03f * Now.Night);
 	}
 	const float Spin = float(FMath::Fmod(Passed * TurnsPerSecond, 100.));
+	for (int32 I = 0; I < Turning.Num(); I++) // as fast as MirrorAt turns the mirrors. It changes nothing in the picture, but tells Unreal that they move. Otherwise it blurs the gaps between them
+		Turning[I]->SetRelativeRotation(FRotator(0, FMath::Fmod(Spin * (I % 2 ? 4 : -5) * 360, 360.), 0));
 	Mirrors->SetVectorParameterValue(TEXT("Sky"), Colour(Now.Above, Now.Ambient * .4f));
 	Mirrors->SetVectorParameterValue(TEXT("Ground"), Colour(Now.Below, Now.Ambient * .4f));
 	Mirrors->SetVectorParameterValue(TEXT("Under"), Under);

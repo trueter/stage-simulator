@@ -47,7 +47,7 @@ test('every blade of grass stands where the stage page puts it', { skip: !clang 
   for (let k = 0, n = 0; k < tufts.length; k += 5) {
     const [x, z, turn, wide, high] = tufts.slice(k, k + 5); m.makeRotationY(turn).scale(v.set(wide, high, wide)).setPosition(x, 0, z); straight.getNormalMatrix(m); // as in scenery.ts
     for (let i = 0; i < shade.length; i++, n++) {
-      const j = i - i % 3 + [0, 2, 1][i % 3], p = v.fromArray(at, j * 3).applyMatrix4(m).toArray(), f = v.fromArray(facing, j * 3).applyMatrix3(straight).normalize().toArray(), want = [p[0] * 100, p[2] * 100, p[1] * 100, f[0], f[2], f[1], shade[j]];
+      const p = v.fromArray(at, i * 3).applyMatrix4(m).toArray(), f = v.fromArray(facing, i * 3).applyMatrix3(straight).normalize().toArray(), want = [p[0] * 100, p[2] * 100, p[1] * 100, f[0], f[2], f[1], shade[i]];
       for (let c = 0; c < 7; c++) assert.ok(Math.abs(lines[n][c] - want[c]) < (c < 3 ? .1 : 1e-3), `corner ${n}: ${lines[n]} instead of ${want}`);
     }
   }
