@@ -155,7 +155,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 10, 0, 0)
 			[
-				SNew(STimePanel, InSky, Args._Crowd).Visibility_Lambda([this] { return bTime ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				SNew(STimePanel, InSky, Args._Crowd, Args._Animals).Visibility_Lambda([this] { return bTime ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press) { return Button(Words, MoveTemp(Press)); }).OnUse_Lambda([this] { ChangeTime(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)

@@ -16,14 +16,13 @@ namespace Stage
 {
 /** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 joints, 4 colour and pattern of their LEDs, 5 the second colour and its pace, 6 top, 7 trousers, 8 skin, 9 hair, 10 second cloth, 11 what they wear (a bit for each CrowdWear, only here and not on the page) and what is bare, 12 build, 13 place, turn and size. */
 static constexpr int CrowdPeople = 110, CrowdCells = 14;
+static constexpr double CrowdBeats = 2.03, CrowdLongestStep = .1; // a second, and seconds: after a hitch nobody leaps
 
 /** Things that somebody can wear, each a mesh of its own. */
 enum class CrowdWear
 {
 	Brim, Beanie, Hair, Afro, Mohawk, Ears, Skirt, Coat, Scarf, Beard, Shades, Pack, Neck, Belt, Wrists, Ankles, Band, Hems, Halo, Specs, Staff, Spine, Tutu, Bun
 };
-
-static constexpr int CrowdThings = int(CrowdWear::Bun) + 1;
 
 enum class CrowdKind { Floor, Far, Chat };
 
@@ -38,17 +37,6 @@ struct CrowdSpot
 
 using CrowdColour = std::array<double, 3>;
 
-/** Guests who are not people, such as cats, see characters.ts. Their joints are where people have them. */
-struct CrowdCharacter
-{
-	double Share = 0; // of all guests
-	double Size = 1;  // beside a person
-	int Dance = 0;    // of its own, see CrowdMoves
-	double Arms = 0;  // how far they stay away from the body, in radians
-	uint32_t Lit = 0; // the places where LEDs light it, a bit for each CrowdWear
-	std::vector<std::array<CrowdColour, 5>> Coats; // fur, top, bottom, detail and extra. Everybody has one of them
-};
-
 /** What the page has worked out for this stage. */
 struct CrowdPlan
 {
@@ -59,7 +47,6 @@ struct CrowdPlan
 	int64_t Seed = 1;
 	std::vector<std::pair<double, double>> Busy; // hours, and how many of them are out then
 	std::vector<CrowdColour> Skins, Hairs, Tops, Trousers, Coats, Leds;
-	std::vector<CrowdCharacter> Characters; // only in the app
 };
 
 // ---- Ways of moving ----
@@ -70,7 +57,7 @@ using CrowdJoints = std::array<float, 16>;
 class CrowdMoves
 {
 public:
-	static constexpr int Dances = 9, Chat = 9; // 10 and 11 are for characters
+	static constexpr int Dances = 9, Chat = 9;
 
 	static void Do(int Move, CrowdJoints& J, double T, double K, double Q, double E)
 	{
@@ -151,22 +138,6 @@ public:
 			Set(J, 3, .5 * S * E); Set(J, 1, -.08); Set(J, 11, -.35 * S * E);
 			Arms(J, .7 + .5 * S, .35, 1.3, .7 - .5 * S, .35, 1.3);
 			Knees(J, D, D);
-			break;
-		}
-		case 10: // paws beside the face, which beckon in turns
-		{
-			const double S = sin(T * Pi), L = Up(S), R = Up(-S);
-			Set(J, 0, .12 * S * E); Set(J, 2, .02 * abs(S)); Set(J, 3, .1 * S); Set(J, 7, .05); Set(J, 11, -.15 * S);
-			Arms(J, 1.25 + .2 * L, .3, 1.75 - .75 * L, 1.25 + .2 * R, .3, 1.75 - .75 * R);
-			Knees(J, .12 + .3 * L * E, .12 + .3 * R * E);
-			break;
-		}
-		case 11: // hops, with one arm up
-		{
-			const double B = abs(sin(T * Pi)), S = sin(T * Pi * .5);
-			Set(J, 0, .07 * S); Set(J, 1, -.06); Set(J, 2, (.05 + .08 * E) * B); Set(J, 7, .08); Set(J, 11, .25 * S);
-			Arms(J, 1.1, .1, 1.7 + .3 * B, 2.55 + .25 * sin(T * Pi * 2), .15 + .25 * S, .25);
-			Knees(J, .5 * (1 - B), .5 * (1 - B), .04);
 			break;
 		}
 		default: // talking with friends
@@ -355,24 +326,25 @@ public:
 	/** Whether somebody has come or gone since the last call, so that it has to be asked again who wears what. */
 	bool TakeChanged() { return std::exchange(bChanged, false); }
 	bool IsOn(int I) const { return Folk[size_t(I)].bOn; }
-	/** Whether they are drawn with this shape: 0 the body of a person, then everything of CrowdWear, then the characters. */
-	bool Shows(int I, int Shape) const
-	{
-		const Person& P = Folk[size_t(I)];
-		if (P.Character >= 0) return Shape == 1 + CrowdThings + P.Character;
-		return Shape == 0 || (Shape <= CrowdThings && Wears(P, CrowdWear(Shape - 1)));
-	}
-	/** Which character somebody is, or -1. */
-	int Character(int I) const { return Folk[size_t(I)].Character; }
 	/** Where somebody is. */
 	CrowdPoint Place(int I) const { return {Folk[size_t(I)].X, Folk[size_t(I)].Z}; }
+	/** Where nobody can walk. */
+	const CrowdMap& Ways() const { return Map; }
+	/** How many are out at an hour, from 0 to 1. */
+	double HowBusy(double Hour) const
+	{
+		size_t I = 1;
+		while (I + 1 < Plan.Busy.size() && Hour > Plan.Busy[I].first) I++;
+		const auto &A = Plan.Busy[I - 1], &B = Plan.Busy[I];
+		return A.second + (B.second - A.second) * (Hour - A.first) / (B.first - A.first);
+	}
+	bool Wears(int I, int What) const { return Folk[size_t(I)].Wearing >> What & 1; }
 
 private:
 	struct Person
 	{
 		// what they are like
 		uint32_t Wearing = 0;
-		int Character = -1; // of the plan. -1: a person
 		double Size = 1, K = 0, Q = 0, Lag = 0, Half = 1, Energy = 1, Pace = 1;
 		std::array<int, 3> Moves{};
 		// what they do
@@ -383,21 +355,11 @@ private:
 		std::vector<CrowdPoint> Path; // empty: none yet
 	};
 
-	static bool Wears(const Person& P, CrowdWear What) { return P.Wearing >> int(What) & 1; }
-	static double Part(double V) { return V - std::floor(V); }
 	double Chance() { return double(Seed = Seed * 16807 % 2147483647) / 2147483647; }
 	bool Happens(double Share) { return Chance() < Share; }
 	size_t OneOf(size_t Many) { return size_t(std::floor(Chance() * double(Many))); }
 	template <class T> const T& Pick(const std::vector<T>& From) { return From[OneOf(From.size())]; }
 	float* CellsOf(int I) { return Table.data() + I * CrowdCells * 4; }
-
-	double HowBusy(double Hour) const
-	{
-		size_t I = 1;
-		while (I + 1 < Plan.Busy.size() && Hour > Plan.Busy[I].first) I++;
-		const auto &A = Plan.Busy[I - 1], &B = Plan.Busy[I];
-		return A.second + (B.second - A.second) * (Hour - A.first) / (B.first - A.first);
-	}
 
 	/** Somebody new. Nobody gets the same mix twice. */
 	void Dress(int I)
@@ -471,41 +433,7 @@ private:
 		P.Energy = .55 + .6 * Chance();
 		P.Pace = 1.05 + .55 * Chance();
 		for (int& Which : P.Moves) Which = int(OneOf(CrowdMoves::Dances));
-		Disguise(P, Put);
 		Folk[size_t(I)] = std::move(P);
-	}
-
-	/** Makes a character of some of the guests. Without dice, so that everybody else stays as on the page. */
-	template <class TPut> void Disguise(Person& P, const TPut& Put)
-	{
-		double Share = Part(++Guests * .6180339887); // spreads them evenly over all who come
-		for (size_t C = 0; C < Plan.Characters.size(); Share -= Plan.Characters[C++].Share)
-		{
-			const CrowdCharacter& It = Plan.Characters[C];
-			if (Share >= It.Share || It.Coats.empty()) continue;
-			const auto& [Fur, Top, Bottom, Detail, Extra] = It.Coats[size_t(Guests) % It.Coats.size()];
-			P.Character = int(C);
-			P.Wearing = 0;
-			P.Size *= It.Size;
-			P.Moves[0] = P.Moves[2] = It.Dance; // and one that people do as well
-			Put(6, Top, 1, 0);
-			Put(7, Bottom, 1, 0);
-			Put(8, Fur, 1, 0);
-			Put(9, Detail, 1, 0);
-			Put(10, Extra, 1, 0);
-			Put(11, {double(It.Lit), 0, 0}, 1, 0);
-			Put(12, {1, 1, 1}, 1, 1);
-			return;
-		}
-	}
-
-	/** What only characters can move: the last number of the cells 6 to 10. */
-	void Wag(const Person& P, float* Cell, double T) const
-	{
-		const double S = std::sin(T * CrowdMoves::Pi), Walks = P.Walks;
-		const auto Ear = [&](double Beats) { return (1 - std::min(1., std::max(0., .5 + 1.4 * Beats))) * (1 - Walks) + (.25 + .15 * std::sin(P.Phase * 2)) * Walks; };
-		const double Ends[] = {2.1 * Ear(S), 2.1 * Ear(-S), .5 + .5 * Walks, S, .55 * std::sin(T * CrowdMoves::Pi * .5)}; // left and right ear, how long the rainbow is, how its blocks hop, and the tail
-		for (size_t N = 0; N < std::size(Ends); N++) Cell[(6 + N) * 4 + 3] = float(Ends[N]);
 	}
 
 	/** A place at the edge of the plain, where they come from. */
@@ -830,18 +758,15 @@ private:
 			CrowdMoves::Walk(B, P.Phase, V, P.K);
 			Blend(1 - P.Walks);
 		}
-		if (Wears(P, CrowdWear::Staff))
+		if (Wears(I, int(CrowdWear::Staff)))
 		{
 			CrowdMoves::Set(A, 8, .5 + .2 * std::sin(T * CrowdMoves::Pi));
 			CrowdMoves::Set(A, 9, .25);
 			CrowdMoves::Set(A, 10, 1.0 - .2 * std::sin(T * CrowdMoves::Pi));
 		}
-		if (P.Character >= 0)
-			for (const size_t N : {size_t(5), size_t(9)}) CrowdMoves::Set(A, N, std::max(double(A[N]), Plan.Characters[size_t(P.Character)].Arms));
 		const auto Leg = [](float Hip, float Knee) { return .42 * std::cos(double(Hip)) + .48 * std::cos(double(Hip) - double(Knee)); };
 		float* Cell = CellsOf(I);
 		std::copy(A.begin(), A.end(), Cell);
-		if (P.Character >= 0) Wag(P, Cell, T);
 		Cell[2] = float(std::max(Leg(A[12], A[13]), Leg(A[14], A[15])) - .9 + double(A[2]) * (1 - P.Walks)); // the lower foot stays on the ground
 		const bool bInside = EyeY < 2.3 && std::hypot(P.X - EyeX, P.Z - EyeZ) <= .42; // the camera looks out of their head
 		Cell[13 * 4] = float(P.X);
@@ -856,7 +781,7 @@ private:
 	std::vector<Person> Folk;
 	std::vector<float> Table;
 	double Wait = 0;
-	int Plans = 0, Out = 0, Guests = 0; // Plans: ways looked for in this frame. Guests: how many have ever come
+	int Plans = 0, Out = 0; // Plans: ways looked for in this frame
 	bool bBegan = false, bChanged = true;
 };
 }

@@ -43,8 +43,7 @@ FCrowdCorner CrowdSpin(FCrowdCorner C, float Angle)
 /** Part: the bone, what it is made of, and what is worn, by the numbers of crowd.ts and CrowdWear. */
 FCrowdCorner CrowdBody(Texture2D Table, float Row, float3 At, float3 Faces, float3 Part)
 {
-	const int Made = int(Part.x + .5f), Stuff = int(Part.y + .5f), Wear = int(floor(Part.z + .5f));
-	const int Bone = Made < 10 ? Made : Made < 12 ? 1 : 0; // more than people have: 10 and 11 are ears on the head, 12 the tail and 13 the rainbow behind the body
+	const int Bone = int(Part.x + .5f), Stuff = int(Part.y + .5f), Wear = int(floor(Part.z + .5f));
 	const float4 Body = CrowdCell(Table, Row, 0), Left = CrowdCell(Table, Row, 1), Right = CrowdCell(Table, Row, 2), Legs = CrowdCell(Table, Row, 3), Build = CrowdCell(Table, Row, 12), Here = CrowdCell(Table, Row, 13);
 	const bool bLeft = Bone == 2 || Bone == 3 || Bone == 6 || Bone == 7;
 	const float Side = bLeft ? -1 : 1, Shoulders = (Build.x - 1) * .17f, Hips = (Build.y - 1) * .07f;
@@ -52,23 +51,8 @@ FCrowdCorner CrowdBody(Texture2D Table, float Row, float3 At, float3 Faces, floa
 	C.At = At;
 	C.Faces = Faces;
 
-	// What only characters have, see characters.ts
-	if (Made == 10) C = CrowdBend(C, float3(-.1f, 1.97f, 0), 0, CrowdCell(Table, Row, 6).w);
-	if (Made == 11) C = CrowdBend(C, float3(.1f, 1.97f, 0), 0, -CrowdCell(Table, Row, 7).w);
-	if (Made == 12)
-	{
-		C.At.z -= .2f;
-		C = CrowdSpin(C, CrowdCell(Table, Row, 10).w);
-		C.At.z += .2f;
-	}
-	if (Made == 13) // blocks that hop in turns. Wear has their numbers, from 100
-	{
-		C.At.z = .38f + (At.z - .38f) * CrowdCell(Table, Row, 8).w;
-		C.At.y += (Wear % 2 == 0 ? .04f : -.04f) * CrowdCell(Table, Row, 9).w;
-	}
-
 	// Everybody has a build of their own
-	if (Made == 0)
+	if (Bone == 0)
 	{
 		const float Up = CrowdStep(1, 1.38f, At.y);
 		C.At.x *= lerp(Build.y, Build.x, Up);
@@ -130,7 +114,7 @@ float3 CrowdPaint(Texture2D Table, float Row, float InStuff)
 {
 	const int Stuff = int(InStuff + .5f);
 	const float4 Bare = CrowdCell(Table, Row, 11);
-	if (Stuff == 5 || Stuff == 10) return float3(.1f, .1f, .1f); // an LED
+	if (Stuff == 5) return float3(.1f, .1f, .1f); // an LED
 	if (Stuff == 4) return float3(.035f, .028f, .025f); // a shoe
 	if (Stuff == 7) return float3(.018f, .018f, .018f); // something dark
 	const int Cell = Stuff == 3 ? 9 : Stuff == 6 ? 10 : Stuff == 1 || (Stuff == 8 && Bare.z < .5f) ? 6 : Stuff == 2 || (Stuff == 9 && Bare.w < .5f) ? 7 : 8;
@@ -140,11 +124,6 @@ float3 CrowdPaint(Texture2D Table, float Row, float InStuff)
 /** What an LED on somebody gives, in the page's light. Along: how far along the pattern this place is. */
 float3 CrowdLamp(Texture2D Table, float Row, float InStuff, float Along, float Seconds)
 {
-	if (int(InStuff + .5f) == 10) // a stripe of the rainbow, from 0 to 5
-	{
-		const int Stripe = int(Along + .5f);
-		return Stripe == 0 ? float3(1, .02f, .02f) : Stripe == 1 ? float3(1, .22f, 0) : Stripe == 2 ? float3(1, .72f, .02f) : Stripe == 3 ? float3(.04f, .8f, .06f) : Stripe == 4 ? float3(0, .3f, 1) : float3(.3f, .06f, 1);
-	}
 	if (int(InStuff + .5f) != 5) return float3(0, 0, 0);
 	const float4 One = CrowdCell(Table, Row, 4), Two = CrowdCell(Table, Row, 5);
 	const float K = .5f + .5f * sin(6.2832f * (Along * Two.w + Seconds * One.w));
@@ -158,10 +137,10 @@ float CrowdNear(float Across, float Along) { return 1 / (1 + 30 * (Across * Acro
 float3 CrowdGlow(Texture2D Table, float Row, float3 At, float2 Part)
 {
 	const int Bone = int(Part.x + .5f), Stuff = int(Part.y + .5f), Wears = int(CrowdCell(Table, Row, 11).x + .5f);
-	if (Stuff == 5 || Stuff == 10) return float3(0, 0, 0); // the LEDs themselves
+	if (Stuff == 5) return float3(0, 0, 0); // the LEDs themselves
 	const float Round = length(At.xz), Beside = abs(At.x);
 	float Near = 0;
-	if (Bone < 6 || Bone > 9) // head, trunk and arms, ears and tail
+	if (Bone < 6) // head, trunk and arms
 	{
 		if ((Wears >> 12) & 1) Near += CrowdNear(Round - .095f, At.y - 1.455f); // neck
 		if ((Wears >> 16) & 1) Near += CrowdNear(Round - .101f, At.y - 1.732f); // the band of a hat

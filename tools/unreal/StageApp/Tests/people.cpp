@@ -19,8 +19,8 @@ static float me, uShow;
 static float4 part;
 static float4 folk(int K) { return Table.Load(int3(K, int(me + .5f), 0)); }
 static float3 vCol, vLamp;
-static float4 aE0, aE1;
-static float2 aSky;
+[[maybe_unused]] static float4 aE0, aE1; // the page works out its light with them, which Unreal does by itself
+[[maybe_unused]] static float2 aSky;
 static float2 vec2(float X, float Y) { return MakeFloat2(X, Y); }
 static float3 vec3(float X, float Y, float Z) { return MakeFloat3(X, Y, Z); }
 static float3 vec3(float V) { return MakeFloat3(V, V, V); }

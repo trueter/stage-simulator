@@ -55,6 +55,7 @@ test('an agent can use the app through the MCP server', async t => {
   await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true });
   await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true });
   await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 });
+  await call('set_animals', { percent: 50 }); assert.deepEqual(asked.pop(), { do: 'animals', share: .5 });
   await call('set_people', { percent: 25 }); assert.deepEqual(asked.pop(), { do: 'people', share: .25 }); assert.equal((await call('set_people', { percent: 101 })).isError, true);
   await call('set_laser', { pattern: 'Cone', beams: 20, brightness: .5 }); assert.deepEqual(asked.pop(), { do: 'laser', pattern: 'Cone', beams: 20, brightness: .5 }); assert.equal((await call('set_laser', { beams: 41 })).isError, true);
   await call('set_light_settings', { flowers: 'Chase', in_turn: 0, edge_clockwise: true }); assert.deepEqual(asked.pop(), { do: 'looks', flowers: 'Chase', inTurn: 0, edgeClockwise: true }); assert.equal((await call('set_light_settings', { logo: 'Ripple' })).isError, true);

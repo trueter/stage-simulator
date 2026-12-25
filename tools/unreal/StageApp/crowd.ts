@@ -2,7 +2,6 @@
 // app.ts writes it to Content/Data/crowd.json.
 import { bodyShapes, BUSY, COATS, crowd, HAIRS, LEDS, PANTS, SKINS, TOPS } from '@stage/renderer/crowd';
 import type { BufferGeometry } from 'three';
-import { charactersData } from './characters.ts';
 import { lightList } from '../../bridge/light-list.ts';
 import { theFlight } from './flight.ts';
 
@@ -21,11 +20,7 @@ export async function crowdData() {
     solid: Buffer.from(bits).toString('base64'), focus, most, seed, busy: BUSY.flat(),
     spots: spots.flatMap(s => [s.x, s.z, KINDS.indexOf(s.kind), s.cx ?? 0, s.cz ?? 0]),
     skins: SKINS.flat(), hairs: HAIRS.flat(), tops: TOPS.flat(), trousers: PANTS.flat(), coats: COATS.flat(), leds: LEDS.flat(),
-    characters: charactersData().map(({ shape, ...about }) => about),
-    /** The body, then one for every number of CrowdWear, then one for each character. part: the bone, what it is made of, what is worn, and how far along it a pattern is. */
-    shapes: [
-      ...(bodyShapes() as [number, BufferGeometry][]).map(([, g]) => ({ at: g.attributes.position.array, facing: g.attributes.normal.array, part: g.attributes.part.array, corners: Array.from(g.index!.array) })),
-      ...charactersData().map(c => c.shape),
-    ].map(({ at, facing, part, corners }) => ({ at: packed(at), facing: packed(facing), part: packed(part), corners })),
+    /** The body, then one for every number of CrowdWear. part: the bone, what it is made of, what is worn, and how far along it a pattern is. */
+    shapes: (bodyShapes() as [number, BufferGeometry][]).map(([, g]) => ({ at: packed(g.attributes.position.array), facing: packed(g.attributes.normal.array), part: packed(g.attributes.part.array), corners: Array.from(g.index!.array) })),
   };
 }
