@@ -37,6 +37,7 @@ private:
 	double Passed = 0; // seconds that balls have turned and candles have burnt
 	TSharedPtr<FSparklePass, ESPMode::ThreadSafe> Pass;
 
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Turning; // the balls, in the order of their numbers
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Mirrors;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Flames;
 };
