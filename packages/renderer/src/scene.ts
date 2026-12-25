@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildStage, daylight, GALAXY, siteToStage } from '@stage/core';
+import { buildStage, daylight, GALAXY, streetsOf } from '@stage/core';
 import type { Daylight, Fixture, Placement, Point2, Program, Site, Sizes, Sky, Stage, View } from '@stage/core';
 import { applyCheck, channelMap, lightPoints, pixelMap, receive, run } from '@stage/lights';
 import type { ChannelMap, Check, PatternLook, Pixel } from '@stage/lights';
@@ -82,9 +82,9 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     const M = sky.skyTurn(hour); stars.matrix.set(M[0][0], M[0][1], M[0][2], 0, M[1][0], M[1][1], M[1][2], 0, M[2][0], M[2][1], M[2][2], 0, 0, 0, 0, 1); stars.matrixWorldNeedsUpdate = true;
     skyU.toGal.value.set(...GALAXY.flatMap(g => M.map(row => row[0] * g[0] + row[1] * g[1] + row[2] * g[2])) as Parameters<T.Matrix3['set']>);
   }
-  const mountains = hills(scene, skyU, sky), onStage = siteToStage(placement);
-  const streets = site.streets ? roads(site.streets.lines.map(([w, ...p]) => [w, ...Array.from({ length: p.length / 2 }, (_, i) => onStage(p[2 * i], p[2 * i + 1])).flat()]), onStage(...site.streets.centre), Math.min(8, gl.capabilities.getMaxAnisotropy())) : null;
-  const grass = site.grass ? tufts(scene, F, streets) : null;
+  const mountains = hills(scene, skyU, sky), paths = streetsOf(site, placement);
+  const streets = paths ? roads(paths, Math.min(8, gl.capabilities.getMaxAnisotropy())) : null;
+  const grass = site.grass ? tufts(scene, F, paths) : null;
   const materials = createMaterials(uniforms, streets, look, def.paint ?? {}, textures), tubeMat = tubeMaterial(U), balls = mirrorBalls(U, look.mirrors);
 
   // One texel per LED pixel, 64 to a row, always with enough rows for the whole patch

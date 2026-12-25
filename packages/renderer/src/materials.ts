@@ -3,7 +3,7 @@ import * as T from 'three';
 import { SPIRAL_START } from '@stage/core';
 import { BODY_GLSL } from './crowd.ts';
 import { HAZE, hazeUniforms } from './haze.ts';
-import { ROAD_GLSL } from './roads.ts';
+import { GROUND_FLAT, GROUND_HEAD, GROUND_PAINT, NO_ROAD_GLSL, ROAD_GLSL } from './ground-shader.ts';
 import { CLEAN } from './sky-shaders.ts';
 import { brushes, galaxyTexture, noiseTexture } from './textures.ts';
 import type { Brushes, Textures } from './textures.ts';
@@ -53,10 +53,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       vLed=uC[0]*aE0.x+uC[1]*aE0.y+uC[2]*aE0.z+uC[3]*aE0.w+uC[4]*aE1.x+uC[5]*aE1.y+uC[6]*aE1.z+uC[7]*aE1.w+uCan*aSky.y;${kind === 'flag' ? 'vLed*=.25;' : ''}vSky=aSky.x;vGlow=px(aPx);${kind === 'petal' ? 'vSp=vec2(aPx,aSp);' : ''}
       ${kind === 'crowd' ? 'transformed=pp;{vec3 on=pn;on/=length(on)+1e-4;vLed*=.16+1.5*pow(max(dot(on,vec3(0.,.33,-.944)),0.),1.4)+.3*max(on.y,0.);}' : ''}
       vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;`);
-      if (kind === 'ground') { s.uniforms.noiseT = skyU.noiseT; if (streets) Object.assign(s.uniforms, streets.uniforms); s.fragmentShader = 'uniform sampler2D noiseT;\n' + (streets ? ROAD_GLSL : 'vec2 roadAt(vec2 p){return vec2(0.);}\n') + s.fragmentShader.replace('#include <map_fragment>', `float gd=smoothstep(7.,34.,length(vViewPosition)),g1=texture2D(noiseT,vW.xz*.0062).r,g2=texture2D(noiseT,vW.xz*.037+.3).r,g3=texture2D(noiseT,vW.xz*.31).r;
-      vec3 gc=mix(texture2D(map,vMapUv).rgb,vec3(.262,.182,.122),gd),dust=vec3(1.35,1.17,.95);diffuseColor.rgb*=gc*mix(vec3(.62,.6,.6),dust,smoothstep(.3,.72,mix(g1*.6+g2*.4,texture2D(noiseT,mat2(.8,.6,-.6,.8)*vW.xz*.0008+.17).r*.4+texture2D(noiseT,mat2(.39,.92,-.92,.39)*vW.xz*.0027).r*.35+g1*.25,smoothstep(150.,600.,length(vViewPosition)))))*(.8+.4*g3);diffuseColor.rgb*=1.-.22*smoothstep(300.,900.,length(vViewPosition));
-      vec2 rd=roadAt(vW.xz+vec2(g2,g3)*1.6-.8);float close=1.-smoothstep(25.,90.,length(vViewPosition)),way=smoothstep(.2,.75,rd.x+(g3-.5)*.5*close);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.455,.315,.205),gc*1.7,.35*(1.-gd))*(.84+.32*g3)*(1.-.2*smoothstep(.25,.75,rd.y+(g3-.5)*.4)*close),way*mix(.8,1.,smoothstep(300.,900.,length(vViewPosition))));`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,max(gd,way*.6)));'); }
+      if (kind === 'ground') { s.uniforms.noiseT = skyU.noiseT; if (streets) Object.assign(s.uniforms, streets.uniforms); s.fragmentShader = GROUND_HEAD + (streets ? ROAD_GLSL : NO_ROAD_GLSL) + s.fragmentShader.replace('#include <map_fragment>', GROUND_PAINT).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GROUND_FLAT); }
       if (kind === 'crowd') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vCol;');
       s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb=min(clean(gl_FragColor.rgb+haze(cameraPosition,vW)),24.);' /* a bump map can give no number or an endless one at the edge of a triangle, and the glow would make a white flash of that one pixel */).replace('#include <common>', `#include <common>
       ${CLEAN}${HAZE}${kind === 'crowd' ? 'varying vec3 vCol,vLamp;' : ''}
