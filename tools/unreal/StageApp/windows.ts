@@ -4,6 +4,7 @@
 //   node tools/unreal/StageApp/windows.ts full    the same, all from the beginning
 //   node tools/unreal/StageApp/windows.ts test    runs the packaged app with a moving test signal that stays on this PC, measures the speed and takes pictures
 //   node tools/unreal/StageApp/windows.ts test run   the same without packaging
+//   node tools/unreal/StageApp/windows.ts drops   what the last log of slow frames says. Control and G in the app starts and ends one
 // The first time it also builds the stage itself (StageTest), and again when that has changed.
 // UNREAL_ENGINE=<path to the folder Engine> if the Epic Games Launcher does not know the engine.
 // STAGE_SIGNAL, STAGE_SET, STAGE_TUNING and STAGE_CONFIG work as in app.sh.
@@ -127,11 +128,10 @@ function makePackage(engine: string) {
   console.log(`Done: ${path.join(app, 'StageApp.exe')}\nTo hand it on, give away the whole folder.`);
 }
 
-/** The newest result of a test that is not older than this one. A finished app of the kind Shipping keeps its files with the user, others beside themselves. */
-function resultSince(began: number) {
-  const places = [path.join(process.env.LOCALAPPDATA ?? '', 'StageApp', 'Saved'), path.join(app, 'StageApp', 'Saved'), saved];
-  return places.map(place => path.join(place, 'Pictures', 'test.txt')).find(file => fs.existsSync(file) && fs.statSync(file).mtimeMs >= began);
-}
+/** Where the app may have left its files. A finished one of the kind Shipping keeps them with the user, others beside themselves. */
+const kept = [path.join(process.env.LOCALAPPDATA ?? '', 'StageApp', 'Saved'), path.join(app, 'StageApp', 'Saved'), saved];
+/** The result of a test, unless it is older than this one. */
+const resultSince = (began: number) => kept.map(place => path.join(place, 'Pictures', 'test.txt')).find(file => fs.existsSync(file) && fs.statSync(file).mtimeMs >= began);
 
 function test(packaged: boolean) {
   const program = packaged ? path.join(app, 'StageApp.exe') : path.join(findEngine(), 'Binaries', 'Win64', 'UnrealEditor.exe');
@@ -146,11 +146,33 @@ function test(packaged: boolean) {
   console.log(`${fs.readFileSync(result, 'utf8')}Pictures: ${path.dirname(result)}`);
 }
 
+function lastLog() {
+  const folders = kept.map(place => path.join(place, 'Logs')).filter(folder => fs.existsSync(folder));
+  const logs = folders.flatMap(folder => fs.readdirSync(folder).filter(name => /^frames .*\.csv$/.test(name)).map(name => path.join(folder, name)));
+  return logs.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+}
+
+/** Sums up a log of slow frames. */
+function drops(file = lastLog()) {
+  if (!file || !fs.existsSync(file)) stop('There is no log yet. Press Control and G in the app.');
+  const [head, ...rows] = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/).map(line => line.split(',')), get = (row: string[], name: string) => row[head.indexOf(name)] ?? '';
+  const slow = rows.filter(row => get(row, 'kind') === 'DROP'), sums = rows.filter(row => get(row, 'kind') === '10 seconds'), most = (numbers: number[]) => Math.max(0, ...numbers);
+  console.log(`${file}\n${slow.length} slow frames of about ${sums.reduce((n, row) => n + parseInt(get(row, 'why')), 0)}. The whole computer was up to ${most(sums.map(row => +get(row, 'computer cpu %')))}% busy.`);
+  for (const [why, all] of Map.groupBy(slow, row => get(row, 'why'))) {
+    const ms = all.map(row => +get(row, 'frame ms'));
+    console.log(`${String(all.length).padStart(5)} x ${why}: ${(ms.reduce((a, b) => a + b) / ms.length).toFixed()} ms on average, ${most(ms).toFixed()} ms at most, ${all.filter(row => get(row, 'camera moves') === 'yes').length} of them while the camera moved`);
+  }
+  const names = Map.groupBy(slow.flatMap(row => get(row, 'busiest programs in the last seconds').split('; ')).filter(Boolean).map(text => text.replace(/ \d+%$/, '')), name => name);
+  console.log('Busiest programs during slow frames:');
+  for (const [name, all] of [...names].sort((a, b) => b[1].length - a[1].length).slice(0, 5)) console.log(`${String(all.length).padStart(5)} x ${name}`);
+}
+
 const [mode = 'package', how] = process.argv.slice(2);
 if (process.platform !== 'win32') stop('This is for Windows. On a Mac: app.sh');
-if (!['run', 'package', 'full', 'test'].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 9).map(line => line.replace(/^\/\/ ?/, '')).join('\n'));
+if (!['run', 'package', 'full', 'test', 'drops'].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 10).map(line => line.replace(/^\/\/ ?/, '')).join('\n'));
 fs.mkdirSync(saved, { recursive: true });
-if (mode === 'test') test(how !== 'run');
+if (mode === 'drops') drops(how);
+else if (mode === 'test') test(how !== 'run');
 else {
   const engine = findEngine(), editor = path.join(engine, 'Binaries', 'Win64', 'UnrealEditor.exe');
   if (mode === 'full') remove(at('Content'), at('Intermediate'), at('Binaries'), path.join(saved, 'Cooked'), path.join(saved, 'StagedBuilds'), ...['stage', 'level', 'editor', `code-${config}`].map(madeFile));

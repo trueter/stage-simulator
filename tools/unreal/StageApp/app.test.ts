@@ -61,8 +61,12 @@ test('the shader for all LEDs gives the light of the stage', { skip: (!python ||
 /** Sends a pattern to the light receiver of the app and to the bridge, and wants the same frame from both. */
 for (const system of SYSTEMS) test(`the app receives the same light as the bridge, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, async t => {
   const { file, first, env } = compile(system, 'receiver', 'LightReceiver', 'LightSockets', 'ProcessorTime');
-  const about = spawnSync(file, first, { encoding: 'utf8', env }).stdout.trim().split(' ');
+  const [about, load] = spawnSync(file, first, { encoding: 'utf8', env }).stdout.trim().split(/\r?\n/).map(line => line.split(' '));
   assert.ok(Number(about[1]) - Number(about[0]) > .1, `processor time: ${about}`); assert.ok(about.includes(HERE), `addresses: ${about}`);
+  if (system.wine) { // for the log of slow frames
+    const [busy, worked, ...others] = load; assert.ok(Number(busy) > 0 && Number(busy) <= 1, `computer busy: ${busy}`);
+    assert.ok(Number(worked) > 0 && others.includes('services.exe') && !others.includes('receiver.exe'), `other programs: ${load}`);
+  }
   const list = await lightList('afrikaburn-2027', 'why-not'), { runs, size } = runsOf(list.patch.fixtures), universes = [...new Set(runs.map(r => r[0]))];
   const bridge = await startBridge({ list, http: 0, artnet: 0, sacn: 0, interface: HERE }); t.after(() => bridge.close());
   const free = async () => { const s = dgram.createSocket('udp4'); await new Promise<void>(done => s.bind(0, HERE, done)); const { port } = s.address(); await new Promise<void>(done => s.close(done)); return port; };

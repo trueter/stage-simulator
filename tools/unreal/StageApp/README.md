@@ -54,6 +54,7 @@ Then, in a folder with a short path, because Unreal makes long ones:
     node tools/unreal/StageApp/windows.ts        # packages the folder App\Why Not Stage, which needs no Unreal
     node tools/unreal/StageApp/windows.ts full   # the same from the beginning
     node tools/unreal/StageApp/windows.ts test   # measures the speed and takes pictures
+    node tools/unreal/StageApp/windows.ts drops  # what the last log of slow frames says
 
 It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder and start `StageApp.exe` in it. It is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive. If nobody answers, Windows may keep a rule that blocks the app, and does not ask again: look for "Why Not Stage" under the allowed apps of the firewall.
 
@@ -61,7 +62,7 @@ On that PC the first build took about three minutes with the stage and the level
 
 Unreal's log says that 43 materials have no permission for Nanite. In the pictures all of them look right.
 
-What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
+What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number, and how busy other programs are) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
 
 ## How it is made
 
@@ -100,7 +101,7 @@ Still pictures look the same. How thin strips look while the camera moves has no
 
 ### Frame drops
 
-Control and G starts a log, and the app says at the bottom left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, and `./app.sh drops` sums up the last one.
+Control and G starts a log, and the app says at the bottom left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, on Windows in `%LOCALAPPDATA%\StageApp\Saved\Logs`, and `./app.sh drops` (`windows.ts drops`) sums up the last one.
 
 - A frame counts as slow if it takes 1.8 times as long as usual, and at least 6 ms longer. Usual is the middle one of about the last second. The log holds each slow frame, the three before and the two after, a line every ten seconds, and when the window was covered or the scene paused.
 - For each frame: how long the parts of the app, the graphics chip, the light and Unreal's clean-up of memory took, shaders being compiled, whether the camera moved, how busy the whole computer was, and its three busiest programs. Unreal knows the times of its parts only for a frame or two earlier.

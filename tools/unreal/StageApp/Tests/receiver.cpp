@@ -1,7 +1,8 @@
 // Runs the light receiver of the app without Unreal, for app.test.ts.
 // receiver <Art-Net port> <sACN port> <interface> <channels> [<universe> <at> <size> <out>]...
 // Prints a line for every new frame: the frame in hex, and what the status says.
-// Without all that it prints what it finds out about this computer: its addresses, and the processor time before and after some work.
+// Without all that it prints what it finds out about this computer: the processor time before and after some work, its addresses,
+// and in a second line how busy it is, the seconds that other programs have worked, and their names.
 #include "../Source/StageApp/LightReceiver.h"
 #include "../Source/StageApp/ProcessorTime.h"
 #include <chrono>
@@ -17,6 +18,13 @@ int main(int Count, char** Words)
 		while (std::chrono::steady_clock::now() < Until) {}
 		std::printf("%f %f", Before, Stage::ProcessorTime());
 		for (const std::string& Address : Stage::Net::Addresses()) std::printf(" %s", Address.c_str());
+		uint64_t Busy = 0, All = 0;
+		Stage::ComputerTicks(Busy, All);
+		const std::vector<Stage::FProgram> Others = Stage::OtherPrograms();
+		double Worked = 0;
+		for (const Stage::FProgram& Other : Others) Worked += Other.Seconds;
+		std::printf("\n%f %f", All ? double(Busy) / double(All) : 0, Worked);
+		for (const Stage::FProgram& Other : Others) std::printf(" %s", Other.Name.c_str());
 		std::printf("\n");
 		return 0;
 	}
