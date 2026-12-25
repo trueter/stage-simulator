@@ -7,6 +7,7 @@ import { HAZE, hazeUniforms } from './haze.ts';
 import { SPOTS } from './mirror-shader.ts';
 import { GROUND_FLAT, GROUND_HEAD, GROUND_PAINT, NO_ROAD_GLSL, ROAD_GLSL } from './ground-shader.ts';
 import { CLEAN } from './sky-shaders.ts';
+import { TENT_CLOTH, TENT_PAINT, TENT_VIDEO } from './tent-shader.ts';
 import { brushes, galaxyTexture, noiseTexture } from './textures.ts';
 import type { Brushes, Textures } from './textures.ts';
 
@@ -68,7 +69,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       ${SPOTS}
       float nn(vec3 p){return sin(p.x+sin(p.y*1.7+1.3))*sin(p.y*1.1+sin(p.z*1.3))*sin(p.z+sin(p.x*1.9));}`)
       .replace('#include <lights_fragment_end>', `irradiance=irradiance*vSky+vLed+uUnder*(1.-vSky);
-      ${kind === 'tent' ? 'irradiance+=directionalLights[0].color*max(dot(-normal,directionalLights[0].direction),0.)*.16;' : ''}
+      ${kind === 'tent' ? `irradiance+=directionalLights[0].color*max(dot(-normal,directionalLights[0].direction),0.)*${TENT_CLOTH};` : ''}
       ${kind === 'cloud' ? 'irradiance+=directionalLights[0].color*.12;' : ''}
       #include <lights_fragment_end>`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -83,8 +84,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
       ${kind === 'ink' ? 'totalEmissiveRadiance+=pow(diffuseColor.rgb,vec3(1.25))*max(vGlow.r,max(vGlow.g,vGlow.b))*uGlow*.5;' : ''}
       ${kind === 'cloud' ? `vec3 cn=normalize(cross(dFdx(vW),dFdy(vW)));vec3 wn=inverseTransformDirection(normal,viewMatrix);float low=smoothstep(.75,-.9,wn.y),k=.5+.5*nn(vW*9.);
         totalEmissiveRadiance+=vGlow*uGlow*(.04+1.9*low*low)*(.35+.9*k*k)+dot(vGlow,vec3(.4))*uGlow*vec3(.16,.09,.24)*(1.-low)*(.6+.4*k);diffuseColor.rgb*=.86+.14*nn(vW*21.);` : ''}
-      ${kind === 'tent' ? `if(uProj>.001&&gl_FrontFacing){vec3 w=vW*.9;float s=w.z*.62-abs(w.x)*.34+w.y*.5+.5*sin(w.x*.6+uT*.4)+.35*sin(w.z*.9-uT*.3+w.x*.4);float f=fract(s*.42+uT*.05)*3.;
-        vec3 c=f<1.?mix(uP[0],uP[1],smoothstep(.55,1.,f)):f<2.?mix(uP[1],uP[2],smoothstep(.55,1.,f-1.)):mix(uP[2],uP[0],smoothstep(.55,1.,f-2.));float g=.72+.28*sin(s*21.+3.*nn(w*1.7));totalEmissiveRadiance+=c*g*uProj*diffuseColor.rgb;}` : ''}`);
+      ${kind === 'tent' ? `if(uProj>.001&&gl_FrontFacing){${TENT_VIDEO}totalEmissiveRadiance+=c*uProj*diffuseColor.rgb;}` : ''}`);
     };
     m.customProgramCacheKey = () => 'stage-' + kind; m.userData.kind = kind; return m;
   }
@@ -97,7 +97,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
     switch (name) {
       case 'wood': return lit({ color: 0xffffff, map: X.wood, bumpMap: X.wood, bumpScale: 1.2, roughness: .72 });
       case 'wood_dark': return lit({ color: 0x8a6a58, map: X.wood, bumpMap: X.wood, bumpScale: 1.2, roughness: .8 });
-      case 'tent': return lit({ color: 0xd8bfa2, map: X.cloth, side: T.DoubleSide, roughness: .95 }, 'tent');
+      case 'tent': return lit({ color: TENT_PAINT, map: X.cloth, side: T.DoubleSide, roughness: .95 }, 'tent');
       case 'floor': return lit({ map: X.sand, bumpMap: X.sandBump, bumpScale: .4, roughness: 1 }, 'ground');
       case 'deck': return lit({ map: X.planks, bumpMap: X.planks, bumpScale: 1.5, roughness: .75 });
       case 'flame': return new T.MeshBasicMaterial({ color: new T.Color(...FLAME), fog: false });

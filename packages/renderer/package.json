@@ -11,7 +11,8 @@
     "./candles": "./src/candles.ts",
     "./laser": "./src/laser.ts",
     "./laser-beams": "./src/laser-beams.ts",
-    "./laser-shader": "./src/laser-shader.ts"
+    "./laser-shader": "./src/laser-shader.ts",
+    "./tent-shader": "./src/tent-shader.ts"
   },
   "dependencies": {
     "@stage/core": "workspace:*",
