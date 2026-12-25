@@ -7,6 +7,7 @@
 #   ./app.sh test run   the same without packaging
 #   ./app.sh compare    the test once for each setting in question, about seven minutes. compare run: without packaging
 #   ./app.sh shader     the test with Unreal's own lights and with one shader for all LEDs, in the colours of the plan. shader run: without packaging
+#   ./app.sh drops      what the last log of slow frames says. Control and G in the app starts and ends one
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
 # UNREAL_ENGINE=<path to the folder Engine> if the engine is not in the usual place, nor in ~/dev/unreal.
@@ -20,8 +21,8 @@ app="$here/App/Why Not Stage.app" project="$here/StageApp.uproject" saved="$here
 node=node
 command -v mise >/dev/null && node="mise exec -- node"
 case ${1:-package} in
-  run | package | full | test | compare | shader | waits) mode=${1:-package} ;;
-  *) sed -n '2,11p' "$0"; exit 1 ;;
+  run | package | full | test | compare | shader | waits | drops) mode=${1:-package} ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
 esac
 mkdir -p "$saved"
 
@@ -80,6 +81,19 @@ package() {
   now=$codestate; done_with "code-${STAGE_CONFIG:-Shipping}"
   echo "Done: $app"
 }
+
+if [ "$mode" = drops ]; then
+  log=${2:-$(ls -t "$HOME/Library/Logs/Why Not Stage"/frames*.csv 2>/dev/null | head -1)}
+  [ -f "$log" ] || { echo "There is no log yet. Press Control and G in the app."; exit 1; }
+  echo "$log"
+  awk -F, '$3 == "10 seconds" { split($18, part, " "); all += part[1]; if ($13 > busy) busy = $13 }
+    $3 == "DROP" { n[$18]++; ms[$18] += $4; if ($4 > worst[$18]) worst[$18] = $4; moves[$18] += $14 == "yes"; count++ }
+    END { printf "%d slow frames of about %d. The whole computer was up to %d%% busy.\n", count, all, busy
+      for (why in n) printf "%5d x %s: %.0f ms on average, %.0f ms at most, %d of them while the camera moved\n", n[why], why, ms[why] / n[why], worst[why], moves[why] }' "$log"
+  echo "Busiest programs during slow frames:"
+  awk -F, '$3 == "DROP" { k = split($19, p, "; "); for (i = 1; i <= k; i++) { name = p[i]; sub(/ [0-9]+%$/, "", name); n[name]++ } } END { for (x in n) printf "%5d x %s\n", n[x], x }' "$log" | sort -rn | head -5
+  exit
+fi
 
 if [ "$mode" = waits ]; then
   xcrun clang -fobjc-arc -O2 "$here/Tests/waits.m" -framework Foundation -framework Metal -o "$saved/waits"

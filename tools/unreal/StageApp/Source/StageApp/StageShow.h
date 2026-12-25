@@ -37,6 +37,10 @@ public:
 	/** Leaves the light as it is until it is called with false. */
 	void Pause(bool bOn);
 
+	/** For the log: the milliseconds that new light took since the call before, and where it comes from. */
+	double TakeLightMs();
+	FString LightName();
+
 	/** What the shader for all LEDs does, see StageLight/LedLight.h. */
 	FString Shader() const;
 
@@ -49,6 +53,7 @@ private:
 	std::vector<uint8_t> Newest;
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
+	double LightMs = 0;
 	bool bLive = false, bPaused = false;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
 
