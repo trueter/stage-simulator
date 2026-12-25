@@ -128,7 +128,7 @@ void AStageSparkle::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Pass || !Show.IsValid() || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	Passed += Seconds;
+	Passed += Seconds * Show->Look().Pace();
 
 	static const FName Names[Stage::Zones] = {TEXT("Zone0"), TEXT("Zone1"), TEXT("Zone2"), TEXT("Zone3"), TEXT("Zone4"), TEXT("Zone5"), TEXT("Zone6"), TEXT("Zone7")};
 	const Stage::Hour& Now = Sky->Light();

@@ -1,0 +1,63 @@
+// Tries the clocks of the DemoPlayer for looks.test.ts, with a script that only writes down what it is asked.
+#include "../Source/StageApp/DemoPlayer.cpp"
+
+#include <cstdio>
+
+static std::mutex Pen;
+static std::vector<std::pair<double, Stage::Choices>> Asked;
+
+struct Stage::DemoScript::Engine
+{
+};
+
+namespace Stage
+{
+	DemoScript::DemoScript(const std::string&, size_t InSize) : Names{"All"}, Frame(InSize) {}
+	DemoScript::~DemoScript() = default;
+	int DemoScript::Draw(int, double Seconds, const Choices& With)
+	{
+		std::lock_guard<std::mutex> Hold(Pen);
+		Asked.push_back({Seconds, With});
+		return 0;
+	}
+}
+
+/** Lets it run, and prints how far each clock has gone meanwhile, how many frames there were, and how bright the last one was. */
+static void Wait(int Milliseconds)
+{
+	std::this_thread::sleep_for(std::chrono::milliseconds(60)); // what was changed just now has arrived
+	std::pair<double, Stage::Choices> From;
+	{
+		std::lock_guard<std::mutex> Hold(Pen);
+		From = Asked.back();
+		Asked.clear();
+	}
+	std::this_thread::sleep_for(std::chrono::milliseconds(Milliseconds));
+	std::lock_guard<std::mutex> Hold(Pen);
+	const size_t Frames = Asked.size();
+	if (!Frames) Asked.push_back(From);
+	const auto& [Seconds, With] = Asked.back();
+	std::printf("%.6f %.6f %.6f %.6f %zu %g\n", Seconds - From.first, With.WireTime - From.second.WireTime, With.SignTime - From.second.SignTime, With.Clock - From.second.Clock, Frames, With.Level);
+}
+
+int main()
+{
+	Stage::DemoPlayer Player("", sizeof(Stage::Tent));
+	Stage::Choices What;
+	Player.Play(0);
+	Wait(300);
+	Player.Choose(What, {2, .5, 3});
+	Wait(300);
+	What.Level = .5;
+	Player.Choose(What, {0, 1, 1});
+	Wait(300);
+	Player.Choose(What, {1, 1, 1});
+	Player.Hold(true);
+	Wait(300);
+	What.Level = .25;
+	Player.Choose(What, {1, 1, 1}); // while time stands still, a new choice shows at once
+	Wait(100);
+	Player.Hold(false);
+	Player.Play(-1);
+	Wait(100);
+}

@@ -1,10 +1,12 @@
 import { V } from './geometry.ts';
 import { createKit } from './kit.ts';
 import { patch } from './patch.ts';
-import type { Sizes, Stage, StageDefinition } from './types.ts';
+import type { Sizes, Stage, StageDefinition, Words } from './types.ts';
 
 export const MAX_ZONES = 8;
 export const defaults = (def: StageDefinition): Sizes => Object.fromEntries(def.sizes.map(s => [s[0], s[2]]));
+/** What the page calls the lights of a stage that have patterns. */
+export const wordsOf = (def: StageDefinition): Words => ({ spirals: 'Spirals', poles: 'Poles', both: 'Spirals and poles', sign: 'Round sign', signParts: ['Inside', 'Edge'], ...def.words });
 
 /** Builds a stage. The page, the file exports, the checks and the bridge all start from the result. */
 export function buildStage<P = any>(def: StageDefinition<P>, sizes: Sizes = defaults(def)): Stage<P> {

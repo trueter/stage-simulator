@@ -110,6 +110,7 @@ void AStageFlight::Play()
 	const Stage::FlightMoment Now = Way.At(Its.Now());
 	Camera->Lead(true);
 	Laser->Lead(true);
+	Show->Look().Lead(true);
 	TurnFrom = Its.Now();
 	TurnLong = FMath::Clamp(FVector::Dist(Here().At, LookFrom(Now.Pose).At) / 100 / JoinSpeed, ShortestJoin, LongestJoin);
 	Join(TurnLong);
@@ -131,6 +132,7 @@ void AStageFlight::Stop()
 	Hold(false);
 	Camera->Lead(false);
 	Laser->Lead(false);
+	Show->Look().Lead(false);
 }
 
 void AStageFlight::Follow(bool bIt)
@@ -202,7 +204,7 @@ void AStageFlight::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Its.IsOn() || !IsThere()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause, or plan mode
-	if (Show->Picks() != Picks || Sky->IsGliding() || Sky->Hour() != Hour) // somebody picked a light demo or a time, and takes over
+	if (Show->Picks() != Picks || Sky->IsGliding() || Sky->Hour() != Hour) // somebody picked a light demo, a pattern or a time, and takes over
 	{
 		Stop();
 		return;

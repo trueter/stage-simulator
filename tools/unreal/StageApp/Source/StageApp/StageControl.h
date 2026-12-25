@@ -55,6 +55,7 @@ private:
 	void SkyStatus(FJsonObject& Out) const;
 	void LaserStatus(FJsonObject& Out) const;
 	void TentStatus(FJsonObject& Out) const;
+	void LooksStatus(FJsonObject& Out) const;
 	void FlightStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
 	bool IsPlanOpen() const;

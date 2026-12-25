@@ -28,8 +28,9 @@ namespace Stage
 			Known = Demo.Names;
 			Wrong = Demo.Problem;
 		}
-		double Seconds = 0; // stands still during a rest
+		double Seconds = 0, Wires = 0, Sign = 0, Real = 0; // they stand still during a rest
 		int Drawn = -1;
+		Choices With;
 		Clock::time_point Next = Clock::now(), Last = Next;
 		while (!Stop && Demo.Problem.empty())
 		{
@@ -44,11 +45,29 @@ namespace Stage
 				Now = Drawn = -1;
 				continue;
 			}
+			Choices Asked;
+			DemoSpeeds How;
+			{
+				std::lock_guard<std::mutex> Hold(Lock);
+				Asked = Chosen;
+				How = Fast;
+			}
 			const bool bHeld = Held;
-			if (bHeld && Wanted == Drawn) continue;
-			if (!bHeld) Seconds += std::min(Passed, .25);
+			if (!bHeld)
+			{
+				const double By = std::min(Passed, .25);
+				Real += By;
+				Seconds += By * How.All;
+				Wires += How.All > 0 ? By * How.Wires : 0;
+				Sign += How.All > 0 ? By * How.Sign : 0;
+			}
+			Asked.WireTime = Wires;
+			Asked.SignTime = Sign;
+			Asked.Clock = Real;
+			if (bHeld && Wanted == Drawn && Asked == With) continue;
 			Drawn = Wanted;
-			const int Shows = Demo.Draw(Wanted, Seconds);
+			With = Asked;
+			const int Shows = Demo.Draw(Wanted, Seconds, With);
 			std::lock_guard<std::mutex> Hold(Lock);
 			Wrong = Demo.Problem;
 			if (Shows < 0) break;
@@ -58,6 +77,13 @@ namespace Stage
 			Now = Shows;
 		}
 		Now = -1;
+	}
+
+	void DemoPlayer::Choose(const Choices& What, const DemoSpeeds& How)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		Chosen = What;
+		Fast = How;
 	}
 
 	bool DemoPlayer::Newest(std::vector<uint8_t>& Out, Tent& OnTent)
