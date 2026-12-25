@@ -32,8 +32,8 @@ def walking(move, body, feet):
     places = []
     for i in range(MOMENTS):
         pose = unreal.AnimPoseExtensions.get_anim_pose_at_time(move, min(seconds * i / (MOMENTS - 1), seconds - 1e-4), how)
-        at = [unreal.AnimPoseExtensions.get_bone_pose(pose, foot, unreal.AnimPoseSpaces.WORLD).translation for foot in feet]
-        places.append([(p.x / 100, p.y / 100, p.z / 100) for p in at])
+        root, *at = [unreal.AnimPoseExtensions.get_bone_pose(pose, bone, unreal.AnimPoseSpaces.WORLD).translation for bone in [unreal.AnimPoseExtensions.get_bone_names(pose)[0], *feet]]
+        places.append([((p.x - root.x) / 100, (p.y - root.y) / 100, p.z / 100) for p in at])  # some walks carry the root along, and then a foot on the ground does not move
     return pace(places, seconds)
 
 
