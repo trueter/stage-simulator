@@ -3,7 +3,6 @@
 #include "../Source/StageApp/Sparkle.h"
 #include "shader.h"
 
-static float sqrt(float V) { return std::sqrt(V); }
 #include "../Shaders/Candle.ush"
 
 int main(int Count, char** Words)
