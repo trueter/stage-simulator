@@ -1,0 +1,580 @@
+#include "StageControl.h"
+
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
+#include "HAL/PlatformTime.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
+#include "Misc/Base64.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Plan/PlanMode.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "StageCamera.h"
+#include "StageData.h"
+#include "StageOverlay.h"
+#include "StageShow.h"
+#include "StageSky.h"
+#include "UnrealClient.h"
+#include "Widgets/SViewport.h"
+#include "WindowSight.h"
+
+static constexpr double Settle = 1.5, LongestSettle = 20, GiveUp = 10; // seconds: bounced light and smoothing need some frames after a change
+static constexpr int32 WidestPicture = 1600, PictureQuality = 85;
+
+/** Where tools/mcp/app.ts looks for control.json. */
+static FString ControlFolder()
+{
+#if PLATFORM_MAC
+	return FString(FPlatformProcess::UserHomeDir()) / TEXT("Library/Application Support/Why Not Stage");
+#else
+	return FPlatformMisc::GetEnvironmentVariable(TEXT("LOCALAPPDATA")) / TEXT("Why Not Stage");
+#endif
+}
+
+/** Centimetres with z up to metres with y up, as everywhere in the repo. */
+static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
+{
+	TArray<TSharedPtr<FJsonValue>> Out;
+	for (const double V : {P.X, P.Z, P.Y}) Out.Add(MakeShared<FJsonValueNumber>(FMath::RoundToDouble(V) / 100));
+	return Out;
+}
+
+static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
+{
+	const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+	double X = 0, Y = 0, Z = 0;
+	if (!Ask.TryGetArrayField(Name, P) || P->Num() != 3 || !(*P)[0]->TryGetNumber(X) || !(*P)[1]->TryGetNumber(Y) || !(*P)[2]->TryGetNumber(Z)) return false;
+	Out = FVector(X, Z, Y) * 100;
+	return !Out.ContainsNaN();
+}
+
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Overlay(InOverlay), Plan(InPlan)
+{
+	On(TEXT("status"), [this](const FJsonObject&, FJsonObject& Out) { return Status(Out); });
+	On(TEXT("camera"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		FStageView View;
+		FString Wrong;
+		if (!ViewOf(Ask, View, Wrong)) return Wrong.IsEmpty() ? FString(TEXT("Name a view, or a place to stand and one to look at")) : Wrong;
+		ToStage();
+		bool bAtOnce = false;
+		Ask.TryGetBoolField(TEXT("atOnce"), bAtOnce);
+		Overlay->LookFrom(View, bAtOnce);
+		return FString();
+	});
+	On(TEXT("demo"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		FString Wanted;
+		if (!Ask.TryGetStringField(TEXT("name"), Wanted) || !Show.IsValid()) return FString(TEXT("Name a light demo"));
+		if (Show->IsDataArriving()) return FString(TEXT("Light data is arriving and would take over at once. Stop it first"));
+		if (Wanted.Equals(TEXT("off"), ESearchCase::IgnoreCase))
+		{
+			ToStage();
+			Overlay->PlayDemo(-1);
+			return FString();
+		}
+		const int32 Found = Show->Demos().IndexOfByPredicate([&Wanted](const FText& Name) { return Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
+		if (Found == INDEX_NONE) return FString::Printf(TEXT("There is no light demo \"%s\". The status lists them"), *Wanted);
+		ToStage();
+		Overlay->PlayDemo(Found);
+		return FString();
+	});
+	On(TEXT("colours"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		const TArray<TSharedPtr<FJsonValue>>* Runs = nullptr;
+		int32 Size = 0;
+		bool bKeep = true;
+		if (!Show.IsValid() || !Ask.TryGetArrayField(TEXT("runs"), Runs) || !Ask.TryGetNumberField(TEXT("size"), Size)) return FString(TEXT("The colours are missing"));
+		if (Size != Data.Size) return FString::Printf(TEXT("The app has %d light channels and the light list %d, so one of them is older. Build the app again"), Data.Size, Size);
+		if (Show->IsDataArriving()) return FString(TEXT("Light data is arriving and would take over at once. Stop it first"));
+		Ask.TryGetBoolField(TEXT("keep"), bKeep);
+		std::vector<uint8_t> Frame = bKeep ? Show->Shown() : std::vector<uint8_t>();
+		Frame.resize(size_t(Size), 0);
+		for (const TSharedPtr<FJsonValue>& One : *Runs) // [first channel, how many pixels, red, green, blue]
+		{
+			const TArray<TSharedPtr<FJsonValue>>* R = nullptr;
+			double V[5] = {};
+			bool bGood = One->TryGetArray(R) && R->Num() == 5;
+			for (int32 I = 0; bGood && I < 5; I++) bGood = (*R)[I]->TryGetNumber(V[I]) && V[I] >= 0 && V[I] <= (I < 2 ? Size : 255);
+			if (!bGood || V[0] + V[1] * 3 > Size) return FString(TEXT("A colour is outside the lights of this stage"));
+			for (int32 I = 0; I < int32(V[1]); I++)
+				for (int32 C = 0; C < 3; C++) Frame[size_t(V[0]) + I * 3 + C] = uint8_t(V[2 + C]);
+		}
+		ToStage();
+		Overlay->GoOn();
+		Show->Paint(Frame);
+		return FString();
+	});
+	On(TEXT("sky"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Sky.IsValid() || Sky->Moments().IsEmpty()) return FString(TEXT("The app has no sky. Its window says why"));
+		FString Name;
+		double Hour = 0, Share = 0;
+		const bool bHour = Ask.TryGetNumberField(TEXT("hour"), Hour);
+		if (Ask.TryGetStringField(TEXT("moment"), Name))
+		{
+			const AStageSky::FMoment* Found = Sky->Moments().FindByPredicate([&Name](const AStageSky::FMoment& M) { return M.Name.ToString().Equals(Name, ESearchCase::IgnoreCase); });
+			if (!Found) return FString::Printf(TEXT("There is no moment \"%s\". The status lists them"), *Name);
+			Sky->SetHour(Found->Hour);
+		}
+		else if (bHour) Sky->SetHour(Hour);
+		if (Ask.TryGetNumberField(TEXT("clouds"), Share)) Sky->SetClouds(float(Share));
+		if (Ask.TryGetNumberField(TEXT("haze"), Share)) Sky->SetHaze(float(Share));
+		ToStage();
+		Overlay->ChangeTime();
+		SkyStatus(Out);
+		return FString();
+	});
+	On(TEXT("pause"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		bool bPause = true;
+		if (!Ask.TryGetBoolField(TEXT("on"), bPause)) return FString(TEXT("Say whether to pause or to go on"));
+		if (IsPlanOpen()) return FString(TEXT("Plan mode is open, and the scene stands still behind it. Close it first"));
+		if (bPause != Overlay->IsPaused()) Overlay->TogglePause();
+		return FString();
+	});
+	On(TEXT("log"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		bool bLog = true;
+		if (!Ask.TryGetBoolField(TEXT("on"), bLog)) return FString(TEXT("Say whether to start or to end the log"));
+		if (bLog != Overlay->DropLogNow().IsOn()) Overlay->ToggleLog();
+		Out.SetStringField(TEXT("file"), Overlay->DropLogNow().File());
+		Out.SetNumberField(TEXT("slowFrames"), Overlay->DropLogNow().Drops());
+		return FString();
+	});
+	On(TEXT("setting"), [](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		FString Name, Value;
+		Ask.TryGetStringField(TEXT("name"), Name);
+		IConsoleVariable* Setting = IConsoleManager::Get().FindConsoleVariable(*Name);
+		if (!Setting) return FString::Printf(TEXT("This engine has no setting \"%s\""), *Name);
+		Out.SetStringField(TEXT("before"), Setting->GetString());
+		if (Ask.TryGetStringField(TEXT("value"), Value)) Setting->Set(*Value, ECVF_SetByCode);
+		Out.SetStringField(TEXT("value"), Setting->GetString()); // the engine can refuse one
+		return FString();
+	});
+
+	AddPlan();
+	AddHand();
+
+	Overlay->OnControl = [this] { Toggle(); };
+	if (FParse::Param(FCommandLine::Get(), TEXT("StageControl"))) Toggle();
+}
+
+FStageControl::~FStageControl()
+{
+	UGameViewportClient::OnScreenshotCaptured().Remove(Capturing);
+	Overlay->OnControl = nullptr;
+	Overlay->ControlSays = FText();
+}
+
+void FStageControl::Toggle()
+{
+	if (Door)
+	{
+		if (PictureFor) EndPicture(TEXT("The control was turned off"), MakeShared<FJsonObject>());
+		Door.Reset();
+		Overlay->ControlSays = FText();
+		return;
+	}
+	Door = MakeUnique<Stage::ControlDoor>(TCHAR_TO_UTF8(*ControlFolder()));
+	if (Door->Problem().empty())
+	{
+		Overlay->ControlSays = NSLOCTEXT("StageControl", "On", "Agents on this computer can control the app. Control and K ends it.");
+		return;
+	}
+	Overlay->ControlSays = FText::Format(NSLOCTEXT("StageControl", "Problem", "Agents cannot control the app. {0}"), FText::FromString(UTF8_TO_TCHAR(Door->Problem().c_str())));
+	Door.Reset();
+}
+
+void FStageControl::Tick()
+{
+	if (!Door) return;
+	Stage::ControlDoor::Question Q;
+	while (Door && Door->Next(Q)) Answer(Q); // a question can close the door, with Control and K
+	if (!PictureFor) return;
+	const double Now = FPlatformTime::Seconds();
+	if (Now > PictureEnds)
+	{
+		EndPicture(TEXT("The app drew no picture. Its window may be minimised"), MakeShared<FJsonObject>());
+		return;
+	}
+	if (Now < PictureAt || Capturing.IsValid()) return;
+	const bool bAll = bButtons || IsPlanOpen();
+	if (Overlay->IsPaused() && !bAll)
+	{
+		EndPicture(TEXT("Somebody paused the scene"), MakeShared<FJsonObject>());
+		return;
+	}
+	Capturing = UGameViewportClient::OnScreenshotCaptured().AddRaw(this, &FStageControl::Captured);
+	FScreenshotRequest::RequestScreenshot(bAll);
+}
+
+void FStageControl::Answer(const Stage::ControlDoor::Question& Q)
+{
+	const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	TSharedPtr<FJsonObject> Ask;
+	FString Name;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(UTF8_TO_TCHAR(Q.Line.c_str()))), Ask) || !Ask || !Ask->TryGetStringField(TEXT("do"), Name))
+	{
+		Send(Q.From, TEXT("This is not a question"), Out);
+		return;
+	}
+	if (Name == TEXT("picture"))
+	{
+		const FString Problem = BeginPicture(*Ask, Q.From);
+		if (!Problem.IsEmpty()) Send(Q.From, Problem, Out);
+		return;
+	}
+	const FDo* Do = Known.Find(Name);
+	const FString Problem = Do ? (*Do)(*Ask, *Out) : FString::Printf(TEXT("This app does not know \"%s\". It may be older than the MCP server: build it again"), *Name);
+	Send(Q.From, Problem, Out);
+}
+
+void FStageControl::Send(int32 To, const FString& Problem, const TSharedRef<FJsonObject>& Out)
+{
+	const TSharedRef<FJsonObject> All = Problem.IsEmpty() ? Out : MakeShared<FJsonObject>();
+	if (Problem.IsEmpty()) All->SetBoolField(TEXT("ok"), true);
+	else All->SetStringField(TEXT("error"), Problem);
+	FString Text;
+	FJsonSerializer::Serialize(All, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
+	if (Door) Door->Answer(To, TCHAR_TO_UTF8(*Text));
+}
+
+FString FStageControl::Status(FJsonObject& Out) const
+{
+	if (!Show.IsValid() || !Camera.IsValid()) return TEXT("The stage could not be loaded. The window says why");
+	bool bGood = false;
+	Out.SetStringField(TEXT("light"), Show->Status(bGood).ToString());
+	Out.SetStringField(TEXT("showing"), Show->LightName());
+	const Stage::Status S = Show->Incoming();
+	const TSharedRef<FJsonObject> In = MakeShared<FJsonObject>();
+	In->SetBoolField(TEXT("arriving"), Show->IsDataArriving());
+	In->SetNumberField(TEXT("artNetPacketsPerSecond"), S.ArtNet);
+	In->SetNumberField(TEXT("sacnPacketsPerSecond"), S.Sacn);
+	In->SetNumberField(TEXT("universesArriving"), S.Arriving);
+	In->SetNumberField(TEXT("universesUsed"), S.Used);
+	if (S.Quiet >= 0) In->SetNumberField(TEXT("secondsSinceLast"), FMath::RoundToDouble(S.Quiet * 10) / 10);
+	Out.SetObjectField(TEXT("lightData"), In);
+
+	Out.SetStringField(TEXT("speed"), Overlay->SpeedNow().ToString());
+	Out.SetStringField(TEXT("shader"), Show->Shader());
+	Out.SetBoolField(TEXT("paused"), Overlay->IsPaused());
+	Out.SetBoolField(TEXT("windowCanBeSeen"), Stage::IsWindowInSight());
+	FVector2D Window = FVector2D::ZeroVector;
+	if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Window);
+	Out.SetStringField(TEXT("window"), FString::Printf(TEXT("%.0f x %.0f"), Window.X, Window.Y));
+	const FFrameLog& Log = Overlay->DropLogNow();
+	if (Log.IsOn()) Out.SetNumberField(TEXT("slowFramesLogged"), Log.Drops());
+
+	const FStageView Now = Camera->Now();
+	const TSharedRef<FJsonObject> From = MakeShared<FJsonObject>();
+	From->SetStringField(TEXT("lastView"), Overlay->ViewNow());
+	From->SetArrayField(TEXT("at"), Metres(Now.At));
+	From->SetArrayField(TEXT("look"), Metres(Now.Look));
+	From->SetNumberField(TEXT("fov"), Now.Fov);
+	From->SetBoolField(TEXT("moving"), Camera->IsMoving());
+	Out.SetObjectField(TEXT("camera"), From);
+
+	SkyStatus(Out);
+	PlanStatus(Out);
+
+	TArray<TSharedPtr<FJsonValue>> Views, Demos;
+	for (const FStageView& View : Data.Views) Views.Add(MakeShared<FJsonValueString>(View.Name));
+	for (const FText& Name : Show->Demos()) Demos.Add(MakeShared<FJsonValueString>(Name.ToString()));
+	Out.SetArrayField(TEXT("views"), Views);
+	Out.SetArrayField(TEXT("demos"), Demos);
+	return FString();
+}
+
+void FStageControl::SkyStatus(FJsonObject& Out) const
+{
+	if (!Sky.IsValid() || Sky->Moments().IsEmpty()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetStringField(TEXT("clock"), Sky->ClockText().ToString());
+	Its->SetStringField(TEXT("partOfDay"), Sky->PartOfDay().ToString());
+	Its->SetNumberField(TEXT("cloudsPercent"), FMath::RoundToInt(Sky->Clouds() * 100));
+	Its->SetNumberField(TEXT("hazePercent"), FMath::RoundToInt(Sky->Haze() * 100));
+	TArray<TSharedPtr<FJsonValue>> Moments;
+	for (const AStageSky::FMoment& M : Sky->Moments()) Moments.Add(MakeShared<FJsonValueString>(M.Name.ToString()));
+	Its->SetArrayField(TEXT("moments"), Moments);
+	Out.SetObjectField(TEXT("sky"), Its);
+}
+
+bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const
+{
+	FString Name;
+	if (Ask.TryGetStringField(TEXT("view"), Name))
+	{
+		const FStageView* Found = Data.Views.FindByPredicate([&Name](const FStageView& View) { return View.Name.Equals(Name, ESearchCase::IgnoreCase); });
+		if (Found) Out = *Found;
+		else Problem = FString::Printf(TEXT("There is no view \"%s\". The status lists them"), *Name);
+		return Found != nullptr;
+	}
+	if (!Ask.HasField(TEXT("at")) && !Ask.HasField(TEXT("look"))) return false;
+	if (!ReadPlace(Ask, TEXT("at"), Out.At) || !ReadPlace(Ask, TEXT("look"), Out.Look) || Out.At.Equals(Out.Look, 1)) Problem = TEXT("The camera needs a place to stand and another one to look at, three numbers each");
+	double Fov = Out.Fov;
+	Ask.TryGetNumberField(TEXT("fov"), Fov);
+	Out.Fov = FMath::Clamp(Fov, 10., 100.);
+	Out.Name = TEXT("chosen by an agent");
+	return Problem.IsEmpty();
+}
+
+// ---- A hand ----
+static bool Said(const FJsonObject& Ask, const TCHAR* Name)
+{
+	bool bIs = false;
+	return Ask.TryGetBoolField(Name, bIs) && bIs;
+}
+
+static FModifierKeysState HeldKeys(const FJsonObject& Ask)
+{
+	return FModifierKeysState(Said(Ask, TEXT("shift")), false, Said(Ask, TEXT("control")), false, Said(Ask, TEXT("alt")), false, false, false, false);
+}
+
+bool FStageControl::OnScreen(const FJsonObject& Ask, const TCHAR* Name, FVector2D& Out) const
+{
+	const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+	double X = 0, Y = 0;
+	const TSharedPtr<SViewport> Window = GEngine->GameViewport ? GEngine->GameViewport->GetGameViewportWidget() : nullptr;
+	if (!Window || LastPicture.X <= 0 || !Ask.TryGetArrayField(Name, P) || P->Num() != 2 || !(*P)[0]->TryGetNumber(X) || !(*P)[1]->TryGetNumber(Y)) return false;
+	if (X < 0 || Y < 0 || X >= LastPicture.X || Y >= LastPicture.Y) return false;
+	const FGeometry& Its = Window->GetTickSpaceGeometry();
+	const FVector2D Size(Its.GetLocalSize());
+	Out = FVector2D(Its.LocalToAbsolute(FVector2D((X + .5) / LastPicture.X * Size.X, (Y + .5) / LastPicture.Y * Size.Y)));
+	return true;
+}
+
+void FStageControl::AddHand()
+{
+	// The keys go nowhere after another program had them
+	const auto Listen = [this]
+	{
+		if (FSlateApplication::Get().GetKeyboardFocusedWidget()) return;
+		if (IsPlanOpen()) Plan->TakeFocus();
+		else FSlateApplication::Get().SetAllUserFocus(Overlay, EFocusCause::SetDirectly);
+	};
+	On(TEXT("key"), [Listen](const FJsonObject& Ask, FJsonObject&)
+	{
+		FString Name;
+		Ask.TryGetStringField(TEXT("key"), Name);
+		const FKey Key(*Name);
+		if (!Key.IsValid() || Key.IsMouseButton()) return FString::Printf(TEXT("There is no key \"%s\". Unreal calls them G, One, Comma, Escape, Enter, Delete or Up"), *Name);
+		Listen();
+		FSlateApplication& App = FSlateApplication::Get();
+		const FKeyEvent Event(Key, HeldKeys(Ask), 0, false, 0, 0);
+		App.ProcessKeyDownEvent(Event);
+		App.ProcessKeyUpEvent(Event);
+		return FString();
+	});
+	On(TEXT("type"), [Listen](const FJsonObject& Ask, FJsonObject&)
+	{
+		FString Text;
+		if (!Ask.TryGetStringField(TEXT("text"), Text)) return FString(TEXT("There is nothing to type"));
+		Listen();
+		bool bTaken = true;
+		for (const TCHAR Letter : Text) bTaken = FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(Letter, FModifierKeysState(), 0, false)) && bTaken;
+		return bTaken ? FString() : FString(TEXT("Nothing took these letters. Click into a field first"));
+	});
+	On(TEXT("click"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		FVector2D From, To;
+		if (!OnScreen(Ask, TEXT("at"), From)) return FString(TEXT("Take a picture with the buttons first, and name a pixel in it"));
+		const bool bDrag = Ask.HasField(TEXT("to"));
+		if (bDrag && !OnScreen(Ask, TEXT("to"), To)) return FString(TEXT("The end of the drag is outside the picture"));
+		FSlateApplication& App = FSlateApplication::Get();
+		const FModifierKeysState With = HeldKeys(Ask);
+		const FKey Button = Said(Ask, TEXT("right")) ? EKeys::RightMouseButton : EKeys::LeftMouseButton;
+		const TSet<FKey> None;
+		const TSet<FKey> Down = {Button};
+		const uint32 Pointer = FSlateApplication::CursorPointerIndex;
+		App.ProcessMouseMoveEvent(FPointerEvent(Pointer, From, From, None, EKeys::Invalid, 0, With));
+		if (Said(Ask, TEXT("onlyPoint"))) return FString();
+		App.ProcessMouseButtonDownEvent(nullptr, FPointerEvent(Pointer, From, From, Down, Button, 0, With));
+		if (bDrag)
+			for (int32 I = 1; I <= 10; I++) // in steps, as a hand
+				App.ProcessMouseMoveEvent(FPointerEvent(Pointer, FMath::Lerp(From, To, I / 10.), FMath::Lerp(From, To, (I - 1) / 10.), Down, EKeys::Invalid, 0, With));
+		const FVector2D End = bDrag ? To : From;
+		App.ProcessMouseButtonUpEvent(FPointerEvent(Pointer, End, End, None, Button, 0, With));
+		return FString();
+	});
+}
+
+// ---- Plan mode ----
+/** Plan mode has metres with y up already. */
+static bool ReadPoint(const FJsonObject& Ask, const TCHAR* Name, Stage::Plan::Vec& Out)
+{
+	FVector P;
+	if (!ReadPlace(Ask, Name, P)) return false;
+	Out = {P.X / 100, P.Z / 100, P.Y / 100};
+	return true;
+}
+
+static bool ReadSheet(const FJsonObject& Ask, Stage::Plan::Sheet& Out, FString& Problem)
+{
+	FString Name;
+	if (!Ask.TryGetStringField(TEXT("sheet"), Name)) return false;
+	if (Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Name), Out)) return true;
+	Problem = FString::Printf(TEXT("There is no sheet \"%s\". There are plan, front, side and 3d"), *Name);
+	return false;
+}
+
+bool FStageControl::IsPlanOpen() const { return Plan && Plan->IsOpen(); }
+
+void FStageControl::ToStage()
+{
+	if (Plan) Plan->SetOpen(false);
+}
+
+void FStageControl::AddPlan()
+{
+	static const TCHAR* const Missing = TEXT("The drawing could not be loaded");
+	On(TEXT("plan"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		Stage::Plan::Board* Board = Plan ? Plan->Drawing() : nullptr;
+		if (!Board) return FString(Missing);
+		bool bOpen = true;
+		Ask.TryGetBoolField(TEXT("open"), bOpen);
+		FString Code, Problem;
+		Stage::Plan::Sheet To = Stage::Plan::Sheet::Plan;
+		const bool bSheet = ReadSheet(Ask, To, Problem);
+		if (!Problem.IsEmpty()) return Problem;
+		const bool bCode = Ask.TryGetStringField(TEXT("code"), Code);
+		if (bCode && !Code.IsEmpty() && !Board->Get().Find(TCHAR_TO_UTF8(*Code))) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
+		if (bSheet) Board->Go(To);
+		if (bCode) Board->Pick(TCHAR_TO_UTF8(*Code));
+		Plan->SetOpen(bOpen);
+		return FString();
+	});
+	On(TEXT("measure"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		Stage::Plan::Board* Board = Plan ? Plan->Drawing() : nullptr;
+		if (!Board) return FString(Missing);
+		int32 Id = 0;
+		if (Ask.TryGetNumberField(TEXT("remove"), Id)) return Board->Remove(Id) ? FString() : FString::Printf(TEXT("There is no measurement with the number %d"), Id);
+		Stage::Plan::Vec A, B;
+		if (!ReadPoint(Ask, TEXT("from"), A) || !ReadPoint(Ask, TEXT("to"), B)) return FString(TEXT("A measurement needs two places, three numbers each"));
+		Stage::Plan::Sheet Where = Stage::Plan::Sheet::Solid;
+		FString Problem;
+		ReadSheet(Ask, Where, Problem);
+		if (!Problem.IsEmpty()) return Problem;
+		Id = Board->Measure(Where, A, B);
+		const Stage::Plan::Measured& Made = Board->Tool().Made().back();
+		Board->Go(Where);
+		Out.SetNumberField(TEXT("number"), Id);
+		Out.SetNumberField(TEXT("metres"), FMath::RoundToDouble(Stage::Plan::Distance(Made.A, Made.B) * 1000) / 1000);
+		return FString();
+	});
+	On(TEXT("correct"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		Stage::Plan::Board* Board = Plan ? Plan->Drawing() : nullptr;
+		if (!Board) return FString(Missing);
+		FString Code;
+		double Size = 0; // nothing takes a correction away
+		Ask.TryGetStringField(TEXT("code"), Code);
+		Ask.TryGetNumberField(TEXT("metres"), Size);
+		const std::string Its = TCHAR_TO_UTF8(*Code);
+		if (!Board->Get().Find(Its)) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
+		Out.SetNumberField(TEXT("before"), Board->Fixed(Its));
+		Board->Fix(Its, TCHAR_TO_UTF8(*FString::SanitizeFloat(Size)));
+		Out.SetNumberField(TEXT("metres"), Board->Fixed(Its));
+		if (Board->Fixes()) Out.SetStringField(TEXT("message"), UTF8_TO_TCHAR(Board->Letter().c_str()));
+		return FString();
+	});
+}
+
+void FStageControl::PlanStatus(FJsonObject& Out) const
+{
+	const Stage::Plan::Board* Board = Plan ? Plan->Drawing() : nullptr;
+	if (!Board) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("open"), Plan->IsOpen());
+	Its->SetStringField(TEXT("sheet"), UTF8_TO_TCHAR(Stage::Plan::NameOf(Board->On())));
+	if (const Stage::Plan::Reading* Picked = Board->Picked()) Its->SetStringField(TEXT("card"), UTF8_TO_TCHAR(Picked->Code.c_str()));
+	TArray<TSharedPtr<FJsonValue>> Made;
+	for (const Stage::Plan::Measured& M : Board->Tool().Made())
+	{
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		One->SetNumberField(TEXT("number"), M.Id);
+		One->SetStringField(TEXT("sheet"), UTF8_TO_TCHAR(Stage::Plan::NameOf(M.On)));
+		One->SetNumberField(TEXT("metres"), FMath::RoundToDouble(Stage::Plan::Distance(M.A, M.B) * 1000) / 1000);
+		Made.Add(MakeShared<FJsonValueObject>(One));
+	}
+	Its->SetArrayField(TEXT("measuredByHand"), Made);
+	if (Board->Fixes()) Its->SetStringField(TEXT("corrections"), UTF8_TO_TCHAR(Board->Letter().c_str()));
+	Out.SetObjectField(TEXT("plan"), Its);
+}
+
+// ---- Pictures ----
+FString FStageControl::BeginPicture(const FJsonObject& Ask, int32 For)
+{
+	if (PictureFor) return TEXT("Another picture is being taken");
+	FStageView View;
+	FString Wrong;
+	bButtons = false;
+	Ask.TryGetBoolField(TEXT("buttons"), bButtons);
+	if (ViewOf(Ask, View, Wrong))
+	{
+		ToStage();
+		Overlay->LookFrom(View, true);
+	}
+	else if (!Wrong.IsEmpty()) return Wrong;
+	else if (Overlay->IsPaused() && !bButtons && !IsPlanOpen()) return TEXT("The scene is paused. Let it go on first, or name a view");
+	double Wait = Settle;
+	Ask.TryGetNumberField(TEXT("wait"), Wait);
+	PictureFor = For;
+	PictureAt = FPlatformTime::Seconds() + FMath::Clamp(Wait, .1, LongestSettle);
+	PictureEnds = PictureAt + GiveUp;
+	return FString();
+}
+
+void FStageControl::Captured(int32 Width, int32 Height, const TArray<FColor>& Pixels)
+{
+	if (!PictureFor) return;
+	const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	if (Width <= 0 || Height <= 0 || Pixels.Num() != Width * Height)
+	{
+		EndPicture(TEXT("The picture is empty"), Out);
+		return;
+	}
+	TArray<FColor> Small;
+	const bool bShrink = Width > WidestPicture;
+	const int32 Wide = bShrink ? WidestPicture : Width, High = bShrink ? FMath::Max(1, Height * WidestPicture / Width) : Height;
+	if (bShrink)
+	{
+		Small.SetNumUninitialized(Wide * High);
+		FImageUtils::ImageResize(Width, Height, Pixels, Wide, High, Small, false);
+	}
+	TArray64<uint8> Jpeg;
+	if (!FImageUtils::CompressImage(Jpeg, TEXT("jpg"), FImageView((bShrink ? Small : Pixels).GetData(), Wide, High), PictureQuality) || Jpeg.IsEmpty())
+	{
+		EndPicture(TEXT("The picture could not be packed"), Out);
+		return;
+	}
+	LastPicture = FIntPoint(Wide, High);
+	Out->SetNumberField(TEXT("wide"), Wide);
+	Out->SetNumberField(TEXT("high"), High);
+	Out->SetStringField(TEXT("jpeg"), FBase64::Encode(Jpeg.GetData(), uint32(Jpeg.Num())));
+	EndPicture(FString(), Out);
+}
+
+void FStageControl::EndPicture(const FString& Problem, const TSharedRef<FJsonObject>& Out)
+{
+	UGameViewportClient::OnScreenshotCaptured().Remove(Capturing);
+	Capturing.Reset();
+	if (Door) Send(PictureFor, Problem, Out);
+	PictureFor = 0;
+}

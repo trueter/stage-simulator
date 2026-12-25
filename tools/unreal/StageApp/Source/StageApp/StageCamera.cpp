@@ -51,6 +51,8 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	if (bAtOnce) Shown = Goal;
 }
 
+FStageView AStageCamera::Now() const { return {FString(), Shown.Eye(), Shown.Target, Shown.Fov}; }
+
 void AStageCamera::Turn(const FVector2D& By)
 {
 	Take();

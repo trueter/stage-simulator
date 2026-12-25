@@ -80,9 +80,7 @@ namespace Stage::Plan
 		const bool bHit = Over().Hit(At, Ruler.IsOn(), Hit);
 		if (bHit && Hit.bCross && !Ruler.HasBegun())
 		{
-			Ruler.Remove(Hit.Own);
-			Kept++;
-			Changed();
+			Remove(Hit.Own);
 			return;
 		}
 		const bool bLabel = bHit && !Ruler.HasBegun() && !Ruler.Is(Plan::Hold::Free) && !Ruler.Is(Plan::Hold::Line) && !bAlt && !bShift;
@@ -166,6 +164,27 @@ namespace Stage::Plan
 		Ruler.Clear();
 		Kept++;
 		Changed();
+	}
+
+	int Board::Measure(Sheet Where, const Vec& A, Vec B)
+	{
+		if (Where == Sheet::Plan) B.Y = A.Y;
+		if (Where == Sheet::Front) B.Z = A.Z;
+		if (Where == Sheet::Side) B.X = A.X;
+		Ruler.Add(Where, A, B);
+		Kept++;
+		Changed();
+		return Ruler.Made().back().Id;
+	}
+
+	bool Board::Remove(int Id)
+	{
+		const size_t Before = Ruler.Made().size();
+		Ruler.Remove(Id);
+		if (Ruler.Made().size() == Before) return false;
+		Kept++;
+		Changed();
+		return true;
 	}
 
 	// ---- One measurement, and what people found on site ----

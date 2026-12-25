@@ -5,7 +5,7 @@ public class StageApp : ModuleRules
 	public StageApp(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-		PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Core", "CoreUObject", "Engine", "InputCore", "Json", "RenderCore", "RHI", "Slate", "SlateCore", "StageLight" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "Core", "CoreUObject", "Engine", "ImageCore", "InputCore", "Json", "RenderCore", "RHI", "Slate", "SlateCore", "StageLight" });
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{
 			bUseUnity = false; // so that the Windows headers in LightSockets.cpp and others stay in there

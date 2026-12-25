@@ -78,3 +78,9 @@ test('corrections make a text to send, and everything is there the next time', {
   const line = (r: typeof a, size: string) => `${r.code} (${r.part}: ${r.name.toLowerCase().replace('dj', 'DJ')}) is ${size} m. The drawing says ${r.text} m.`, title = `Corrections to the Why Not 2027 stage drawing of ${stage.def.drawing!.date}`;
   assert.deepEqual(out.filter(l => l && !l.startsWith('Click')), ['same', title, line(a, '5.10'), line(b, '2.35'), title, line(b, '2.35')]);
 });
+
+test('an agent can measure without a hand', { skip }, () => {
+  const out = plan('measure 3d 0 0 0 3 4 12', 'measure front 0 0 0 3 4 12', 'keep'), made = kept(out);
+  assert.deepEqual(out.slice(0, 2), ['1', '2']); near(made[0].long, 13, '3d'); near(made[1].long, 5, 'front');
+  const less = plan('measure 3d 0 0 0 1 0 0', 'measure 3d 0 0 0 2 0 0', 'remove 1', 'remove 1', 'keep'); assert.deepEqual(less.slice(2, 4), ['removed', 'not there']); assert.equal(kept(less)[0].long, 2);
+});

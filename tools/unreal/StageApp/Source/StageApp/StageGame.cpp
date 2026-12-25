@@ -16,6 +16,7 @@
 #include "DayPictures.h"
 #include "Plan/PlanMode.h"
 #include "StageCamera.h"
+#include "StageControl.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "StageSky.h"
@@ -65,6 +66,13 @@ void AStageGame::BeginPlay()
 	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
 	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky);
 	Began = FPlatformTime::Seconds();
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Overlay.ToSharedRef(), Plan);
+}
+
+void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Control.Reset(); // takes control.json away
+	Super::EndPlay(Reason);
 }
 
 void AStageGame::Tick(float Seconds)
@@ -76,6 +84,7 @@ void AStageGame::Tick(float Seconds)
 	if (Plan) Plan->Tick();
 	const float Most = Plan && Plan->IsOpen() ? (bInSight ? 60 : 10) : Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 || bDay ? 0 : 30;
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
+	if (Control) Control->Tick();
 	if (Pictures >= 0) Test();
 	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more, and leaves a picture of the pause
 	if (!FParse::Value(FCommandLine::Get(), TEXT("StagePauseAt="), At) || !Overlay) return;

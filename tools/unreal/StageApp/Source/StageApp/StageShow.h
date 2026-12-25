@@ -32,10 +32,18 @@ public:
 	const TArray<FText>& Demos();
 	/** Plays a program from Demos, or shows the planned colours for -1. Light data that arrives takes over again. */
 	void Pick(int32 Demo);
+	/** Shows one frame for good, colours that somebody chose. Light data that arrives takes over again. */
+	void Paint(const std::vector<uint8_t>& Frame);
+	/** The frame that shows now. */
+	const std::vector<uint8_t>& Shown() const { return Newest; }
 	/** What was picked last, or -1. */
 	int32 Picked() const { return Choice; }
 	/** Leaves the light as it is until it is called with false. */
 	void Pause(bool bOn);
+
+	/** The light data that comes in, in numbers. */
+	Stage::Status Incoming() const { return Receiver ? Receiver->Now() : Stage::Status(); }
+	bool IsDataArriving() const;
 
 	/** For the log: the milliseconds that new light took since the call before, and where it comes from. */
 	double TakeLightMs();
@@ -54,7 +62,7 @@ private:
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
 	double LightMs = 0;
-	bool bLive = false, bPaused = false;
+	bool bLive = false, bPaused = false, bPainted = false;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
 
 	UPROPERTY() TObjectPtr<UTexture2D> Leds;

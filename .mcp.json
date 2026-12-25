@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "stage": {
+      "command": "mise",
+      "args": ["exec", "--", "node", "${CLAUDE_PROJECT_DIR:-.}/tools/mcp/server.ts"]
+    }
+  }
+}

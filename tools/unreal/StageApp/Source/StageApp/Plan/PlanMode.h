@@ -19,8 +19,13 @@ public:
 
 	bool IsOpen() const { return bOpen; }
 	/** From the next frame on, because whatever was pressed wants its focus back first. */
-	void Toggle() { bWanted = !bOpen; }
+	void Toggle() { SetOpen(!bOpen); }
+	void SetOpen(bool bIt) { bWanted = bIt; }
+	/** The drawing, or nothing if it could not be loaded. */
+	Stage::Plan::Board* Drawing() const { return Page ? &Board.Get() : nullptr; }
 	void Tick();
+	/** The keys go to the open drawing. */
+	void TakeFocus();
 
 private:
 	friend class FPlanTest;
