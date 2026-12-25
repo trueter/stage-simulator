@@ -104,7 +104,8 @@ Still pictures look the same. How thin strips look while the camera moves has no
 Control and G starts a log, and the app says at the bottom left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, on Windows in `%LOCALAPPDATA%\StageApp\Saved\Logs`, and `./app.sh drops` (`windows.ts drops`) sums up the last one.
 
 - A frame counts as slow if it takes 1.8 times as long as usual, and at least 6 ms longer. Usual is the middle one of about the last second. The log holds each slow frame, the three before and the two after, a line every ten seconds, and when the window was covered or the scene paused.
-- For each frame: how long the parts of the app, the graphics chip, the light and Unreal's clean-up of memory took, shaders being compiled, whether the camera moved, how busy the whole computer was, and its three busiest programs. Unreal knows the times of its parts only for a frame or two earlier.
+- For each frame: how long the parts of the app, the graphics chip, the light and Unreal's clean-up of memory took, shaders being compiled, whether the camera moved, how busy the whole computer was, and its three busiest programs. Unreal knows the times of its parts only for a frame or two earlier. The list of programs is a second or two old, so one that has only just started is missing: look at the next line of ten seconds too.
+- The first second is not judged, because the log has to learn first what is usual.
 - "The app waited" means that no part of the app took longer.
 
 Seen on 25 December 2026, on the M1 Max, with the demos:
