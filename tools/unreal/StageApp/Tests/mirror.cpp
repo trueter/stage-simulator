@@ -5,8 +5,6 @@
 // It writes red, green and blue of every pixel as 32-bit numbers.
 #include "shader.h"
 
-static float sqrt(float V) { return std::sqrt(V); }
-static float cos(float V) { return std::cos(V); }
 #define float2(...) MakeFloat2(__VA_ARGS__)
 #define float3(...) MakeFloat3(__VA_ARGS__)
 #define abs(V) std::fabs(V)

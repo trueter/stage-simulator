@@ -32,6 +32,8 @@ template <class V> static V lerp(V A, V B, float K) { return A + (B - A) * K; }
 static float frac(float V) { return V - std::floor(V); }
 #ifndef _LIBCPP_VERSION // the library of a Mac has these for float already
 static float exp(float V) { return std::exp(V); }
+static float sqrt(float V) { return std::sqrt(V); }
+static float cos(float V) { return std::cos(V); }
 static float pow(float V, float By) { return std::pow(V, By); }
 static float log2(float V) { return std::log2(V); }
 static float atan2(float Y, float X) { return std::atan2(Y, X); }
