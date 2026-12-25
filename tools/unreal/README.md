@@ -78,6 +78,7 @@ To measure again: `run.sh live-test`, about 15 minutes, and **leave the Unreal w
 
 ## Folders
 
+- `StageApp/`: the stage as an app of its own, without the editor and with simpler camera controls. It has its own [README](StageApp/README.md).
 - `StageTest/`: the Unreal project. `Scene/` holds the model and the list of lights, both made by `prepare.ts`.
 - `pictures/`: the same three views from our own page and from Unreal, and what the speed tests of each day found.
 - `prepare.ts`, `page.ts`: make both again after the stage has changed. This needs Playwright, which is not part of this repo.

@@ -1,0 +1,47 @@
+// What the app knows about the stage. app.ts writes it to Content/Data/stage.json when the app is built.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "LightReceiver.h"
+
+struct FStageView
+{
+	FString Name;
+	FVector At = FVector::ZeroVector;   // centimetres, z up
+	FVector Look = FVector::ZeroVector;
+	double Fov = 50;                    // from top to bottom, in degrees
+};
+
+/** One light that stands for a piece of LED strip. */
+struct FStageLight
+{
+	struct FPart
+	{
+		int32 From, To;                 // channels in a frame, red first
+		float Share;
+	};
+	FString Name;
+	FVector At = FVector::ZeroVector;
+	float Candela = 0, Size = 0, Reach = 0;
+	bool bShadow = false;
+	TArray<FPart> Parts;
+};
+
+/** Where the LEDs of one fixture are in the small picture that the shining surfaces look at. */
+struct FStageDots
+{
+	int32 From, Column, Row, Count;
+};
+
+struct FStageData
+{
+	int32 Size = 0, Wide = 0, Tall = 0;
+	std::vector<Stage::Run> Runs;
+	TArray<FStageDots> Dots;
+	TArray<FStageLight> Lights;
+	TArray<FStageView> Views;
+	std::vector<uint8_t> Plan;          // a frame with every LED in the colour of the light list
+
+	/** Empty if it worked, otherwise what went wrong. */
+	FString Load();
+};
