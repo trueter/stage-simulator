@@ -95,6 +95,13 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	if (bAtOnce) Shown = Goal;
 }
 
+void AStageCamera::Join(const FStageView& Place)
+{
+	FStageView View = Place;
+	View.Hide = Away;
+	GoTo(View, true);
+}
+
 /** Takes away what would be in the way, such as the tent from above, until the next view. */
 void AStageCamera::Hide(const TArray<FString>& Names)
 {

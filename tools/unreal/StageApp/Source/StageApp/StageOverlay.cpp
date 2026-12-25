@@ -3,6 +3,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "InputCoreTypes.h"
@@ -439,6 +440,7 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 {
 	Awake();
 	bHelp = false;
+	Expected = FKey();
 	Dragging = Event.GetEffectingButton();
 	return FReply::Handled().CaptureMouse(AsShared()).SetUserFocus(AsShared());
 }
@@ -451,6 +453,7 @@ FReply SStageOverlay::OnMouseButtonDoubleClick(const FGeometry& Geometry, const 
 
 FReply SStageOverlay::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
 {
+	Expected = FKey();
 	if (Event.GetEffectingButton() != Dragging) return FReply::Handled();
 	Dragging = FKey();
 	return FReply::Handled().ReleaseMouseCapture();
@@ -458,15 +461,29 @@ FReply SStageOverlay::OnMouseButtonUp(const FGeometry& Geometry, const FPointerE
 
 void SStageOverlay::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Dragging = FKey(); }
 
+FKey SStageOverlay::LetGo()
+{
+	const FKey Its = Dragging.IsValid() ? Dragging : Expected;
+	Expected = FKey();
+	if (Dragging.IsValid()) FSlateApplication::Get().ReleaseAllPointerCapture(); // OnMouseCaptureLost does the rest
+	return Its;
+}
+
 FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	Awake();
-	if (!HasMouseCapture() || !Dragging.IsValid() || !Camera.IsValid() || bPaused) return FReply::Unhandled();
+	const bool bJoins = Expected.IsValid() && Event.IsMouseButtonDown(Expected);
+	if (bJoins) Dragging = Expected;
+	Expected = FKey();
+	FReply Out = FReply::Handled();
+	if (bJoins) Out.CaptureMouse(AsShared());
+	else if (!HasMouseCapture() || !Dragging.IsValid()) return FReply::Unhandled();
+	if (!Camera.IsValid() || bPaused) return Out;
 	const FVector2D By = FVector2D(Event.GetCursorDelta()) / FMath::Max(1., double(Geometry.GetAbsoluteSize().Y));
 	if (Dragging != EKeys::LeftMouseButton || Event.IsShiftDown()) Camera->Move(By);
 	else if (Event.IsAltDown()) Camera->LookAround(By);
 	else Camera->Turn(By);
-	return FReply::Handled();
+	return Out;
 }
 
 FReply SStageOverlay::OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)

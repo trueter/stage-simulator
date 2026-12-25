@@ -184,7 +184,7 @@ export function addTools(server: McpServer) {
   }, input => answer(async () => say(await ask('setting', input))));
 
   server.registerTool('plan_mode', {
-    description: 'Opens plan mode in the app, the measured drawing for the builders, or closes it. take_picture then shows it. The stage stands still behind it. It opens on the 3d sheet, from the place where the camera of the stage is, with everything at the same place in the picture: so set_camera first chooses what it shows. get_status says where it is seen from.',
+    description: 'Opens plan mode in the app, the measured drawing for the builders, or closes it. take_picture then shows it. The stage stands still behind it. It opens on the 3d sheet, from the place where the camera of the stage is, with everything at the same place in the picture: so set_camera first chooses what it shows. get_status says where it is seen from. If the 3d sheet has been dragged or zoomed since, the camera of the stage stays there when this closes; with whole it does not move.',
     inputSchema: z.object({ open: z.boolean(), sheet: sheet.optional(), whole: z.boolean().optional().describe('Shows the whole sheet, as the button Fit does. The 3d sheet is then no longer seen from the camera'), code: z.string().optional().describe('Opens the card of a size, such as M2, on a sheet that has it. Empty closes the card. list_sizes has the codes') }), annotations: CHANGES,
   }, input => answer(async () => { await ask('plan', input); return say(input.open ? 'Plan mode is open.' : 'The stage is back.'); }));
   server.registerTool('draw_measurement', {
