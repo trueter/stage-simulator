@@ -18,11 +18,14 @@ public:
 
 private:
 	void Test();
+	void Try(const FString& Line);
+	FString InForce() const;
 
 	FStageData Data;
 	TSharedPtr<class SStageOverlay> Overlay;
 	TArray<float> Times;
 	FString Result;
+	TArray<TPair<FString, FString>> Tried; // -StageSet: name and value
 	double Began = 0;
 	int32 Pictures = -1; // -StageTest: how many are made. Otherwise -1
 };

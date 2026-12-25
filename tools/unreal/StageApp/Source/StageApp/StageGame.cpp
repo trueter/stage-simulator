@@ -5,6 +5,7 @@
 #include "Engine/World.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "EngineUtils.h"
 #include "Misc/App.h"
@@ -33,6 +34,8 @@ void AStageGame::BeginPlay()
 		Settings->SetVSyncEnabled(false);
 		Settings->ApplyNonResolutionSettings();
 	}
+	FString Line; // -StageSet=r.One=1+r.Two=0 tries engine settings, in the packaged app too
+	if (FParse::Value(FCommandLine::Get(), TEXT("StageSet="), Line)) Try(Line);
 
 	const FString Problem = Data.Load();
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -61,6 +64,32 @@ void AStageGame::Tick(float Seconds)
 	if (Pictures >= 0) Test();
 }
 
+void AStageGame::Try(const FString& Line)
+{
+	TArray<FString> Parts;
+	Line.ParseIntoArray(Parts, TEXT("+"));
+	for (const FString& Part : Parts)
+	{
+		FString Name, Value;
+		if (!Part.Split(TEXT("="), &Name, &Value)) Name = Part;
+		Tried.Emplace(Name, Value);
+		IConsoleVariable* Setting = IConsoleManager::Get().FindConsoleVariable(*Name);
+		if (Setting && !Value.IsEmpty()) Setting->Set(*Value, ECVF_SetByCode);
+	}
+}
+
+/** What the engine says at the end of a test, because it can refuse a setting or change it back. */
+FString AStageGame::InForce() const
+{
+	FString Out;
+	for (const TPair<FString, FString>& Setting : Tried)
+	{
+		const IConsoleVariable* Found = IConsoleManager::Get().FindConsoleVariable(*Setting.Key);
+		Out += Found ? FString::Printf(TEXT("%s: asked for %s, is %s\n"), *Setting.Key, *Setting.Value, *Found->GetString()) : FString::Printf(TEXT("%s: this engine has no such setting\n"), *Setting.Key);
+	}
+	return Out;
+}
+
 /** For app.sh test: 10 seconds to settle, then for every view 2 seconds to fly there, 4 seconds of measuring and a picture, and the end. */
 void AStageGame::Test()
 {
@@ -87,6 +116,6 @@ void AStageGame::Test()
 		return;
 	}
 	Pictures = -1;
-	FFileHelper::SaveStringToFile(Result, *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt"))); // a file, because a shipping build writes no log
+	FFileHelper::SaveStringToFile(InForce() + Result, *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt"))); // a file, because a shipping build writes no log
 	FPlatformMisc::RequestExit(false);
 }

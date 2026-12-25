@@ -5,8 +5,11 @@
 #   ./app.sh full    the same, all from the beginning
 #   ./app.sh test    runs the packaged app with a moving test signal that stays on this Mac, measures the speed and takes pictures
 #   ./app.sh test run   the same without packaging
+#   ./app.sh compare    the test once for each setting in question, about ten minutes. compare run: without packaging
+#   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
 # UNREAL_ENGINE=<path to the folder Engine> if the engine is not in the usual place, nor in ~/dev/unreal.
+# STAGE_SET=r.One=1+r.Two=0 engine settings to try in a test
 # STAGE_TUNING=... other lights, see choose() in ../StageTest/Scripts/tuning.py
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
@@ -14,8 +17,8 @@ app="$here/App/Why Not Stage.app" project="$here/StageApp.uproject" saved="$here
 node=node
 command -v mise >/dev/null && node="mise exec -- node"
 case ${1:-package} in
-  run | package | full | test) mode=${1:-package} ;;
-  *) sed -n '2,8p' "$0"; exit 1 ;;
+  run | package | full | test | compare | waits) mode=${1:-package} ;;
+  *) sed -n '2,10p' "$0"; exit 1 ;;
 esac
 mkdir -p "$saved"
 
@@ -70,6 +73,26 @@ package() {
   echo "Done: $app"
 }
 
+if [ "$mode" = waits ]; then
+  xcrun clang -fobjc-arc -O2 "$here/Tests/waits.m" -framework Foundation -framework Metal -o "$saved/waits"
+  exec "$saved/waits"
+fi
+
+if [ "$mode" = compare ]; then
+  # First and last as it is: if those two differ, something else on the Mac changed and the rest does not count
+  for set in "" \
+    r.LumenScene.SurfaceCache.CardCaptureRefreshFraction=0.01 \
+    r.LumenScene.SurfaceCache.CardCapturesPerFrame=16 \
+    r.AntiAliasingMethod=2 \
+    r.AntiAliasingMethod=1+r.ScreenPercentage=83 \
+    r.UseClusteredDeferredShading=1 \
+    ""; do
+    echo "== ${set:-as it is}"
+    STAGE_SET=$set "$0" test $2 || echo "No result."
+  done | tee "$saved/compare.txt"
+  exit
+fi
+
 if [ "$mode" = test ]; then
   if [ "$2" = run ]; then need_engine; set -- "$editor" "$project" -game -log; else
     [ -d "$app" ] || { echo "Run ./app.sh first."; exit 1; }
@@ -80,7 +103,7 @@ if [ "$mode" = test ]; then
   signal=$!
   trap 'kill $signal 2>/dev/null' EXIT
   touch "$saved/began"
-  "$@" -StageTest -StageSpeed -StageInterface=127.0.0.1 >"$saved/output.log" 2>&1 || echo "It ended with status $?."
+  "$@" -StageTest -StageSpeed -StageInterface=127.0.0.1 ${STAGE_SET:+"-StageSet=$STAGE_SET"} >"$saved/output.log" 2>&1 || echo "It ended with status $?."
   # A finished app keeps its files in the Library
   result=$(find "$saved" "$HOME/Library/Application Support/Epic" "$HOME/Library/Containers/org.stagesimulator.whynot" "$app" -path '*Pictures/test.txt' -newer "$saved/began" 2>/dev/null | head -1)
   [ -n "$result" ] || { echo "The app wrote no result, see $saved/output.log"; exit 1; }
