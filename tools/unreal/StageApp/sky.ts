@@ -6,6 +6,8 @@ import { findStage } from '@tools/events';
 
 /** One row for every minute of the day. */
 const ROWS = 1440;
+/** When the app opens, unless the event says something else: late enough for the LEDs to be the brightest there is. The page opens at dusk instead. */
+const OPENS = 23;
 /** Degrees between two points of a mountain's outline. */
 const STEP = .16;
 /** The page puts the ranges on rings of these sizes, in metres, one behind the other. */
@@ -58,7 +60,7 @@ export async function skyData() {
     for (let i = 0; i <= n; i++) { const h = Math.max(0, at(from + (to - from) * i / n)); highest = Math.max(highest, h); outline.push(h); }
   });
   return {
-    rows: ROWS, wide: hours.length / ROWS, hours: packed(hours), parts, moments: sky.moments, galaxy: GALAXY.flat(), compass: [...toStage(1, 0), ...toStage(0, 1)], // north, then east, on x and z
+    opens: event.site.opens ?? OPENS, rows: ROWS, wide: hours.length / ROWS, hours: packed(hours), parts, moments: sky.moments, galaxy: GALAXY.flat(), compass: [...toStage(1, 0), ...toStage(0, 1)], // north, then east, on x and z
     stars: packed(stars.flat()), cells: CELLS, starCells: packed(new Uint32Array(starCells(stars))), ranges: packed(ranges), outline: packed(outline), highest,
   };
 }

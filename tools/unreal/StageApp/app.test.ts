@@ -11,7 +11,7 @@ import { artnet, sacn } from '../../bridge/packets.ts';
 import { startBridge } from '../../bridge/server.ts';
 import { channelMap, lightPoints, pixelMap, run } from '@stage/lights';
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
-import { appData, demoScript, runsOf } from './app.ts';
+import { appData, dataFiles, demoScript, runsOf } from './app.ts';
 
 const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0;
 const mingw = 'x86_64-w64-mingw32-g++-posix', has = (...names: string[]) => names.every(name => spawnSync('which', [name]).status === 0), windows = process.platform === 'linux' && has(mingw, 'wine');
@@ -45,6 +45,16 @@ test('the app knows every channel, light and view', { skip: !python && 'python3 
   for (const l of lights) { assert.ok(l.reach > 0 && l.candela > 0, l.name); for (const [a, b] of l.parts) assert.ok(a >= 0 && b <= size && (b - a) % 3 === 0 && b > a, l.name); }
   assert.equal(views.length, 9); assert.deepEqual(moreViews.filter(v => v.high).map(v => v.name), ['Streets']);
   assert.deepEqual(moreViews.find(v => v.name === 'From above')?.hide, ['tent_roof', 'tent_back']); // the names in the level begin with these, see page.ts
+});
+
+test('every number that the app looks for in its data is there', async () => {
+  const { files } = await dataFiles(), source = path.join(import.meta.dirname, 'Source/StageApp'); let found = 0;
+  for (const [name, its] of Object.entries(files)) {
+    const there = new Set<string>(); JSON.stringify(its, (key, value) => { there.add(key); return value; });
+    const code = fs.readdirSync(source).filter(f => f.endsWith('.cpp')).map(f => fs.readFileSync(path.join(source, f), 'utf8')).filter(text => text.includes(`TEXT("Data/${name}.json")`)); assert.equal(code.length, 1, `${name}.json is read in one place`);
+    for (const [, field] of code[0].matchAll(/(?:->Get\w+Field\(|\bRead\(|\bUnpack\(\w+, )TEXT\("(\w+)"\)/g)) { found++; assert.ok(there.has(field), `${name}.json has no "${field}"`); }
+  }
+  assert.ok(found > 25, `only ${found} found`);
 });
 
 test('the shader for all LEDs gives the light of the stage', { skip: (!python || !anyClang) && 'needs python3 and clang++', timeout: 60_000 }, async t => {

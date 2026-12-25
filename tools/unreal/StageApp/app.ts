@@ -75,14 +75,18 @@ export async function demoScript(windows = process.platform === 'win32') {
   return `${out.output.find(o => o.type === 'chunk')!.code}\ndemos.begin(${JSON.stringify(lights)});\n`;
 }
 
+/** What the app reads from Content/Data when it starts, by the name of the file. */
+export async function dataFiles() {
+  const stage = await appData(), plain = await plainData();
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass }, plain };
+}
+
 if (import.meta.main) {
-  const data = await appData(), file = path.join(here, 'Content/Data/stage.json');
-  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data));
-  const sky = await skyData(); fs.writeFileSync(path.join(path.dirname(file), 'sky.json'), JSON.stringify({ ...sky, candelaPerUnit: data.candelaPerUnit }));
-  const plain = await plainData(), paints = path.join(here, 'Saved/Sky'); fs.writeFileSync(path.join(path.dirname(file), 'plain.json'), JSON.stringify(plain.grass));
+  const { files, plain } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky');
+  fs.mkdirSync(folder, { recursive: true }); for (const [name, its] of Object.entries(files)) fs.writeFileSync(path.join(folder, name + '.json'), JSON.stringify(its));
   fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })); // Scripts/ground.py makes textures and materials of all this
   for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
-  const script = await demoScript(); fs.writeFileSync(path.join(path.dirname(file), 'demos.js'), script);
-  fs.writeFileSync(path.join(path.dirname(file), 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));
+  const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script);
+  fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));
   console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length + data.moreViews.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`);
 }
