@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildStage, daylight, GALAXY, streetsOf } from '@stage/core';
 import type { Daylight, Fixture, Placement, Point2, Program, Site, Sizes, Sky, Stage, View } from '@stage/core';
-import { applyCheck, channelMap, lightPoints, pixelMap, receive, run } from '@stage/lights';
+import { applyCheck, channelMap, lightPoints, pixelMap, receive, run, TENT, tentStrength, tentVideo } from '@stage/lights';
 import type { ChannelMap, Check, PatternLook, Pixel } from '@stage/lights';
 import { baker } from './bake.ts';
 import { candleColour } from './candles.ts';
@@ -192,9 +192,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     if (f.received?.length === channels.size) receive(px, channels, f.received, pixBuf, spill); else run(px, A, B, e, time, f.level, pixBuf, spill, f.patterns); if (f.check) applyCheck(px, f.check, pixBuf, spill); pixTex!.needsUpdate = true;
     U.uGlow.value = 1 + 1.7 * night; skyU.drift.value = time * .0016; for (let i = 0; i < 8; i++) C[i].fromArray(spill, i * 3).lerp(grey.setScalar((spill[i * 3] + spill[i * 3 + 1] + spill[i * 3 + 2]) / 3), .2).multiplyScalar(1.25 * (.22 + .78 * night));
     // the projection on the tent, and the soft light under it
-    const tentOf = (P: Program, i: number, c: T.Color) => P.tentAt ? c.setRGB(...P.tentAt(time, i).map(v => v ** 1.6) as [number, number, number]) : c.set(P.tent[i]);
-    const dark = Math.max(0, night - .15) / .85, pk = (A.proj + (B.proj - A.proj) * e) * dark * f.projection; U.uProj.value = pk * .5; U.uT.value += dt * f.pace * 4 * B.speed;
-    U.uUnder.value.setRGB(0, 0, 0); for (let i = 0; i < 3; i++) { tentOf(A, i, U.uP.value[i]).lerp(tentOf(B, i, tc), e); U.uUnder.value.add(tc.copy(U.uP.value[i]).multiplyScalar(pk * .24)); } U.uUnder.value.add(tc.copy(key.color).multiplyScalar(sun() * .055));
+    const tent = tentVideo(A, B, e, time), pk = tent.strength * tentStrength(night) * f.projection; U.uProj.value = pk; U.uT.value += dt * f.pace * TENT.pace * tent.speed;
+    U.uUnder.value.setRGB(0, 0, 0); U.uP.value.forEach((c, i) => U.uUnder.value.add(tc.copy(c.fromArray(tent.colours, i * 3)).multiplyScalar(pk * TENT.under))); U.uUnder.value.add(tc.copy(key.color).multiplyScalar(sun() * .055));
     for (let i = 0; i < 3; i++) avg[i] = st.zones.reduce((a, z, k) => a + spill[k * 3 + i] * (z.ambient ?? 0), 0) * .03 * night; U.uUnder.value.add(tc.setRGB(avg[0], avg[1], avg[2]));
     { // the mirror balls throw the stage light back as moving spots
       const on = !st.balls.length || hidden.has(st.balls[0].group) ? 0 : 1.5 * night * night, u = balls.uniforms; U.uSpin.value = time * .012 % 100; U.uBallC.value.set(0, 0, 0); st.zones.forEach((z, i) => U.uBallC.value.addScaledVector(C[i], z.mirror ?? 0)); U.uBallC.value.multiplyScalar(on * .55);
