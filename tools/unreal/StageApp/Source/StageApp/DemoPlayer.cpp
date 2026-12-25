@@ -29,6 +29,7 @@ namespace Stage
 			Wrong = Demo.Problem;
 		}
 		double Seconds = 0; // stands still during a rest
+		int Drawn = -1;
 		Clock::time_point Next = Clock::now(), Last = Next;
 		while (!Stop && Demo.Problem.empty())
 		{
@@ -40,10 +41,13 @@ namespace Stage
 			const int Wanted = Choice;
 			if (Wanted < 0)
 			{
-				Now = -1;
+				Now = Drawn = -1;
 				continue;
 			}
-			Seconds += std::min(Passed, .25);
+			const bool bHeld = Held;
+			if (bHeld && Wanted == Drawn) continue;
+			if (!bHeld) Seconds += std::min(Passed, .25);
+			Drawn = Wanted;
 			const int Shows = Demo.Draw(Wanted, Seconds);
 			std::lock_guard<std::mutex> Hold(Lock);
 			Wrong = Demo.Problem;

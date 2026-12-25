@@ -9,6 +9,7 @@
 #include "Widgets/SCompoundWidget.h"
 
 class AStageCamera;
+class AStageFlight;
 class AStageLaser;
 class AStageTent;
 class AStageShow;
@@ -19,9 +20,10 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Flight(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 		SLATE_ARGUMENT(AStageTent*, Tent)
+		SLATE_ARGUMENT(AStageFlight*, Flight)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
@@ -40,6 +42,8 @@ public:
 	void PlayDemo(int32 Demo);
 	/** Goes on after a pause, because whoever changes the time wants to see it. */
 	void ChangeTime(double Hours = 0);
+	/** Nothing is to be in front of the stage: a pause ends, and the help closes. */
+	void ClearView();
 	void ToggleLog();
 	const FFrameLog& DropLogNow() const { return DropLog; }
 	/** The figures of Control and R, also while they are hidden. */
@@ -92,6 +96,7 @@ private:
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
+	TWeakObjectPtr<AStageFlight> Flight;
 	FString Problem;
 	FText Line;
 	FButtonStyle Look;
@@ -112,7 +117,7 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bMore = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bMore = false;
 };
 
 /** Between a window and the whole screen. */

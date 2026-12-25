@@ -132,6 +132,7 @@ const TArray<FText>& AStageShow::Demos()
 void AStageShow::Pick(int32 Demo)
 {
 	Choice = Demo;
+	Picking++;
 	bLive = bPainted = false;
 	if (Player) Player->Play(bPaused ? -1 : Demo);
 	if (Demo >= 0) return;
@@ -151,6 +152,11 @@ bool AStageShow::IsDataArriving() const
 {
 	const double Quiet = Incoming().Quiet;
 	return Quiet >= 0 && Quiet < 1;
+}
+
+void AStageShow::Hold(bool bOn)
+{
+	if (Player) Player->Hold(bOn);
 }
 
 void AStageShow::Pause(bool bOn)

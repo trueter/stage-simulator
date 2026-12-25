@@ -7,11 +7,12 @@ import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
 export interface PackedLight { count: number; same: Record<string, unknown>; differ: Record<string, number[]>; at: number[] }
 
 const LONG = 24, FADE = 2.5; // seconds: how long each program plays when all come in turn, and how long one takes to turn into the next
-const NOT_A_SHOW = ['Pixel test', 'Lights off'], programs = show.programs.filter(p => !NOT_A_SHOW.includes(p.name));
+const NOT_A_SHOW = ['Pixel test', 'Lights off'], programs = show.programs; // these two only play when somebody picks them, or in the demo flight
+const inTurn = programs.map((_, i) => i).filter(i => !NOT_A_SHOW.includes(programs[i].name));
 
 export const names = ['All in turn', ...programs.map(p => p.name)];
 
-let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to = 0, since = -Infinity;
+let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to = 0, since = -Infinity, last = -Infinity;
 const spill = new Float32Array(24);
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer); // what Tent in DemoScript.h holds
 
@@ -26,10 +27,11 @@ export function begin(lights: PackedLight[]) {
   buf = new Uint8Array(px.length * 4); from = to = 0; since = -Infinity;
 }
 
-/** Fills a frame, with the channels as tools/bridge sends them, and after them what shows on the tent. choice: a number from names. t: seconds, which only go up. Gives back which program shows. */
+/** Fills a frame, with the channels as tools/bridge sends them, and after them what shows on the tent. choice: a number from names. t: seconds, which only go up or stand still. Gives back which program shows. */
 export function draw(choice: number, t: number, frame: Uint8Array): number {
-  const next = choice > 0 ? choice - 1 : Math.floor(t / LONG) % programs.length;
-  if (since === -Infinity) { from = to = next; since = t - FADE; } else if (next !== to) { from = to; to = next; since = t; }
+  const next = choice > 0 ? choice - 1 : inTurn[Math.floor(t / LONG) % inTurn.length];
+  if (since === -Infinity) { from = to = next; since = t - FADE; } else if (next !== to) { from = to; to = next; since = t === last ? t - FADE : t; } // no time to fade while it stands still
+  last = t;
   const k = Math.min(1, (t - since) / FADE);
   const m = k * k * (3 - 2 * k), video = tentVideo(programs[from], programs[to], m, t);
   run(px, programs[from], programs[to], m, t, 1, buf, spill); tent.set(video.colours); tent[9] = video.strength; tent[10] = video.speed; frame.set(tentBytes, frame.length - tentBytes.length);

@@ -1,0 +1,27 @@
+// The buttons of the demo flight: play and stop, hold it, from part to part, a slider for its seconds, and whether the camera flies along.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "StageFlight.h"
+#include "Styling/SlateBrush.h"
+#include "Widgets/SCompoundWidget.h"
+
+class SFlightPanel : public SCompoundWidget
+{
+public:
+	/** Makes a button that looks like all the others. Lit: whether it is on. */
+	using FMakeButton = TFunction<TSharedRef<SWidget>(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit)>;
+
+	SLATE_BEGIN_ARGS(SFlightPanel) {}
+		SLATE_ARGUMENT(FMakeButton, Button)
+		/** Somebody moves the slider or presses a button. */
+		SLATE_EVENT(FSimpleDelegate, OnUse)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& Args, AStageFlight* InFlight);
+
+private:
+	TWeakObjectPtr<AStageFlight> Flight;
+	FSimpleDelegate OnUse;
+	FSlateBrush Panel;
+};

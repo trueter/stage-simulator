@@ -40,6 +40,7 @@ public:
 	void SetHour(double Hour);
 	/** Within a moment, the short way round. */
 	void GlideTo(double Hour);
+	bool IsGliding() const { return Glide < 1; }
 	/** Such as 18:33. */
 	FText ClockText() const;
 	FText PartOfDay() const;
