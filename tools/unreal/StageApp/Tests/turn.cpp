@@ -19,7 +19,7 @@ int main()
 	IS(!T.Begin("a", "", "goal", {}, 0).empty() && !T.Begin("", "A", "goal", {}, 0).empty());
 
 	IS(T.Begin("a", "Plan mode agent", "Try the cards", {"Open M2", "Type a size", "Close it"}, 10).empty());
-	IS(T.Head() == "Plan mode agent: step 1 of 3" && T.Aim() == "Open M2" && T.Doing(10) == "Waiting for the agent");
+	IS(T.Head() == "Plan mode agent: step 1 of 3" && T.Goal() == "Try the cards" && T.Aim() == "Open M2" && T.Doing(10) == "Waiting for the agent");
 	IS(T.Ask("a", 11).empty() && T.Is("a") && !T.Is("b") && !T.Is(""));
 	IS(T.Ask("b", 11).find("Plan mode agent") != std::string::npos && !T.Begin("b", "B", "goal", {}, 11).empty());
 	IS(T.GoTo("a", 3, 12).empty() && T.Aim() == "Close it" && T.Head() == "Plan mode agent: step 3 of 3");
@@ -37,7 +37,7 @@ int main()
 	IS(!T.Begin("b", "B", "goal", {}, 31 + 119).empty());
 	IS(T.Ask("a", 31 + 300).empty()); // silent for long, but nobody else came
 	IS(T.Begin("b", "B", "Its goal", {}, 331 + 121).empty());
-	IS(T.Head() == "B" && T.Aim() == "Its goal" && !T.Ask("a", 453).empty() && !T.End("a").empty());
+	IS(T.Head() == "B" && T.Goal().empty() && T.Aim() == "Its goal" && !T.Ask("a", 453).empty() && !T.End("a").empty());
 	T.Does("b", "Taking a picture", 460);
 	IS(!T.Begin("a", "A", "goal", {}, 460 + 130).empty()); // busy is not silent
 	T.Did("b", 600);

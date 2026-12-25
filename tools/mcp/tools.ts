@@ -77,6 +77,12 @@ const say = (what: unknown): CallToolResult => ({ content: [{ type: 'text', text
 /** What went wrong is an answer too, so that the agent can do something about it. */
 const answer = (work: () => Promise<CallToolResult>) => work().catch((e: Error): CallToolResult => ({ isError: true, content: [{ type: 'text', text: e.message }] }));
 
+/** A key or a click can take the agent's own access away. Then the app hangs up before it can answer. */
+const byHand = async (how: 'key' | 'click', input: Record<string, unknown>, done: string) => {
+  try { await (how === 'key' ? ask('key', input) : ask('click', input)); return say(done); } catch (e) { if (!(e instanceof Closed)) throw e; }
+  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K. Otherwise the app was closed.');
+};
+
 const place = (what: string) => z.array(z.number()).length(3).describe(`${what}, as [x, y, z] in metres`);
 const camera = {
   view: z.string().optional().describe('One of the views that get_status lists, such as "Crowd"'),
@@ -174,18 +180,14 @@ export function addTools(server: McpServer) {
   server.registerTool('press_key', {
     description: 'Presses a key in the app, to test its keys. For anything that has a tool of its own, use that. Control and K takes your own access away.',
     inputSchema: z.object({ key: z.string().describe('A letter, a digit, or a name such as Escape, Enter, Delete, Comma or Up'), ...HELD }), annotations: { ...CHANGES, idempotentHint: false },
-  }, ({ key, ...held }) => answer(async () => {
-    const out = held.control && key.toLowerCase() === 'k'; // the app hangs up before it can answer
-    try { await ask('key', { key: keyName(key), ...held }); } catch (e) { if (!out || !(e instanceof Closed)) throw e; return say('Pressed. Agents have no access any more. The person can give it back with Control and K.'); }
-    return say('Pressed.');
-  }));
+  }, ({ key, ...held }) => answer(() => byHand('key', { key: keyName(key), ...held }, 'Pressed.')));
   server.registerTool('click', {
     description: 'Clicks or drags in the window of the app, to test its buttons and plan mode. Take a picture with buttons first and name pixels in it.',
     inputSchema: z.object({
       at: pixel, to: pixel.optional().describe('Drags to this pixel'), right: z.boolean().optional().describe('With the right button'),
       only_point: z.boolean().optional().describe('Moves the pointer there without pressing'), ...HELD,
     }), annotations: { ...CHANGES, idempotentHint: false },
-  }, ({ only_point: onlyPoint, ...input }) => answer(async () => { await ask('click', { ...input, onlyPoint }); return say('Done. Take a picture to see what it did.'); }));
+  }, ({ only_point: onlyPoint, ...input }) => answer(() => byHand('click', { ...input, onlyPoint }, 'Done. Take a picture to see what it did.')));
   server.registerTool('type_text', {
     description: 'Types into the field of the app that has been clicked, such as the real size on a card in plan mode. Press Enter afterwards with press_key.',
     inputSchema: z.object({ text: z.string().min(1) }), annotations: { ...CHANGES, idempotentHint: false },

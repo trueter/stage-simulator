@@ -212,7 +212,7 @@ void FStageControl::Toggle()
 		SayTurn();
 		return;
 	}
-	Box->Say({FText(), FText::Format(NSLOCTEXT("StageControl", "Problem", "Agents cannot control the app. {0}"), FText::FromString(UTF8_TO_TCHAR(Door->Problem().c_str()))), FText(), false});
+	Box->Say({FText(), FText(), FText::Format(NSLOCTEXT("StageControl", "Problem", "Agents cannot control the app. {0}"), FText::FromString(UTF8_TO_TCHAR(Door->Problem().c_str()))), FText(), false});
 	Door.Reset();
 }
 
@@ -223,11 +223,11 @@ void FStageControl::SayTurn()
 	Box->SetInPlan(IsPlanOpen());
 	if (!Turn.IsTaken(Now))
 	{
-		Box->Say({FText(), NSLOCTEXT("StageControl", "On", "Agents on this computer can control the app. Control and K ends it."), FText(), true});
+		Box->Say({FText(), FText(), NSLOCTEXT("StageControl", "On", "Agents on this computer can control the app. Control and K ends it."), FText(), true});
 		return;
 	}
 	const auto Words = [](const std::string& Text) { return FText::FromString(UTF8_TO_TCHAR(Text.c_str())); };
-	Box->Say({Words(Turn.Head()), Words(Turn.Aim()), Words(Turn.Doing(Now)), true});
+	Box->Say({Words(Turn.Head()), Words(Turn.Goal()), Words(Turn.Aim()), Words(Turn.Doing(Now)), true});
 }
 
 void FStageControl::Tick()
@@ -352,6 +352,7 @@ void FStageControl::TurnStatus(const FJsonObject& Ask, FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("isYou"), Turn.Is(WhoAsks(Ask)));
 	Its->SetStringField(TEXT("who"), UTF8_TO_TCHAR(Turn.Head().c_str()));
+	if (!Turn.Goal().empty()) Its->SetStringField(TEXT("goal"), UTF8_TO_TCHAR(Turn.Goal().c_str()));
 	Its->SetStringField(TEXT("step"), UTF8_TO_TCHAR(Turn.Aim().c_str()));
 	Its->SetStringField(TEXT("now"), UTF8_TO_TCHAR(Turn.Doing(Now).c_str()));
 	Out.SetObjectField(TEXT("controlledBy"), Its);

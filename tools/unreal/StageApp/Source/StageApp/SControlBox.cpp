@@ -22,7 +22,7 @@ void SControlBox::Construct(const FArguments& Args)
 	[
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)[Box(false)] // above the views
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(20)[Box(true)]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(20, 20, 20, 48)[Box(true)] // above the line that explains the drawing
 	];
 }
 
@@ -41,6 +41,7 @@ TSharedRef<SWidget> SControlBox::Box(bool bForPlan)
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[Line(13, "Bold", FLinearColor(1, .73f, .01f), &FWords::Head)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[Line(12, "Regular", FLinearColor(.75f, .75f, .78f), &FWords::Goal)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[Line(12, "Regular", FLinearColor::White, &FWords::Aim)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 3, 0, 0)[Line(11, "Regular", FLinearColor(.75f, .75f, .78f), &FWords::Doing)]
 		]
@@ -50,7 +51,7 @@ TSharedRef<SWidget> SControlBox::Box(bool bForPlan)
 			.Visibility_Lambda([this] { return Words.bCanStop ? EVisibility::Visible : EVisibility::Collapsed; })
 			.OnClicked_Lambda([this] { Stop.ExecuteIfBound(); return FReply::Handled(); })
 			[
-				SNew(STextBlock).Font(Font(12, "Regular")).Text(LOCTEXT("Stop", "Stop"))
+				SNew(STextBlock).Font(Font(12, "Bold")).ColorAndOpacity(FLinearColor::White).Text(LOCTEXT("Stop", "Stop"))
 			]
 		]
 	];

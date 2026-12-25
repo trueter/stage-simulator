@@ -14,7 +14,7 @@ namespace Stage
 		static constexpr double Forgotten = 600; // and after so much nobody has the turn any more
 
 		// Each gives back nothing if it worked, otherwise what to tell the agent. Who: a key that every agent makes for itself.
-		std::string Begin(const std::string& Who, const std::string& Name, const std::string& Goal, const std::vector<std::string>& Steps, double Now);
+		std::string Begin(const std::string& Who, const std::string& Name, const std::string& Wish, const std::vector<std::string>& Steps, double Now);
 		/** May this agent change something? */
 		std::string Ask(const std::string& Who, double Now);
 		/** Goes on to a step, counted from 1. */
@@ -29,6 +29,8 @@ namespace Stage
 		bool IsTaken(double Now) const { return !Its.empty() && Now - Heard < Forgotten; }
 		/** Such as "Plan mode agent: step 1 of 3". */
 		std::string Head() const;
+		/** The goal, if Aim says a step. */
+		std::string Goal() const { return All.empty() ? std::string() : For; }
 		/** The step in words, or the goal if there are no steps. */
 		std::string Aim() const;
 		std::string Doing(double Now) const;

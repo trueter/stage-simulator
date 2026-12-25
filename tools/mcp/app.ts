@@ -10,6 +10,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 const APP = path.join(import.meta.dirname, '../unreal/StageApp/App'), LONGEST = 40_000;
 /** Tells agents apart: every agent has an MCP server of its own. STAGE_AGENT names one for scripts that ask one question each. */
 const WHO = process.env.STAGE_AGENT || randomUUID();
+let holds = false; // control of the app
 
 /** The app cannot be reached at all, unlike an app that says no. */
 export class NotRunning extends Error {
@@ -37,8 +38,12 @@ export async function ask(what: string, more: Record<string, unknown> = {}): Pro
   });
   const { ok, error, ...answer } = JSON.parse(line);
   if (!ok) throw new Error(error ?? 'The app gave no reason.');
+  if (what === 'begin') holds = true; else if (what === 'end') holds = false;
   return answer;
 }
+
+/** Gives up control when the agent is gone without finish_work. */
+export async function leave() { if (holds) await ask('end').catch(() => {}); }
 
 /** Starts the packaged app with the control on, and waits until it answers. */
 export async function start(): Promise<string> {

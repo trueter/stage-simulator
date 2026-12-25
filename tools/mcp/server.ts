@@ -2,6 +2,7 @@
 // Claude Code starts it by itself through .mcp.json. For other programs: node tools/mcp/server.ts, which talks over stdin and stdout.
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { leave } from './app.ts';
 import { addTools } from './tools.ts';
 
 serveStdio(() => {
@@ -11,3 +12,7 @@ serveStdio(() => {
   addTools(server);
   return server;
 });
+
+// The agent is gone: do not keep the app from the next one
+process.stdin.once('end', leave);
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => leave().finally(() => process.exit()));

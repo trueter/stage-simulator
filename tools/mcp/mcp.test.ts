@@ -64,6 +64,12 @@ test('taking its own access away is no error', async t => {
   const out = await call('press_key', { key: 'k', control: true }); assert.ok(!out.isError); assert.match(text(out), /no access/); assert.equal((await call('get_status')).isError, true);
 });
 
+test('an agent that is gone gives up control', async t => {
+  const folder = newFolder(t), asked = await fakeApp(t, folder, () => ({ ok: true })), client = await agent(t, folder);
+  await client.callTool({ name: 'begin_work', arguments: { name: 'Tester', goal: 'Leave' } }); await client.close(); assert.deepEqual(asked.map(a => a.do), ['begin', 'end']);
+  const other = await agent(t, folder); await other.callTool({ name: 'get_status', arguments: {} }); await other.close(); assert.equal(asked.at(-1).do, 'status');
+});
+
 test('two agents have different names, and one keeps its own', async t => {
   const folder = newFolder(t), whos = new Set<string>(); await fakeApp(t, folder, () => ({ ok: true }), whos);
   const [a, b] = await Promise.all([agent(t, folder), agent(t, folder)]); for (const one of [a, b, a]) await one.callTool({ name: 'get_status', arguments: {} });

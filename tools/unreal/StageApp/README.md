@@ -68,7 +68,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 
 - It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Why Not Stage`, on Windows in `%LOCALAPPDATA%\Why Not Stage`.
 - It never sends anything to real lights. Colours are refused while light data arrives, because that would take over at once.
-- One agent controls the app at a time. Another one is told who has it, and can only look meanwhile: the status, a picture of what is on the screen, a setting. After two minutes of silence the next agent may take over. Agents that share one MCP server, such as subagents of one session, count as one.
+- One agent controls the app at a time. Another one is told who has it, and can only look meanwhile: the status, a picture of what is on the screen, a setting. Control ends when the agent does. After two minutes of silence the next agent may take over. Agents that share one MCP server, such as subagents of one session, count as one.
 - `Source/StageApp/ControlDoor` takes the connections and knows nothing about Unreal, so `tools/mcp/mcp.test.ts` checks it without. So does `ControlTurn`, which knows whose turn it is. `SControlBox` is the box. `StageControl` answers the questions, `tools/mcp/tools.ts` has the tools. New features need both, see [AGENTS.md](../../../AGENTS.md#agents-and-the-app).
 
 ## Two ways to run it

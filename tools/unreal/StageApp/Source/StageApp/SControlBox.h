@@ -11,7 +11,7 @@ public:
 	/** What it says now. Without a head it is only one line. */
 	struct FWords
 	{
-		FText Head, Aim, Doing;
+		FText Head, Goal, Aim, Doing;
 		bool bCanStop = true;
 	};
 

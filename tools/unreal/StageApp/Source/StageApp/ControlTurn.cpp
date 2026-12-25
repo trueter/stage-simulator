@@ -4,14 +4,14 @@ namespace Stage
 {
 	static const char* const Nobody = "Say who you are and what you are about to do first: begin_work";
 
-	std::string ControlTurn::Begin(const std::string& Who, const std::string& Name, const std::string& Goal, const std::vector<std::string>& Steps, double Now)
+	std::string ControlTurn::Begin(const std::string& Who, const std::string& Name, const std::string& Wish, const std::vector<std::string>& Steps, double Now)
 	{
-		if (Who.empty() || Name.empty() || Goal.empty()) return "A name and a goal are missing";
+		if (Who.empty() || Name.empty() || Wish.empty()) return "A name and a goal are missing";
 		if (Who != Its && IsTaken(Now) && (bBusy || Now - Heard < Patience)) return Head() + ", " + Aim() + ". Only one agent controls the app at a time. Wait until it is done, or ask the person. get_status works meanwhile";
 		Clear();
 		Its = Who;
 		Called = Name;
-		For = Goal;
+		For = Wish;
 		All = Steps;
 		Heard = Now;
 		return {};
