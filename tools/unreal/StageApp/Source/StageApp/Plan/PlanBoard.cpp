@@ -57,6 +57,12 @@ namespace Stage::Plan
 		Moved = 0;
 	}
 
+	void Board::Grab(const Spot& At, bool bIsMain)
+	{
+		Down(At, bIsMain);
+		Moved = Slack;
+	}
+
 	void Board::Move(const Spot& At, bool bAlt, bool bShift)
 	{
 		if (!bDown)
@@ -72,7 +78,7 @@ namespace Stage::Plan
 		const double Dx = At.X - Last.X, Dy = At.Y - Last.Y;
 		Moved += std::fabs(Dx) + std::fabs(Dy);
 		Last = At;
-		if (Moved < 5) return;
+		if (Moved < Slack) return;
 		Ruler.Leave();
 		if (Open == Sheet::Solid && bMain) Eye.Turn(Dx, Dy);
 		else Eye.Move(Open, Dx, Dy);
@@ -83,7 +89,7 @@ namespace Stage::Plan
 	{
 		if (!bDown) return;
 		bDown = false;
-		if (Moved >= 5 || !bMain) return;
+		if (Moved >= Slack || !bMain) return;
 		Target Hit;
 		const bool bHit = Over().Hit(At, Ruler.IsOn(), Hit);
 		if (bHit && Hit.bCross && !Ruler.HasBegun())

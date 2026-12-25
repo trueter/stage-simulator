@@ -11,6 +11,7 @@ class AStageShow;
 class FPlanTest;
 class SPlanPage;
 class SStageOverlay;
+struct FStageView;
 
 class FPlanMode
 {
@@ -20,8 +21,11 @@ public:
 
 	bool IsOpen() const { return bOpen; }
 	void Toggle() { SetOpen(!bOpen); }
-	/** From the next frame on, because whatever was pressed wants its focus back first. It opens in 3D, with everything at the place where the stage shows it now. */
+	/** From the next frame on, because whatever was pressed wants its focus back first. It opens in 3D, with everything at the place where the stage shows it now.
+	 *  On the way back the stage shows it from where a hand has turned the drawing to meanwhile. A drag goes on in both directions. */
 	void SetOpen(bool bIt);
+	/** The place on the stage that the 3D drawing is seen from. */
+	static FStageView ViewOf(const Stage::Plan::Stand& Place);
 	/** The drawing, or nothing if it could not be loaded. */
 	Stage::Plan::Board* Drawing() const { return Page ? &Board.Get() : nullptr; }
 	void Tick();

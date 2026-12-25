@@ -44,7 +44,7 @@ int main(int Count, char** Values)
 		else if (Order == "stage") // opens as the camera of the stage sees it
 		{
 			Stand S;
-			In >> S.At.X >> S.At.Y >> S.At.Z >> S.Target.X >> S.Target.Y >> S.Target.Z >> S.Fov;
+			In >> S.At.X >> S.At.Y >> S.At.Z >> S.Target.X >> S.Target.Y >> S.Target.Z >> S.Fov >> S.bHigh;
 			Plan.GoTo(S);
 		}
 		else if (Order == "standing")
@@ -80,6 +80,13 @@ int main(int Count, char** Values)
 			Plan.Down(P, true);
 			Plan.Move(Q, false, false);
 			Plan.Up(Q, false, false);
+		}
+		else if (Order == "grab" && In >> P.X >> P.Y >> bShift) Plan.Grab(P, !bShift); // a hand that comes from the stage with the button down
+		else if (Order == "hand" && In >> P.X >> P.Y) Plan.Move(P, false, false);
+		else if (Order == "let" && In >> P.X >> P.Y)
+		{
+			Plan.Up(P, false, false);
+			std::printf("%s|%s\n", Plan.HasGone() ? "gone" : "still there", Plan.Picked() ? Plan.Picked()->Code.c_str() : "");
 		}
 		else if (Order == "zoom" && In >> Scale >> P.X >> P.Y) Plan.Zoom(Scale, P);
 		else if (Order == "fit") Plan.Fit();

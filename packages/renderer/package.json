@@ -8,6 +8,7 @@
     "./sky-shaders": "./src/sky-shaders.ts",
     "./ground-shader": "./src/ground-shader.ts",
     "./mirror-shader": "./src/mirror-shader.ts",
+    "./crowd": "./src/crowd.ts",
     "./candles": "./src/candles.ts",
     "./laser": "./src/laser.ts",
     "./laser-beams": "./src/laser-beams.ts",

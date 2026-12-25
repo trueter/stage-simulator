@@ -26,6 +26,8 @@ public:
 	bool IsLed() const { return bLed; }
 	/** There at once, while it is led. */
 	void Put(const FStageView& View);
+	/** Is at once where a hand has moved the drawing of plan mode to. What the view hides stays hidden. */
+	void Join(const FStageView& Place);
 	/** All in shares of the height of the window. */
 	void Turn(const FVector2D& By);
 	void Move(const FVector2D& By);
@@ -46,6 +48,7 @@ private:
 	{
 		FVector Target = FVector(0, 0, 200); // the point that the camera turns round
 		double Yaw = 0, Pitch = 0, Distance = 800, Fov = 50;
+		FVector Home = FVector::ZeroVector; // where it stays near
 		bool bHigh = false; // far above the whole city, with limits of its own
 
 		FVector Ahead() const { return FRotator(Pitch, Yaw, 0).Vector(); }

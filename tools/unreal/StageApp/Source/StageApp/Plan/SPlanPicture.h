@@ -33,6 +33,12 @@ public:
 	void BelongTo(const TSharedRef<SWidget>& Other) { Page = Other; }
 	/** Milliseconds that the last picture took. */
 	double LastPaint() const { return Took; }
+	/** A button that the hand holds down already, because it came from the stage like that. The drag goes on here with the next move. */
+	void Expect(const FKey& Its) { Expected = Its; }
+	/** Takes that drag over, wherever on the page the pointer is. Unhandled if there is none, or if the button has come up since. */
+	FReply Join(const FPointerEvent& Event);
+	/** Gives away the button that moves the drawing just now, if one is down. */
+	FKey LetGo();
 	/** Set in a test, so that the real mouse does not disturb it. */
 	bool bDeaf = false;
 
@@ -58,7 +64,7 @@ private:
 	TStrongObjectPtr<class UTexture2D> Picture;
 	FSlateBrush PictureBrush, Round, Flat;
 	FSlateFontInfo Bold, Plain, Halo, Large;
-	FKey Button; // the one that is down
+	FKey Button, Expected; // the one that is down, and the one that will be
 	int32 Painted = 0; // the version of the board that the picture shows
 	double Took = 0;
 };

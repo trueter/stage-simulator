@@ -1,0 +1,154 @@
+// Fire: the four symbols that burn in the sky, and the wooden heart that burns on the playa. fire.ts has their shapes and says where they are.
+// Light is in the page's units, as in Sky.ush. Places are as on the page: x to the audience's right, y up, z towards the audience, in metres.
+// Knows nothing about Unreal, so Tests/fire.cpp runs it on the processor. Whoever includes it brings two functions along:
+//   float FireNoise(float2 At)             the page's noise, 0 to 1, which repeats after 1
+//   float FireShape(float2 At, int Which)  how far a spot is from the next line of a symbol, in half heights. Less than 0 is inside
+// Every speed is a multiple of .01, so that the flames go on without a jump when Time begins again after 600 seconds. Only the sparks in the sky are dealt anew then.
+#pragma once
+
+float FireStep(float From, float To, float V)
+{
+	const float K = saturate((V - From) / (To - From));
+	return K * K * (3 - 2 * K);
+}
+
+/** Two numbers from 0 to 1 that belong to a number, without a pattern that shows. */
+float2 FireChance(float N)
+{
+	const float A = frac(N * .1031f), B = A * (A + 33.33f) * 2 + N * .0137f;
+	return float2(frac(B * 7.13f), frac(B * 3.71f + A * 17.17f));
+}
+
+/** The colour of a flame, from 0, where it ends, to 1, where it is hottest. */
+float3 FireColour(float Heat)
+{
+	const float H = saturate(Heat);
+	return float3(2.6f * H * (.35f + .65f * H), 1.15f * H * H * (.2f + .8f * H), .24f * H * H * H * H);
+}
+
+// ---- The symbols in the sky ----
+/** At: from the middle of the symbol, in half heights, y up. Tall: how far its flames reach. The last number says how much of the sky behind it is hidden. */
+float4 FireSymbol(float2 At, int Which, float Tall, float Time)
+{
+	const float Own = float(Which) * .37f, Near = FireShape(At, Which);
+	const float Tongue = FireStep(.3f, .72f, FireNoise(float2(At.x * .9f / (Tall + .2f) + Own, At.y * .5f - Time * .31f)));
+	const float Reach = .22f + .78f * Tongue;
+	float Heat = 0;
+	const int Steps = 14;
+	for (int I = 0; I < Steps; I++) // what burns below here? Its flame has swayed on its way up
+	{
+		const float K = (float(I) + .5f) / float(Steps), Up = K * Tall;
+		const float2 Foot = At - float2(0, Up);
+		const float Sway = (FireNoise(float2(Foot.x * .55f + Own, Foot.y * .7f - Time * .23f)) - .5f) * 1.5f + (FireNoise(float2(At.x * 2.3f, At.y * 1.9f - Time * .67f + Own)) - .5f) * .7f;
+		const float Away = FireShape(Foot + float2(Sway * Up, 0), Which);
+		Heat = max(Heat, (1 - FireStep(-.012f, .022f, Away)) * saturate(1 - K / Reach));
+	}
+	const float Flicker = .86f + .28f * FireNoise(float2(Own, Time * .43f)), Line = 1 - FireStep(-.012f, .018f, Near);
+	float3 Light = FireColour(Heat * (.72f + .5f * FireNoise(float2(At.x * 1.7f + Own, At.y * 1.4f - Time * .53f)))) * 1.25f;
+	const float Coals = FireNoise(float2(At.x * 1.3f + Own, At.y * 1.3f - Time * .17f)) * .6f + FireNoise(float2(At.x * 3.7f, At.y * 3.7f + Own - Time * .43f)) * .4f;
+	Light = lerp(Light, FireColour(.5f + .75f * FireStep(.3f, .7f, Coals)) * 1.25f, Line * .8f); // the line itself stays, so that everybody can read it
+	const float Off = max(Near, 0.f), Ends = saturate(1 - Off / .36f);
+	Light += float3(.4f, .1f, .015f) * (exp(-Off * 14) + .3f * Ends * Ends); // the air around it glows
+
+	for (int L = 0; L < 2; L++) // sparks, in squares that rise
+	{
+		const float Fine = 17 + 9 * float(L);
+		const float2 Grid = float2(At.x + .05f * sin(At.y * 5 + Time * .6283185f), At.y - Time * (.16f + .07f * float(L))) * Fine, Cell = float2(floor(Grid.x), floor(Grid.y));
+		const float2 Chance = FireChance(Cell.x * 37 + Cell.y * 113 + float(L) * 71 + float(Which) * 19 + 5000), Middle = Chance * .6f + .2f;
+		const float Lives = FireStep(.62f, .8f, FireNoise(Cell * .1713f + Own)), Below = 1 - FireStep(.02f, .3f, FireShape(At - float2(0, .22f), Which));
+		Light += float3(3, 1.25f, .3f) * (Lives * Below * (1 - FireStep(.03f, .13f, length(Grid - Cell - Middle))));
+	}
+	const float Edge = 1 - FireStep(1.12f, 1.38f, max(abs(At.x), abs(At.y))); // the glow is gone before the square ends
+	return float4(Light * (Flicker * Edge), saturate(max(Heat * 1.3f, Line)) * .85f * Edge);
+}
+
+// ---- The heart on the playa ----
+/** How far a spot is from the outline of a heart, less than 0 inside. Its tip is at 0, and it is .75 + sqrt(2) / 4 long. By Inigo Quilez, https://iquilezles.org/articles/distfunctions2d (MIT). */
+float FireHeart(float2 P)
+{
+	P.x = abs(P.x);
+	if (P.y + P.x > 1) return length(P - float2(.25f, .75f)) - .35355339f;
+	const float2 A = P - float2(0, 1);
+	const float K = .5f * max(P.x + P.y, 0.f);
+	const float2 B = P - float2(K, K);
+	return sqrt(min(dot(A, A), dot(B, B))) * (P.x > P.y ? 1.f : -1.f);
+}
+
+/** From a spot on the plain to the middle of the wall of the heart, in metres. At: x and z from the middle of the heart. Size: from fire.ts, how large one unit of the heart is. */
+float FireWall(float2 At, float Size)
+{
+	return abs(FireHeart(float2(At.x / Size, .5517767f - At.y / Size))) * Size;
+}
+
+/** How far above the heart and how far beside its wall there can be flames, in metres. */
+static const float FireTop = 9.5f, FireAside = 2.4f;
+
+/** How dense and how hot the fire is at a place, from the middle of the heart on the ground. */
+float2 FireAt(float3 At, float Size, float High, float Time)
+{
+	const float2 Slow = float2(At.x * .047f, At.z * .047f);
+	const float Gust = FireNoise(Slow + float2(Time * .03f, .4f)), Tongue = FireNoise(float2(At.x * .13f + At.z * .05f, At.y * .035f - Time * .27f)) * .5f + FireNoise(float2(At.z * .13f - At.x * .05f + .5f, At.y * .035f - Time * .31f)) * .5f;
+	const float Reach = High + 1 + 9 * saturate(Tongue * 1.5f - .48f + (Gust - .5f) * .6f), Up = At.y / Reach;
+	if (Up >= 1) return float2(0, 0);
+	const float Bend = max(At.y - .8f, 0.f) * .42f;
+	const float2 Sway = float2(FireNoise(float2(At.z * .06f, At.y * .07f - Time * .37f)) - .5f, FireNoise(float2(At.x * .06f + .3f, At.y * .07f - Time * .41f)) - .5f) * Bend;
+	const float Wide = lerp(.85f, .12f, FireStep(.2f, 1, Up)), Away = FireWall(At.xz + Sway, Size);
+	const float Fine = FireNoise(float2(At.x * .31f + At.z * .11f, At.y * .16f - Time * .79f)) + FireNoise(float2(At.z * .33f - At.x * .09f, At.y * .17f - Time * .71f)) - 1;
+	const float Body = saturate((Wide - Away) / .55f + Fine * 2.6f);
+	return float2(Body * (1 - Up * Up), saturate(.92f - .72f * Up + Fine * .7f) * FireStep(0, .3f, Body));
+}
+
+/** Half the width of the box that all the fire is in. It is FireTop higher than the heart. */
+float FireHalf(float Size) { return Size * .5517767f + FireAside; }
+
+/** After how many metres a look enters that box, and leaves it. */
+float2 FireBox(float3 Eye, float3 Way, float Size, float High)
+{
+	const float Half = FireHalf(Size);
+	const float3 Safe = float3(abs(Way.x) < 1e-5f ? 1e-5f : Way.x, abs(Way.y) < 1e-5f ? 1e-5f : Way.y, abs(Way.z) < 1e-5f ? 1e-5f : Way.z);
+	const float3 A = (float3(-Half, 0, -Half) - Eye) / Safe, B = (float3(Half, FireTop + High, Half) - Eye) / Safe;
+	return float2(max(max(min(A.x, B.x), min(A.y, B.y)), min(A.z, B.z)), min(min(max(A.x, B.x), max(A.y, B.y)), max(A.z, B.z)));
+}
+
+/** What the fire of the heart adds on the way of a look. Eye: from the middle of the heart on the ground. Far: how far it is to whatever stands there. Chance: 0 to 1, another one for each pixel. */
+float4 FireLook(float3 Eye, float3 Way, float Far, float Size, float High, float Time, float Chance)
+{
+	const float2 Within = FireBox(Eye, Way, Size, High);
+	const float From = max(Within.x, 0.f), To = min(Within.y, Far);
+	if (To <= From) return float4(0, 0, 0, 0);
+	const float Long = clamp((To - From) / 64, .1f, .3f); // short enough that the steps don't show as dots in thin flames
+	float3 Light = float3(0, 0, 0);
+	float Through = 1, Along = From + Chance * Long;
+	for (int I = 0; I < 72 && Along < To; I++)
+	{
+		const float3 At = Eye + Way * Along;
+		const float Empty = FireWall(At.xz, Size) - FireAside;
+		Along += Long * max(floor(Empty / Long), 1.f); // over the empty air in one go, by whole steps
+		if (Empty > 0) continue;
+		const float2 Its = FireAt(At, Size, High, Time);
+		if (Its.x <= 0) continue;
+		const float Hides = 1 - exp(-Its.x * Long * .6f);
+		Light += FireColour(Its.y) * (Through * Hides);
+		Through *= 1 - Hides;
+		if (Through < .03f) break;
+	}
+	return float4(Light * 1.15f, 1 - Through);
+}
+
+/** How bright the whole heart is, about 1. */
+float FireFlicker(float Time) { return .8f + .4f * (FireNoise(float2(.21f, Time * .47f)) * .6f + FireNoise(float2(.68f, Time * 1.13f)) * .4f); }
+
+/** Where a spark of the heart is now, from its middle on the ground, and how bright. */
+float4 FireSpark(int Number, float Size, float High, float Time)
+{
+	const float2 Lot = FireChance(float(Number) + 17);
+	const float Turns = 100 + floor(Lot.x * 60), Clock = Time * Turns / 600 + Lot.y, Life = frac(Clock); // each lives for 4 to 6 seconds
+	const float Lap = Clock - Life - floor((Clock - Life) / Turns) * Turns;
+	const float2 Where = FireChance(float(Number) * 3 + Lap * 29 + 211), Kind = FireChance(float(Number) * 7 + Lap * 13 + 97);
+	const float K = abs(Where.x * 2 - 1), Side = Where.x < .5f ? -1.f : 1.f, Turn = (K - .38f) / .62f * 3.1415927f - .7853982f;
+	float2 On = K < .38f ? float2(K / .38f * .5f, K / .38f * .5f) : float2(.25f + cos(Turn) * .35355339f, .75f + sin(Turn) * .35355339f);
+	On = float2(On.x * Side, .5517767f - On.y) * Size;
+	const float Up = High * .5f + Life * (9 + 16 * Kind.x), Drift = Life * Life * 5;
+	const float3 At = float3(On.x + (Kind.y - .5f) * 6 * Life + sin(Life * 9 + Kind.x * 6) * Life + Drift, Up, On.y + (Where.y - .5f) * 6 * Life + cos(Life * 8 + Kind.y * 6) * Life);
+	return float4(At, FireStep(0, .06f, Life) * (1 - FireStep(.45f, 1, Life)) * (.4f + .6f * Where.y));
+}

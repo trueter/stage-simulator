@@ -5,7 +5,8 @@ import type { CrowdPlan, Point2, Stage } from '@stage/core';
 import type { Bake } from './bake.ts';
 
 export const PEOPLE = 110, ROW = 15; // ROW: how many texels describe one person
-const HIDE = -1, WEAR = { brim: 0, beanie: 1, hair: 2, afro: 3, mohawk: 4, ears: 5, skirt: 6, coat: 7, scarf: 8, beard: 9, shades: 10, pack: 11, neck: 12, belt: 13, wrists: 14, ankles: 15, band: 16, hems: 17, halo: 18, specs: 19, staff: 20, spine: 21, tutu: 22, bun: 23 };
+/** Things that somebody can wear, by their number. HIDE is the body itself. */
+export const HIDE = -1, WEAR = { brim: 0, beanie: 1, hair: 2, afro: 3, mohawk: 4, ears: 5, skirt: 6, coat: 7, scarf: 8, beard: 9, shades: 10, pack: 11, neck: 12, belt: 13, wrists: 14, ankles: 15, band: 16, hems: 17, halo: 18, specs: 19, staff: 20, spine: 21, tutu: 22, bun: 23 };
 const SKIN = 0, TOP = 1, LEGS = 2, HAIR = 3, SHOE = 4, LED = 5, SECOND = 6, DARK = 7, ARM = 8, SHIN = 9;
 const BODY = 0, HEAD = 1, UARM = 2, FARM = 3, THIGH = 6, CALF = 7; // left side; the right side adds 2
 
@@ -86,9 +87,9 @@ void person(vec3 p0,vec3 n0,out vec3 p,out vec3 n){
 
 // ---- Who they are ----
 const hex = (h: number) => { const c = new T.Color(h); return [c.r, c.g, c.b]; };
-const SKINS = [0xf0c8a4, 0xe0ac80, 0xc68a5c, 0x9a6238, 0x74452a, 0x4c2c1c, 0x38201a].map(hex), HAIRS = [0x15100e, 0x2a1a12, 0x4a2c18, 0x8a5a2c, 0xc89a50, 0xb04a24, 0xd8d0c8, 0xe0409a, 0x3a9ad0, 0x7a4ac8].map(hex);
-const TOPS = [0x181418, 0x2a2430, 0xe8ddcc, 0xb23a48, 0xd0762a, 0xe0b040, 0x3a7a72, 0x2c4a8a, 0x6a3a80, 0xc85a90, 0x8a9a5a, 0x7a5236, 0xa8c4c8, 0xf0e6d8].map(hex), PANTS = [0x141216, 0x22263a, 0x3a3230, 0x6a5238, 0x8a7a60, 0x4a2a50, 0x2a4a48, 0x9a3a4a, 0xb8a888, 0x505a3a].map(hex), COATS = [0xe8dcc8, 0x5a3a26, 0x7a2a5a, 0x2a2a3a, 0xc8862a, 0x3a6a78, 0xa83a30, 0xd8a8c0, 0x4a3a7a].map(hex);
-const LEDS = [0xff2a7a, 0xff7a1a, 0xffc030, 0x40ff70, 0x20e0e0, 0x3070ff, 0x9a40ff, 0xff40e0, 0xfff0d8, 0xff3030].map(hex);
+export const SKINS = [0xf0c8a4, 0xe0ac80, 0xc68a5c, 0x9a6238, 0x74452a, 0x4c2c1c, 0x38201a].map(hex), HAIRS = [0x15100e, 0x2a1a12, 0x4a2c18, 0x8a5a2c, 0xc89a50, 0xb04a24, 0xd8d0c8, 0xe0409a, 0x3a9ad0, 0x7a4ac8].map(hex);
+export const TOPS = [0x181418, 0x2a2430, 0xe8ddcc, 0xb23a48, 0xd0762a, 0xe0b040, 0x3a7a72, 0x2c4a8a, 0x6a3a80, 0xc85a90, 0x8a9a5a, 0x7a5236, 0xa8c4c8, 0xf0e6d8].map(hex), PANTS = [0x141216, 0x22263a, 0x3a3230, 0x6a5238, 0x8a7a60, 0x4a2a50, 0x2a4a48, 0x9a3a4a, 0xb8a888, 0x505a3a].map(hex), COATS = [0xe8dcc8, 0x5a3a26, 0x7a2a5a, 0x2a2a3a, 0xc8862a, 0x3a6a78, 0xa83a30, 0xd8a8c0, 0x4a3a7a].map(hex);
+export const LEDS = [0xff2a7a, 0xff7a1a, 0xffc030, 0x40ff70, 0x20e0e0, 0x3070ff, 0x9a40ff, 0xff40e0, 0xfff0d8, 0xff3030].map(hex);
 
 // Ways of moving: t counts beats, k and q are the person's own numbers (0 to 1), e is how much energy they put in.
 // Each fills j: 0 lean sideways, 1 lean back, 2 jump, 3 twist, 4-6 left arm (forward, out, elbow), 7 nod, 8-10 right arm, 11 head turn, 12-13 left hip and knee, 14-15 right hip and knee
@@ -110,7 +111,7 @@ const MOVES: Record<string, (j: Joints, t: number, k: number, q: number, e: numb
 const walk = (j: Joints, ph: number, v: number, k: number) => { const s = sin(ph), a = min(.55, .36 * v); j.fill(0); j[1] = -.05; j[3] = .1 * s; j[7] = .03; j[12] = a * s; j[14] = -a * s; j[13] = .12 + .75 * a * 1.6 * up(cos(ph)); j[15] = .12 + .75 * a * 1.6 * up(-cos(ph)); arms(j, -a * .9 * s, .07, .3 + .3 * k, a * .9 * s, .07, .3 + .3 * (1 - k)); };
 
 // How many of them are out at each hour
-const BUSY = [[0, 1], [3, .95], [5.5, .72], [7.8, .8], [9.5, .45], [12.5, .2], [15, .3], [17.5, .6], [19, .72], [21.5, .95], [24, 1]];
+export const BUSY = [[0, 1], [3, .95], [5.5, .72], [7.8, .8], [9.5, .45], [12.5, .2], [15, .3], [17.5, .6], [19, .72], [21.5, .95], [24, 1]];
 const busy = (h: number) => { let i = 1; while (h > BUSY[i][0]) i++; const [a, b] = [BUSY[i - 1], BUSY[i]]; return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]); };
 
 const CELL = .3, G = 420, HALF = CELL * G / 2, MIDZ = 6; // the walking map: 126 m square
@@ -211,5 +212,7 @@ export function crowd(route: Point2[]) {
     if (changed) { changed = false; for (const [wear, g] of shapes) { const a = g.attributes.me; let k = 0; for (let i = 0; i < PEOPLE; i++) if (folk[i]?.on && (wear === HIDE || folk[i].wears.includes(wear))) a.array[k++] = i; g.instanceCount = k; a.needsUpdate = true; } }
     blobs.needsUpdate = tex.needsUpdate = true; return n;
   }
-  return { tex, stage, update, folk, spots: () => spots, fill, blocked: (x: number, z: number) => !!solid[at(x, z)] };
+  /** What stage() has worked out: 1 on the walking map where nobody can walk, the spots to stand on, what people face, how many there can be, and where the dice stand. For the Unreal app. */
+  const map = () => ({ solid, spots, focus, most, seed: s });
+  return { tex, stage, update, folk, map, spots: () => spots, fill, blocked: (x: number, z: number) => !!solid[at(x, z)] };
 }
