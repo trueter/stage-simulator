@@ -9,6 +9,7 @@
 #include "Widgets/SCompoundWidget.h"
 
 class AStageCamera;
+class AStageLaser;
 class AStageShow;
 class AStageSky;
 struct FStageData;
@@ -17,7 +18,8 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr) {}
+		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
@@ -71,6 +73,8 @@ private:
 	TSharedRef<SWidget> Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
 	/** A card with one large number: figures of the machine, not to be mistaken for something to press. */
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
+	/** Opens a panel and closes the others, or closes it if it is open. */
+	void Open(bool& bPanel);
 	void ListDemos();
 	void StepDemo(int32 By);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
@@ -105,7 +109,7 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bMore = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bMore = false;
 };
 
 /** Between a window and the whole screen. */
