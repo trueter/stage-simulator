@@ -53,7 +53,7 @@ content() { # the level, and what the app knows about the lights
   [ -f "$here/Config/DefaultEngine.ini" ] && [ ! "$here/Config/DefaultEngine.template.ini" -nt "$here/Config/DefaultEngine.ini" ] || cp "$here/Config/DefaultEngine.template.ini" "$here/Config/DefaultEngine.ini"
   (cd "$here" && $node app.ts)
   [ -f "$built/StageTest.umap" ] && [ -f "$built/Stage/M_LiveLight.uasset" ] || { echo "Run ../StageTest/run.sh and then ../StageTest/run.sh live first."; exit 1; }
-  changed level "$built/Stage" "$built/StageTest.umap" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/Shaders/Mirror.ush" "$here/Shaders/Candle.ush" "$here/Shaders/Crowd.ush" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
+  changed level "$built/Stage" "$built/StageTest.umap" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/Shaders/Mirror.ush" "$here/Shaders/Candle.ush" "$here/Shaders/Crowd.ush" "$here/Shaders/Worm.ush" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
   need_engine
   echo "Making the level…"
   rm -rf "$here/Content/Stage" "$here/Content/Live" "$here/Content/Sky" "$here/Content/StageTest.umap" "$here/Content/Show.umap" "$saved/level.json"

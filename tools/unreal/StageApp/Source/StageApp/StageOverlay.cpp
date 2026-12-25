@@ -26,6 +26,7 @@
 #include "StageMarks.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageWorms.h"
 #include "TentPanel.h"
 #include "WindowSight.h"
 #include "Styling/CoreStyle.h"
@@ -64,6 +65,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Show = InShow;
 	Sky = InSky;
 	Flight = Args._Flight;
+	Worms = Args._Worms;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
@@ -168,7 +170,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
-				SNew(SFlightPanel, Args._Flight).Visibility_Lambda([this] { return bFlight ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				SNew(SFlightPanel, Args._Flight, Args._Worms).Visibility_Lambda([this] { return bFlight ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { ClearView(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
@@ -367,6 +369,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	LogShown = FMath::Max(0., LogShown - Seconds);
 	Log();
 	if (Flight.IsValid() && Flight->Clock().IsFollowing()) ViewName = TEXT("Demo flight");
+	else if (Worms.IsValid() && Worms->Leads()) ViewName = TEXT("Dune");
 	Asked += Seconds;
 	if (Asked < .5) return;
 	Asked = 0;

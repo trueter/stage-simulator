@@ -1,6 +1,7 @@
 #include "TimePanel.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "HAL/PlatformTime.h"
 #include "StageCrowd.h"
 #include "StageSky.h"
 #include "Styling/CoreStyle.h"
@@ -13,7 +14,8 @@
 
 #define LOCTEXT_NAMESPACE "TimePanel"
 
-static constexpr float PanelWide = 400;
+static constexpr float PanelWide = 400, NameWide = 84, ValueWide = 48, RefusalWide = 104;
+static constexpr double Refuses = 1.8; // seconds until it is clean again
 static constexpr double SliderBegins = 12; // the slider goes from noon to noon, so that the night is in one piece
 
 static FSlateFontInfo PanelFont(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
@@ -70,6 +72,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Clouds", "Clouds"), [this] { return Sky.IsValid() ? Sky->Clouds() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetClouds(V); })]
 				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Haze", "Haze"), [this] { return Sky.IsValid() ? Sky->Haze() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetHaze(V); })]
 				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("People", "People"), [this] { return Crowd.IsValid() ? Crowd->Share() : 0; }, [this](float V) { if (Crowd.IsValid()) Crowd->SetShare(V); })]
+				+ SVerticalBox::Slot().AutoHeight()[MoopLevel()]
 			]
 		]
 	];
@@ -79,14 +82,42 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 TSharedRef<SWidget> STimePanel::Share(const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(70)[SNew(STextBlock).Font(PanelFont(12)).Text(Name)]]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(PanelFont(12)).Text(Name)]]
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 4)
 		[
 			SNew(SSlider).IsFocusable(false).Value_Lambda([Get] { return Get(); }).OnValueChanged_Lambda([this, Set = MoveTemp(Set)](float Value) { Set(Value); OnUse.ExecuteIfBound(); })
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(48).HAlign(HAlign_Right)[SNew(STextBlock).Font(PanelFont(12)).Text_Lambda([Get] { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Get() * 100))); })]
+			SNew(SBox).WidthOverride(ValueWide).HAlign(HAlign_Right)[SNew(STextBlock).Font(PanelFont(12)).Text_Lambda([Get] { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Get() * 100))); })]
+		];
+}
+
+bool STimePanel::IsRefusing() const { return FPlatformTime::Seconds() < RefusedAt + Refuses; }
+
+/** From 0 to 10, but it goes back to 0 whatever anybody does. */
+TSharedRef<SWidget> STimePanel::MoopLevel()
+{
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(PanelFont(12)).Text(LOCTEXT("Moop", "Moop level"))]]
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 4)
+		[
+			SNew(SSlider).IsFocusable(false).StepSize(.1f).MouseUsesStep(true).Value_Lambda([this] { return IsRefusing() ? Moop : 0.f; })
+			.OnValueChanged_Lambda([this](float Value)
+			{
+				Moop = FMath::RoundToFloat(Value * 10) / 10;
+				RefusedAt = Moop > 0 ? FPlatformTime::Seconds() : -100;
+				OnUse.ExecuteIfBound();
+			})
+			.OnMouseCaptureEnd_Lambda([this] { Moop = 0; })
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(RefusalWide).HAlign(HAlign_Right)
+			[
+				SNew(STextBlock).Font_Lambda([this] { return PanelFont(12, IsRefusing() ? "Bold" : "Regular"); }).ColorAndOpacity_Lambda([this] { return FSlateColor(IsRefusing() ? FLinearColor(1, .12f, .3f) : FLinearColor::White); })
+				.Text_Lambda([this] { return IsRefusing() ? LOCTEXT("Refused", "Invalid value") : LOCTEXT("Clean", "Clean"); })
+			]
 		];
 }
 

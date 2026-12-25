@@ -22,7 +22,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | G, or Plan | Opens [plan mode](#plan-mode), and goes back to the stage |
 | F, H | Full screen, help |
-| Space, or Demo flight | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. The button opens its panel |
+| Space, or Demo flight | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. The button opens its panel, which also has Play Dune, for [the sandworms](#the-sandworms) |
 | L, or the button Laser | Opens the panel for [the laser](#the-laser): on or off, pattern, colour and how it moves |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
@@ -67,6 +67,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
+| `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
@@ -273,6 +274,19 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 - `stage.Crowd` is 0 to hide them.
 
 `crowd.test.ts` lets the crowd of the app and that of the page dance for almost six minutes with the same dice, and nobody may be a millimetre away from where the page has them. It also bends all 3,000 corners for all 110 people with both shaders.
+
+## The sandworms
+
+A joke of the stage page: Play Dune in the panel of the demo flight, or the tool `play_dune` for agents. One sandworm comes out of the plain beside the stage, looks round, leaps and dives back in, every 26 seconds, while a herd of nine does the same further out. The camera flies there and drifts past them. Whoever moves it has it from then on, and the worms stay until the button is pressed again or the demo flight begins.
+
+- `Source/StageApp/Worms.h` moves them. It is a translation of the motion in the page's `extras/worms.ts` and knows nothing about Unreal. `worms.ts` takes the shapes and the leaps from the page and writes them into `Content/Data/worms.json`.
+- `Shaders/Worm.ush` bends their skin along a table of points, as for the people, and throws the sand up: every cloud is a square that turns to the camera.
+- A landing makes the camera tremble, less the further away it is.
+- Only the worm beside the stage throws a shadow. Moon and lamps give the worms more light at night than Unreal would, as on the page.
+
+`worms.test.ts` compares the motion of all worms with the page at many moments, and both shaders for every corner and every cloud of sand.
+
+The other joke of the page is in the panel for the time of day (T): no moop level but Clean is accepted. It does nothing, so agents have no tool for it.
 
 ## One shader for all LEDs
 

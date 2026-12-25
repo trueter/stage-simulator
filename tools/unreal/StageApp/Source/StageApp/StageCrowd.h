@@ -10,8 +10,6 @@ class AStageShow;
 class AStageSky;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
-class UMaterialInterface;
-class UStaticMesh;
 class UTexture2D;
 
 UCLASS()
@@ -34,14 +32,10 @@ public:
 	int32 Number() const { return IsThere() && Wanted > 0 ? Folk->Number() : 0; }
 
 private:
-	UInstancedStaticMeshComponent* Part(UStaticMesh* Shape, UMaterialInterface* Skin);
-	/** Draws a shape once for each of these people. */
-	static void DrawFor(UInstancedStaticMeshComponent* Shape, const TArray<int32>& Who);
 	void Dress();
-	void SendTable();
 
 	TUniquePtr<Stage::Crowd> Folk;
-	std::vector<float> Before; // the table of the last frame. It tells Unreal how everything moves, or it would smear them
+	std::vector<float> Before; // the table of the last frame
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	float Wanted = 1;

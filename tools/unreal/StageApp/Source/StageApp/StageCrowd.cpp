@@ -15,6 +15,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "MovedMesh.h"
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -32,21 +33,6 @@ AStageCrowd::AStageCrowd()
 	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent->SetMobility(EComponentMobility::Movable);
-}
-
-UInstancedStaticMeshComponent* AStageCrowd::Part(UStaticMesh* Shape, UMaterialInterface* Skin)
-{
-	UInstancedStaticMeshComponent* Out = NewObject<UInstancedStaticMeshComponent>(this);
-	Out->SetMobility(EComponentMobility::Movable);
-	Out->SetupAttachment(RootComponent);
-	Out->SetStaticMesh(Shape);
-	Out->SetMaterial(0, Skin);
-	Out->SetNumCustomDataFloats(1);
-	Out->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Out->bAffectDynamicIndirectLighting = false; // Lumen would see every body where the mesh is, in the middle of the stage
-	Out->bAffectDistanceFieldLighting = false;
-	Out->RegisterComponent();
-	return Out;
 }
 
 FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
@@ -91,22 +77,13 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 	Plan.FocusX = Focus[0];
 	Plan.FocusZ = Focus[1];
 
-	Table = UTexture2D::CreateTransient(Stage::CrowdCells, Stage::CrowdPeople * 2, PF_A32B32G32R32F, TEXT("Crowd"));
-	Table->SRGB = false;
-	Table->Filter = TF_Nearest;
-	Table->UpdateResource();
+	Table = MakeTable(Stage::CrowdCells, Stage::CrowdPeople, TEXT("Crowd"));
 	Body = UMaterialInstanceDynamic::Create(Skin, this);
 	Body->SetTextureParameterValue(TEXT("Table"), Table);
 	Feet = UMaterialInstanceDynamic::Create(Dark, this);
 	Feet->SetTextureParameterValue(TEXT("Table"), Table);
 
-	// The shader takes every corner to where somebody is, so Unreal must not think that a mesh is where it was made
-	const auto Reach = [](UStaticMesh* Shape)
-	{
-		Shape->SetPositiveBoundsExtension(FVector(Roams, Roams, Tall));
-		Shape->SetNegativeBoundsExtension(FVector(Roams, Roams, 0));
-		Shape->CalculateExtendedBounds();
-	};
+	const FVector Below(-Roams, -Roams, 0), Above(Roams, Roams, Tall);
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("shapes")))
 	{
 		const TSharedPtr<FJsonObject> One = V->AsObject();
@@ -122,29 +99,17 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 		for (const TSharedPtr<FJsonValue>& C : One->GetArrayField(TEXT("corners"))) Order.Add(int32(C->AsNumber()));
 		UStaticMesh* Shape = MakeMesh(this, Skin, Corners, Order);
 		if (!Shape) return TEXT("The people could not be made");
-		Reach(Shape);
-		Shapes.Add(Part(Shape, Body));
+		Shapes.Add(MakeMoved(this, Shape, Body, Below, Above));
 	}
 	TArray<FMadeCorner> Square;
 	for (const FVector2f& Corner : {FVector2f(-1, -1), FVector2f(-1, 1), FVector2f(1, 1), FVector2f(1, -1)}) Square.Add(FMadeCorner{FVector3f(Corner.X, Corner.Y, 0) * 100, FVector3f(0, 0, 1), {Corner, FVector2f(0, 0)}});
 	UStaticMesh* Ground = MakeMesh(this, Dark, Square, {0, 1, 2, 0, 2, 3});
 	if (!Ground) return TEXT("The people could not be made");
-	Reach(Ground);
-	Shadows = Part(Ground, Feet);
+	Shadows = MakeMoved(this, Ground, Feet, Below, Above);
 	Shadows->SetCastShadow(false);
 
 	Folk = MakeUnique<Stage::Crowd>(MoveTemp(Plan));
 	return FString();
-}
-
-void AStageCrowd::DrawFor(UInstancedStaticMeshComponent* Shape, const TArray<int32>& Who)
-{
-	Shape->ClearInstances();
-	if (Who.IsEmpty()) return;
-	TArray<FTransform> Places;
-	Places.Init(FTransform::Identity, Who.Num());
-	Shape->AddInstances(Places, false, false, false);
-	for (int32 I = 0; I < Who.Num(); I++) Shape->SetCustomDataValue(I, 0, float(Who[I]), I + 1 == Who.Num());
 }
 
 void AStageCrowd::Dress()
@@ -158,24 +123,6 @@ void AStageCrowd::Dress()
 		DrawFor(Shapes[I], Who);
 		if (I == 0) DrawFor(Shadows, Who);
 	}
-}
-
-void AStageCrowd::SendTable()
-{
-	const std::vector<float>& Now = Folk->Cells();
-	if (Before.size() != Now.size()) Before = Now;
-	const size_t Half = Now.size() * sizeof(float);
-	uint8* Bytes = static_cast<uint8*>(FMemory::Malloc(Half * 2));
-	FMemory::Memcpy(Bytes, Now.data(), Half);
-	FMemory::Memcpy(Bytes + Half, Before.data(), Half);
-	Before = Now;
-	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Stage::CrowdCells, Stage::CrowdPeople * 2);
-	constexpr uint32 Cell = 4 * sizeof(float);
-	Table->UpdateTextureRegions(0, 1, Region, Stage::CrowdCells * Cell, Cell, Bytes, [](uint8* Old, const FUpdateTextureRegion2D* R)
-	{
-		FMemory::Free(Old);
-		delete R;
-	});
 }
 
 void AStageCrowd::Tick(float Seconds)
@@ -193,7 +140,10 @@ void AStageCrowd::Tick(float Seconds)
 	Passed += Step * (Show.IsValid() ? Show->Look().Pace() : 1); // they dance to it, but walk at their own speed
 	Folk->Update(Step, Passed * BeatsPerSecond, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
 	if (Folk->TakeChanged()) Dress();
-	SendTable();
+	const std::vector<float>& Now = Folk->Cells();
+	if (Before.size() != Now.size()) Before = Now;
+	SendTable(Table, Now, Before);
+	Before = Now;
 	// Unreal 5.9 can overlook at the start that a material moves its corners, and then smears them. Asked once more, it notices
 	if (++Frames == 30)
 		for (UInstancedStaticMeshComponent* Shape : Shapes) Shape->MarkRenderStateDirty();

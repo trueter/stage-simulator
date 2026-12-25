@@ -1,0 +1,137 @@
+// The sandworms of "Play Dune" and the sand that they throw up, as in events/afrikaburn-2027/extras/worms.ts of the page.
+// Knows nothing about Unreal, so Tests/worm.cpp runs it on the processor and worms.test.ts compares it with the page.
+// Table: what Source/StageApp/Worms.h has worked out, a row for each worm and a column for each cell. Places are as on the page: metres, x to the audience's right, y up, z towards the audience.
+#pragma once
+
+static const int WormPoints = 28; // along the middle of a worm
+
+float4 WormCell(Texture2D Table, float Row, int Cell) { return Table.Load(int3(Cell, int(Row + .5f), 0)); }
+
+float WormStep(float From, float To, float At)
+{
+	const float K = saturate((At - From) / (To - From));
+	return K * K * (3 - 2 * K);
+}
+
+struct FWormCorner
+{
+	float3 At;
+	float3 Faces;
+	float4 About; // for the paint: how far behind the head in girths, the angle, the part and how far into the mouth
+};
+
+/** The skin round the middle. Q: how far behind the head (as a share of the body, in girths for throat and teeth), the angle, the part (0 hide, 1 throat, 2 tooth), and how far a tooth reaches into the mouth. */
+FWormCorner WormBody(Texture2D Table, float Row, float4 Q)
+{
+	const float4 Side = WormCell(Table, Row, WormPoints), Shape = WormCell(Table, Row, WormPoints + 1);
+	const float Long = Side.w, R = Shape.x, Open = Shape.y, Part = Q.z;
+	const float Jaw = pow(abs(cos(Q.y * 1.5f)) + 1e-4f, .7f), D = Part < .5f ? Q.x * Long : Q.x * R; // three jaws, folded shut or spread
+	float Wide = Part < .5f ? R * lerp(sqrt(clamp((D + .12f * R) / (2.5f * R), 1e-4f, 1.f)) * .97f, .93f + .16f * exp(-D * D / (R * R * .35f)), Open) : R * lerp(.1f, 1.02f - .36f * Q.x, Open);
+	Wide *= 1 - Shape.z * WormStep(.55f, 1, D / Long);
+	if (Part > 1.5f) Wide *= 1 - Q.w * lerp(.2f, 1.f, Open);
+	const float Lips = exp(-max(D, 0.f) / (R * .8f)), Front = D - R * (.1f + .95f * Open) * Jaw * Lips * (Part > .5f ? .9f : 1.f);
+	Wide *= 1 + Open * .16f * Jaw * exp(-max(D, 0.f) / (R * .6f));
+
+	const float X = clamp(Front / Long, 0.f, 1.f) * float(WormPoints - 2), I = min(floor(X), float(WormPoints - 3)), T = X - I;
+	const int First = int(I);
+	const float3 A = WormCell(Table, Row, First).xyz, B = WormCell(Table, Row, First + 1).xyz, C = WormCell(Table, Row, First + 2).xyz;
+	const float3 Ahead = normalize(A * (T - 1) + B * (1 - 2 * T) + C * T + float3(0, 1e-5f, 0));
+	const float3 Middle = (A * ((1 - T) * (1 - T)) + B * (1 + 2 * T - 2 * T * T) + C * (T * T)) * .5f - Ahead * max(-Front, 0.f);
+	const float3 Up = normalize(cross(Ahead, Side.xyz) + float3(0, 0, 1e-5f)), Across = normalize(cross(Up, Ahead)), Out = Across * cos(Q.y) + Up * sin(Q.y);
+	if (Part < .5f) Wide *= 1 + .035f * (abs(sin(D * 5.2f / R)) - .5f);
+
+	FWormCorner Made;
+	Made.At = Middle + Out * Wide;
+	if (Shape.w < .5f) Made.At = float3(0, -50, 0); // not there: far below the ground
+	Made.Faces = Part < .5f ? Out : -Out;
+	Made.About = float4(D / R, Q.y, Part, Q.w);
+	return Made;
+}
+
+/** The paint of hide, throat or tooth. Noise and Finer: two sizes of it. Up: how much this place faces up, where dust lies. */
+float3 WormHide(float4 About, float Noise, float Finer, float Up)
+{
+	if (About.z < .5f)
+	{
+		const float Ring = About.x * 5.2f / 3.14159f, Edge = abs(frac(Ring) - .5f) * 2, Groove = WormStep(.6f, 1, Edge), Plate = WormStep(.36f, .5f, abs(frac(About.y * 3.8197f + floor(Ring) * .5f) - .5f));
+		const float3 Skin = lerp(float3(.30f, .205f, .135f), float3(.50f, .36f, .235f), Noise * .7f + Finer * .4f) * ((1 - .62f * Groove) * (1 - .3f * Plate));
+		return lerp(Skin, float3(.56f, .41f, .27f), WormStep(.35f, .95f, Up) * .55f);
+	}
+	if (About.z < 1.5f) return lerp(float3(.34f, .10f, .06f), float3(.02f, .006f, .005f), WormStep(0, .8f, About.w)) * (.55f + .7f * Finer);
+	return lerp(float3(.42f, .29f, .17f), float3(.9f, .8f, .62f), WormStep(0, .5f, About.w));
+}
+
+/** Where a place on it faces: hide is a little rough, a tooth has edges. Flat: the direction of the whole triangle. */
+float3 WormFacing(float4 About, float Finer, float3 Faces, float3 Flat)
+{
+	if (About.z > 1.5f) return Flat;
+	return normalize(Faces + float3(1, .6f, -1) * (About.z < .5f ? .5f * (Finer - .5f) : 0.f));
+}
+
+/** A cloud of sand: its place, how dense it is, and how many metres across. */
+struct FWormSand
+{
+	float3 At;
+	float Dense;
+	float Wide;
+};
+
+/** Where a worm breaks the surface. Every cloud follows its own small arc. Seed: four numbers from 0 to 1, its own. */
+FWormSand WormPuff(Texture2D Table, float Row, float4 Seed)
+{
+	const float4 From = WormCell(Table, Row, WormPoints + (Seed.w < .5f ? 2 : 3));
+	const float R = WormCell(Table, Row, WormPoints + 1).x, T = WormCell(Table, Row, WormPoints + 4).x;
+	const float L = frac(T * (.28f + .22f * Seed.x) + Seed.y), A = Seed.z * 6.2832f, Fine = Seed.x < .55f ? 0.f : 1.f, Up = lerp(1.1f, 3.2f, Fine) * (.5f + Seed.y);
+	FWormSand Made;
+	Made.At = From.xyz + float3(cos(A), 0, sin(A)) * (R * (.75f + L * (1.1f + Seed.x))) + float3(0, R * Up * 2 * L * (1 - L * lerp(.55f, 1.f, Fine)) + .1f, 0);
+	Made.Dense = From.w * WormStep(0, .12f, L) * (1 - L) * lerp(.62f, .9f, Fine);
+	Made.Wide = lerp(R * (1 + 1.7f * L), R * .16f, Fine);
+	return Made;
+}
+
+/** The blow of a landing: clods fly up and fall back, dust rolls outwards along the ground. */
+FWormSand WormBlast(Texture2D Table, float Row, float4 Seed)
+{
+	const float4 When = WormCell(Table, Row, WormPoints + 4), From = WormCell(Table, Row, WormPoints + 5);
+	const float R = WormCell(Table, Row, WormPoints + 1).x, Age = When.y, G = When.z;
+	const float A = Seed.x * 6.2832f, Clod = Seed.w < .2f ? 0.f : 1.f, Hard = sqrt(R * G) * From.w;
+	const float Up = Hard * lerp(.25f + 2.9f * Seed.y * Seed.y, 1.3f + 2.2f * Seed.y * Seed.y, Clod), Side = Hard * lerp((.5f + 2.1f * Seed.z) * (1.15f - .7f * Seed.y), .25f + .75f * Seed.z, Clod);
+	const float Run = lerp((1 - exp(-Age * 1.9f)) / 1.9f, Age, Clod), High = Up * Run - .5f * G * Age * Age * Clod;
+	FWormSand Made;
+	Made.At = From.xyz + float3(cos(A), 0, sin(A)) * (R * .8f + Side * Run) + float3(0, max(High, 0.f) + .05f, 0);
+	Made.Dense = WormStep(0, .05f, Age) * lerp((.24f + .22f * Seed.z) * exp(-Age * .9f) * WormStep(3, 1.8f, Age), (High < -.05f ? 0.f : .95f) * WormStep(3, 2.4f, Age), Clod) * min(1.f, From.w * 1.2f);
+	if (When.w < .5f) Made.Dense = 0;
+	Made.Wide = R * lerp((.7f + 1.1f * Seed.z) * (1 + .9f * Age), .08f + .26f * Seed.z * Seed.z, Clod);
+	return Made;
+}
+
+/** Clod: 0 for the sand where a worm breaks the surface, 1 for that of a landing. */
+FWormSand WormSand(Texture2D Table, float Row, float4 Seed, float Clod)
+{
+	if (Clod > .5f) return WormBlast(Table, Row, Seed);
+	return WormPuff(Table, Row, Seed);
+}
+
+float3 WormSandPaint(float Clod)
+{
+	if (Clod > .5f) return float3(.5f, .34f, .2f);
+	return float3(.52f, .38f, .25f);
+}
+
+/** How many metres across it is drawn: nothing if nobody would see it, and never more than a good fifth of the height of the picture. Ahead: metres in front of the camera. Lens: how much of the picture's height a metre takes at one metre, times two. */
+float WormSandWide(FWormSand Its, float Ahead, float Lens)
+{
+	if (Its.Dense < .004f) return 0;
+	return min(Its.Wide, .22f * 2 * Ahead / Lens);
+}
+
+/** Light that Unreal does not give the worms: some moonlight, so that they can be seen at night, and the glow of the stage. Lamps: the sum of its zones. */
+float3 WormGlow(float3 At, float3 Faces, float3 Moon, float3 Lamps)
+{
+	const float3 To = float3(0, 2.5f, 0) - At;
+	const float Far2 = dot(To, To);
+	return Moon * (Faces.y * .5f + .5f) + Lamps * (max(dot(Faces, To) / sqrt(Far2) * .7f + .3f, 0.f) * 40 / (40 + Far2 * .12f));
+}
+
+/** All light on sand in the air, which is lit from above. Key: sun or moon, as much of it as comes from above. Above: the sky. */
+float3 WormSandLight(float3 At, float3 Key, float3 Above, float3 Moon, float3 Lamps) { return Key + Above + WormGlow(At, float3(0, 1, 0), Moon, Lamps); }
