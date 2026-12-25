@@ -410,6 +410,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 {
 	if (!Show.IsValid() || !Camera.IsValid()) return TEXT("The stage could not be loaded. The window says why");
 	bool bGood = false;
+	Out.SetStringField(TEXT("version"), FStageData::Version());
 	Out.SetStringField(TEXT("light"), Show->Status(bGood).ToString());
 	Out.SetStringField(TEXT("showing"), Show->LightName());
 	const Stage::Status S = Show->Incoming();

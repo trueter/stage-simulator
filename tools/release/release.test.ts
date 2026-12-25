@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { FILES, isComplete, versionOf, waitingFor } from './parts.ts';
+import type { Release } from './parts.ts';
+
+const release = (tag_name: string, names: string[] = [], more: Partial<Release> = {}): Release => ({ id: 1, tag_name, draft: false, prerelease: true, upload_url: '', html_url: '', assets: names.map(name => ({ name, state: 'uploaded' })), ...more });
+
+test('a version has three numbers', () => {
+  assert.deepEqual(['0.1.0', 'v0.1.0', '1.20.3'].map(versionOf), ['0.1.0', '0.1.0', '1.20.3']);
+  for (const wrong of ['', '1', 'v0.1', '0.1.0-2', '01.2.3', 'v0.1.0; rm', 'app-v12']) assert.equal(versionOf(wrong), undefined, wrong);
+});
+test('a computer builds the newest release that has no file for it', () => {
+  assert.equal(waitingFor('Mac', []), undefined);
+  assert.equal(waitingFor('Mac', [release('v0.9.0'), release('v0.10.0'), release('notes')])?.tag_name, 'v0.10.0');
+  assert.equal(waitingFor('Mac', [release('v0.1.0'), release('v0.2.0', [FILES.Mac])]), undefined, 'an old one stays as it is');
+  assert.equal(waitingFor('Windows', [release('v0.2.0', [FILES.Mac])])?.tag_name, 'v0.2.0');
+  assert.equal(waitingFor('Mac', [release('v0.2.0', [], { draft: true })]), undefined);
+  assert.ok(waitingFor('Mac', [release('v0.2.0', [], { assets: [{ name: FILES.Mac, state: 'starter' }] })]), 'half an upload does not count');
+});
+test('a release is complete with both systems', () => { assert.ok(!isComplete(release('v0.1.0', [FILES.Mac]))); assert.ok(isComplete(release('v0.1.0', Object.values(FILES)))); });
+test('the README links to the files of a release', () => {
+  const text = fs.readFileSync(path.join(import.meta.dirname, '../../README.md'), 'utf8');
+  for (const file of Object.values(FILES)) assert.ok(text.includes(`/releases/latest/download/${file}`), file);
+});

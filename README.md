@@ -1,8 +1,24 @@
 # stage-simulator
 
+[![Checks](https://github.com/trueter/stage-simulator/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/trueter/stage-simulator/actions/workflows/check.yml?query=branch%3Amain)
+[![Newest release](https://img.shields.io/github/v/release/trueter/stage-simulator?label=newest%20release)](https://github.com/trueter/stage-simulator/releases/latest)
+[![Download for Mac](https://img.shields.io/badge/download-Mac%20(Apple%20chip)-555?logo=apple)](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip)
+[![Download for Windows](https://img.shields.io/badge/download-Windows-0078d4)](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip)
+
 Virtual festival stages, for planning the build and preparing MadMapper and DMX work. There are two: Why Not at AfrikaBurn 2027, and the prayer grove, an installation of LED prayer flags, trees and a prayer tent (`pnpm dev prayer-grove`).
 
 New here, or an AI agent? Read [AGENTS.md](AGENTS.md) first. Much of the model is still assumed, and it says how to turn an assumption into a fact.
+
+## Get the app
+
+The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs neither Unreal nor this repo. Take the **newest release**, for your system:
+
+| Your computer | File | The first time |
+| --- | --- | --- |
+| Mac with an Apple chip | [Why-Not-Stage-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
+| Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Why-Not-Stage-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip) | Unpack all of it, then start `StageApp.exe`. Windows warns because the app is not signed |
+
+The help in the app (H) says which version it is. A version below 1.0.0 can still change in any way.
 
 ## Start
 
@@ -77,6 +93,14 @@ Without names, commands use AfrikaBurn and its first stage; `check` looks at eve
 Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. GitHub runs the same checks on Linux, Mac and Windows for every pull request.
 
 MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac.
+
+### Make a release
+
+1. [Start a release](https://github.com/trueter/stage-simulator/releases/new?prerelease=1) and type a new tag: `v` and the version, such as `v0.2.0`, on `main`. Leave "pre-release" on. The third number goes up for repairs, the second for anything new.
+2. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it.
+3. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
+
+Only code on `main` is built. The folder is made once with `git worktree add --detach ../stage-release origin/main`. On a Mac, the stage has to be built in it first, as the app's README says.
 
 ### Live light data
 
