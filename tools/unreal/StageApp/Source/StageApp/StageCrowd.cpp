@@ -75,6 +75,23 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 	Plan.Coats = Colours(Read(TEXT("coats")));
 	Plan.Leds = Colours(Read(TEXT("leds")));
 	if (Focus.size() != 2 || Plan.Busy.size() < 2 || Plan.Solid.size() < size_t(Stage::CrowdMap::Side * Stage::CrowdMap::Side) || Plan.Skins.empty() || Plan.Hairs.empty() || Plan.Tops.empty() || Plan.Trousers.empty() || Plan.Coats.empty() || Plan.Leds.empty()) return TEXT("Data/crowd.json does not belong to this app");
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("characters")))
+	{
+		const TSharedPtr<FJsonObject> One = V->AsObject();
+		Stage::CrowdCharacter& It = Plan.Characters.emplace_back();
+		It.Share = One->GetNumberField(TEXT("share"));
+		It.Size = One->GetNumberField(TEXT("size"));
+		It.Dance = One->GetIntegerField(TEXT("dance"));
+		It.Arms = One->GetNumberField(TEXT("arms"));
+		It.Lit = uint32(One->GetIntegerField(TEXT("lit")));
+		for (const TSharedPtr<FJsonValue>& C : One->GetArrayField(TEXT("coats")))
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Paint = C->AsArray();
+			std::array<Stage::CrowdColour, 5>& Coat = It.Coats.emplace_back();
+			for (int32 I = 0; I < FMath::Min(Paint.Num(), 15); I++) Coat[size_t(I / 3)][size_t(I % 3)] = Paint[I]->AsNumber();
+		}
+		Names.Add(One->GetStringField(TEXT("name")));
+	}
 	Plan.FocusX = Focus[0];
 	Plan.FocusZ = Focus[1];
 
@@ -84,6 +101,7 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 	Feet = UMaterialInstanceDynamic::Create(Dark, this);
 	Feet->SetTextureParameterValue(TEXT("Table"), Table);
 
+	const int32 Kinds = 1 + Stage::CrowdThings + Names.Num();
 	const FVector Below(-Roams, -Roams, 0), Above(Roams, Roams, Tall);
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("shapes")))
 	{
@@ -103,6 +121,7 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 		Shapes.Add(MakeMoved(this, Shape, Body, Below, Above));
 		Shades.Add(MakeShade(this, Shape, Body));
 	}
+	if (Shapes.Num() != Kinds) return TEXT("Data/crowd.json does not belong to this app");
 	TArray<FMadeCorner> Square;
 	for (const FVector2f& Corner : {FVector2f(-1, -1), FVector2f(-1, 1), FVector2f(1, 1), FVector2f(1, -1)}) Square.Add(FMadeCorner{FVector3f(Corner.X, Corner.Y, 0) * 100, FVector3f(0, 0, 1), {Corner, FVector2f(0, 0)}});
 	UStaticMesh* Ground = MakeMesh(this, Dark, Square, {0, 1, 2, 0, 2, 3});
@@ -113,6 +132,15 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 	return FString();
 }
 
+TArray<FStageCharacter> AStageCrowd::Characters() const
+{
+	TArray<FStageCharacter> Out;
+	for (const FString& Name : Names) Out.Add(FStageCharacter{Name, {}});
+	for (int32 P = 0; P < Stage::CrowdPeople && Number() > 0; P++)
+		if (const int32 Kind = Folk->Character(P); Folk->IsOn(P) && Out.IsValidIndex(Kind)) Out[Kind].Places.Add(FVector2D(Folk->Place(P).X, Folk->Place(P).Z));
+	return Out;
+}
+
 void AStageCrowd::Dress()
 {
 	TArray<int32> Who;
@@ -120,11 +148,14 @@ void AStageCrowd::Dress()
 	{
 		Who.Reset();
 		for (int32 P = 0; P < Stage::CrowdPeople; P++)
-			if (Folk->IsOn(P) && (I == 0 || Folk->Wears(P, I - 1))) Who.Add(P);
+			if (Folk->IsOn(P) && Folk->Shows(P, I)) Who.Add(P);
 		DrawFor(Shapes[I], Who);
 		DrawFor(Shades[I], Who);
-		if (I == 0) DrawFor(Shadows, Who);
 	}
+	Who.Reset();
+	for (int32 P = 0; P < Stage::CrowdPeople; P++)
+		if (Folk->IsOn(P)) Who.Add(P);
+	DrawFor(Shadows, Who);
 }
 
 void AStageCrowd::Tick(float Seconds)

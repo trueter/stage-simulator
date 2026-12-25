@@ -12,6 +12,13 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UTexture2D;
 
+/** A kind of guests who are not people, such as cats, and where they are now: metres, as on the page. */
+struct FStageCharacter
+{
+	FString Name;
+	TArray<FVector2D> Places;
+};
+
 UCLASS()
 class AStageCrowd : public AActor
 {
@@ -30,11 +37,13 @@ public:
 	void SetShare(float Value) { Wanted = FMath::Clamp(Value, 0.f, 1.f); }
 	/** How many are around the stage now, also those on their way. */
 	int32 Number() const { return IsThere() && Wanted > 0 ? Folk->Number() : 0; }
+	TArray<FStageCharacter> Characters() const;
 
 private:
 	void Dress();
 
 	TUniquePtr<Stage::Crowd> Folk;
+	TArray<FString> Names; // of the characters
 	std::vector<float> Before; // the table of the last frame
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
@@ -46,7 +55,7 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> Table; // a row for each of them now, and below it a row for each as they were
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Body;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Feet;
-	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Shapes; // the body, then everything in the order of CrowdWear
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Shapes; // the body, then everything in the order of CrowdWear, then the characters
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Shades; // the same once more, only for the shadow of the sun or the moon
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Shadows;        // soft and dark, under everybody
 };

@@ -162,7 +162,7 @@ export function addTools(server: McpServer) {
     }), annotations: CHANGES,
   }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
   server.registerTool('set_people', {
-    description: 'Changes how many people are around the stage in the app. By itself there are as many as the time of day brings, most at night. They come from the plain and leave the same way, so it takes a while until as many are there; get_status says how many. Only with 0 all are gone at once. Ends a pause or plan mode.',
+    description: 'Changes how many people are around the stage in the app. By itself there are as many as the time of day brings, most at night. They come from the plain and leave the same way, so it takes a while until as many are there; get_status says how many, and where the characters among them are, such as cats and bunnies, as [x, 0, z] in metres. Only with 0 all are gone at once. Ends a pause or plan mode.',
     inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those who would be out at this time of day') }), annotations: CHANGES,
   }, ({ percent }) => answer(async () => say(await ask('people', { share: percent / 100 }))));
   server.registerTool('set_laser', {

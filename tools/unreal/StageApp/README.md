@@ -277,6 +277,14 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 `crowd.test.ts` lets the crowd of the app and that of the page dance for almost six minutes with the same dice, and nobody may be a millimetre away from where the page has them. It also bends all 3,000 corners for all 110 people with both shaders.
 
+### Characters
+
+One guest in fifteen is a cat with a doughnut round its middle and a rainbow behind it, and one in fifteen a bunny in a hanbok with a light stick, whose ears flip up and down in time. The page doesn't have them. All characters are drawn in `characters.ts` from simple shapes of our own, because the repo is public and well-known figures belong to somebody. `get_status` says where each of them is.
+
+To add one, write a function like `cat()` in `characters.ts` and put it into `CHARACTERS`. Its joints are where people have them, so it can do all of their dances at once. It says how many of the guests it is, how big, its colours (each guest gets one of several coats), and which of its parts shine. Only a dance of its own needs a few lines in `CrowdMoves` in `Crowd.h`, and a new kind of moving part some in `CrowdBody` in `Shaders/Crowd.ush`. The level doesn't have to be made again for a new character, but the app has to be packaged.
+
+`characters.test.ts` checks that the people stay as they are on the page, that every character stands on the ground while it dances, and that no part shows its back.
+
 ## The sandworms
 
 A joke of the stage page: Play Dune in the panel of the demo flight, or the tool `play_dune` for agents. One sandworm comes out of the plain beside the stage, looks round, leaps and dives back in, every 26 seconds, while a herd of nine does the same further out. The camera flies there and drifts past them. Whoever moves it has it from then on, and the worms stay until the button is pressed again or the demo flight begins.

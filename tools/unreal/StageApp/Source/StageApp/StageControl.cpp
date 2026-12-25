@@ -624,6 +624,17 @@ void FStageControl::CrowdStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetNumberField(TEXT("percent"), FMath::RoundToInt(Crowd->Share() * 100));
 	Its->SetNumberField(TEXT("there"), Crowd->Number());
+	TArray<TSharedPtr<FJsonValue>> Kinds;
+	for (const FStageCharacter& Kind : Crowd->Characters())
+	{
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		TArray<TSharedPtr<FJsonValue>> Places;
+		for (const FVector2D& At : Kind.Places) Places.Add(MakeShared<FJsonValueArray>(Metres(FVector(At.X, At.Y, 0) * 100)));
+		One->SetStringField(TEXT("name"), Kind.Name);
+		One->SetArrayField(TEXT("at"), Places);
+		Kinds.Add(MakeShared<FJsonValueObject>(One));
+	}
+	Its->SetArrayField(TEXT("characters"), Kinds);
 	Out.SetObjectField(TEXT("people"), Its);
 }
 

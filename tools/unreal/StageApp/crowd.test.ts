@@ -9,7 +9,7 @@ const CELLS = 14; // the page has one more, for the light, which Unreal gives
 
 test('the people of the app are those of the stage page, and walk and dance like them', { skip: !clang && 'needs clang++', timeout: 120_000 }, async t => {
   const people = await thePeople(), d = await crowdData(), { write, run } = program(t, 'crowd'), long = (v: number[]) => [v.length, ...v];
-  write('solid', people.map().solid); write('plan', Buffer.from(new Float64Array([...d.focus, d.most, d.seed, ...[d.busy, d.spots, d.skins, d.hairs, d.tops, d.trousers, d.coats, d.leds].flatMap(long)]).buffer));
+  write('solid', people.map().solid); write('plan', Buffer.from(new Float64Array([...d.focus, d.most, d.seed, ...[d.busy, d.spots, d.skins, d.hairs, d.tops, d.trousers, d.coats, d.leds].flatMap(long), 0]).buffer)); // 0 characters, because the page has none
   const steps: [dt: number, beat: number, hour: number, amount: number, eye: [number, number, number], shown: boolean][] = []; let time = 0;
   for (let i = 0; i < 9000; i++) { const dt = i % 700 < 20 ? 0 : 1 / 30 + (i % 7) * .002; time += dt; steps.push([dt, time * 2.03, (22 + time / 40) % 24, i < 6500 ? 1 : .3, [Math.sin(time * .1) * 4, 1.7, 5 + Math.cos(time * .07) * 3], i % 100 === 0 || i < 3]); }
   const out = numbers(run([], steps.map(([dt, beat, hour, amount, eye, shown]) => [dt, beat, hour, amount, ...eye, +shown].join(' ')).join('\n'))), size = 1 + PEOPLE * CELLS * 4;
