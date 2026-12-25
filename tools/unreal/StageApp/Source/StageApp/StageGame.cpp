@@ -17,6 +17,7 @@
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "UnrealClient.h"
+#include "WindowSight.h"
 
 AStageGame::AStageGame()
 {
@@ -61,7 +62,21 @@ void AStageGame::BeginPlay()
 void AStageGame::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	// Nobody sees more than that. In a test it would only spoil the numbers
+	const bool bInSight = Stage::IsWindowInSight();
+	bCovered |= !bInSight;
+	const float Most = Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 ? 0 : 30;
+	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
 	if (Pictures >= 0) Test();
+	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more
+	if (!FParse::Value(FCommandLine::Get(), TEXT("StagePauseAt="), At) || !Overlay) return;
+	const double T = FPlatformTime::Seconds() - Began;
+	const bool bWanted = T > At && T < At * 2;
+	if (bWanted != bAsked)
+	{
+		bAsked = bWanted;
+		Overlay->TogglePause();
+	}
 }
 
 void AStageGame::Try(const FString& Line)
@@ -120,6 +135,6 @@ void AStageGame::Test()
 		return;
 	}
 	Pictures = -1;
-	FFileHelper::SaveStringToFile(InForce() + Result, *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt"))); // a file, because a shipping build writes no log
+	FFileHelper::SaveStringToFile(InForce() + (bCovered ? TEXT("The window was covered for a while, so the numbers may be too low\n") : TEXT("")) + Result, *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt"))); // a file, because a shipping build writes no log
 	FPlatformMisc::RequestExit(false);
 }
