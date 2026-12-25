@@ -1,0 +1,200 @@
+// Bends one body into every person of the crowd, as BODY_GLSL in crowd.ts of the page.
+// Knows nothing about Unreal, so Tests/people.cpp runs it on the processor and crowd.test.ts compares it with the page.
+// Table: what Source/StageApp/Crowd.h has worked out, a row for each person and a column for each cell. Places are as on the page: metres, x to the audience's right, y up, z towards the audience.
+#pragma once
+
+float4 CrowdCell(Texture2D Table, float Row, int Cell) { return Table.Load(int3(Cell, int(Row + .5f), 0)); }
+
+float CrowdStep(float From, float To, float At)
+{
+	const float K = saturate((At - From) / (To - From));
+	return K * K * (3 - 2 * K);
+}
+
+float2 CrowdTurn(float2 V, float Angle) { return float2(V.x * cos(Angle) - V.y * sin(Angle), V.x * sin(Angle) + V.y * cos(Angle)); }
+
+/** A corner of the body, and the direction that it faces. */
+struct FCrowdCorner
+{
+	float3 At;
+	float3 Faces;
+};
+
+/** Round a joint: X ahead or back, Z to the side. */
+FCrowdCorner CrowdBend(FCrowdCorner C, float3 Joint, float X, float Z)
+{
+	C.At -= Joint;
+	C.At.yz = CrowdTurn(C.At.yz, X);
+	C.At.xy = CrowdTurn(C.At.xy, Z);
+	C.At += Joint;
+	C.Faces.yz = CrowdTurn(C.Faces.yz, X);
+	C.Faces.xy = CrowdTurn(C.Faces.xy, Z);
+	return C;
+}
+
+/** Round an upright line at Z. */
+FCrowdCorner CrowdSpin(FCrowdCorner C, float Angle)
+{
+	C.At.xz = CrowdTurn(C.At.xz, -Angle);
+	C.Faces.xz = CrowdTurn(C.Faces.xz, -Angle);
+	return C;
+}
+
+/** Part: the bone, what it is made of, and what is worn, by the numbers of crowd.ts and CrowdWear. */
+FCrowdCorner CrowdBody(Texture2D Table, float Row, float3 At, float3 Faces, float3 Part)
+{
+	const int Made = int(Part.x + .5f), Stuff = int(Part.y + .5f), Wear = int(floor(Part.z + .5f));
+	const int Bone = Made < 10 ? Made : Made < 12 ? 1 : 0; // more than people have: 10 and 11 are ears on the head, 12 the tail and 13 the rainbow behind the body
+	const float4 Body = CrowdCell(Table, Row, 0), Left = CrowdCell(Table, Row, 1), Right = CrowdCell(Table, Row, 2), Legs = CrowdCell(Table, Row, 3), Build = CrowdCell(Table, Row, 12), Here = CrowdCell(Table, Row, 13);
+	const bool bLeft = Bone == 2 || Bone == 3 || Bone == 6 || Bone == 7;
+	const float Side = bLeft ? -1 : 1, Shoulders = (Build.x - 1) * .17f, Hips = (Build.y - 1) * .07f;
+	FCrowdCorner C;
+	C.At = At;
+	C.Faces = Faces;
+
+	// What only characters have, see characters.ts
+	if (Made == 10) C = CrowdBend(C, float3(-.1f, 1.97f, 0), 0, CrowdCell(Table, Row, 6).w);
+	if (Made == 11) C = CrowdBend(C, float3(.1f, 1.97f, 0), 0, -CrowdCell(Table, Row, 7).w);
+	if (Made == 12)
+	{
+		C.At.z -= .2f;
+		C = CrowdSpin(C, CrowdCell(Table, Row, 10).w);
+		C.At.z += .2f;
+	}
+	if (Made == 13) // blocks that hop in turns. Wear has their numbers, from 100
+	{
+		C.At.z = .38f + (At.z - .38f) * CrowdCell(Table, Row, 8).w;
+		C.At.y += (Wear % 2 == 0 ? .04f : -.04f) * CrowdCell(Table, Row, 9).w;
+	}
+
+	// Everybody has a build of their own
+	if (Made == 0)
+	{
+		const float Up = CrowdStep(1, 1.38f, At.y);
+		C.At.x *= lerp(Build.y, Build.x, Up);
+		C.At.z *= lerp(Build.z, 1.f, Up * .7f);
+	}
+	else if (Bone >= 6)
+	{
+		C.At.x = Side * .09f + (At.x - Side * .09f) * Build.w + Side * Hips;
+		C.At.z *= Stuff == 4 ? 1 : Build.w; // shoes stay as long as they are
+	}
+	else if (Bone >= 2) C.At.x += Side * Shoulders;
+
+	if (Bone >= 6) // legs: knee, then hip
+	{
+		const float2 Leg = bLeft ? Legs.xy : Legs.zw;
+		const float Hip = Side * (.09f + Hips);
+		if (Bone == 7 || Bone == 9) C = CrowdBend(C, float3(Hip, .48f, 0), -Leg.y, 0);
+		C = CrowdBend(C, float3(Hip, .9f, 0), Leg.x, Side * .035f);
+	}
+	else
+	{
+		if (Bone >= 2) // arms: elbow, then shoulder, first to the side
+		{
+			const float4 Arm = bLeft ? Left : Right;
+			const float3 Joint = float3(Side * (.19f + Shoulders), 1.405f, 0);
+			if (Bone == 3 || Bone == 5) C = CrowdBend(C, float3(Joint.x, 1.12f, 0), Arm.z, 0);
+			C = CrowdBend(C, Joint, 0, Side * Arm.y);
+			C = CrowdBend(C, Joint, Arm.x, 0);
+		}
+		if (Bone == 1) C = CrowdBend(CrowdSpin(C, Right.w), float3(0, 1.5f, 0), Left.w, 0); // the head
+		C = CrowdBend(CrowdSpin(C, Body.w), float3(0, .92f, 0), Body.y, Body.x);
+		if (Wear == 6 || Wear == 22 || Wear == 7 || Wear == 17) // skirts and coats give way to the legs
+		{
+			const float Low = CrowdStep(1, .5f, At.y);
+			C.At.z = C.At.z * (1 + Low * abs(sin(Legs.x) - sin(Legs.z)) * .8f) - Low * (sin(Legs.x) + sin(Legs.z)) * .2f;
+		}
+	}
+	if (Wear == 20) // a staff stays upright in the hand
+	{
+		FCrowdCorner Hand;
+		Hand.At = float3(.195f + Shoulders, .85f, 0);
+		Hand.Faces = Faces;
+		const float3 Joint = float3(.19f + Shoulders, 1.405f, 0);
+		Hand = CrowdBend(CrowdBend(CrowdBend(Hand, float3(.19f, 1.12f, 0), Right.z, 0), Joint, 0, Right.y), Joint, Right.x, 0);
+		C.At = At - float3(.235f, .95f, 0);
+		C.At.xy = CrowdTurn(C.At.xy, .1f * Body.x - .12f);
+		C.At.yz = CrowdTurn(C.At.yz, .2f * sin(Right.x * 3));
+		C.At += Hand.At;
+		C.Faces = Faces;
+	}
+	C.At.y += Body.z;
+	C = CrowdSpin(C, Here.z);
+	C.At = C.At * Here.w + float3(Here.x, Here.w > 0 ? .015f : -50.f, Here.y); // nobody: far below the ground
+	return C;
+}
+
+/** The colour of the skin, the cloth or the thing. */
+float3 CrowdPaint(Texture2D Table, float Row, float InStuff)
+{
+	const int Stuff = int(InStuff + .5f);
+	const float4 Bare = CrowdCell(Table, Row, 11);
+	if (Stuff == 5 || Stuff == 10) return float3(.1f, .1f, .1f); // an LED
+	if (Stuff == 4) return float3(.035f, .028f, .025f); // a shoe
+	if (Stuff == 7) return float3(.018f, .018f, .018f); // something dark
+	const int Cell = Stuff == 3 ? 9 : Stuff == 6 ? 10 : Stuff == 1 || (Stuff == 8 && Bare.z < .5f) ? 6 : Stuff == 2 || (Stuff == 9 && Bare.w < .5f) ? 7 : 8;
+	return CrowdCell(Table, Row, Cell).xyz;
+}
+
+/** What an LED on somebody gives, in the page's light. Along: how far along the pattern this place is. */
+float3 CrowdLamp(Texture2D Table, float Row, float InStuff, float Along, float Seconds)
+{
+	if (int(InStuff + .5f) == 10) // a stripe of the rainbow, from 0 to 5
+	{
+		const int Stripe = int(Along + .5f);
+		return Stripe == 0 ? float3(1, .02f, .02f) : Stripe == 1 ? float3(1, .22f, 0) : Stripe == 2 ? float3(1, .72f, .02f) : Stripe == 3 ? float3(.04f, .8f, .06f) : Stripe == 4 ? float3(0, .3f, 1) : float3(.3f, .06f, 1);
+	}
+	if (int(InStuff + .5f) != 5) return float3(0, 0, 0);
+	const float4 One = CrowdCell(Table, Row, 4), Two = CrowdCell(Table, Row, 5);
+	const float K = .5f + .5f * sin(6.2832f * (Along * Two.w + Seconds * One.w));
+	return One.w < .01f ? One.xyz : lerp(One.xyz, Two.xyz, K) * (.55f + .45f * K);
+}
+
+/** The light of a ring of LEDs on what is next to it, half of it at 18 cm. Off: metres from the ring. */
+float CrowdNear(float Across, float Along) { return 1 / (1 + 30 * (Across * Across + Along * Along)); }
+
+/** How the LEDs that somebody wears light their own clothes and skin. The page has nothing like it, and people away from the stage were black there at night. At: where a corner was made. */
+float3 CrowdGlow(Texture2D Table, float Row, float3 At, float2 Part)
+{
+	const int Bone = int(Part.x + .5f), Stuff = int(Part.y + .5f), Wears = int(CrowdCell(Table, Row, 11).x + .5f);
+	if (Stuff == 5 || Stuff == 10) return float3(0, 0, 0); // the LEDs themselves
+	const float Round = length(At.xz), Beside = abs(At.x);
+	float Near = 0;
+	if (Bone < 6 || Bone > 9) // head, trunk and arms, ears and tail
+	{
+		if ((Wears >> 12) & 1) Near += CrowdNear(Round - .095f, At.y - 1.455f); // neck
+		if ((Wears >> 16) & 1) Near += CrowdNear(Round - .101f, At.y - 1.732f); // the band of a hat
+		if ((Wears >> 18) & 1) Near += CrowdNear(Round - .17f, At.y - 1.83f); // halo
+		if ((Wears >> 19) & 1) Near += CrowdNear(At.y - 1.665f, At.z + .1f); // glasses
+		if (((Wears >> 4) | (Wears >> 5)) & 1) Near += CrowdNear(Round, At.y - 1.8f); // mohawk or ears
+		if ((Wears >> 11) & 1) Near += CrowdNear(length(float2(At.x, At.y - 1.27f)) - .085f, At.z - .24f); // the ring on a backpack
+		if ((Wears >> 21) & 1) Near += CrowdNear(length(float2(At.x, At.y - clamp(At.y, 1.f, 1.38f))), At.z - .128f); // down the back
+	}
+	if (Bone < 2 || Bone >= 6) // trunk and legs
+	{
+		if ((Wears >> 13) & 1) Near += CrowdNear(Round - .16f, At.y - .955f); // belt
+		if ((Wears >> 17) & 1) Near += CrowdNear(Round - .27f, At.y - .5f); // the hem of a coat
+		if ((Wears >> 22) & 1) Near += CrowdNear(Round - .268f, At.y - .742f); // the hem of a tutu
+	}
+	if ((Bone == 3 || Bone == 5) && ((Wears >> 14) & 1)) Near += CrowdNear(length(float2(Beside - .195f, At.z)) - .043f, At.y - .9f); // wrists
+	if ((Bone == 7 || Bone == 9) && ((Wears >> 15) & 1)) Near += CrowdNear(length(float2(Beside - .09f, At.z)) - .066f, At.y - .13f); // ankles
+	const float4 One = CrowdCell(Table, Row, 4);
+	const float3 Lamp = One.w < .01f ? One.xyz : (One.xyz + CrowdCell(Table, Row, 5).xyz) * .39f; // the middle of the pattern
+	Near /= 1 + .4f * Near; // somebody with many of them does not become one bright patch
+	return Lamp * Near * (CrowdPaint(Table, Row, Part.y) * .07f + .0085f);
+}
+
+/** Where the shadow under somebody is. Off: from -1 to 1 both ways. */
+float3 CrowdFeet(Texture2D Table, float Row, float2 Off)
+{
+	const float4 Here = CrowdCell(Table, Row, 13);
+	return float3(Here.x + Off.x * .62f * Here.w, .035f, Here.y + Off.y * .62f * Here.w);
+}
+
+/** The soft shadow under somebody, with a hint of the light of their LEDs on the ground. Off: how far from the middle, 1 at the edge. The fourth number says how much of the ground it hides. */
+float4 CrowdShadow(float2 Off, float3 Lamp, float Strong)
+{
+	const float Far2 = dot(Off, Off), Fades = max(1 - Far2, 0.f);
+	return float4(Lamp * (Strong * Fades * Fades * .028f), .62f * exp(Far2 * -7) * Fades);
+}

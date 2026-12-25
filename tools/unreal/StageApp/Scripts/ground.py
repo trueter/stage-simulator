@@ -1,4 +1,4 @@
-"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, the sandworms, and the pictures that sky and plain are made of. For level.py."""
+"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, the people, the sandworms, and the pictures that sky and plain are made of. For level.py."""
 import json
 import os
 
@@ -7,6 +7,7 @@ import unreal
 from rig import PROBLEMS, PROJECT, put
 
 HERE = '/Game/Sky'
+PEOPLE = 110  # CrowdPeople in Crowd.h
 WORMS = 10  # the one beside the stage with those of FAR in the page's worms.ts
 
 
@@ -234,6 +235,31 @@ def before(sheet, rows):
 def between(sheet, file, text, kind, about, **inputs):
     """Worked out for every corner, and blended from one to the next."""
     return sheet.node('VertexInterpolator', (('', sheet.code(text, kind, about, file, **inputs)),))
+
+
+def crowd():
+    """The people of StageCrowd.cpp, and the soft shadow under each of them. There is one body for all: Shaders/Crowd.ush bends it."""
+    output = unreal.CustomMaterialOutputType
+    sheet, node, person, at = moved('M_Crowd', two_sided=True, tangent_space_normal=False)
+    first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))  # the bone and what it is made of, then what is worn and how far along a pattern this is
+    body = dict(person, At=at, Faces=node('PreSkinnedNormal'), First=first, Second=second)
+    bent = 'CrowdBody(Table, Who{}, At.xzy / 100, Faces.xzy, float3(First, Second.x))'  # the page's metres with y up
+    faces = between(sheet, 'Crowd', f'return {bent.format("")}.Faces.xzy;', output.CMOT_FLOAT3, 'Faces', **body)
+    lamp = between(sheet, 'Crowd', 'return CrowdLamp(Table, Who, First.y, Second.y, Seconds) + CrowdGlow(Table, Who, At.xzy / 100, First);', output.CMOT_FLOAT3, 'Lamp', **person, At=at, First=first, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds'))
+    sheet.end(
+        world_position_offset=sheet.code(f'return {bent.format(" + Then")}.At.xzy * 100 - At;', output.CMOT_FLOAT3, 'Body', 'Crowd', **body, Then=before(sheet, PEOPLE)),
+        normal=sheet.code('return normalize(Faces) * Side;', output.CMOT_FLOAT3, 'Side', None, Faces=faces, Side=node('TwoSidedSign')),
+        base_color=between(sheet, 'Crowd', 'return CrowdPaint(Table, Who, First.y);', output.CMOT_FLOAT3, 'Paint', **person, First=first),
+        emissive_color=node('Multiply', (('A', lamp), ('B', node('ScalarParameter', parameter_name='Light')))),
+        roughness=node('Constant', r=.9))
+
+    sheet, node, person, at = moved('M_Feet', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE)
+    lamp = between(sheet, 'Crowd', 'return CrowdCell(Table, Who, 4).xyz * CrowdCell(Table, Who, 13).w;', output.CMOT_FLOAT3, 'Lamp', **person)
+    dark = sheet.code('return CrowdShadow(Off, Lamp, Light);', output.CMOT_FLOAT4, 'Shadow', 'Crowd', Off=node('TextureCoordinate'), Lamp=lamp, Light=node('ScalarParameter', parameter_name='Light'))
+    sheet.end(
+        world_position_offset=sheet.code('return CrowdFeet(Table, Who, At.xy / 100).xzy * 100 - At;', output.CMOT_FLOAT3, 'Feet', 'Crowd', **person, At=at),
+        emissive_color=node('ComponentMask', (('', dark),), r=True, g=True, b=True, a=False),
+        opacity=node('ComponentMask', (('', dark),), r=False, g=False, b=False, a=True))
 
 
 def worms(noise):
