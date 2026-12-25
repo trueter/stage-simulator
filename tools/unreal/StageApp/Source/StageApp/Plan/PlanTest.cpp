@@ -2,6 +2,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
@@ -13,8 +14,24 @@
 #include "../StageOverlay.h"
 #include "UnrealClient.h"
 
-FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode)
+/** Gets the keys and the mouse before everything else. */
+class FPlanGuard : public IInputProcessor
 {
+public:
+	bool bOpen = false;
+	virtual void Tick(const float Seconds, FSlateApplication& App, TSharedRef<ICursor> Cursor) override {}
+	virtual bool HandleKeyDownEvent(FSlateApplication& App, const FKeyEvent& Event) override { return !bOpen; }
+	virtual bool HandleKeyUpEvent(FSlateApplication& App, const FKeyEvent& Event) override { return !bOpen; }
+	virtual bool HandleMouseMoveEvent(FSlateApplication& App, const FPointerEvent& Event) override { return !bOpen; }
+	virtual bool HandleMouseButtonDownEvent(FSlateApplication& App, const FPointerEvent& Event) override { return !bOpen; }
+	virtual bool HandleMouseButtonUpEvent(FSlateApplication& App, const FPointerEvent& Event) override { return !bOpen; }
+	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& App, const FPointerEvent& Event) override { return !bOpen; }
+	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& App, const FPointerEvent& Wheel, const FPointerEvent* Gesture) override { return !bOpen; }
+};
+
+FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGuard>())
+{
+	FSlateApplication::Get().RegisterInputPreProcessor(Guard);
 	using namespace Stage::Plan;
 	const auto Of = [this](const char* Code, Sheet Where) { return Mode.Board->Get().Find(Code)->At[size_t(Where)]; };
 	const auto Newest = [this]
@@ -38,15 +55,21 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode)
 	Steps.Add({TEXT("up"), [this]
 	{
 		Tap(EKeys::Four);
+		Point(On({4, 0, 12}));
 		Key(EKeys::LeftShift, true);
-		Point(On({3, 0, 6}));
 		Click();
-		Point(On({3, 2.5, 6}));
+		Point(On({4, 2.5, 12}));
+	}});
+	Steps.Add({TEXT("upright"), [this, Newest]
+	{
+		Click();
+		Key(EKeys::LeftShift, false);
+		Say(FString::Printf(TEXT("Measured straight up: %s, should be 2.500 m"), *Newest()));
 	}});
 	Steps.Add({TEXT("card"), [this]
 	{
-		Tap(EKeys::Escape);
-		Key(EKeys::LeftShift, false);
+		Click();
+		Tap(EKeys::Escape); // drops what has begun, and does not close plan mode
 		Tap(EKeys::Two);
 		for (const Label& L : Mode.Board->Over().Labels)
 			if (L.Code == "M2") Point(L.At);
@@ -74,6 +97,17 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode)
 	}});
 	Say(TEXT("Started"));
 	Began = FPlatformTime::Seconds();
+}
+
+FPlanTest::~FPlanTest()
+{
+	if (FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(Guard);
+}
+
+void FPlanTest::Listen(bool bToTest)
+{
+	Guard->bOpen = bToTest;
+	if (Mode.Page) Mode.Page->Ignore(!bToTest);
 }
 
 /** Written at once, so that the file shows how far it came if the app ends early. */
@@ -105,14 +139,14 @@ void FPlanTest::Tap(const FKey& Which)
 	Key(Which, false);
 }
 
-/** As from the system: a letter follows only if nobody took its key. */
+/** As from the system: after each key its letter, also if somebody took the key. A text field takes both. */
 void FPlanTest::Write(const FString& Text)
 {
 	for (const TCHAR Letter : Text)
 	{
 		const FKey Its = Letter == TEXT(',') ? EKeys::Comma : Letter == TEXT('5') ? EKeys::Five : EKeys::Two;
-		if (!FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(Its, FModifierKeysState(), 0, false, Letter, 0)))
-			FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(Letter, FModifierKeysState(), 0, false));
+		FSlateApplication::Get().ProcessKeyDownEvent(FKeyEvent(Its, FModifierKeysState(), 0, false, Letter, 0));
+		FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(Letter, FModifierKeysState(), 0, false));
 		FSlateApplication::Get().ProcessKeyUpEvent(FKeyEvent(Its, FModifierKeysState(), 0, false, Letter, 0));
 	}
 }
@@ -151,7 +185,9 @@ void FPlanTest::Tick()
 		FPlatformMisc::RequestExit(false);
 		return;
 	}
+	Listen(true);
 	Steps[Next++].Do();
+	Listen(false);
 	Frames = 0;
 	bPictured = false;
 }

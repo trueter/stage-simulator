@@ -3,6 +3,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
+#include "HAL/PlatformMisc.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -21,9 +22,18 @@ static std::string PlanBytes(const FString& From)
 
 FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InShow) : Board(MakeShared<Stage::Plan::Board>()), Overlay(InOverlay), Show(InShow)
 {
-	if (!Board->Load(PlanBytes(FPaths::ProjectContentDir() / TEXT("Data/plan.txt")))) return;
+	const bool bTest = FParse::Param(FCommandLine::Get(), TEXT("StagePlanTest"));
+	if (!Board->Load(PlanBytes(FPaths::ProjectContentDir() / TEXT("Data/plan.txt"))))
+	{
+		const FString Problem = TEXT("Data/plan.txt is missing, so there is no plan mode");
+		Overlay->Report(Problem);
+		if (!bTest) return;
+		FFileHelper::SaveStringToFile(Problem + TEXT("\n"), *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt")));
+		FPlatformMisc::RequestExit(false);
+		return;
+	}
 	FString Sheet;
-	if (FParse::Param(FCommandLine::Get(), TEXT("StagePlanTest"))) Test = MakeShared<FPlanTest>(*this); // leaves alone what somebody has measured
+	if (bTest) Test = MakeShared<FPlanTest>(*this); // leaves alone what somebody has measured
 	else
 	{
 		File = FPaths::ProjectSavedDir() / TEXT("Plan.txt");

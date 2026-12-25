@@ -14,6 +14,8 @@
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
 
+#include <cmath>
+
 namespace Stage::Plan
 {
 	FSlateFontInfo FontOf(float Pixels, bool bBold) { return FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", FMath::RoundToInt(Pixels * PageUnit * .75f)); } // fonts are measured in points
@@ -27,8 +29,14 @@ namespace Stage::Plan
 
 	static void Draw(const std::vector<Stroke>& All, FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry)
 	{
-		for (const Stroke& S : All)
-			FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), TArray<FVector2f>{PointOf(S.A), PointOf(S.B)}, ESlateDrawEffect::None, ColorOf(S.Color).CopyWithNewOpacity(float(S.Opacity)), true, float(S.Width) * PageUnit);
+		for (size_t I = 0; I < All.size();)
+		{
+			const Stroke& S = All[I];
+			TArray<FVector2f> Points = {PointOf(S.A), PointOf(S.B)};
+			// Strokes that go on where the last one ended are one line, or a circle would have spikes
+			while (++I < All.size() && std::fabs(All[I].A.X - All[I - 1].B.X) + std::fabs(All[I].A.Y - All[I - 1].B.Y) < 1e-6) Points.Add(PointOf(All[I].B));
+			FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), MoveTemp(Points), ESlateDrawEffect::None, ColorOf(S.Color).CopyWithNewOpacity(float(S.Opacity)), true, float(S.Width) * PageUnit);
+		}
 	}
 
 	/** Words that begin Left units from At and are turned round At. */
@@ -194,14 +202,14 @@ FReply SPlanPicture::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEv
 
 FReply SPlanPicture::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
-	Board->Move(HandAt(Geometry, Event), Event.IsAltDown(), Event.IsShiftDown());
+	if (!bDeaf) Board->Move(HandAt(Geometry, Event), Event.IsAltDown(), Event.IsShiftDown());
 	return FReply::Handled();
 }
 
 void SPlanPicture::OnMouseLeave(const FPointerEvent& Event)
 {
 	SLeafWidget::OnMouseLeave(Event);
-	if (!Button.IsValid()) Board->Leave();
+	if (!Button.IsValid() && !bDeaf) Board->Leave();
 }
 
 void SPlanPicture::OnMouseCaptureLost(const FCaptureLostEvent& Event)

@@ -33,6 +33,8 @@ public:
 	void GiveFocusTo(const TSharedRef<SWidget>& Other) { Keys = Other; }
 	/** Milliseconds that the last picture took. */
 	double LastPaint() const { return Took; }
+	/** Set in a test, so that the real mouse does not disturb it. */
+	bool bDeaf = false;
 
 	virtual void Tick(const FGeometry& Geometry, const double Now, const float Seconds) override;
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;

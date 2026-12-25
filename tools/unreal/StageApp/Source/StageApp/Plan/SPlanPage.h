@@ -18,6 +18,8 @@ public:
 	void Construct(const FArguments& Args, const TSharedRef<Stage::Plan::Board>& InBoard);
 	/** Milliseconds that the last picture of the drawing took. */
 	double LastPaint() const;
+	/** For a test: the drawing takes no notice of the mouse. */
+	void Ignore(bool bMouse);
 	/** Where a place in the drawing, and the field for the real size, are on the desktop. */
 	FVector2D ScreenOf(const Stage::Plan::Spot& At) const;
 	FVector2D FieldAt() const;
@@ -61,4 +63,5 @@ private:
 	FButtonStyle Quiet;
 	FEditableTextBoxStyle Field;
 	FScrollBarStyle Bar;
+	FScrollBoxStyle Long;
 };

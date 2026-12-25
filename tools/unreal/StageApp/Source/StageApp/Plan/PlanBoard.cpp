@@ -131,6 +131,7 @@ namespace Stage::Plan
 	void Board::Hold(Plan::Hold K, bool bIsDown)
 	{
 		if (bIsDown && !Ruler.IsOn()) return;
+		AtPointer(); // so that it knows what the pointer is on
 		Ruler.Press(K, bIsDown);
 		bMarked = false;
 	}

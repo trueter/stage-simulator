@@ -27,6 +27,8 @@ public:
 
 	/** Opens the measured drawing. */
 	TFunction<void()> OnPlan;
+	/** Says for good that something is missing. */
+	void Report(const FString& What) { if (Problem.IsEmpty()) Problem = What; }
 	/** The stage is there again. */
 	void Return() { DropLog.Skip(); }
 

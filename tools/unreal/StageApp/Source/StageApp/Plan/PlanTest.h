@@ -12,6 +12,7 @@ class FPlanTest
 {
 public:
 	explicit FPlanTest(FPlanMode& InMode);
+	~FPlanTest();
 	void Tick();
 
 private:
@@ -21,6 +22,8 @@ private:
 	void Point(const Stage::Plan::Spot& At);
 	void Click();
 	void Say(const FString& Line);
+	/** While somebody uses the Mac, only what the test itself does may count. */
+	void Listen(bool bToTest);
 	/** Where this is in the drawing. */
 	Stage::Plan::Spot On(const Stage::Plan::Vec& P) const;
 
@@ -37,4 +40,5 @@ private:
 	int32 Next = 0, Frames = 0;
 	bool bPictured = true;
 	TSet<FKey> Down, Buttons;
+	TSharedPtr<class FPlanGuard> Guard;
 };

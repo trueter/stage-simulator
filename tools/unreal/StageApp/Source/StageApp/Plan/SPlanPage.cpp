@@ -78,6 +78,8 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 	const FSlateBrush Thumb = FSlateRoundedBoxBrush(ColorOf(0xa9b4bd), Of(3));
 	Bar.SetVerticalBackgroundImage(None).SetVerticalTopSlotImage(None).SetVerticalBottomSlotImage(None).SetNormalThumbImage(Thumb).SetHoveredThumbImage(Thumb).SetDraggedThumbImage(Thumb);
 
+	Long.SetTopShadowBrush(None).SetBottomShadowBrush(None);
+
 	ChildSlot
 	[
 		SNew(SBorder).BorderImage(&White).Padding(FMargin(0))
@@ -196,6 +198,8 @@ TSharedRef<SWidget> SPlanPage::Middle()
 	Picture->GiveFocusTo(AsShared());
 	return Out;
 }
+
+void SPlanPage::Ignore(bool bMouse) { Picture->bDeaf = bMouse; }
 
 double SPlanPage::LastPaint() const { return Picture->LastPaint(); }
 
@@ -409,7 +413,7 @@ TSharedRef<SWidget> SPlanPage::Side()
 {
 	using namespace PlanPage;
 	const Drawing& About = Board->Get();
-	const TSharedRef<SScrollBox> Out = SNew(SScrollBox).ScrollBarStyle(&Bar).ScrollBarThickness(FVector2D(Of(6), Of(6)));
+	const TSharedRef<SScrollBox> Out = SNew(SScrollBox).Style(&Long).ScrollBarStyle(&Bar).ScrollBarThickness(FVector2D(Of(6), Of(6)));
 	const auto Title = [&Out](const FText& Name, float Below)
 	{
 		Out->AddSlot().Padding(Pad(16, 18, 16, Below))[Words(Name, 19, true)];
@@ -536,7 +540,7 @@ FReply SPlanPage::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	using namespace Stage::Plan;
 	const FKey Key = Event.GetKey();
-	if (IsTyping()) // everything else goes on to the field as a letter, but only if nobody takes the key
+	if (IsTyping()) // the field takes the letters and digits. What it leaves is not for the drawing either
 	{
 		if (Key != EKeys::Escape) return FReply::Unhandled();
 		Pick("");
