@@ -1,0 +1,79 @@
+// Mirror balls: what each of their small mirrors shows, and the spots of light that two of them throw round the stage. As mirror-shader.ts of the page.
+// Knows nothing about Unreal, so Tests/mirror.cpp runs it on the processor and sparkle.test.ts compares it with the page.
+// Places and directions are as on the page: metres, x to the audience's right, y up, z towards the audience.
+#pragma once
+
+float MirrorStep(float From, float To, float At)
+{
+	const float K = saturate((At - From) / (To - From));
+	return K * K * (3 - 2 * K);
+}
+
+/** A number from 0 to 1 for every small mirror. */
+float MirrorChance(float Row, float Column, float Number)
+{
+	float3 P = float3(frac((Row + 50) * .1031f), frac(Column * .1031f), frac(Number * .1031f));
+	const float More = P.x * (P.z + 31.32f) + P.y * (P.y + 31.32f) + P.z * (P.x + 31.32f);
+	P += float3(More, More, More);
+	return frac((P.x + P.y) * P.z);
+}
+
+/** How much light a place gets from the spots of one ball. From: the way from the ball to it. Ball: 0 or 1, they turn against each other. */
+float MirrorSpot(float3 From, float3 Normal, float Ball, float Spin)
+{
+	const float Far2 = dot(From, From) + .01f;
+	const float3 Way = From / sqrt(Far2);
+	const float Facing = -dot(Normal, Way);
+	if (Facing <= 0 || Far2 > 200) return 0;
+	const float Up = asin(clamp(Way.y, -1.f, 1.f)) * 9 + Ball * .4f, Row = floor(Up), Count = max(5.f, floor(cos((Row + .5f) / 9) * 38));
+	const float Round = frac(atan2(Way.z, Way.x + 1e-5f) / 6.283185f + Spin * (1 - 2 * Ball) + 1) * Count;
+	const float Chance = MirrorChance(Row, floor(Round), Ball);
+	if (Chance < .5f) return 0;
+	const float2 Off = float2((frac(Round) - .5f) * 1.35f, frac(Up) - .5f) + (Chance - .5f) * .3f;
+	return MirrorStep(.24f, .1f, length(Off)) * Chance * min(1.f, Facing * 2) / (1 + .045f * Far2);
+}
+
+/** One of the small mirrors. */
+struct FMirror
+{
+	float3 Shows; // the direction that it shows
+	float Chance, Other; // two numbers from 0 to 1 that make it a little different from the next one
+	float Glass; // 1 on the mirror, 0 in the gap to the next one
+};
+
+/** Middle: of the ball. Number: which ball, from 0. */
+FMirror MirrorAt(float3 At, float3 Eye, float3 Middle, float Number, float Spin)
+{
+	const float3 Out = normalize(At - Middle);
+	const float Turn = Spin * (frac(Number / 2) < .25f ? 5 : -4) + Number * .17f;
+	const float Up = asin(clamp(Out.y, -1.f, 1.f)) * 6.4f + .5f, Row = floor(Up), Tilt = Row / 6.4f, Count = max(4.f, floor(cos(clamp(Tilt, -1.5f, 1.5f)) * 40));
+	const float Round = frac(atan2(Out.z, Out.x + 1e-5f) / 6.283185f + Turn + 2) * Count, Column = floor(Round);
+
+	FMirror M;
+	M.Chance = MirrorChance(Row, Column, Number);
+	M.Other = frac(M.Chance * 91.7f);
+	const float Side = ((Column + .5f) / Count - Turn) * 6.283185f + (M.Chance - .5f) * .12f, Lift = Tilt + (M.Other - .5f) * .12f;
+	const float3 Flat = float3(cos(Lift) * cos(Side), sin(Lift), cos(Lift) * sin(Side)), Look = normalize(At - Eye);
+	M.Shows = Look - Flat * (2 * dot(Look, Flat));
+	M.Glass = 1 - MirrorStep(.4f, .47f, max(abs(frac(Round) - .5f), abs(frac(Up) - .5f)));
+	return M;
+}
+
+/** Everything but the stage lights: sky and ground, the light under the tent, and sun or moon. */
+float3 MirrorDay(FMirror M, float3 Sky, float3 Ground, float3 Under, float3 KeyWay, float3 Key)
+{
+	const float3 Below = Ground * .5f, Above = Sky * .55f + Under * .4f;
+	return (Below + (Above - Below) * MirrorStep(-.25f, .35f, M.Shows.y)) * (.45f + .9f * M.Chance) + Key * (MirrorStep(.985f, .998f, dot(M.Shows, KeyWay)) * 6);
+}
+
+/** A zone of the stage lights, which a mirror shows if it points that way. */
+float3 MirrorLight(FMirror M, float3 Light, float3 Way, float Sharp, float Strong) { return Light * (pow(max(dot(M.Shows, normalize(Way)), 0.f), Sharp) * Strong); }
+
+/** One reflection in the words of the page (look.ts), for a piece of code that has the colours of the zones in uC and adds up its light in c. sparkle.ts puts this name in. */
+#define MIRROR_BACK(Zone, X, Y, Z, Sharp, Strong) c += MirrorLight(M, uC[Zone], float3(X, Y, Z), Sharp, Strong);
+
+float3 MirrorEnd(FMirror M, float3 Colour)
+{
+	const float Shown = .12f + .88f * M.Glass;
+	return float3(max(Colour.x, 0.f) * Shown + .004f, max(Colour.y, 0.f) * Shown + .004f, max(Colour.z, 0.f) * Shown + .004f);
+}

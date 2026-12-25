@@ -1,0 +1,25 @@
+// Adds the spots of light that the mirror balls throw on everything round them. MirrorPass.cpp starts it when Unreal has drawn all surfaces and not yet lit them.
+#include "/Engine/Private/Common.ush"
+#include "/Stage/Mirror.ush"
+
+// What Unreal has written down about every surface, as in LedLight.usf
+Texture2D SurfaceNormal;
+Texture2D SurfaceKind;
+Texture2D SurfacePaint;
+Texture2D SurfaceDepth;
+float3 MirrorFirst, MirrorSecond; // the two balls, as seen from the camera, in centimetres
+float3 MirrorSpots;               // the light of a spot
+float MirrorSpin;
+
+void MainPS(float4 SvPosition : SV_POSITION, out float4 Out : SV_Target0)
+{
+	Out = 0;
+	const int3 Pixel = int3(SvPosition.xy, 0);
+	const float4 Kind = SurfaceKind.Load(Pixel);
+	if ((uint(round(Kind.a * 255)) & 15) == 0) return; // the sky, and what only shines by itself
+
+	const float4 Place = mul(float4(SvPosition.xy, SurfaceDepth.Load(Pixel).r, 1), View.SVPositionToTranslatedWorld);
+	const float3 At = Place.xyz / Place.w, Normal = normalize(SurfaceNormal.Load(Pixel).xyz * 2 - 1).xzy; // Unreal has z up
+	const float Light = MirrorSpot((At - MirrorFirst).xzy / 100, Normal, 0, MirrorSpin) + MirrorSpot((At - MirrorSecond).xzy / 100, Normal, 1, MirrorSpin);
+	Out.rgb = MirrorSpots * (SurfacePaint.Load(Pixel).rgb * (1 - Kind.r) + .03f) * (Light * View.PreExposure);
+}

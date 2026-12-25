@@ -94,7 +94,7 @@ function makeLevel(engine: string) {
   const python = ['.', ...fs.readdirSync(pythons)].map(version => path.join(pythons, version, 'Win64', 'python.exe')).find(file => fs.existsSync(file));
   const data = spawnSync(process.execPath, [at('app.ts')], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1', PYTHON: process.env.PYTHON || python } });
   if (data.status !== 0) stop('The data about the lights was not made.');
-  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
+  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), at('Shaders', 'Mirror.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
   if (isMade('level', now) && fs.existsSync(at('Content', 'Show.umap'))) return;
   console.log('Making the level…');
   const report = path.join(saved, 'level.json'), log = path.join(saved, 'level.log');

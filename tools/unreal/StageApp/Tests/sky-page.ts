@@ -1,6 +1,7 @@
 // Runs inside the simulator's page, for sky-pictures.ts: without the glow and before the exposure.
 import * as T from 'three';
-import type { GroundPicture, SkyPicture } from './sky-pictures.ts';
+import { SPOTS } from '@stage/renderer/mirror-shader';
+import type { GroundPicture, MIRROR_LIGHT, MirrorPicture, SkyPicture } from './sky-pictures.ts';
 
 /** One picture as red, green and blue of every pixel, from the top left. */
 function take(gl: T.WebGLRenderer, scene: T.Scene, cam: T.Camera, target: T.WebGLRenderTarget) {
@@ -31,4 +32,23 @@ export function grounds(pictures: GroundPicture[], wide: number, high: number) {
   bare.onBeforeCompile = (shader, renderer) => { theirs.onBeforeCompile(shader, renderer); shader.fragmentShader = shader.fragmentShader.replace(/\}\s*$/, 'gl_FragColor=vec4(diffuseColor.rgb,1.);}'); }; bare.customProgramCacheKey = () => 'bare';
   const scene = new T.Scene(), target = new T.WebGLRenderTarget(wide, high, { type: T.FloatType }); plain.material = bare; plain.position.y = 0; plain.visible = true; scene.add(plain);
   return pictures.map(p => { const cam = new T.PerspectiveCamera(p.fov, wide / high, 1, 9000); cam.position.set(...p.at); cam.lookAt(...p.look); cam.updateMatrixWorld(); return take(gl, scene, cam, target); });
+}
+
+/** One mirror ball alone, or the spots of light alone on something white. */
+export function mirrors(pictures: (MirrorPicture & { light: typeof MIRROR_LIGHT })[], wide: number, high: number) {
+  const { stage } = window as any, s = stage.scene, gl = s.gl as T.WebGLRenderer; stage.stop();
+  let theirs: T.ShaderMaterial | undefined; (s.scene as T.Scene).traverse(o => { if ((o as T.InstancedMesh).isInstancedMesh && o.userData.group === 'Disco balls') theirs = (o as T.InstancedMesh).material as T.ShaderMaterial; }); if (!theirs) throw new Error('The page builds its mirror balls in another way now');
+  const target = new T.WebGLRenderTarget(wide, high, { type: T.FloatType }), nowhere = new T.Matrix4().makeScale(0, 0, 0);
+  return pictures.map(p => {
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(p.fov, wide / high, .1, 100), { light } = p, middle = new T.Vector3(...p.ball); cam.position.set(...p.at); cam.lookAt(...p.look); cam.updateMatrixWorld();
+    if (p.shows === 'ball') {
+      const u = theirs!.uniforms; light.zones.forEach((c, i) => u.uC.value[i].fromArray(c)); u.uSkyC.value.fromArray(light.sky); u.uGndC.value.fromArray(light.ground); u.uUnder.value.fromArray(light.under); u.uKeyC.value.fromArray(light.key); u.uKeyD.value.fromArray(light.keyWay).normalize(); u.uSpin.value = light.spin;
+      const ball = new T.InstancedMesh(new T.SphereGeometry(1, 240, 160), theirs!, p.number + 1); for (let i = 0; i < p.number; i++) ball.setMatrixAt(i, nowhere); ball.setMatrixAt(p.number, new T.Matrix4().compose(middle, new T.Quaternion(), new T.Vector3().setScalar(p.radius))); ball.frustumCulled = false; scene.add(ball);
+    } else {
+      const far = new T.Vector3(1e3, 0, 0), white = new T.ShaderMaterial({ uniforms: { uBall: { value: p.number ? [far, middle] : [middle, far] }, uBallC: { value: new T.Vector3(1, 1, 1) }, uSpin: { value: light.spin }, face: { value: new T.Vector3(0, p.shows === 'floor' ? 1 : 0, p.shows === 'wall' ? 1 : 0) } },
+        vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;uniform vec3 face;${SPOTS}\nvoid main(){gl_FragColor=vec4(dots(w,face),1.);}` });
+      const plane = new T.Mesh(new T.PlaneGeometry(90, 90), white); if (p.shows === 'floor') plane.rotation.x = -Math.PI / 2; else plane.position.z = -3; scene.add(plane);
+    }
+    return take(gl, scene, cam, target);
+  });
 }

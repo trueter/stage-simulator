@@ -1,0 +1,132 @@
+#include "StageSparkle.h"
+
+#include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "MirrorPass.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "StageShow.h"
+#include "StageSky.h"
+
+static constexpr double TurnsPerSecond = .012;
+
+AStageSparkle::AStageSparkle()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	RootComponent->SetMobility(EComponentMobility::Movable);
+}
+
+UStaticMeshComponent* AStageSparkle::Hang(UStaticMesh* Shape, UMaterialInterface* Skin, const FTransform& Where)
+{
+	UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+	Part->SetMobility(EComponentMobility::Movable);
+	Part->SetupAttachment(RootComponent);
+	Part->SetStaticMesh(Shape);
+	Part->SetMaterial(0, Skin);
+	Part->SetRelativeTransform(Where);
+	Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Part->bAffectDynamicIndirectLighting = false; // what a mirror shows must not light the tent once more
+	Part->bAffectDistanceFieldLighting = false;
+	Part->RegisterComponent();
+	return Part;
+}
+
+FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky)
+{
+	Show = InShow;
+	Sky = InSky;
+	UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/Ball.Ball"));
+	UStaticMesh* String = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/String.String"));
+	UMaterialInterface* Mirror = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Mirror.M_Mirror"));
+	UMaterialInterface* Rope = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_String.M_String"));
+	if (!Ball || !String || !Mirror || !Rope) return TEXT("The level is older than this app and has no mirror balls yet. Make it again with app.sh");
+
+	FString Text;
+	TSharedPtr<FJsonObject> All;
+	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/sparkle.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/sparkle.json is missing or cannot be read");
+	const auto Place = [](const TSharedPtr<FJsonObject>& Of, const TCHAR* Name) // metres with y up to centimetres with z up
+	{
+		const auto& P = Of->GetArrayField(Name);
+		return FVector(P[0]->AsNumber(), P[2]->AsNumber(), P[1]->AsNumber()) * 100;
+	};
+	const auto& Zoned = All->GetArrayField(TEXT("zones"));
+	for (int32 I = 0; I + 3 < Zoned.Num(); I += 4) Runs.push_back({int32(Zoned[I]->AsNumber()), int32(Zoned[I + 1]->AsNumber()), int32(Zoned[I + 2]->AsNumber()), float(Zoned[I + 3]->AsNumber())});
+	for (int32 I = 0; I < Stage::Zones; I++)
+	{
+		Throws[I] = float(All->GetArrayField(TEXT("throws"))[I]->AsNumber());
+		Fills[I] = float(All->GetArrayField(TEXT("fills"))[I]->AsNumber());
+	}
+
+	Mirrors = UMaterialInstanceDynamic::Create(Mirror, this);
+	TArray<FVector> Middles;
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("balls")))
+	{
+		const TSharedPtr<FJsonObject> One = V->AsObject();
+		const FVector At = Place(One, TEXT("at"));
+		UStaticMeshComponent* Part = Hang(Ball, Mirrors, FTransform(FRotator::ZeroRotator, At, FVector(One->GetNumberField(TEXT("radius")) * 2))); // it is a metre wide
+		Part->SetCustomPrimitiveDataVector4(0, FVector4(At.X / 100, At.Z / 100, At.Y / 100, Middles.Num())); // M_Mirror wants the page's metres
+		Middles.Add(At);
+	}
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("strings")))
+	{
+		const TSharedPtr<FJsonObject> One = V->AsObject();
+		const FVector Low = Place(One, TEXT("from")), Top = Place(One, TEXT("to"));
+		const double Thick = One->GetNumberField(TEXT("thick"));
+		Hang(String, Rope, FTransform(FRotator::ZeroRotator, (Low + Top) / 2, FVector(Thick, Thick, (Top.Z - Low.Z) / 100)));
+	}
+
+	const auto& Two = All->GetArrayField(TEXT("spotsFrom"));
+	for (int32 I = 0; I < 2 && !Two.IsEmpty(); I++) From[I] = Middles[int32(Two[FMath::Min(I, Two.Num() - 1)]->AsNumber())];
+	Spots = FSceneViewExtensions::NewExtension<FMirrorPass>(GetWorld());
+	return FString();
+}
+
+void AStageSparkle::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Spots.Reset();
+	Super::EndPlay(Reason);
+}
+
+/** The light of this moment, in the numbers of the page: light() in packages/renderer/src/scene.ts. */
+void AStageSparkle::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	if (!Mirrors || !Spots || !Show.IsValid() || !Sky.IsValid()) return;
+	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
+	Passed += Seconds;
+
+	static const FName Names[Stage::Zones] = {TEXT("Zone0"), TEXT("Zone1"), TEXT("Zone2"), TEXT("Zone3"), TEXT("Zone4"), TEXT("Zone5"), TEXT("Zone6"), TEXT("Zone7")};
+	const Stage::Hour& Now = Sky->Light();
+	const auto Colour = [](const Stage::Three& C, float Times) { return FLinearColor(C.X, C.Y, C.Z) * Times; };
+	const std::array<Stage::ZoneLight, Stage::Zones> Given = Stage::LightOfZones(Runs, Show->Shown());
+	FLinearColor Thrown(0, 0, 0), Under = Colour(Now.KeyColour, Now.KeyStrength * FMath::Max(0.f, Now.KeyDir.Y) * .055f);
+	for (int32 I = 0; I < Stage::Zones; I++)
+	{
+		const FLinearColor Its(Given[I].Rgb[0], Given[I].Rgb[1], Given[I].Rgb[2]);
+		const float Grey = (Its.R + Its.G + Its.B) / 3;
+		const FLinearColor Lit = FMath::Lerp(Its, FLinearColor(Grey, Grey, Grey), .2f) * (1.25f * (.22f + .78f * Now.Night));
+		Mirrors->SetVectorParameterValue(Names[I], Lit);
+		Thrown += Lit * Throws[I];
+		Under += Its * (Fills[I] * .03f * Now.Night);
+	}
+	const float Spin = float(FMath::Fmod(Passed * TurnsPerSecond, 100.));
+	Mirrors->SetVectorParameterValue(TEXT("Sky"), Colour(Now.Above, Now.Ambient * .4f));
+	Mirrors->SetVectorParameterValue(TEXT("Ground"), Colour(Now.Below, Now.Ambient * .4f));
+	Mirrors->SetVectorParameterValue(TEXT("Under"), Under);
+	Mirrors->SetVectorParameterValue(TEXT("KeyWay"), Colour(Now.KeyDir, 1));
+	Mirrors->SetVectorParameterValue(TEXT("Key"), Colour(Now.KeyColour, Now.KeyStrength));
+	Mirrors->SetScalarParameterValue(TEXT("Spin"), Spin);
+	Mirrors->SetScalarParameterValue(TEXT("Candela"), Sky->Candela());
+
+	Thrown *= 1.5f * Now.Night * Now.Night * .55f * Sky->Candela();
+	Spots->Show({{From[0], From[1]}, FVector3f(Thrown.R, Thrown.G, Thrown.B), Spin});
+}

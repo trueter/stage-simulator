@@ -93,7 +93,7 @@ FString AStageSky::Begin()
 	Air->FogCutoffDistance = SkyBegins;
 	float Wanted = 0; // -StageHour=15.8
 	if (FParse::Value(FCommandLine::Get(), TEXT("StageHour="), Wanted)) SetHour(Wanted);
-	Light();
+	Shine();
 	return FString();
 }
 
@@ -121,13 +121,13 @@ void AStageSky::Tick(float Seconds)
 		Up = Climbed;
 		bChanged = true;
 	}
-	if (bChanged) Light();
+	if (bChanged) Shine();
 	if (!GEngine->GameViewport || !GEngine->GameViewport->bDisableWorldRendering) Passed += Seconds; // not during a pause
 	Pass->Show({Now, Balance.Candela, CloudShare, float(Passed * .0016)}, Noise, Galaxy);
 }
 
 /** Sun or moon, the sky's light, the air and the exposure for this time. */
-void AStageSky::Light()
+void AStageSky::Shine()
 {
 	bChanged = false;
 	Now = Stage::HourAt(Day, Clock);

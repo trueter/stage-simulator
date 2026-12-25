@@ -3,6 +3,7 @@ import * as T from 'three';
 import { SPIRAL_START } from '@stage/core';
 import { BODY_GLSL } from './crowd.ts';
 import { HAZE, hazeUniforms } from './haze.ts';
+import { SPOTS } from './mirror-shader.ts';
 import { GROUND_FLAT, GROUND_HEAD, GROUND_PAINT, NO_ROAD_GLSL, ROAD_GLSL } from './ground-shader.ts';
 import { CLEAN } from './sky-shaders.ts';
 import { brushes, galaxyTexture, noiseTexture } from './textures.ts';
@@ -27,7 +28,7 @@ export interface Look {
   materials?: Record<string, (tools: MaterialTools, color: number) => T.Material>;
   /** Materials that throw a shadow, besides the general ones. */
   shadows?: string[];
-  /** GLSL: what a mirror ball shows of the light zones uC[0] to uC[7]. L(zone, direction, sharpness, strength) adds one reflection. */
+  /** What a mirror ball shows of the light zones uC[0] to uC[7]. BACK(zone, x, y, z, sharpness, strength) adds one reflection in that direction. Read as GLSL here and as HLSL by the Unreal app, so only what both know: numbers, c, uC, h2 and w, the place on the stage. */
   mirrors?: string;
 }
 
@@ -63,10 +64,7 @@ export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: R
         for(int i=-1;i<3;i++){float k=floor(nf)+float(i);float u=(k+th)/uTurns;if(u<0.||u>1.)continue;float d=nf-k,s=(r0*u+(1.-r0)*u*u*.5)/(r0+(1.-r0)*.5)*n-.5,j=floor(s),e=smoothstep(.25,.75,s-j);
           c+=mix(px(first+clamp(j,0.,n-1.)),px(first+clamp(j+1.,0.,n-1.)),e)*(exp(-d*d*13.)*1.5+exp(-d*d*1.6)*.2);}
         return abs(uHit-first)<.5?c+.5:c;}` : ''}
-      uniform vec3 uBall[2],uBallC;uniform float uSpin;
-      vec3 dots(vec3 w,vec3 n){vec3 c=vec3(0.);for(int i=0;i<2;i++){vec3 d=w-uBall[i];float l=dot(d,d)+.01;vec3 u=d/sqrt(l);float f=-dot(n,u);if(f<=0.||l>200.)continue;
-        float la=asin(clamp(u.y,-1.,1.))*9.+float(i)*.4,r=floor(la),m=max(5.,floor(cos((r+.5)/9.)*38.)),lo=fract(atan(u.z,u.x+1e-5)/6.283185+uSpin*(i==0?1.:-1.)+1.)*m,h=fract(sin(r*41.3+floor(lo)*17.7+float(i)*9.1)*43758.5);
-        vec2 q=vec2((fract(lo)-.5)*1.35,fract(la)-.5)+(h-.5)*.3;c+=uBallC*smoothstep(.24,.1,length(q))*step(.5,h)*h*min(1.,f*2.)/(1.+.045*l);}return c;}
+      ${SPOTS}
       float nn(vec3 p){return sin(p.x+sin(p.y*1.7+1.3))*sin(p.y*1.1+sin(p.z*1.3))*sin(p.z+sin(p.x*1.9));}`)
       .replace('#include <lights_fragment_end>', `irradiance=irradiance*vSky+vLed+uUnder*(1.-vSky);
       ${kind === 'tent' ? 'irradiance+=directionalLights[0].color*max(dot(-normal,directionalLights[0].direction),0.)*.16;' : ''}
