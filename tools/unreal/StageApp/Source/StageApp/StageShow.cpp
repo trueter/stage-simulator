@@ -194,6 +194,7 @@ FText AStageShow::Status(bool& bGood)
 	if (!Receiver) return FText::GetEmpty();
 	const Stage::Status S = Receiver->Now();
 	if (!S.Problem.empty()) return FText::Format(LOCTEXT("Problem", "Cannot receive light data. {0}"), FText::FromString(UTF8_TO_TCHAR(S.Problem.c_str())));
+	if (bPaused) return LOCTEXT("Paused", "Paused");
 	if (!bLive && Choice >= 0)
 	{
 		const FString Wrong = Player ? FString(UTF8_TO_TCHAR(Player->Problem().c_str())) : FString();

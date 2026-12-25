@@ -57,7 +57,9 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")); // it would cover the pictures of a test
+	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
+	Card = FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, .9f), 3.f, FLinearColor(1, .73f, .01f, .8f), 1.f);
 	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f, .72f), 8.f))
 		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.18f, .18f, .2f, .85f), 8.f))
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))
@@ -90,7 +92,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
 			[
-				SNew(STextBlock).Font(Font(12)).AutoWrapText(true)
+				SNew(STextBlock).Font(Font(12)).WrapTextAt(1000) // wrapping by itself, it would break the lines of the message before
 				.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
 				.Text_Lambda([this] { return Line; })
 			]
@@ -116,12 +118,33 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SAssignNew(Bar, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Views]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 68) // above the views, which can be as wide as the window
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84) // above the views, which can be as wide as the window
 		[
-			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return bSpeed ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			SNew(SVerticalBox).Visibility_Lambda([this] { return bSpeed ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text_Lambda([this] { return Speed; })
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth()[Gauge(0, LOCTEXT("Fps", "FPS"))]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)[Gauge(1, LOCTEXT("Cpu", "CPU"))]
+				+ SHorizontalBox::Slot().AutoWidth()[Gauge(2, LOCTEXT("Gpu", "GPU"))]
 			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 2, 0)
+			[
+				SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).Text_Lambda([this] { return Drawing; })
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SStageOverlay::Gauge(int32 Figure, const FText& Name)
+{
+	return SNew(SBorder).BorderImage(&Card).Padding(FMargin(12, 7, 12, 8))
+	[
+		SNew(SBox).MinDesiredWidth(58)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(22, "Bold")).ColorAndOpacity(FLinearColor(1, .73f, .01f)).Text_Lambda([this, Figure] { return Figures[Figure]; })]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).Text(Name)]
 		]
 	];
 }
@@ -135,13 +158,19 @@ void SStageOverlay::ListDemos()
 	if (DemoList->NumSlots() || !Show.IsValid()) return;
 	const TArray<FText>& Names = Show->Demos();
 	for (int32 I = 0; I < Names.Num(); I++)
-		DemoList->AddSlot().AutoHeight().Padding(0, 0, 0, 5)[Button(Names[I], [this, I] { if (Show.IsValid()) Show->Pick(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; })];
+		DemoList->AddSlot().AutoHeight().Padding(0, 0, 0, 5)[Button(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; })];
 }
 
 void SStageOverlay::StepDemo(int32 By)
 {
 	const int32 Count = Show.IsValid() ? Show->Demos().Num() : 0;
-	if (Count) Show->Pick((FMath::Max(Show->Picked(), 0) + By + Count) % Count);
+	if (Count) PlayDemo((FMath::Max(Show->Picked(), 0) + By + Count) % Count);
+}
+
+void SStageOverlay::PlayDemo(int32 Demo)
+{
+	if (bPaused) TogglePause();
+	if (Show.IsValid()) Show->Pick(Demo);
 }
 
 // ---- Pause ----
@@ -182,6 +211,7 @@ void SStageOverlay::Freeze(int32 Width, int32 Height, const TArray<FColor>& Pict
 	StillBrush.ImageSize = FVector2D(Width, Height);
 	StillBrush.DrawAs = ESlateBrushDrawType::Image;
 	bPaused = true;
+	bHelp = false; // it would cover the message
 	if (Show.IsValid()) Show->Pause(true);
 	if (Camera.IsValid()) Camera->Walk = FVector::ZeroVector;
 	GEngine->GameViewport->bDisableWorldRendering = true;
@@ -252,9 +282,15 @@ void SStageOverlay::Measure(double Now)
 	const double Spent = Used.ru_utime.tv_sec + Used.ru_stime.tv_sec + (Used.ru_utime.tv_usec + Used.ru_stime.tv_usec) / 1e6, Passed = Now - MeasuredAt;
 	const double Frames = double(GFrameCounter - FramesUntil) / Passed;
 	const double Graphics = FPlatformTime::ToSeconds(RHIGetGPUFrameCycles()) * Frames;
-	if (MeasuredAt > 0) Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}%    GPU {2}%    {3}"), FText::AsNumber(FMath::RoundToInt(Frames)),
-		FText::AsNumber(FMath::RoundToInt((Spent - Processor) / Passed / FPlatformMisc::NumberOfCoresIncludingHyperthreads() * 100)), FText::AsNumber(FMath::Clamp(FMath::RoundToInt(Graphics * 100), 0, 100)),
-		FLedLight::IsOn() ? LOCTEXT("OneShader", "one LED shader") : LOCTEXT("OwnLights", "Unreal's lights"));
+	if (MeasuredAt > 0)
+	{
+		const auto Percent = [](double Share) { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::Clamp(FMath::RoundToInt(Share * 100), 0, 100))); };
+		Figures[0] = FText::AsNumber(FMath::RoundToInt(Frames));
+		Figures[1] = Percent((Spent - Processor) / Passed / FPlatformMisc::NumberOfCoresIncludingHyperthreads());
+		Figures[2] = Percent(Graphics);
+		Drawing = FLedLight::IsOn() ? LOCTEXT("OneShader", "one LED shader") : LOCTEXT("OwnLights", "Unreal's lights");
+		Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}    GPU {2}    {3}"), Figures[0], Figures[1], Figures[2], Drawing);
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageSpeedLog"))) FFileHelper::SaveStringToFile(Speed.ToString() + TEXT("\n"), *(FPaths::ProjectSavedDir() / TEXT("speed.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 	MeasuredAt = Now;
 	Processor = Spent;

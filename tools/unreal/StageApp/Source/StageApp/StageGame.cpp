@@ -68,7 +68,7 @@ void AStageGame::Tick(float Seconds)
 	const float Most = Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 ? 0 : 30;
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
 	if (Pictures >= 0) Test();
-	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more
+	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more, and leaves a picture of the pause
 	if (!FParse::Value(FCommandLine::Get(), TEXT("StagePauseAt="), At) || !Overlay) return;
 	const double T = FPlatformTime::Seconds() - Began;
 	const bool bWanted = T > At && T < At * 2;
@@ -76,6 +76,12 @@ void AStageGame::Tick(float Seconds)
 	{
 		bAsked = bWanted;
 		Overlay->TogglePause();
+		AtPicture = bWanted ? T + 2 : 0;
+	}
+	if (AtPicture > 0 && T > AtPicture)
+	{
+		AtPicture = 0;
+		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Pictures/paused.png"), true, false);
 	}
 }
 

@@ -42,8 +42,11 @@ public:
 private:
 	/** Lit: whether it is the one that is on. */
 	TSharedRef<SWidget> Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
+	/** A card with one large number: figures of the machine, not to be mistaken for something to press. */
+	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
 	void ListDemos();
 	void StepDemo(int32 By);
+	void PlayDemo(int32 Demo);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
 	void Go(int32 View);
@@ -66,7 +69,8 @@ private:
 	TSet<FKey> Held;
 	FKey Dragging;
 	double Idle = 0, Asked = 1;
-	FText Speed;
+	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
+	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false;
