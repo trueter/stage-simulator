@@ -14,7 +14,7 @@
 
 namespace Stage
 {
-/** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 joints, 4 colour and pattern of their LEDs, 5 the second colour and its pace, 6 top, 7 trousers, 8 skin, 9 hair, 10 second cloth, 11 what is bare, 12 build, 13 place, turn and size. */
+/** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 joints, 4 colour and pattern of their LEDs, 5 the second colour and its pace, 6 top, 7 trousers, 8 skin, 9 hair, 10 second cloth, 11 what they wear (a bit for each CrowdWear, only here and not on the page) and what is bare, 12 build, 13 place, turn and size. */
 static constexpr int CrowdPeople = 110, CrowdCells = 14;
 
 /** Things that somebody can wear, each a mesh of its own. */
@@ -416,7 +416,7 @@ private:
 		Put(8, Pick(Plan.Skins), 1, 0);
 		Put(9, Pick(Plan.Hairs), 1, 0);
 		Put(10, Pick(Plan.Coats), Shade, 0);
-		Put(11, {0, 0, bBareArms ? 1. : 0.}, 1, bBareLegs ? 1 : 0);
+		Put(11, {double(P.Wearing), 0, bBareArms ? 1. : 0.}, 1, bBareLegs ? 1 : 0);
 		Put(12, {Shoulders, Hips, Belly}, 1, Limbs);
 		bChanged = true;
 

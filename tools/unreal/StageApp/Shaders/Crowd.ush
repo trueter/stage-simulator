@@ -130,6 +130,40 @@ float3 CrowdLamp(Texture2D Table, float Row, float InStuff, float Along, float S
 	return One.w < .01f ? One.xyz : lerp(One.xyz, Two.xyz, K) * (.55f + .45f * K);
 }
 
+/** The light of a ring of LEDs on what is next to it, half of it at 18 cm. Off: metres from the ring. */
+float CrowdNear(float Across, float Along) { return 1 / (1 + 30 * (Across * Across + Along * Along)); }
+
+/** How the LEDs that somebody wears light their own clothes and skin. The page has nothing like it, and people away from the stage were black there at night. At: where a corner was made. */
+float3 CrowdGlow(Texture2D Table, float Row, float3 At, float2 Part)
+{
+	const int Bone = int(Part.x + .5f), Stuff = int(Part.y + .5f), Wears = int(CrowdCell(Table, Row, 11).x + .5f);
+	if (Stuff == 5) return float3(0, 0, 0); // the LEDs themselves
+	const float Round = length(At.xz), Beside = abs(At.x);
+	float Near = 0;
+	if (Bone < 6) // head, trunk and arms
+	{
+		if ((Wears >> 12) & 1) Near += CrowdNear(Round - .095f, At.y - 1.455f); // neck
+		if ((Wears >> 16) & 1) Near += CrowdNear(Round - .101f, At.y - 1.732f); // the band of a hat
+		if ((Wears >> 18) & 1) Near += CrowdNear(Round - .17f, At.y - 1.83f); // halo
+		if ((Wears >> 19) & 1) Near += CrowdNear(At.y - 1.665f, At.z + .1f); // glasses
+		if (((Wears >> 4) | (Wears >> 5)) & 1) Near += CrowdNear(Round, At.y - 1.8f); // mohawk or ears
+		if ((Wears >> 11) & 1) Near += CrowdNear(length(float2(At.x, At.y - 1.27f)) - .085f, At.z - .24f); // the ring on a backpack
+		if ((Wears >> 21) & 1) Near += CrowdNear(length(float2(At.x, At.y - clamp(At.y, 1.f, 1.38f))), At.z - .128f); // down the back
+	}
+	if (Bone < 2 || Bone >= 6) // trunk and legs
+	{
+		if ((Wears >> 13) & 1) Near += CrowdNear(Round - .16f, At.y - .955f); // belt
+		if ((Wears >> 17) & 1) Near += CrowdNear(Round - .27f, At.y - .5f); // the hem of a coat
+		if ((Wears >> 22) & 1) Near += CrowdNear(Round - .268f, At.y - .742f); // the hem of a tutu
+	}
+	if ((Bone == 3 || Bone == 5) && ((Wears >> 14) & 1)) Near += CrowdNear(length(float2(Beside - .195f, At.z)) - .043f, At.y - .9f); // wrists
+	if ((Bone == 7 || Bone == 9) && ((Wears >> 15) & 1)) Near += CrowdNear(length(float2(Beside - .09f, At.z)) - .066f, At.y - .13f); // ankles
+	const float4 One = CrowdCell(Table, Row, 4);
+	const float3 Lamp = One.w < .01f ? One.xyz : (One.xyz + CrowdCell(Table, Row, 5).xyz) * .39f; // the middle of the pattern
+	Near /= 1 + .4f * Near; // somebody with many of them does not become one bright patch
+	return Lamp * Near * (CrowdPaint(Table, Row, Part.y) * .07f + .0085f);
+}
+
 /** Where the shadow under somebody is. Off: from -1 to 1 both ways. */
 float3 CrowdFeet(Texture2D Table, float Row, float2 Off)
 {

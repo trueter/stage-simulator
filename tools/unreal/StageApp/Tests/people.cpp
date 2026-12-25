@@ -1,6 +1,6 @@
 // Bends bodies with Shaders/Crowd.ush and with the page's own shader code, for crowd.test.ts. Needs clang, for its vectors.
 // people <folder> reads "table", 15 cells of four 32-bit numbers for each person, and "corners": place, direction, and bone, stuff, wear and how far along the pattern. "page.inc" is the page's code in the words of C++.
-// It writes the largest differences: in place (metres), direction, paint and light, and how many corners there were.
+// It writes the largest differences: in place (metres), direction, paint and light, and how many corners there were. Then, for each thing with LEDs, its number, the light on the skin or cloth of the same bone closest to it, and the strongest anywhere.
 #include "shader.h"
 
 struct int3 { int X, Y, Z; int3(int InX, int InY, int InZ) : X(InX), Y(InY), Z(InZ) {} };
@@ -68,5 +68,26 @@ int main(int Count, char** Words)
 			Off(3, CrowdLamp(Table, float(P), C[7], C[9], Page::uShow), Page::vLamp);
 		}
 	std::printf("%.3g %.3g %.3g %.3g %zu\n", Most[0], Most[1], Most[2], Most[3], Corners.size() / 10);
+	for (int Wear = 0; Wear < 24; Wear++) // the first person wears one thing at a time
+	{
+		Table.V[11 * 4] = float(1 << Wear);
+		float Closest = 1e9f, Next = 0, Strongest = 0;
+		for (size_t I = 0; I + 9 < Corners.size(); I += 10)
+		{
+			const float* C = Corners.data() + I;
+			if (int(C[7] + .5f) == 5) continue;
+			const float3 At = MakeFloat3(C[0], C[1], C[2]);
+			const float Light = length(CrowdGlow(Table, 0, At, MakeFloat2(C[6], 1))); // everybody in one cloth
+			Strongest = std::max(Strongest, Light);
+			for (size_t K = 0; K + 9 < Corners.size(); K += 10)
+				if (const float* L = Corners.data() + K; int(L[8] + .5f) == Wear && L[8] > -.5f && int(L[7] + .5f) == 5 && L[6] == C[6])
+					if (const float Far = length(At - MakeFloat3(L[0], L[1], L[2])); Far < Closest)
+					{
+						Closest = Far;
+						Next = Light;
+					}
+		}
+		if (Closest < 1e9f) std::printf("%d %.4g %.4g\n", Wear, Next, Strongest);
+	}
 	return 0;
 }
