@@ -1,10 +1,9 @@
 // Everything round the stage: sky, stars, mountains, dry grass, dust and the view from high up.
 import * as T from 'three';
-import { starList } from '@stage/core';
-import type { Sky } from '@stage/core';
+import { GRASS, grass, GRASS_WIDE, starList } from '@stage/core';
+import type { Sky, Streets } from '@stage/core';
 import { HAZE, hazy } from './haze.ts';
 import type { Uniforms } from './materials.ts';
-import type { roads } from './roads.ts';
 import { HILL_FRAG, HILL_VERT, SKY_FRAG, SKY_VERT } from './sky-shaders.ts';
 
 export function roundDot() { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d')!, r = x.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(.35, '#bbb'); r.addColorStop(1, '#000'); x.fillStyle = r; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); }
@@ -24,14 +23,12 @@ export function hills(scene: T.Scene, skyU: Uniforms['skyU'], sky: Sky) { // the
     const o = new T.Mesh(g, new T.ShaderMaterial({ uniforms: skyU, vertexShader: HILL_VERT, fragmentShader: hazy(HILL_FRAG, 'cameraPosition+normalize(w)*60.'), side: T.DoubleSide })); o.frustumCulled = false; scene.add(o); return o;
 }
 
-export function tufts(scene: T.Scene, F: Uniforms['F'], streets: ReturnType<typeof roads> | null) { // dry grass on the plain
-    const p: number[] = [], n: number[] = [], c: number[] = [], N = 16; let s = 5; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < N; i++) { const a = r() * 6.2832, l = .5 + r() * .5, e = .35 + r() * .9, x = Math.cos(a), z = Math.sin(a), b = .05, k = .75 + r() * .35; p.push(-z * b, 0, x * b, z * b, 0, -x * b, x * l * Math.cos(e), l * Math.sin(e), z * l * Math.cos(e)); for (let j = 0; j < 3; j++) { n.push(x * .4, .9, z * .4); const q = j < 2 ? .5 : k; c.push(.95 * q, .78 * q, .5 * q); } }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-    const o = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1 }), 1500), m = new T.Matrix4(), q = new T.Vector3(), s0 = s;
-    const plant = () => { s = s0; for (let i = 0; i < 1500;) { const d = 14 + 105 * r() ** 1.7, a = r() * 6.2832, x = Math.cos(a) * d, z = Math.sin(a) * d + 2; if (Math.abs(x) < 12 && z > -8 && z < 19 || streets?.on(x, z)) continue; const k = .1 + .24 * r() ** 2; o.setMatrixAt(i++, m.makeRotationY(r() * 6).scale(q.set(k * 1.3, k, k * 1.3)).setPosition(x, 0, z)); } o.instanceMatrix.needsUpdate = true; };
+export function tufts(scene: T.Scene, F: Uniforms['F'], streets: Streets | null) { // dry grass on the plain
+    const { at, facing, shade, tufts } = grass(streets), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(facing, 3)); g.setAttribute('color', new T.Float32BufferAttribute(shade.flatMap(k => GRASS.map(v => v * k)), 3));
+    const o = new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 1 }), tufts.length), m = new T.Matrix4(), q = new T.Vector3();
+    tufts.forEach(([x, z, turn, k], i) => o.setMatrixAt(i, m.makeRotationY(turn).scale(q.set(k * GRASS_WIDE, k, k * GRASS_WIDE)).setPosition(x, 0, z)));
     o.material.onBeforeCompile = s => { Object.assign(s.uniforms, F); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWt=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWt;' + HAZE).replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb+=haze(cameraPosition,vWt);'); };
-    plant(); o.frustumCulled = false; scene.add(o); return o;
+    o.frustumCulled = false; scene.add(o); return o;
 }
 
 export function airDust(scene: T.Scene, dot: T.Texture) {
