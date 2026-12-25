@@ -311,6 +311,7 @@ void FStageControl::Tick()
 		EndPicture(TEXT("The app drew no picture. Its window may be minimised"), MakeShared<FJsonObject>());
 		return;
 	}
+	if (bButtons) Overlay->Awake(); // they are to be in the picture
 	if (Now < PictureAt || Capturing.IsValid()) return;
 	const bool bAll = bButtons || IsPlanOpen();
 	if (Overlay->IsPaused() && !bAll)
