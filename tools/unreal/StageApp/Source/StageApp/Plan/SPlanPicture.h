@@ -29,8 +29,8 @@ public:
 	void Construct(const FArguments& Args, Stage::Plan::Board& InBoard);
 	/** What lies over the picture, so that no label goes there. */
 	void KeepClearOf(const TSharedRef<SWidget>& Other) { Above.Add(Other); }
-	/** Who gets the keys after a click. */
-	void GiveFocusTo(const TSharedRef<SWidget>& Other) { Keys = Other; }
+	/** What fills the whole window, and gets the keys after a click. */
+	void BelongTo(const TSharedRef<SWidget>& Other) { Page = Other; }
 	/** Milliseconds that the last picture took. */
 	double LastPaint() const { return Took; }
 	/** Set in a test, so that the real mouse does not disturb it. */
@@ -54,7 +54,7 @@ private:
 
 	Stage::Plan::Board* Board = nullptr;
 	TArray<TWeakPtr<SWidget>> Above;
-	TWeakPtr<SWidget> Keys;
+	TWeakPtr<SWidget> Page;
 	TStrongObjectPtr<class UTexture2D> Picture;
 	FSlateBrush PictureBrush, Round, Flat;
 	FSlateFontInfo Bold, Plain, Halo, Large;

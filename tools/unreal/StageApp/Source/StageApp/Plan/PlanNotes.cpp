@@ -8,6 +8,18 @@ namespace Stage::Plan
 {
 	static double Far(const Spot& A, const Spot& B) { return std::hypot(A.X - B.X, A.Y - B.Y); }
 
+	/** Leaves the part of a line from A to B that is between 0 and End, or not far from it. False if nothing is. */
+	static bool Within(double A, double B, double End, double& From, double& To)
+	{
+		static constexpr double Around = 20;
+		const double Way = B - A;
+		if (std::fabs(Way) < 1e-9) return A > -Around && A < End + Around;
+		const double T1 = (-Around - A) / Way, T2 = (End + Around - A) / Way;
+		From = std::max(From, std::min(T1, T2));
+		To = std::min(To, std::max(T1, T2));
+		return From < To;
+	}
+
 	std::string Metres(double V)
 	{
 		char Out[32];
@@ -37,28 +49,33 @@ namespace Stage::Plan
 			std::string Code, Text;
 			int Id;
 			Kind What;
-			Spot A0, B0, A, B; // the ends on the thing itself, and those of the line beside it
-			double Long;
 			bool bOpen;
+			Spot A0 = {}, B0 = {}, A = {}, B = {}; // the ends on the thing itself, and those of the line beside it
+			double Long = 0;
+			bool bA = true, bB = true; // the ends can be seen. In perspective they may be behind the eye
 		};
 		std::vector<Item> Items;
 		const auto Add = [&](Item I, const Span& S)
 		{
-			I.A0 = L.ToScreen(S.A);
-			I.B0 = L.ToScreen(S.B);
-			I.A = L.ToScreen(S.A + S.Aside);
-			I.B = L.ToScreen(S.B + S.Aside);
+			Vec A = S.A + S.Aside, B = S.B + S.Aside;
+			I.bA = L.Shows(A);
+			I.bB = L.Shows(B);
+			if (!L.Cut(A, B)) return;
+			I.A = L.ToScreen(A);
+			I.B = L.ToScreen(B);
+			I.A0 = I.bA && L.Shows(S.A) ? L.ToScreen(S.A) : I.A;
+			I.B0 = I.bB && L.Shows(S.B) ? L.ToScreen(S.B) : I.B;
 			I.Long = Far(I.A, I.B);
 			Items.push_back(std::move(I));
 		};
 		for (const Measured& M : Own)
-			if (M.On == L.On) Add({"", Metres(Distance(M.A, M.B)) + " m", M.Id, Kind::Own, {}, {}, {}, {}, 0, false}, {true, M.A, M.B, {}});
+			if (M.On == L.On) Add({"", Metres(Distance(M.A, M.B)) + " m", M.Id, Kind::Own, false}, {true, M.A, M.B, {}});
 		for (const Reading& R : About.Readings)
 		{
 			const Span& S = R.At[size_t(L.On)];
 			if (!S.bThere) continue;
 			const auto Fix = Fixes.find(R.Code);
-			Add({R.Code, Fix != Fixes.end() ? "\xE2\x86\x92 " + Metres(Fix->second) : R.Text, 0, R.What, {}, {}, {}, {}, 0, R.Code == Open}, S);
+			Add({R.Code, Fix != Fixes.end() ? "\xE2\x86\x92 " + Metres(Fix->second) : R.Text, 0, R.What, R.Code == Open}, S);
 		}
 		std::stable_sort(Items.begin(), Items.end(), [](const Item& A, const Item& B)
 		{
@@ -76,8 +93,14 @@ namespace Stage::Plan
 		for (size_t I = 0; I < Items.size(); I++)
 		{
 			const Item& D = Items[I];
-			const int N = std::max(1, int(std::ceil(std::min(D.Long, 20000.) / 7)));
-			for (int K = 0; K <= N; K++) Dots.push_back({{D.A.X + (D.B.X - D.A.X) * K / N, D.A.Y + (D.B.Y - D.A.Y) * K / N}, I});
+			double From = 0, To = 1; // in perspective a line can be endless, so only the part near the window counts
+			if (L.bPerspective && (!Within(D.A.X, D.B.X, L.Wide, From, To) || !Within(D.A.Y, D.B.Y, L.High, From, To))) continue;
+			const int N = std::max(1, int(std::ceil(std::min(D.Long * (To - From), 20000.) / 7)));
+			for (int K = 0; K <= N; K++)
+			{
+				const double T = From + (To - From) * K / N;
+				Dots.push_back({{D.A.X + (D.B.X - D.A.X) * T, D.A.Y + (D.B.Y - D.A.Y) * T}, I});
+			}
 		}
 
 		Notes Out;
@@ -189,8 +212,8 @@ namespace Stage::Plan
 			Extend(D.B0, B);
 			const Spot From = bFound && Along < 0 ? Spot{A.X - Ux * 7, A.Y - Uy * 7} : A, To = bFound && Along > D.Long ? Spot{B.X + Ux * 7, B.Y + Uy * 7} : B;
 			Out.Strokes.push_back({From, To, Color, D.bOpen ? 2.6 : D.Id ? 1.8 : 1.1, 1, D.What == Kind::Estimate ? 5. : 0., 3});
-			Tick(A);
-			Tick(B);
+			if (D.bA) Tick(A);
+			if (D.bB) Tick(B);
 			const Target Is = {D.Code, D.Id, false};
 			Out.Zones.push_back({Is, false, A, B});
 
@@ -216,7 +239,7 @@ namespace Stage::Plan
 
 		for (const Word& W : About.Words)
 		{
-			if (W.On != L.On) continue;
+			if (W.On != L.On || !L.Shows(W.At)) continue;
 			const Spot At = L.ToScreen(W.At);
 			const double Wide = Width(W.Text, false);
 			const std::vector<Spot> C = Spots(At, 1, 0, Wide + 10);

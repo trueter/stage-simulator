@@ -7,6 +7,8 @@
 
 namespace Stage::Plan
 {
+	static constexpr double Degree = 3.14159265358979 / 180, Floor = .3, Nearest = .6, Furthest = 60; // the last three in metres, as in StageCamera.cpp
+
 	double Distance(const Vec& A, const Vec& B) { return std::sqrt(Dot(A - B, A - B)); }
 
 	const char* NameOf(Sheet S)
@@ -140,8 +142,39 @@ namespace Stage::Plan
 		return nullptr;
 	}
 
-	void View::Resize(double InWide, double InHigh)
+	Ray Look::Through(const Spot& At) const
 	{
+		static constexpr double Backwards = 100; // without perspective it begins in front of everything
+		const Vec Aside = Right * ((At.X - Middle.X) / K) + Up * ((Middle.Y - At.Y) / K);
+		return bPerspective ? Ray{Eye, Ahead + Aside} : Ray{Aside - Ahead * Backwards, Ahead};
+	}
+
+	bool Look::Cut(Vec& A, Vec& B) const
+	{
+		const bool bA = Shows(A), bB = Shows(B);
+		if (bA && bB) return true;
+		if (!bA && !bB) return false;
+		const double Da = Depth(A), T = (Closest - Da) / (Depth(B) - Da);
+		(bA ? B : A) = A + (B - A) * T;
+		return true;
+	}
+
+	int Look::Cut(const Vec* Three, std::array<Vec, 4>& Out) const
+	{
+		int Left = 0;
+		for (int I = 0; I < 3; I++)
+		{
+			Vec A = Three[I], B = Three[(I + 1) % 3];
+			const bool bA = Shows(A);
+			if (bA) Out[size_t(Left++)] = A;
+			if (bA != Shows(B) && Cut(A, B)) Out[size_t(Left++)] = bA ? B : A;
+		}
+		return Left;
+	}
+
+	void View::Resize(double InWide, double InHigh, const Room& InWindow)
+	{
+		Window = InWindow;
 		if (Wide == InWide && High == InHigh) return;
 		Wide = InWide;
 		High = InHigh;
@@ -158,31 +191,57 @@ namespace Stage::Plan
 		return P;
 	}
 
+	/** Azimuth: turned to the right from the way the audience looks. Height: how far it looks down. */
+	static void Face(Look& L, double Azimuth, double Height)
+	{
+		L.Right = {std::cos(Azimuth), 0, std::sin(Azimuth)};
+		L.Up = Cross(L.Right, {std::sin(Azimuth) * std::cos(Height), -std::sin(Height), -std::cos(Azimuth) * std::cos(Height)});
+		L.Ahead = Cross(L.Up, L.Right);
+	}
+
 	Look View::Seen(Sheet On)
 	{
-		const Place& P = Of(On);
 		Look L;
 		L.On = On;
-		L.X = P.X;
-		L.Y = P.Y;
-		L.K = P.K;
 		L.Wide = Wide;
 		L.High = High;
+		if (On == Sheet::Solid && Stage)
+		{
+			L.bPerspective = true;
+			Face(L, Stage->Azimuth, Stage->Height);
+			L.Eye = Stage->Target - L.Ahead * Stage->Distance;
+			L.Middle = {(Window.Left + Window.Right) / 2, (Window.Top + Window.Bottom) / 2};
+			L.K = (Window.Bottom - Window.Top) / 2 / std::tan(Stage->Fov * Degree / 2);
+			return L;
+		}
+		const Place& P = Of(On);
+		L.K = P.K;
+		L.Middle = {Wide / 2 - P.X * P.K, High / 2 + P.Y * P.K};
+		if (On == Sheet::Solid)
+		{
+			Face(L, Azimuth, Height);
+			return L;
+		}
 		L.Right = {1, 0, 0};
 		L.Up = {0, 1, 0};
 		if (On == Sheet::Plan) L.Up = {0, 0, -1};
 		if (On == Sheet::Side) L.Right = {0, 0, 1};
-		if (On == Sheet::Solid)
-		{
-			L.Right = {std::cos(Azimuth), 0, std::sin(Azimuth)};
-			L.Up = Cross(L.Right, {std::sin(Azimuth) * std::cos(Height), -std::sin(Height), -std::cos(Azimuth) * std::cos(Height)});
-		}
 		L.Ahead = Cross(L.Up, L.Right);
 		return L;
 	}
 
 	void View::Zoom(Sheet On, double By, const Spot& Round)
 	{
+		if (On == Sheet::Solid && Stage) // closer to the point that it turns round, which moves so that the pointer stays where it is
+		{
+			const Look L = Seen(On);
+			const double Before = Stage->Distance, Wanted = Before / By;
+			if (Wanted < Nearest) Stage->Target = Stage->Target + L.Ahead * std::min(1., 1.4 * std::log(By)); // on past it, so that it never feels stuck
+			Stage->Distance = std::min(Furthest, std::max(Nearest, Wanted));
+			Stage->Target = Stage->Target + (L.Right * (Round.X - L.Middle.X) + L.Up * (L.Middle.Y - Round.Y)) * ((Before - Stage->Distance) / L.K);
+			Stage->Hold();
+			return;
+		}
 		Place& P = Of(On);
 		const double Dx = Round.X - Wide / 2, Dy = High / 2 - Round.Y, K = std::min(400., std::max(8., P.K * By));
 		P.X += Dx / P.K - Dx / K;
@@ -193,6 +252,13 @@ namespace Stage::Plan
 
 	void View::Move(Sheet On, double Dx, double Dy)
 	{
+		if (On == Sheet::Solid && Stage)
+		{
+			const Look L = Seen(On);
+			Stage->Target = Stage->Target + (L.Up * Dy - L.Right * Dx) * (Stage->Distance / L.K);
+			Stage->Hold();
+			return;
+		}
 		Place& P = Of(On);
 		P.X -= Dx / P.K;
 		P.Y += Dy / P.K;
@@ -201,6 +267,13 @@ namespace Stage::Plan
 
 	void View::Turn(double Dx, double Dy)
 	{
+		if (Stage)
+		{
+			Stage->Azimuth += Dx * .008;
+			Stage->Height += Dy * .008;
+			Stage->Hold();
+			return;
+		}
 		Azimuth += Dx * .008;
 		Height = std::max(.05, std::min(1.5, Height + Dy * .008));
 	}
@@ -209,7 +282,34 @@ namespace Stage::Plan
 	{
 		Places[size_t(On)] = Place();
 		if (On != Sheet::Solid) return;
+		Stage.reset();
 		Azimuth = -.62;
 		Height = .5;
+	}
+
+	// ---- As on the stage ----
+	void View::GoTo(const Stand& From)
+	{
+		const Vec Way = From.Target - From.At;
+		const double Long = std::max(Distance(From.At, From.Target), .01);
+		Stage = Camera{From.Target, std::atan2(Way.X, -Way.Z), std::asin(std::min(1., std::max(-1., -Way.Y / Long))), Long, From.Fov};
+	}
+
+	std::optional<Stand> View::Standing() const
+	{
+		if (!Stage) return {};
+		Look L;
+		Face(L, Stage->Azimuth, Stage->Height);
+		return Stand{Stage->Target - L.Ahead * Stage->Distance, Stage->Target, Stage->Fov};
+	}
+
+	/** The limits of StageCamera.cpp, in metres. */
+	void View::Camera::Hold()
+	{
+		Target.X = std::min(60., std::max(-60., Target.X));
+		Target.Y = std::min(20., std::max(Floor + .1, Target.Y));
+		Target.Z = std::min(60., std::max(-60., Target.Z));
+		const double Lowest = -std::asin(std::min(1., (Target.Y - Floor) / Distance)); // looking up from the ground
+		Height = std::min(89 * Degree, std::max({-77 * Degree, Lowest, Height}));
 	}
 }

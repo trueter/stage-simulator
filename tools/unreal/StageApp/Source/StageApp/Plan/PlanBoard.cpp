@@ -23,14 +23,22 @@ namespace Stage::Plan
 		Changed();
 	}
 
-	void Board::Resize(double InWide, double InHigh, const std::vector<Room>& Taken)
+	void Board::GoTo(const Stand& Place)
+	{
+		Go(Sheet::Solid);
+		Eye.GoTo(Place);
+		Changed();
+	}
+
+	void Board::Resize(double InWide, double InHigh, const std::vector<Room>& Taken, const Room& InWindow)
 	{
 		const auto IsSame = [](const Room& A, const Room& B) { return A.Left == B.Left && A.Top == B.Top && A.Right == B.Right && A.Bottom == B.Bottom; };
-		if (Wide == InWide && High == InHigh && std::equal(Busy.begin(), Busy.end(), Taken.begin(), Taken.end(), IsSame)) return;
+		if (Wide == InWide && High == InHigh && IsSame(Window, InWindow) && std::equal(Busy.begin(), Busy.end(), Taken.begin(), Taken.end(), IsSame)) return;
 		Wide = InWide;
 		High = InHigh;
 		Busy = Taken;
-		Eye.Resize(Wide, High);
+		Window = InWindow;
+		Eye.Resize(Wide, High, Window);
 		Changed();
 	}
 
@@ -298,6 +306,7 @@ namespace Stage::Plan
 	double Board::Bar()
 	{
 		const double K = Seen().K;
+		if (Now.bPerspective) return 0;
 		for (const double M : {1., 2., 5.})
 			if (M * K > 44) return M;
 		return 10;

@@ -26,6 +26,8 @@ private:
 	void Listen(bool bToTest);
 	/** Where this is in the drawing. */
 	Stage::Plan::Spot On(const Stage::Plan::Vec& P) const;
+	/** Compares the drawing with the camera of the stage: how far the same places are apart in the window. */
+	FString Match() const;
 
 	struct FStep
 	{

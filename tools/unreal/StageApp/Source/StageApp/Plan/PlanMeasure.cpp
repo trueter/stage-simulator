@@ -7,7 +7,7 @@
 
 namespace Stage::Plan
 {
-	static constexpr double Catch = 13, GroundEnds = 40, Backwards = 100; // pixels to catch a point; metres of ground; how far in front of everything a look begins
+	static constexpr double Catch = 13, GroundEnds = 40; // pixels to catch a point; metres of ground
 	static constexpr uint32_t Blue = 0x0a55c4;
 
 	double GridStep(double K)
@@ -39,10 +39,15 @@ namespace Stage::Plan
 		return std::fabs(X) >= std::fabs(Y) ? From + Axes[0] * X : From + Axes[1] * Y;
 	}
 
-	std::optional<double> HeightAt(const Vec& Foot, double V, const Vec& Up)
+	std::optional<double> HeightAt(const Vec& Foot, const Spot& At, const Look& L)
 	{
-		if (Up.Y < .2) return {};
-		return std::max(0., Foot.Y + (V - Dot(Foot, Up)) / Up.Y);
+		// So many pixels above the middle, in metres. In perspective that is for a metre in front of the eye
+		const double V = (L.Middle.Y - At.Y) / L.K, Above = Dot(Foot - L.Eye, L.Up);
+		if (L.Up.Y < .2) return {};
+		if (!L.bPerspective) return std::max(0., Foot.Y + (V - Above) / L.Up.Y);
+		const double Gain = L.Up.Y - V * L.Ahead.Y; // going up also comes nearer, or goes away
+		if (Gain < .1) return {};
+		return std::max(0., Foot.Y + (V * L.Depth(Foot) - Above) / Gain);
 	}
 
 	void Measuring::Remove(int Id)
@@ -102,30 +107,28 @@ namespace Stage::Plan
 	}
 
 	// ---- From the screen to the stage ----
-	/** What a look from here straight ahead meets first. */
-	std::optional<Measuring::Touch> Measuring::Cast(const Vec& From) const
+	/** What a look along this way meets first. */
+	std::optional<Measuring::Touch> Measuring::Cast(const Ray& Along) const
 	{
 		std::optional<Touch> Best;
-		const double U = Dot(From, Now->Right), V = Dot(From, Now->Up), W = Dot(From, Now->Ahead);
+		const double Least = Now->bPerspective ? Look::Closest : 0;
 		for (const Body& B : About.Bodies)
 		{
 			if (!Drawing::Shows(B, Now->On)) continue;
 			for (size_t I = 0; I < B.Faces.size(); I += 3)
 			{
-				double X[3], Y[3];
-				for (size_t K = 0; K < 3; K++)
-				{
-					X[K] = Dot(B.Faces[I + K], Now->Right) - U;
-					Y[K] = Dot(B.Faces[I + K], Now->Up) - V;
-				}
-				if (std::min({X[0], X[1], X[2]}) > 0 || std::max({X[0], X[1], X[2]}) < 0 || std::min({Y[0], Y[1], Y[2]}) > 0 || std::max({Y[0], Y[1], Y[2]}) < 0) continue;
-				const double Area = (X[1] - X[0]) * (Y[2] - Y[0]) - (X[2] - X[0]) * (Y[1] - Y[0]);
+				const Vec &A = B.Faces[I], E1 = B.Faces[I + 1] - A, E2 = B.Faces[I + 2] - A, Side = Cross(Along.Way, E2);
+				const double Area = Dot(E1, Side); // of the face as it is seen, twice
 				if (std::fabs(Area) < 1e-12) continue;
-				const double Ka = (X[1] * Y[2] - X[2] * Y[1]) / Area, Kb = (X[2] * Y[0] - X[0] * Y[2]) / Area, Kc = 1 - Ka - Kb; // how much of each corner is in this point
-				if (Ka < 0 || Kb < 0 || Kc < 0) continue;
-				const double Far = Dot(B.Faces[I], Now->Ahead) * Ka + Dot(B.Faces[I + 1], Now->Ahead) * Kb + Dot(B.Faces[I + 2], Now->Ahead) * Kc - W;
-				if (Far < 0 || (Best && Best->Far <= Far)) continue;
-				Best = Touch{Far, Unit(Cross(B.Faces[I + 1] - B.Faces[I], B.Faces[I + 2] - B.Faces[I]))};
+				const Vec To = Along.From - A;
+				const double Kb = Dot(To, Side) / Area; // how much of its second corner is in this point
+				if (Kb < 0 || Kb > 1) continue;
+				const Vec Turned = Cross(To, E1);
+				const double Kc = Dot(Along.Way, Turned) / Area;
+				if (Kc < 0 || Kb + Kc > 1) continue;
+				const double Far = Dot(E2, Turned) / Area;
+				if (Far < Least || (Best && Best->Far <= Far)) continue;
+				Best = Touch{Far, Unit(Cross(E1, E2))};
 			}
 		}
 		return Best;
@@ -139,9 +142,10 @@ namespace Stage::Plan
 		std::unordered_map<int64_t, size_t> There;
 		const auto Put = [&](const Vec& P, Snap Is)
 		{
+			if (!Now->Shows(P)) return;
 			const Spot S = Now->ToScreen(P);
 			if (S.X < -Catch || S.Y < -Catch || S.X > Now->Wide + Catch || S.Y > Now->High + Catch) return;
-			const SnapPoint New = {P, Is, S.X, S.Y, Dot(P, Now->Ahead), Is == Snap::Mark ? 1 : -1};
+			const SnapPoint New = {P, Is, S.X, S.Y, Now->Depth(P), Is == Snap::Mark ? 1 : -1};
 			const auto [Found, bNew] = There.try_emplace(int64_t(std::floor(S.X + .5)) * 100000 + int64_t(std::floor(S.Y + .5)), Points.size());
 			if (bNew)
 			{
@@ -177,8 +181,9 @@ namespace Stage::Plan
 	{
 		if (S.Shown < 0)
 		{
-			const std::optional<Touch> Before = Cast(S.P - Now->Ahead * Backwards);
-			S.Shown = !Before || Before->Far >= Backwards - .03;
+			const Ray Along = Now->Through({S.X, S.Y});
+			const std::optional<Touch> Before = Cast(Along);
+			S.Shown = !Before || Before->Far >= Dot(S.P - Along.From, Now->Ahead) - .03;
 		}
 		return S.Shown > 0;
 	}
@@ -191,7 +196,7 @@ namespace Stage::Plan
 
 	std::optional<Measuring::Aim> Measuring::Closest(const Spot& At)
 	{
-		if (Start)
+		if (Start && Now->Shows(*Start))
 		{
 			const Spot S = Now->ToScreen(*Start);
 			if (std::hypot(S.X - At.X, S.Y - At.Y) < Catch) return Aim{*Start, Snap::Mark, {}, {}};
@@ -212,38 +217,40 @@ namespace Stage::Plan
 	std::optional<Measuring::Aim> Measuring::Find(const Spot& At)
 	{
 		const Look& L = *Now;
-		const double U = (At.X - L.Wide / 2) / L.K + L.X, V = (L.High / 2 - At.Y) / L.K + L.Y, Step = GridStep(L.K);
+		const Ray Along = L.Through(At);
 		const bool bFree = Is(Hold::Free), bLine = Is(Hold::Line);
 		const std::optional<Aim> Near = bFree ? std::nullopt : Closest(At);
-		const Vec Here = L.Right * U + L.Up * V;
 		if (L.On != Sheet::Solid)
 		{
+			const Vec Here = Flat(Along.From);
 			const std::array<Vec, 2> Grid = {L.Right, L.Up};
 			Aim A;
 			if (Near) A = *Near;
 			else if (bFree) A = {Here, Snap::Free, {}, {}};
-			else A = {OnGrid(Here, Grid, Step), Snap::Grid, Grid, {}};
+			else A = {OnGrid(Here, Grid, GridStep(L.K)), Snap::Grid, Grid, {}};
 			if (bLine && Start) A.P = Straight(*Start, A.P, Grid);
 			return A;
 		}
 		if (bLine && Foot)
 		{
-			const std::optional<double> H = HeightAt(*Foot, V, L.Up);
-			if (!H) return {};
-			const bool bLevel = Near && std::fabs(Near->P.Y - *H) * L.Up.Y * L.K < Catch; // level with a corner, if that is where the pointer is
+			const std::optional<double> H = HeightAt(*Foot, At, L);
+			if (!H || !L.Shows({Foot->X, *H, Foot->Z})) return {};
+			const double Fine = L.Fine({Foot->X, *H, Foot->Z}), Step = GridStep(Fine);
+			const bool bLevel = Near && std::fabs(Near->P.Y - *H) * L.Up.Y * Fine < Catch; // level with a corner, if that is where the pointer is
 			return Aim{{Foot->X, bLevel ? Near->P.Y : bFree ? *H : std::floor(*H / Step + .5) * Step, Foot->Z}, Snap::Height, {}, Foot};
 		}
 		if (Near) return Near;
 		// The surface under the pointer, or else the ground
-		const Vec From = Here - L.Ahead * Backwards;
-		const std::optional<Touch> Hit = Cast(From);
-		const double Down = -From.Y / L.Ahead.Y;
-		const bool bSolid = Hit && Hit->Far < Down + .001;
-		const Vec P = From + L.Ahead * (bSolid ? Hit->Far : Down);
+		const std::optional<Touch> Hit = Cast(Along);
+		const bool bGround = Along.Way.Y < -1e-6; // in perspective there is a sky too
+		const double Down = bGround ? -Along.From.Y / Along.Way.Y : 0;
+		const bool bSolid = Hit && (!bGround || Hit->Far < Down + .001);
+		if (!bSolid && !bGround) return {};
+		const Vec P = Along.From + Along.Way * (bSolid ? Hit->Far : Down);
 		if (!bSolid && (std::fabs(P.X) > GroundEnds || std::fabs(P.Z) > GroundEnds)) return {};
 		if (bFree) return Aim{P, Snap::Free, {}, {}};
 		const std::array<Vec, 2> Grid = FaceAxes(bSolid ? Hit->Normal : Vec{0, 1, 0});
-		return Aim{OnGrid(P, Grid, Step), Snap::Grid, Grid, {}};
+		return Aim{OnGrid(P, Grid, GridStep(L.Fine(P))), Snap::Grid, Grid, {}};
 	}
 
 	void Measuring::Point(const Spot& At, bool bAlt, bool bShift)
@@ -330,15 +337,18 @@ namespace Stage::Plan
 		if (!Now) return Out;
 		const Look& L = *Now;
 		if (bOn && Pointer) Aimed = Find(*Pointer);
-		const double Step = GridStep(L.K);
+		if (Aimed && !L.Shows(Aimed->P)) Aimed.reset();
+		const double Fine = Aimed ? L.Fine(Aimed->P) : L.K, Step = GridStep(Fine);
 		if (Aimed && Aimed->Grid)
 		{
 			const Spot C = L.ToScreen(Aimed->P);
-			const int N = std::min(6, int(std::floor(84 / (Step * L.K))));
+			const int N = std::min(6, int(std::floor(84 / (Step * Fine))));
 			for (int I = -N; I <= N; I++)
 				for (int J = -N; J <= N; J++)
 				{
-					const Spot S = L.ToScreen(Aimed->P + (*Aimed->Grid)[0] * (I * Step) + (*Aimed->Grid)[1] * (J * Step));
+					const Vec P = Aimed->P + (*Aimed->Grid)[0] * (I * Step) + (*Aimed->Grid)[1] * (J * Step);
+					if (!L.Shows(P)) continue;
+					const Spot S = L.ToScreen(P);
 					const double Far = std::hypot(S.X - C.X, S.Y - C.Y);
 					if (Far < 84) Out.Dots.push_back({S, 1.5, 1 - Far / 90, Blue});
 				}
@@ -346,21 +356,25 @@ namespace Stage::Plan
 		const auto Line = [&](const Spot& A, const Spot& B, double Width) { Out.Strokes.push_back({A, B, Blue, Width}); };
 		const auto Shape = [&](Snap Is, const Vec& P)
 		{
+			if (!L.Shows(P)) return;
 			const std::vector<Stroke> Sign = SignOf(Is, L.ToScreen(P));
 			Out.Strokes.insert(Out.Strokes.end(), Sign.begin(), Sign.end());
 		};
 		if (Foot && L.On == Sheet::Solid) Shape(Snap::Grid, *Foot);
 		if (Aimed && Aimed->Foot)
 		{
-			const Spot A = L.ToScreen(*Aimed->Foot), B = L.ToScreen(Aimed->P);
+			Vec Low = *Aimed->Foot, Tip = Aimed->P;
+			L.Cut(Low, Tip); // what is aimed at can be seen
+			const Spot A = L.ToScreen(Low), B = L.ToScreen(Tip);
 			const double Long = std::hypot(B.X - A.X, B.Y - A.Y);
 			const auto At = [&](double T) { return Spot{A.X + (B.X - A.X) * T / Long, A.Y + (B.Y - A.Y) * T / Long}; };
 			for (double T = 0; T < std::min(Long, 8000.); T += 8) Line(At(T), At(std::min(T + 4, Long)), 1.4);
 		}
 		if (Start)
 		{
-			if (Aimed) Line(L.ToScreen(*Start), L.ToScreen(Aimed->P), 1.8);
-			Out.Dots.push_back({L.ToScreen(*Start), 6, 1, 0xffffff});
+			Vec A = *Start, B = Aimed ? Aimed->P : *Start;
+			if (Aimed && L.Cut(A, B)) Line(L.ToScreen(A), L.ToScreen(B), 1.8);
+			if (L.Shows(*Start)) Out.Dots.push_back({L.ToScreen(*Start), 6, 1, 0xffffff});
 			Shape(Snap::Mark, *Start);
 		}
 		if (!Aimed) return Out;

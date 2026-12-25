@@ -56,7 +56,7 @@ void AStageGame::BeginPlay()
 	const FString NoSky = Sky->Begin(); // the stage shows without it too
 	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem.IsEmpty() ? NoSky : Problem);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
-	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show);
+	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
 	{
 		Player->SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Overlay));

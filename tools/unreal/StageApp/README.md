@@ -30,6 +30,8 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 
 The measured drawing for the people who build the stage, as in the Plan tab of the stage page: from above, from the front, from the side and in 3D, with every measurement, where its number comes from, and which ones to check first. The numbers come from the same source as the page's.
 
+It opens in 3D, from the place where the camera is, and everything lies at the same place in the window as on the stage. The list covers the right side: drag to turn, or press 0 for the whole drawing without perspective, where a metre is as long everywhere. G again goes back to the camera as it was.
+
 | Hand | What it does |
 | --- | --- |
 | Click two points | Measures between them. The pointer catches corners, the middles of edges, ends of lines and a grid |
