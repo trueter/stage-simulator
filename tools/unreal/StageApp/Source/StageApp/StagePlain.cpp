@@ -5,6 +5,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Grass.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
 #include "Misc/FileHelper.h"
@@ -16,6 +17,8 @@
 static constexpr double PlainWide = 20000; // metres from edge to edge
 static constexpr double Lower = 2;         // centimetres below the ground of the model, which stays for the bounced light: that would find such a large plane too coarse
 static constexpr float GrassShows = 50000; // centimetres. From further away a blade is much thinner than a pixel
+
+static TAutoConsoleVariable<int32> GrassShown(TEXT("stage.Grass"), 1, TEXT("0 hides the dry grass on the plain, to find out what it costs."));
 
 static UStaticMeshComponent* PartOf(AStagePlain* Plain, const TCHAR* Name)
 {
@@ -31,6 +34,7 @@ static UStaticMeshComponent* PartOf(AStagePlain* Plain, const TCHAR* Name)
 
 AStagePlain::AStagePlain()
 {
+	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent->SetMobility(EComponentMobility::Movable);
 	Ground = PartOf(this, TEXT("Ground"));
@@ -53,6 +57,12 @@ FString AStagePlain::Begin()
 	Grass->SetMaterial(0, Straw);
 	Grass->SetCullDistance(GrassShows);
 	return FString();
+}
+
+void AStagePlain::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	if (const bool bShown = GrassShown.GetValueOnGameThread() != 0; Grass->IsVisible() != bShown) Grass->SetVisibility(bShown);
 }
 
 UStaticMesh* AStagePlain::Grow(UMaterialInterface* Straw)

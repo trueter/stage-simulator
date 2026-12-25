@@ -10,3 +10,6 @@ float CandleLight(float3 To, float3 Normal)
 	const float Soft = Far2 + .03f, Fade = min(1.f, (14 - Far2) / 5); // the page works the light out at the corners of a surface, so its end never shows. Here it fades over the last 74 centimetres
 	return .1f * Facing / (Soft * sqrt(Soft)) * Fade;
 }
+
+/** The glow that the eye sees round the flame, in front of whatever is behind it. Off: metres from the middle of the flame. The page's camera makes it out of the bright flame. Here the LEDs are so much brighter that nothing of it would be left, so it is drawn. The numbers were read off a picture of the page. */
+float CandleGlow(float Off) { return .9f * exp(Off * Off / -.0011f) + .1f * exp(Off * Off / -.006f); }

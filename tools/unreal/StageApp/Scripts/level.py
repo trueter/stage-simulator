@@ -15,7 +15,7 @@ from rig import PROBLEMS, bounced_light, put
 from tuning import choose
 
 sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
-from ground import paint_of, pictures, plain, sparkle, tent
+from ground import REPAIRED, paint_of, pictures, plain, sparkle, tent
 
 SCENE = json.load(open(os.path.join(PROJECT, '..', 'StageTest', 'Scene', 'scene.json')))
 REPORT = {'problems': PROBLEMS}
@@ -54,11 +54,12 @@ def main():
         elif isinstance(actor, unreal.StaticMeshActor):
             part = actor.static_mesh_component
             name = part.static_mesh.get_name().lower()
+            paint = paint_of(part)
             if name.startswith('ground'):
                 plain(part, painted)
                 continue
             if name.startswith('tent_'):
-                cloth = cloth or tent(paint_of(part))
+                cloth = cloth or tent(paint)
                 for i in range(part.get_num_materials()):
                     part.set_material(i, cloth)
                 continue
@@ -67,7 +68,7 @@ def main():
             about = {'shine': [.9, 0, 0], 'paint': [.03, .027, .025], 'textured': False} if name.startswith('leds_') else missing.pop(name, None)
             if not about:
                 continue
-            texture = paint_of(part) if about['textured'] else None
+            texture = paint if about['textured'] else None
             if about['textured'] and not texture:
                 PROBLEMS.append(f'{name}: its painted texture was not found')
             key = (*about['shine'], *about['paint'], texture and texture.get_path_name())
@@ -80,7 +81,7 @@ def main():
         PROBLEMS.append('The level has no tent to show a video on')
     if missing:
         PROBLEMS.append('Not in the level, run StageTest/run.sh first: ' + ', '.join(missing))
-    REPORT['materials'] = len(materials)
+    REPORT['materials'], REPORT['paint_taken_for_bumps'] = len(materials), REPAIRED
     if not levels.save_current_level():
         raise RuntimeError('The level was not saved.')
 

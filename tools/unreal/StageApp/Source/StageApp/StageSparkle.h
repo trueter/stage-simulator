@@ -42,4 +42,6 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Turning; // the balls, in the order of their numbers
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Mirrors;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Flames;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Glowing; // a glow round every flame, which always faces the camera
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glow;
 };

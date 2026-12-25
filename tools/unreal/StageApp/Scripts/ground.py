@@ -18,9 +18,17 @@ def texture_of(part, kind):
     return None
 
 
+REPAIRED = []
+
+
 def paint_of(part):
-    """The painted texture of a mesh."""
-    return texture_of(part, 'basecolor')
+    """The painted texture of a mesh. Unreal guesses from a picture whether it shows bumps, and took the paint of the blue umbrellas for that. It then has no blue, and they were green."""
+    texture, packing = texture_of(part, 'basecolor'), unreal.TextureCompressionSettings
+    if texture and texture.get_editor_property('compression_settings') == packing.TC_NORMALMAP:
+        put(texture, compression_settings=packing.TC_DEFAULT, srgb=True, lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD)
+        unreal.EditorAssetLibrary.save_loaded_asset(texture)
+        REPAIRED.append(texture.get_name())
+    return texture
 
 
 def fresh(name):
@@ -153,7 +161,7 @@ def plain(ground, painted):
 
 
 def sparkle():
-    """What StageSparkle.cpp needs: a mirror ball that shines by itself with what Shaders/Mirror.ush sees in each of its small mirrors, the string it hangs from, and the flame of a candle."""
+    """What StageSparkle.cpp needs: a mirror ball that shines by itself with what Shaders/Mirror.ush sees in each of its small mirrors, the string it hangs from, the flame of a candle and the glow round it."""
     with open(os.path.join(PROJECT, 'Saved', 'Sky', 'sparkle.json')) as f:
         about = json.load(f)
     sheet = Sheet('M_Mirror', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
@@ -179,6 +187,8 @@ def sparkle():
     shape('Cylinder', 'String')
     fire = Sheet('M_Flame', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
     fire.end(emissive_color=fire.node('Multiply', (('A', fire.node('Constant3Vector', constant=unreal.LinearColor(*about['flame'], 1))), ('B', fire.node('ScalarParameter', parameter_name='Candela', default_value=10.0)))))
+    glow = Sheet('M_Glow', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ADDITIVE)
+    glow.end(emissive_color=glow.code('return Light * CandleGlow(length(At - .5f) * Wide);', output.CMOT_FLOAT3, 'Glow', 'Candle', At=glow.node('TextureCoordinate'), Wide=glow.node('ScalarParameter', parameter_name='Wide', default_value=.3), Light=glow.node('VectorParameter', parameter_name='Light')))
 
 
 def tent(cloth):

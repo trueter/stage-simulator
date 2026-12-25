@@ -18,6 +18,7 @@ public:
 	AStagePlain();
 	/** Empty if it worked, otherwise what went wrong. */
 	FString Begin();
+	virtual void Tick(float Seconds) override;
 
 private:
 	/** One mesh with every blade, or nothing. */

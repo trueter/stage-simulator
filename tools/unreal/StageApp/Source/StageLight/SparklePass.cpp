@@ -2,6 +2,7 @@
 
 #include "FXRenderingUtils.h"
 #include "GlobalShader.h"
+#include "HAL/IConsoleManager.h"
 #include "PixelShaderUtils.h"
 #include "RenderGraphUtils.h"
 #include "RenderingThread.h"
@@ -9,6 +10,10 @@
 #include "SceneView.h"
 #include "ShaderParameterStruct.h"
 #include "Surfaces.h"
+
+static constexpr float CandleReach = 375; // centimetres, as far as Shaders/Candle.ush gives light
+
+static TAutoConsoleVariable<int32> SparkleShown(TEXT("stage.Sparkle"), 1, TEXT("0 leaves out the spots of the mirror balls and the light of the candles, to find out what they cost."), ECVF_RenderThreadSafe);
 
 class FSparklePS : public FGlobalShader
 {
@@ -27,6 +32,7 @@ class FSparklePS : public FGlobalShader
 		SHADER_PARAMETER(float, SparkleSpin)
 		SHADER_PARAMETER_ARRAY(FVector4f, SparkleCandles, [FSparklePass::MostCandles])
 		SHADER_PARAMETER(int32, SparkleCandleCount)
+		SHADER_PARAMETER(FVector4f, SparkleCandlesReach)
 		SHADER_PARAMETER(FVector3f, SparkleFlame)
 		RENDER_TARGET_BINDING_SLOTS()
 	END_SHADER_PARAMETER_STRUCT()
@@ -43,6 +49,7 @@ void FSparklePass::Show(const FSparkleNow& InNow)
 /** Unreal has drawn all surfaces, and comes to the lights next. */
 void FSparklePass::PostRenderBasePassDeferred_RenderThread(FRDGBuilder& GraphBuilder, FSceneView& View, const FRenderTargetBindingSlots& Targets, TRDGUniformBufferRef<FSceneTextureUniformParameters> SceneTextures)
 {
+	if (!SparkleShown.GetValueOnRenderThread() || (Now.Spots.IsZero() && Now.Flame.IsZero())) return;
 	const FRDGTextureRef Picture = Targets.Output[0].GetTexture(), Depth = Targets.DepthStencil.GetTexture();
 	const FRDGTextureRef Normal = FindSurface(Targets, TEXT("GBufferA")), Kind = FindSurface(Targets, TEXT("GBufferB")), Paint = FindSurface(Targets, TEXT("GBufferC"));
 	if (!Picture || !Depth || !Normal || !Kind || !Paint) return;
@@ -60,6 +67,8 @@ void FSparklePass::PostRenderBasePassDeferred_RenderThread(FRDGBuilder& GraphBui
 	Parameters->SparkleSpin = Now.Spin;
 	Parameters->SparkleCandleCount = FMath::Min(Candles.Num(), MostCandles);
 	for (int32 I = 0; I < Parameters->SparkleCandleCount; I++) Parameters->SparkleCandles[I] = FVector4f(FVector3f(Candles[I] + FromHere), 0);
+	const FBox All(Candles);
+	Parameters->SparkleCandlesReach = FVector4f(FVector3f(All.GetCenter() + FromHere), Now.Flame.IsZero() ? 0 : float(All.GetExtent().Size()) + CandleReach);
 	Parameters->SparkleFlame = Now.Flame;
 	Parameters->RenderTargets[0] = FRenderTargetBinding(Picture, ERenderTargetLoadAction::ELoad);
 
