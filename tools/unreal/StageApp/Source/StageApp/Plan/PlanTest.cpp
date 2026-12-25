@@ -13,6 +13,8 @@
 #include "Misc/Paths.h"
 #include "PlanMode.h"
 #include "SPlanPage.h"
+#include "../StageCamera.h"
+#include "../StageData.h"
 #include "../StageOverlay.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
@@ -107,10 +109,52 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Say(FString::Printf(TEXT("Then the key 1 %s"), Mode.Board->On() == Sheet::Plan ? TEXT("works") : TEXT("does nothing")));
 	}});
 	Steps.Add({TEXT("back"), [this] { Tap(EKeys::G); }});
-	Steps.Add({TEXT("end"), [this]
+	Steps.Add({TEXT("dragged"), [this]
 	{
 		Say(FString::Printf(TEXT("Back on the stage: the world is %s, the keys go %s"), GEngine->GameViewport->bDisableWorldRendering ? TEXT("not drawn") : TEXT("drawn"), Mode.Overlay->HasKeyboardFocus() ? TEXT("there") : TEXT("nowhere")));
+		// The button stays down from here until the drag has come back to the stage
+		const FSlateRect All = Window();
+		Reach(FVector2D(FMath::Lerp(All.Left, All.Right, .4f), FMath::Lerp(All.Top, All.Bottom, .5f)));
+		Press(true);
+		Drag(80);
+		Tap(EKeys::G);
 	}});
+	Steps.Add({TEXT("joined"), [this]
+	{
+		const double Before = DrawingFaces();
+		Drag(120);
+		Faced = DrawingFaces();
+		Say(TEXT("G during a drag: in the drawing it ") + Turned(Before, Faced, 120));
+		Tap(EKeys::G);
+		Say(FString::Printf(TEXT("G again: the stage is seen %.2f degrees beside the drawing, should be 0"), FMath::FindDeltaAngleDegrees(Faced, StageFaces())));
+	}});
+	Steps.Add({TEXT("returned"), [this]
+	{
+		Faced = StageFaces();
+		Drag(-200);
+		Press(false);
+	}});
+	Steps.Add({TEXT("beside"), [this]
+	{
+		Say(TEXT("On the stage it ") + Turned(Faced, StageFaces(), -200));
+		const FSlateRect All = Window(); // where plan mode has its list
+		Reach(FVector2D(FMath::Lerp(All.Left, All.Right, .9f), FMath::Lerp(All.Top, All.Bottom, .5f)));
+		Press(true);
+		Drag(-40);
+		Tap(EKeys::G);
+	}});
+	Steps.Add({TEXT("released"), [this]
+	{
+		double Before = DrawingFaces();
+		Drag(-60);
+		Say(TEXT("A drag that comes in over the list ") + Turned(Before, DrawingFaces(), -60));
+		Press(false);
+		Before = DrawingFaces();
+		Drag(60);
+		Say(TEXT("After the button is up it ") + Turned(Before, DrawingFaces(), 0));
+		Tap(EKeys::G);
+	}});
+	Steps.Add({TEXT("end"), [] {}});
 	Say(TEXT("Started"));
 	Began = FPlatformTime::Seconds();
 }
@@ -160,6 +204,24 @@ FString FPlanTest::Match() const
 	return FString::Printf(TEXT("The drawing lies on the picture of the stage: %d places, at most %.1f pixels apart"), Places, Worst);
 }
 
+FSlateRect FPlanTest::Window() const { return GEngine->GameViewport->GetGameViewportWidget()->GetTickSpaceGeometry().GetLayoutBoundingRect(); }
+
+static double Faces(const FStageView& View) { return (View.Look - View.At).Rotation().Yaw; }
+
+double FPlanTest::StageFaces() const { return Mode.Camera.IsValid() ? Faces(Mode.Camera->Now()) : 0; }
+
+double FPlanTest::DrawingFaces() const
+{
+	const std::optional<Stage::Plan::Stand> Place = Mode.Board->Standing();
+	return Place ? Faces(FPlanMode::ViewOf(*Place)) : 0;
+}
+
+FString FPlanTest::Turned(double From, double To, double Pixels) const
+{
+	const FSlateRect All = Window();
+	return FString::Printf(TEXT("turned by %.1f degrees, should be %.1f"), FMath::FindDeltaAngleDegrees(From, To), Pixels / (All.Bottom - All.Top) * 360);
+}
+
 static FModifierKeysState ModifiersOf(const TSet<FKey>& Down)
 {
 	return FModifierKeysState(Down.Contains(EKeys::LeftShift), false, false, false, Down.Contains(EKeys::LeftAlt), false, false, false, false);
@@ -192,19 +254,34 @@ void FPlanTest::Write(const FString& Text)
 	}
 }
 
-void FPlanTest::Point(const Stage::Plan::Spot& At)
+void FPlanTest::Point(const Stage::Plan::Spot& At) { Reach(Mode.Page->ScreenOf(At)); }
+
+void FPlanTest::Reach(const FVector2D& To)
 {
 	const FVector2D Last = Hand;
-	Hand = Mode.Page->ScreenOf(At);
+	Hand = To;
 	FSlateApplication::Get().ProcessMouseMoveEvent(FPointerEvent(FSlateApplication::CursorPointerIndex, Hand, Last, Buttons, EKeys::Invalid, 0, ModifiersOf(Down)));
+}
+
+void FPlanTest::Press(bool bDown)
+{
+	if (bDown) Buttons.Add(EKeys::LeftMouseButton);
+	else Buttons.Reset();
+	const FPointerEvent Event(FSlateApplication::CursorPointerIndex, Hand, Hand, Buttons, EKeys::LeftMouseButton, 0, ModifiersOf(Down));
+	if (bDown) FSlateApplication::Get().ProcessMouseButtonDownEvent(nullptr, Event);
+	else FSlateApplication::Get().ProcessMouseButtonUpEvent(Event);
 }
 
 void FPlanTest::Click()
 {
-	Buttons.Add(EKeys::LeftMouseButton);
-	FSlateApplication::Get().ProcessMouseButtonDownEvent(nullptr, FPointerEvent(FSlateApplication::CursorPointerIndex, Hand, Hand, Buttons, EKeys::LeftMouseButton, 0, ModifiersOf(Down)));
-	Buttons.Reset();
-	FSlateApplication::Get().ProcessMouseButtonUpEvent(FPointerEvent(FSlateApplication::CursorPointerIndex, Hand, Hand, Buttons, EKeys::LeftMouseButton, 0, ModifiersOf(Down)));
+	Press(true);
+	Press(false);
+}
+
+void FPlanTest::Drag(double Pixels)
+{
+	const FVector2D From = Hand;
+	for (int32 I = 1; I <= 10; I++) Reach(From + FVector2D(Pixels * I / 10, 0));
 }
 
 /** 8 seconds to settle, then a step every 2 seconds, and a picture before the next one. */

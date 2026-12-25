@@ -60,8 +60,14 @@ public:
 	TFunction<void()> OnPlan;
 	/** Says for good that something is missing. */
 	void Report(const FString& What) { if (Problem.IsEmpty()) Problem = What; }
-	/** The stage is there again. */
-	void Return() { DropLog.Skip(); }
+	/** The stage is there again. If the hand holds this button down already, the drag goes on here with the next move. */
+	void Return(const FKey& Button)
+	{
+		DropLog.Skip();
+		Expected = Button;
+	}
+	/** Gives away the button that moves the camera just now, if one is down. */
+	FKey LetGo();
 
 	virtual ~SStageOverlay();
 	virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -110,7 +116,7 @@ private:
 	FSlateBrush StillBrush;
 	FDelegateHandle Captured;
 	TSet<FKey> Held;
-	FKey Dragging;
+	FKey Dragging, Expected; // the button that moves the camera, and the one that will, because the hand came from plan mode with it down
 	FFrameLog DropLog;
 	FString ViewName;
 	double LogShown = 0; // seconds that the place of a finished log still shows

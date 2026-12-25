@@ -8,6 +8,7 @@
 namespace Stage::Plan
 {
 	static constexpr double Degree = 3.14159265358979 / 180, Floor = .3, Nearest = .6, Furthest = 60; // the last three in metres, as in StageCamera.cpp
+	static constexpr double HighNearest = 60, HighFurthest = 2600, HighAside = 3000, HighFlattest = 43 * Degree; // the same from far above
 
 	double Distance(const Vec& A, const Vec& B) { return std::sqrt(Dot(A - B, A - B)); }
 
@@ -236,9 +237,10 @@ namespace Stage::Plan
 		{
 			const Look L = Seen(On);
 			const double Before = Stage->Distance, Wanted = Before / By;
-			if (Wanted < Nearest) Stage->Target = Stage->Target + L.Ahead * std::min(1., 1.4 * std::log(By)); // on past it, so that it never feels stuck
-			Stage->Distance = std::min(Furthest, std::max(Nearest, Wanted));
+			if (Wanted < Nearest && !Stage->bHigh) Stage->Target = Stage->Target + L.Ahead * std::min(1., 1.4 * std::log(By)); // on past it, so that it never feels stuck
+			Stage->Distance = Stage->bHigh ? std::min(HighFurthest, std::max(HighNearest, Wanted)) : std::min(Furthest, std::max(Nearest, Wanted));
 			Stage->Target = Stage->Target + (L.Right * (Round.X - L.Middle.X) + L.Up * (L.Middle.Y - Round.Y)) * ((Before - Stage->Distance) / L.K);
+			Stage->bGone = true;
 			Stage->Hold();
 			return;
 		}
@@ -256,6 +258,7 @@ namespace Stage::Plan
 		{
 			const Look L = Seen(On);
 			Stage->Target = Stage->Target + (L.Up * Dy - L.Right * Dx) * (Stage->Distance / L.K);
+			Stage->bGone = true;
 			Stage->Hold();
 			return;
 		}
@@ -269,8 +272,10 @@ namespace Stage::Plan
 	{
 		if (Stage)
 		{
-			Stage->Azimuth += Dx * .008;
-			Stage->Height += Dy * .008;
+			const double Rate = 360 * Degree / std::max(1., Window.Bottom - Window.Top); // as fast as on the stage, so that a drag can go on from one to the other
+			Stage->Azimuth += Dx * Rate;
+			Stage->Height += Dy * Rate;
+			Stage->bGone = true;
 			Stage->Hold();
 			return;
 		}
@@ -292,7 +297,7 @@ namespace Stage::Plan
 	{
 		const Vec Way = From.Target - From.At;
 		const double Long = std::max(Distance(From.At, From.Target), .01);
-		Stage = Camera{From.Target, std::atan2(Way.X, -Way.Z), std::asin(std::min(1., std::max(-1., -Way.Y / Long))), Long, From.Fov};
+		Stage = Camera{From.Target, std::atan2(Way.X, -Way.Z), std::asin(std::min(1., std::max(-1., -Way.Y / Long))), Long, From.Fov, From.bHigh};
 	}
 
 	std::optional<Stand> View::Standing() const
@@ -300,15 +305,21 @@ namespace Stage::Plan
 		if (!Stage) return {};
 		Look L;
 		Face(L, Stage->Azimuth, Stage->Height);
-		return Stand{Stage->Target - L.Ahead * Stage->Distance, Stage->Target, Stage->Fov};
+		return Stand{Stage->Target - L.Ahead * Stage->Distance, Stage->Target, Stage->Fov, Stage->bHigh};
 	}
 
 	/** The limits of StageCamera.cpp, in metres. */
 	void View::Camera::Hold()
 	{
-		Target.X = std::min(60., std::max(-60., Target.X));
+		const double Aside = bHigh ? HighAside : 60;
+		Target.X = std::min(Aside, std::max(-Aside, Target.X));
 		Target.Y = std::min(20., std::max(Floor + .1, Target.Y));
-		Target.Z = std::min(60., std::max(-60., Target.Z));
+		Target.Z = std::min(Aside, std::max(-Aside, Target.Z));
+		if (bHigh)
+		{
+			Height = std::min(89 * Degree, std::max(HighFlattest, Height));
+			return;
+		}
 		const double Lowest = -std::asin(std::min(1., (Target.Y - Floor) / Distance)); // looking up from the ground
 		Height = std::min(89 * Degree, std::max({-77 * Degree, Lowest, Height}));
 	}

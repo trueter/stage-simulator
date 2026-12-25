@@ -141,6 +141,7 @@ namespace Stage::Plan
 	{
 		Vec At, Target;
 		double Fov = 50; // from the top to the bottom of the window, in degrees
+		bool bHigh = false; // far above the whole city, where the camera has limits of its own
 	};
 
 	/** Parts of the screen. */
@@ -169,6 +170,8 @@ namespace Stage::Plan
 		void GoTo(const Stand& Place);
 		/** Where that is by now, if the 3D drawing is seen like that. */
 		std::optional<Stand> Standing() const;
+		/** Whether a hand has moved it away from there since. */
+		bool HasGone() const { return Stage && Stage->bGone; }
 
 	private:
 		/** As the stage's camera: a point to turn round, and how far away from it. */
@@ -176,6 +179,7 @@ namespace Stage::Plan
 		{
 			Vec Target;
 			double Azimuth = 0, Height = 0, Distance = 1, Fov = 50;
+			bool bHigh = false, bGone = false;
 			void Hold(); // above the ground and near the stage
 		};
 		struct Place

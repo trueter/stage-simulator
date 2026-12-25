@@ -206,6 +206,10 @@ TSharedRef<SWidget> SPlanPage::Middle()
 
 void SPlanPage::Ignore(bool bMouse) { Picture->bDeaf = bMouse; }
 
+void SPlanPage::Expect(const FKey& Button) { Picture->Expect(Button); }
+
+FKey SPlanPage::LetGo() { return Picture->LetGo(); }
+
 double SPlanPage::LastPaint() const { return Picture->LastPaint(); }
 
 FVector2D SPlanPage::ScreenOf(const Stage::Plan::Spot& At) const { return FVector2D(Picture->GetTickSpaceGeometry().LocalToAbsolute(FVector2D(At.X, At.Y) * Stage::Plan::PageUnit)); }
@@ -551,6 +555,8 @@ void SPlanPage::Tick(const FGeometry& Geometry, const double Now, const float Se
 }
 
 FReply SPlanPage::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) { return FReply::Handled().SetUserFocus(AsShared()); }
+
+FReply SPlanPage::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event) { return Picture->Join(Event); } // for a drag from the stage that comes in beside the drawing
 
 FReply SPlanPage::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
