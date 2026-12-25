@@ -149,7 +149,7 @@ void AStageSky::Light()
 
 	const float Top = FMath::Max3(Now.Above.X, Now.Above.Y, Now.Above.Z);
 	Above->SetLightColor(ColourOf(Now.Above, 1 / Top));
-	Above->SetIntensity(Top * Now.Ambient * Balance.Candela * 2); // the engine's cube map is mid grey
+	Above->SetIntensity(Top * Now.Ambient * Balance.Candela * 2 / UE_PI); // the page says how much light arrives, Unreal how bright the sky is: PI times less. And the engine's cube map is mid grey
 
 	Air->FogInscatteringLuminance = ColourOf(Now.Fog, Balance.Candela);
 	Air->VolumetricFogExtinctionScale = .02f / FarAir * (HazeShare / .4f) * (.1f + .9f * Dark); // as on the page, dust shows in the light of the LEDs, and hardly by day

@@ -134,6 +134,8 @@ The app opens at 23:00, as before. The sky, the sun, the mountains and the light
 
 `sky.test.ts` runs the shader on the processor and compares it with twelve pictures of the page's sky from midday to night, `Tests/sky.png`. They differ by 0 to 2.5%, most of it because clouds hide the stars here and do not on the page. If somebody changes the sky of the page, this test fails and says what to do.
 
+On the M1 Max `./app.sh day` had 100 to 125 frames a second at all 23 stops, on 25 December 2026. At night the app had 98 to 114 over the nine views with the sky and 100 to 119 without, one run each.
+
 Not there yet: the streets and the dry grass on the plain.
 
 ## One shader for all LEDs

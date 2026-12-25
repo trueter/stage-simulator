@@ -86,6 +86,7 @@ def ground_material(sand, bumps, noise):
                  Sand=node('TextureObject', texture=sand, sampler_type=kinds.SAMPLERTYPE_COLOR), Noise=node('TextureObject', texture=noise, sampler_type=kinds.SAMPLERTYPE_LINEAR_GRAYSCALE))
     library.connect_material_property(paint, '', unreal.MaterialProperty.MP_BASE_COLOR)
     library.connect_material_property(node('Constant', r=1), '', unreal.MaterialProperty.MP_ROUGHNESS)
+    library.connect_material_property(node('Constant', r=0), '', unreal.MaterialProperty.MP_SPECULAR)  # dry sand does not mirror the sky. It would look white towards the horizon
     if bumps:
         close = node('TextureSample', (('UVs', code('return At.xy / 500;', output.CMOT_FLOAT2, 'Tiles', At=at)),), texture=bumps, sampler_type=kinds.SAMPLERTYPE_NORMAL)
         flat = code('return lerp(Bumps, float3(0, 0, 1), GroundStep(7, 34, Away));', output.CMOT_FLOAT3, 'Bumps', Bumps=close, Away=away)

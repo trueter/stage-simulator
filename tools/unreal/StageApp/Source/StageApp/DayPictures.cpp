@@ -54,10 +54,10 @@ void ADayPictures::Tick(float Seconds)
 			FPlatformMisc::RequestExit(false);
 			return;
 		}
-		Camera->GoTo(Stops[At].View, true);
 		Sky->SetHour(Stops[At].Hour);
 	}
 	if (At < 0) return;
+	Camera->GoTo(Stops[At].View, true); // every time, so that a hand on the mouse moves nothing
 	if (Here > Settle && Here <= Settle + Measure) Times.Add(float(FApp::GetDeltaTime()));
 	if (Here <= Settle + Measure || bTaken || Times.IsEmpty()) return;
 	bTaken = true;
