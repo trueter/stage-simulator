@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FrameLog.h"
 #include "Styling/SlateTypes.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Widgets/SCompoundWidget.h"
@@ -49,9 +50,10 @@ private:
 	void PlayDemo(int32 Demo);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
-	void Go(int32 View);
+	void Go(int32 Number);
 	void Steer();
 	void Measure(double Now);
+	void Log();
 	void Awake() { Idle = 0; }
 
 	const FStageData* Data = nullptr;
@@ -68,6 +70,9 @@ private:
 	FDelegateHandle Captured;
 	TSet<FKey> Held;
 	FKey Dragging;
+	FFrameLog DropLog;
+	FString ViewName;
+	double LogShown = 0; // seconds that the place of a finished log still shows
 	double Idle = 0, Asked = 1;
 	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
 	FSlateBrush Card;
