@@ -17,6 +17,7 @@
 #include "../StageData.h"
 #include "../StageOverlay.h"
 #include "UnrealClient.h"
+#include "UnrealEngine.h"
 #include "Widgets/SViewport.h"
 
 /** Gets the keys and the mouse before everything else. */
@@ -154,7 +155,20 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Say(TEXT("After the button is up it ") + Turned(Before, DrawingFaces(), 0));
 		Tap(EKeys::G);
 	}});
-	Steps.Add({TEXT("end"), [] {}});
+	// In a window of another shape, which the first match does not see
+	Steps.Add({TEXT("narrow"), [this]
+	{
+		Size = FIntPoint(GSystemResolution.ResX, GSystemResolution.ResY);
+		Kind = GSystemResolution.WindowMode;
+		FSystemResolution::RequestResolutionChange(1000, 700, EWindowMode::Windowed);
+	}});
+	Steps.Add({TEXT("fitting"), [this] { Tap(EKeys::G); }});
+	Steps.Add({TEXT("end"), [this]
+	{
+		Say(Match());
+		Tap(EKeys::G);
+		FSystemResolution::RequestResolutionChange(Size.X, Size.Y, Kind); // the app keeps the size of its window for the next time
+	}});
 	Say(TEXT("Started"));
 	Began = FPlatformTime::Seconds();
 }
@@ -201,7 +215,7 @@ FString FPlanTest::Match() const
 			Worst = FMath::Max(Worst, FVector2D::Distance(Stage, Mode.Page->ScreenOf(Seen.ToScreen(P))));
 			Places++;
 		}
-	return FString::Printf(TEXT("The drawing lies on the picture of the stage: %d places, at most %.1f pixels apart"), Places, Worst);
+	return FString::Printf(TEXT("The drawing lies on the picture of the stage: %d places, at most %.1f pixels apart, in a window of %.0f x %.0f"), Places, Worst, Pixels.X, Pixels.Y);
 }
 
 FSlateRect FPlanTest::Window() const { return GEngine->GameViewport->GetGameViewportWidget()->GetTickSpaceGeometry().GetLayoutBoundingRect(); }

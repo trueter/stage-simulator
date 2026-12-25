@@ -212,6 +212,10 @@ void AStageCamera::Tick(float Seconds)
 
 	FVector2D Window(16, 9);
 	if (const UGameViewportClient* View = GetWorld()->GetGameViewport()) View->GetViewportSize(Window);
-	if (Window.X > 0 && Window.Y > 0) // Unreal wants the angle from left to right
+	if (Window.X > 0 && Window.Y > 0)
+	{
+		// Unreal wants the angle from left to right, and the shape it is meant for: it works out the height with that, and would take 16 : 9 for every window
+		Camera->SetAspectRatio(float(Window.X / Window.Y));
 		Camera->SetFieldOfView(float(FMath::RadiansToDegrees(2 * FMath::Atan(FMath::Tan(FMath::DegreesToRadians(Shown.Fov / 2)) * Window.X / Window.Y))));
+	}
 }
