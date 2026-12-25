@@ -1,0 +1,4 @@
+# The same line endings everywhere. Otherwise Windows changes them, and the exports no longer match
+* text=auto eol=lf
+# Files from others stay exactly as they came
+events/**/reference/** -text

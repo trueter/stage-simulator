@@ -1,6 +1,7 @@
 // As much of Unreal's shader language as the files in Shaders need, to run them on the processor. For sky.cpp and ground.cpp. Needs clang, for its vectors.
 #pragma once
 #pragma clang diagnostic ignored "-Wunused-function" // neither test needs all of it
+#include "plain-output.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

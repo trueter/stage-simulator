@@ -101,7 +101,7 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 
 ## Rules
 
-- **Run `mise run check` before every push.** It checks types, tests, exports and builds. Nothing runs on GitHub, on purpose, so do not add GitHub Actions. A change to Markdown files alone does not need it.
+- **Run `mise run check` before every push.** It checks types, tests, exports and builds. GitHub runs the same for every pull request, on Linux, Mac and Windows (`.github/workflows/check.yml`). That is free because the repo is public, as long as it uses only GitHub's standard machines. Never connect a computer of your own to this repo as a runner: a stranger's pull request could run code on it. A change to Markdown files alone does not need it.
 - **Work on a branch and open a pull request against `main`.** Say what became a fact, with its source, and what is still assumed.
 - **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.
 - `packages/` never imports from `events/`. A test checks this.

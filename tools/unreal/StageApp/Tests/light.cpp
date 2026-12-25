@@ -1,6 +1,7 @@
 // Runs the shader for all LEDs on the processor, without Unreal and without a graphics chip, for app.test.ts. Needs clang, for its vectors.
 // light < lights, one in each line: x y z reach size red green blue, in centimetres and candela
 #include "../Source/StageLight/LedGrid.h"
+#include "plain-output.h"
 #include <cmath>
 #include <cstdio>
 #include <random>
