@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ControlDoor.h"
+#include "ControlTurn.h"
 #include "CoreMinimal.h"
 #include "UObject/WeakObjectPtr.h"
 
@@ -12,6 +13,7 @@ class AStageShow;
 class AStageSky;
 class FJsonObject;
 class FPlanMode;
+class SControlBox;
 class SStageOverlay;
 struct FStageData;
 struct FStageView;
@@ -30,10 +32,22 @@ public:
 private:
 	/** Fills Out and gives back nothing, or gives back what went wrong. */
 	using FDo = TFunction<FString(const FJsonObject& Ask, FJsonObject& Out)>;
-	void On(const TCHAR* Name, FDo Do) { Known.Add(Name, MoveTemp(Do)); }
+	struct FKnown
+	{
+		FString Says;
+		FDo Do;
+	};
+	/** Says: what the box shows meanwhile, and only the agent that has the turn may ask it. Nothing: everybody may, because it changes nothing. */
+	void On(const TCHAR* Name, const TCHAR* Says, FDo Do) { Known.Add(Name, FKnown{FString(Says ? Says : TEXT("")), MoveTemp(Do)}); }
 
 	void Answer(const Stage::ControlDoor::Question& Q);
 	void Send(int32 To, const FString& Problem, const TSharedRef<FJsonObject>& Out);
+	/** Who has the turn, and saying so. */
+	void AddTurn();
+	void SayTurn();
+	void TurnStatus(const FJsonObject& Ask, FJsonObject& Out) const;
+	static std::string WhoAsks(const FJsonObject& Ask);
+	static bool MovesCamera(const FJsonObject& Ask);
 	FString Status(FJsonObject& Out) const;
 	void SkyStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
@@ -42,6 +56,7 @@ private:
 	void ToStage();
 	/** Keys, mouse and letters, through the same events as from a hand. */
 	void AddHand();
+	void Listen(bool bAgain = false);
 	/** Where a place in the last picture is on the screen. */
 	bool OnScreen(const FJsonObject& Ask, const TCHAR* Name, FVector2D& Out) const;
 	/** What plan mode can do: open and close, a measurement, a correction. */
@@ -60,10 +75,13 @@ private:
 	TWeakObjectPtr<AStageSky> Sky;
 	TSharedRef<SStageOverlay> Overlay;
 	TSharedPtr<FPlanMode> Plan;
-	TMap<FString, FDo> Known;
+	TMap<FString, FKnown> Known;
 	TUniquePtr<Stage::ControlDoor> Door;
+	Stage::ControlTurn Turn;
+	TSharedPtr<SControlBox> Box;
 
 	int32 PictureFor = 0;                 // who waits for one, or 0
+	std::string PictureBy;
 	bool bButtons = false;                // they are to be in it
 	double PictureAt = 0, PictureEnds = 0; // seconds: when it is taken, and when to give up
 	FIntPoint LastPicture = FIntPoint::ZeroValue; // its size

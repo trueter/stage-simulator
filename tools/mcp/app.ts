@@ -1,5 +1,6 @@
 // Talks to the running app. Source/StageApp/ControlDoor.h in tools/unreal/StageApp says how.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -7,10 +8,18 @@ import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp/App'), LONGEST = 40_000;
+/** Tells agents apart: every agent has an MCP server of its own. STAGE_AGENT names one for scripts that ask one question each. */
+const WHO = process.env.STAGE_AGENT || randomUUID();
+let holds = false; // control of the app
 
 /** The app cannot be reached at all, unlike an app that says no. */
 export class NotRunning extends Error {
   constructor() { super('The app does not run, or does not let agents in. If its window is open, ask the person to press Control and K in it. Otherwise use start_app.'); }
+}
+
+/** The app hung up without an answer. */
+export class Closed extends Error {
+  constructor() { super('The app closed the connection. It may have been closed just now.'); }
 }
 
 /** Where the app writes control.json: StageControl.cpp has the same places. STAGE_CONTROL names another folder, for tests. */
@@ -21,16 +30,20 @@ export async function ask(what: string, more: Record<string, unknown> = {}): Pro
   let door: { port: number; token: string };
   try { door = JSON.parse(fs.readFileSync(path.join(folder(), 'control.json'), 'utf8')); } catch { throw new NotRunning(); }
   const line = await new Promise<string>((done, fail) => {
-    const parts: Buffer[] = [], socket = net.connect(door.port, '127.0.0.1', () => socket.write(`${door.token}\n${JSON.stringify({ do: what, ...more })}\n`));
+    const parts: Buffer[] = [], socket = net.connect(door.port, '127.0.0.1', () => socket.write(`${door.token}\n${JSON.stringify({ do: what, who: WHO, ...more })}\n`));
     socket.setTimeout(LONGEST, () => socket.destroy(new Error('The app does not answer. It may be busy, or its window may be minimised.')));
     socket.on('data', (part: Buffer) => { parts.push(part); if (part.at(-1) === 10) { done(Buffer.concat(parts).toString('utf8')); socket.end(); } });
     socket.on('error', (e: NodeJS.ErrnoException) => fail(e.code === 'ECONNREFUSED' ? new NotRunning() : e)); // a crashed app leaves its file behind
-    socket.on('close', () => fail(new Error('The app closed the connection. It may have been closed just now.')));
+    socket.on('close', () => fail(new Closed()));
   });
   const { ok, error, ...answer } = JSON.parse(line);
   if (!ok) throw new Error(error ?? 'The app gave no reason.');
+  if (what === 'begin') holds = true; else if (what === 'end') holds = false;
   return answer;
 }
+
+/** Gives up control when the agent is gone without finish_work. */
+export async function leave() { if (holds) await ask('end').catch(() => {}); }
 
 /** Starts the packaged app with the control on, and waits until it answers. */
 export async function start(): Promise<string> {

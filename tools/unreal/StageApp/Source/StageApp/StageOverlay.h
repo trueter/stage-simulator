@@ -43,8 +43,6 @@ public:
 	const FString& ViewNow() const { return ViewName; }
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
-	/** Shows as long as it is not empty, so that nobody wonders who moves the camera. */
-	FText ControlSays;
 
 	/** Opens the measured drawing. */
 	TFunction<void()> OnPlan;
