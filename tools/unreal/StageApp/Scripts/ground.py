@@ -121,11 +121,11 @@ def ground_material(sand, bumps, painted, streets):
 
 
 def grass_material(colour):
-    """Dry grass. StagePlain.cpp puts the shade of a blade where other meshes have their place on the texture."""
-    sheet = Sheet('M_Grass', two_sided=True)
+    """Dry grass. StagePlain.cpp puts the shade of a blade where other meshes have their place on the texture. Both sides of a blade face up: Unreal would turn the back to the ground, where no light comes from, and it would be black."""
+    sheet = Sheet('M_Grass', two_sided=True, tangent_space_normal=False)
     node = sheet.node
     shade = node('ComponentMask', (('', node('TextureCoordinate')),), r=True, g=False, b=False, a=False)
-    return sheet.end(base_color=node('Multiply', (('A', node('Constant3Vector', constant=unreal.LinearColor(*colour, 1))), ('B', shade))), roughness=node('Constant', r=1), specular=node('Constant', r=0))
+    return sheet.end(base_color=node('Multiply', (('A', node('Constant3Vector', constant=unreal.LinearColor(*colour, 1))), ('B', shade))), normal=node('VertexNormalWS'), roughness=node('Constant', r=1), specular=node('Constant', r=0))
 
 
 def plain(ground, painted):
