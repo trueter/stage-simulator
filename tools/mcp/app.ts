@@ -1,5 +1,6 @@
 // Talks to the running app. Source/StageApp/ControlDoor.h in tools/unreal/StageApp says how.
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
@@ -7,6 +8,8 @@ import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp/App'), LONGEST = 40_000;
+/** Tells agents apart: every agent has an MCP server of its own. STAGE_AGENT names one for scripts that ask one question each. */
+const WHO = process.env.STAGE_AGENT || randomUUID();
 
 /** The app cannot be reached at all, unlike an app that says no. */
 export class NotRunning extends Error {
@@ -21,7 +24,7 @@ export async function ask(what: string, more: Record<string, unknown> = {}): Pro
   let door: { port: number; token: string };
   try { door = JSON.parse(fs.readFileSync(path.join(folder(), 'control.json'), 'utf8')); } catch { throw new NotRunning(); }
   const line = await new Promise<string>((done, fail) => {
-    const parts: Buffer[] = [], socket = net.connect(door.port, '127.0.0.1', () => socket.write(`${door.token}\n${JSON.stringify({ do: what, ...more })}\n`));
+    const parts: Buffer[] = [], socket = net.connect(door.port, '127.0.0.1', () => socket.write(`${door.token}\n${JSON.stringify({ do: what, who: WHO, ...more })}\n`));
     socket.setTimeout(LONGEST, () => socket.destroy(new Error('The app does not answer. It may be busy, or its window may be minimised.')));
     socket.on('data', (part: Buffer) => { parts.push(part); if (part.at(-1) === 10) { done(Buffer.concat(parts).toString('utf8')); socket.end(); } });
     socket.on('error', (e: NodeJS.ErrnoException) => fail(e.code === 'ECONNREFUSED' ? new NotRunning() : e)); // a crashed app leaves its file behind

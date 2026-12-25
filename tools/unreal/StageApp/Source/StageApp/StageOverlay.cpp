@@ -92,11 +92,27 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
 		[
-			SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
+			SNew(SVerticalBox).Visibility(EVisibility::HitTestInvisible)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 			[
-				SNew(STextBlock).Font(Font(12)).WrapTextAt(1000) // wrapping by itself, it would break the lines of the message before
-				.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
-				.Text_Lambda([this] { return Line; })
+				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
+				[
+					SNew(STextBlock).Font(Font(12)).WrapTextAt(1000) // wrapping by itself, it would break the lines of the message before
+					.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
+					.Text_Lambda([this] { return Line; })
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0) // not at the bottom, where the box about agents is
+			[
+				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				[
+					SNew(STextBlock).Font(Font(12)).WrapTextAt(1000).ColorAndOpacity_Lambda([this] { return FSlateColor(DropLog.IsOn() ? FLinearColor(1, .3f, .3f) : FLinearColor::White); })
+					.Text_Lambda([this]
+					{
+						return DropLog.IsOn() ? FText::Format(LOCTEXT("Logging", "Logging slow frames: {0} so far"), FText::AsNumber(DropLog.Drops()))
+							: FText::Format(LOCTEXT("Logged", "{0} slow frames are in {1}"), FText::AsNumber(DropLog.Drops()), FText::FromString(DropLog.File()));
+					})
+				]
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
@@ -116,29 +132,10 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 			]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)
-		[
-			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return ControlSays.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-			[
-				SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor(1, .73f, .01f)).Text_Lambda([this] { return ControlSays; })
-			]
-		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
 			SAssignNew(Bar, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Views]
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)
-		[
-			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-			[
-				SNew(STextBlock).Font(Font(12)).WrapTextAt(1000).ColorAndOpacity_Lambda([this] { return FSlateColor(DropLog.IsOn() ? FLinearColor(1, .3f, .3f) : FLinearColor::White); })
-				.Text_Lambda([this]
-				{
-					return DropLog.IsOn() ? FText::Format(LOCTEXT("Logging", "Logging slow frames: {0} so far"), FText::AsNumber(DropLog.Drops()))
-						: FText::Format(LOCTEXT("Logged", "{0} slow frames are in {1}"), FText::AsNumber(DropLog.Drops()), FText::FromString(DropLog.File()));
-				})
-			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84) // above the views, which can be as wide as the window
 		[

@@ -6,7 +6,7 @@ import { addTools } from './tools.ts';
 
 serveStdio(() => {
   const server = new McpServer({ name: 'why-not-stage', version: '1.0.0' }, {
-    instructions: 'The Why Not stage at AfrikaBurn 2027 as an app. Begin with get_status; start_app if it does not run. Places are in metres: x to the right as the audience sees it, y up, z towards the audience. Many sizes are assumed: always pass on how sure a size is.',
+    instructions: 'The Why Not stage at AfrikaBurn 2027 as an app. Begin with get_status; start_app if it does not run. Call begin_work before you change anything in the app, and finish_work afterwards. Places are in metres: x to the right as the audience sees it, y up, z towards the audience. Many sizes are assumed: always pass on how sure a size is.',
   });
   addTools(server);
   return server;

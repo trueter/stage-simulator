@@ -92,7 +92,7 @@ The Unreal app has an MCP server, so that an agent can look at the running app, 
 
 **Every new feature of the app must be available over MCP too, in the same pull request.** A feature is done when an agent can use it and see its result without a hand on the mouse.
 
-1. Whatever a person can do or read with a button, a key or a panel gets a question in `StageControl.cpp`: `On(TEXT("name"), ...)`. Button and question call the same function, so that both always do the same.
+1. Whatever a person can do or read with a button, a key or a panel gets a question in `StageControl.cpp`: `On(TEXT("name"), TEXT("What the box says meanwhile"), ...)`, or `nullptr` for the words if it changes nothing. Button and question call the same function, so that both always do the same.
 2. It gets a tool in `tools/mcp/tools.ts`, or a new field of a tool that is there. The description says what it does, its units, and what it changes.
 3. What the app shows about its state goes into `status`.
 4. `tools/mcp/mcp.test.ts` fails if a question has no tool or a tool has no question. It cannot see that a feature has neither, so check that yourself.
