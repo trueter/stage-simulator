@@ -28,8 +28,23 @@ public:
 	void TogglePause();
 	/** Ends a pause. */
 	void GoOn() { if (bPaused) TogglePause(); }
+
+	// ---- For StageControl ----
 	/** Flies to a view, or is there at once. Ends a pause: whoever wants to see something else wants to see it. */
 	void LookFrom(const FStageView& View, bool bAtOnce = false);
+	/** A number from the list of the show, or -1 for the planned colours. */
+	void PlayDemo(int32 Demo);
+	/** Goes on after a pause, because whoever changes the time wants to see it. */
+	void ChangeTime(double Hours = 0);
+	void ToggleLog();
+	const FFrameLog& DropLogNow() const { return DropLog; }
+	/** The figures of Control and R, also while they are hidden. */
+	const FText& SpeedNow() const { return Speed; }
+	const FString& ViewNow() const { return ViewName; }
+	/** Lets agents in, or out again. */
+	TFunction<void()> OnControl;
+	/** Shows as long as it is not empty, so that nobody wonders who moves the camera. */
+	FText ControlSays;
 
 	/** Opens the measured drawing. */
 	TFunction<void()> OnPlan;
@@ -60,9 +75,6 @@ private:
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
 	void ListDemos();
 	void StepDemo(int32 By);
-	void PlayDemo(int32 Demo);
-	/** Goes on after a pause, because whoever changes the time wants to see it. */
-	void ChangeTime(double Hours = 0);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
 	void Go(int32 Number);

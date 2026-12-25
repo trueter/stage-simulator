@@ -42,6 +42,10 @@ namespace Stage::Plan
 		/** What has begun, or else the last measurement. */
 		void Undo();
 		void Clear();
+		/** The same without a hand, for StageControl. Gives back its number. On a flat sheet only what can be seen there counts. */
+		int Measure(Sheet Where, const Vec& A, Vec B);
+		/** False if there is no measurement with this number. */
+		bool Remove(int Id);
 		bool bHelp = true; // the explanation is open
 
 		// ---- One measurement, and what people found on site ----

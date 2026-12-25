@@ -75,6 +75,20 @@ int main(int Count, char** Values)
 			In >> Name >> Size;
 			Plan.Fix(Name, Size);
 		}
+		else if (Order == "measure") // as an agent does
+		{
+			Sheet S = Sheet::Plan;
+			Vec A, B;
+			In >> Name >> A.X >> A.Y >> A.Z >> B.X >> B.Y >> B.Z;
+			if (!SheetOf(Name, S)) return 1;
+			std::printf("%d\n", Plan.Measure(S, A, B));
+		}
+		else if (Order == "remove")
+		{
+			int Id = 0;
+			In >> Id;
+			std::printf("%s\n", Plan.Remove(Id) ? "removed" : "not there");
+		}
 		else if (Order == "letter") std::printf("%s\n\n", Plan.Letter().c_str());
 		else if (Order == "keep") std::printf("%s\n", Plan.Keep().c_str());
 		else if (Order == "again") // as if the app had been closed and opened

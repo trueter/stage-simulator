@@ -1,0 +1,93 @@
+import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+import { once } from 'node:events';
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
+import assert from 'node:assert/strict';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import { lightList } from '../bridge/light-list.ts';
+import { runsOf } from '../unreal/StageApp/app.ts';
+import { colourRuns, distance, lightsFor, sizes, slowFrames, timeOf } from './tools.ts';
+
+const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not');
+const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder; };
+const text = (result: any): string => result.content.find((c: any) => c.type === 'text').text;
+
+/** Starts the MCP server as an agent does. */
+async function agent(t: TestContext, folder: string) {
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(import.meta.dirname, 'server.ts')], env: { ...process.env, STAGE_CONTROL: folder } as Record<string, string> }));
+  t.after(() => client.close()); return client;
+}
+
+/** Stands in for the app and remembers what it was asked. */
+async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => object) {
+  const asked: any[] = [], server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => { if (!known) { known = line === 'secret'; if (!known) socket.destroy(); return; } const ask = JSON.parse(line); asked.push(ask); socket.write(JSON.stringify(reply(ask)) + '\n'); }); });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
+  fs.writeFileSync(path.join(folder, 'control.json'), JSON.stringify({ port: (server.address() as net.AddressInfo).port, token: 'secret' })); return asked;
+}
+
+test('the app knows every question that a tool asks, and the other way round', () => {
+  const names = (file: string, what: RegExp) => [...new Set([...fs.readFileSync(file, 'utf8').matchAll(what)].map(m => m[1]))].sort();
+  const app = names(path.join(APP, 'Source/StageApp/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = names(path.join(import.meta.dirname, 'tools.ts'), /\bask\('(\w+)'/g);
+  assert.ok(app.length > 5); assert.deepEqual(tools, app);
+});
+
+test('an agent can use the app through the MCP server', async t => {
+  const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args });
+  const { tools } = await client.listTools(); assert.ok(tools.every(tool => tool.description)); assert.ok(tools.some(tool => tool.name === 'take_picture'));
+
+  const gone = await call('get_status'); assert.equal(gone.isError, true); assert.match(text(gone), /Control and K/);
+  const jpeg = Buffer.from('a picture').toString('base64');
+  const asked = await fakeApp(t, folder, ask => ask.do === 'picture' ? { ok: true, jpeg, wide: 16, high: 9 } : ask.do === 'demo' ? { error: 'There is no light demo' } : { ok: true, speed: '120 fps' });
+  assert.match(text(await call('get_status')), /120 fps/);
+  const picture = await call('take_picture', { view: 'Crowd' }); assert.deepEqual(picture.content[0], { type: 'image', data: jpeg, mimeType: 'image/jpeg' });
+  await call('plan_mode', { open: true, sheet: 'front', code: 'M2' }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: 'front', code: 'M2' });
+  assert.equal((await call('plan_mode', { open: true, sheet: 'back' })).isError, true);
+  await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true });
+  await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true });
+  await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 });
+  const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/);
+  await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true });
+  assert.deepEqual(asked.map(a => a.do), ['status', 'picture', 'demo', 'colours']); assert.equal(asked[1].view, 'Crowd'); assert.equal(asked[3].keep, false); assert.equal(asked[3].runs.length, 2);
+});
+
+test('colours go to the channels of the right lights', () => {
+  const { size } = runsOf(patch.fixtures), all = colourRuns(built, [{ lights: 'all', colour: '#010203' }]); assert.equal(all.size, size);
+  for (const [from, pixels] of all.runs) assert.ok(from + pixels * 3 <= size);
+  const [first, second] = built.fixtures, part = colourRuns(built, [{ lights: second.id, colour: '#0a0b0c', first_pixel: 3, last_pixel: 4 }]);
+  assert.deepEqual(part.runs, [[first.channels + 6, 2, 10, 11, 12]]);
+  assert.ok(lightsFor(built, 'trees').every(f => f.zone === 'trees')); assert.throws(() => colourRuns(built, [{ lights: 'no such light', colour: '#000000' }]), /No light fits/);
+});
+
+test('sizes say how sure they are, and distances are right', () => {
+  const { sizes: found } = sizes(built, 'M2'); assert.ok(found.some(s => s.code === 'M2' && s.metres > 0 && s.how_sure && s.source));
+  assert.equal(distance(built, [0, 0, 0], [3, 4, 0]).metres, 5); assert.equal(distance(built, built.fixtures[0].id, built.fixtures[0].id).metres, 0);
+});
+
+test('a time is a clock time or a moment', () => {
+  assert.deepEqual(timeOf('18:30'), { hour: 18.5 }); assert.deepEqual(timeOf(' Sunset '), { moment: 'Sunset' }); assert.throws(() => timeOf('25:00'), /not a clock time/);
+});
+
+test('a log of slow frames is cut down to the slow ones', () => assert.equal(slowFrames('clock,second,kind\n1,1,before\n1,2,DROP\n1,3,after\n'), 'clock,second,kind\n1,2,DROP'));
+
+const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32';
+test('the door of the app opens only with the token', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, async t => {
+  const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageApp'), file = path.join(folder, 'control.json');
+  const { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/control.cpp'), path.join(source, 'ControlDoor.cpp'), path.join(source, 'LightSockets.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr);
+  const app = spawn(program, [folder]), ended = once(app, 'exit'); t.after(() => app.kill()); await once(app.stdout, 'data');
+  const { port, token } = JSON.parse(fs.readFileSync(file, 'utf8')); assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  /** Everything that comes back until enough lines are there or the app hangs up. */
+  const talk = (words: string, lines = Infinity) => new Promise<string>((done, fail) => { let got = ''; const s = net.connect(port, '127.0.0.1', () => s.write(words)); s.setTimeout(10_000, () => s.destroy(new Error('no answer'))); s.on('data', d => { got += d; if (got.split('\n').length > lines) { s.destroy(); done(got); } }); s.on('error', fail); s.on('close', () => done(got)); });
+  assert.equal(await talk(`${token}\none\ntwo ü\n`, 2), 'heard one\nheard two ü\n');
+  assert.equal(await talk('wrong\none\n'), ''); assert.equal(await talk(`POST / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n${token}\none\n`).catch(() => ''), '');
+  assert.equal((await talk(`${token}\nlong\n`, 1)).length, (1 << 20) + 1);
+  const elsewhere = Object.values(os.networkInterfaces()).flat().find(a => a?.family === 'IPv4' && !a.internal)?.address;
+  if (elsewhere) await assert.rejects(new Promise((done, fail) => { net.connect(port, elsewhere, () => done(0)).on('error', fail); }), /ECONNREFUSED/);
+  await talk(`${token}\nend\n`).catch(() => ''); assert.equal((await ended)[0], 0); assert.ok(!fs.existsSync(file), 'control.json is still there');
+});

@@ -94,6 +94,16 @@ bool AStageCamera::Sees(const FVector& Place, FVector2D& Out) const
 	return true;
 }
 
+FStageView AStageCamera::Now() const
+{
+	FStageView View;
+	View.At = Shown.Eye();
+	View.Look = Shown.Target;
+	View.Fov = Shown.Fov;
+	View.bHigh = Shown.bHigh;
+	return View;
+}
+
 void AStageCamera::Turn(const FVector2D& By)
 {
 	Take();

@@ -82,8 +82,22 @@ You do not need MadMapper, Unreal or any lights for this. The [README](README.md
 | The engine: building a stage, light programs, 3D picture, page | `packages/core`, `lights`, `renderer`, `viewer` |
 | Receiving light data from MadMapper | `tools/bridge` |
 | The Unreal version, with its own README files | `tools/unreal` |
+| What agents can do with the running app, over MCP | `tools/mcp`, and `StageControl.cpp` in `tools/unreal/StageApp/Source/StageApp` |
 
 Lengths are in metres. In a stage, x points right as the audience sees it, y up and z towards the audience.
+
+## Agents and the app
+
+The Unreal app has an MCP server, so that an agent can look at the running app, control it and measure in it. Claude Code finds it through `.mcp.json`. [How it works](tools/unreal/StageApp/README.md#agents).
+
+**Every new feature of the app must be available over MCP too, in the same pull request.** A feature is done when an agent can use it and see its result without a hand on the mouse.
+
+1. Whatever a person can do or read with a button, a key or a panel gets a question in `StageControl.cpp`: `On(TEXT("name"), ...)`. Button and question call the same function, so that both always do the same.
+2. It gets a tool in `tools/mcp/tools.ts`, or a new field of a tool that is there. The description says what it does, its units, and what it changes.
+3. What the app shows about its state goes into `status`.
+4. `tools/mcp/mcp.test.ts` fails if a question has no tool or a tool has no question. It cannot see that a feature has neither, so check that yourself.
+
+If a feature makes no sense for an agent, such as dragging with the mouse, say so in the pull request. Nothing an agent can do in the app may send data to real lights.
 
 ## Rules
 

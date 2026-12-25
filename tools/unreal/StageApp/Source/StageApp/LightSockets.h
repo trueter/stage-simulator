@@ -26,4 +26,13 @@ namespace Stage::Net
 
 	/** The size of the next packet, or -1 if there is none. */
 	int Receive(Socket S, std::vector<uint8_t>& Buffer);
+
+	// ---- Connections, for ControlDoor ----
+	/** A door that only programs on this computer can come through. The system chooses the port. None if that fails: then Problem says why. */
+	Socket OpenDoor(int& Port, std::string& Problem);
+	/** The next one who wants in, or None. */
+	Socket Accept(Socket Door);
+	/** How much was read or written. 0: nothing just now. -1: the other side is gone. Neither of them waits. */
+	int Read(Socket S, char* To, int Size);
+	int Write(Socket S, const char* From, int Size);
 }

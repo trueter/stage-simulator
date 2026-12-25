@@ -136,6 +136,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 			]
 		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)
+		[
+			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return ControlSays.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+			[
+				SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor(1, .73f, .01f)).Text_Lambda([this] { return ControlSays; })
+			]
+		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
@@ -290,6 +297,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
 		{LOCTEXT("LogKeys", "Control and G"), LOCTEXT("LogWhat", "Start or end a log of slow frames")},
+		{LOCTEXT("ControlKeys", "Control and K"), LOCTEXT("ControlWhat", "Let agents on this computer control the app, or stop that")},
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
 		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
 	};
@@ -376,6 +384,16 @@ void SStageOverlay::LookFrom(const FStageView& View, bool bAtOnce)
 	if (View.Hour >= 0 && Sky.IsValid() && Sky->Night() < .98f) Sky->GlideTo(View.Hour); // some belong to an hour of the night
 }
 
+void SStageOverlay::ToggleLog()
+{
+	if (DropLog.IsOn())
+	{
+		DropLog.Stop();
+		LogShown = 12;
+	}
+	else DropLog.Start();
+}
+
 // ---- Mouse and trackpad ----
 FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
@@ -446,13 +464,12 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::G)
 	{
-		if (Event.IsRepeat()) return FReply::Handled();
-		if (DropLog.IsOn())
-		{
-			DropLog.Stop();
-			LogShown = 12;
-		}
-		else DropLog.Start();
+		if (!Event.IsRepeat()) ToggleLog();
+		return FReply::Handled();
+	}
+	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::K)
+	{
+		if (!Event.IsRepeat() && OnControl) OnControl();
 		return FReply::Handled();
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::L)

@@ -86,7 +86,8 @@ void AStageShow::Begin(const FStageData& InData)
 
 	OneShader = FSceneViewExtensions::NewExtension<FLedLight>(GetWorld(), Places);
 
-	Show(Data->Plan);
+	Newest = Data->Plan;
+	Show(Newest);
 	Stage::Options Options;
 	FString Interface; // -StageInterface=127.0.0.1 keeps a test on this Mac
 	if (FParse::Value(FCommandLine::Get(), TEXT("StageInterface="), Interface)) Options.Interface = TCHAR_TO_UTF8(*Interface);
@@ -115,6 +116,7 @@ void AStageShow::Tick(float Seconds)
 	{
 		if (!bLive) Player->Play(-1);
 		bLive = true;
+		bPainted = false;
 		Show(Newest);
 	}
 	else if (!bLive && Choice >= 0 && Player->Newest(Newest)) Show(Newest);
@@ -130,9 +132,25 @@ const TArray<FText>& AStageShow::Demos()
 void AStageShow::Pick(int32 Demo)
 {
 	Choice = Demo;
-	bLive = false;
+	bLive = bPainted = false;
 	if (Player) Player->Play(bPaused ? -1 : Demo);
-	if (Demo < 0) Show(Data->Plan);
+	if (Demo >= 0) return;
+	Newest = Data->Plan;
+	Show(Newest);
+}
+
+void AStageShow::Paint(const std::vector<uint8_t>& Frame)
+{
+	Pick(-1);
+	bPainted = true;
+	Newest = Frame;
+	Show(Newest);
+}
+
+bool AStageShow::IsDataArriving() const
+{
+	const double Quiet = Incoming().Quiet;
+	return Quiet >= 0 && Quiet < 1;
 }
 
 void AStageShow::Pause(bool bOn)
@@ -200,7 +218,7 @@ FString AStageShow::LightName()
 {
 	if (bLive) return TEXT("light data");
 	const int32 Shows = Player && Choice >= 0 ? Player->Showing() : -1;
-	return Demos().IsValidIndex(Shows) ? TEXT("demo ") + Demos()[Shows].ToString() : TEXT("still");
+	return Demos().IsValidIndex(Shows) ? TEXT("demo ") + Demos()[Shows].ToString() : bPainted ? TEXT("colours of an agent") : TEXT("still");
 }
 
 FString AStageShow::Shader() const { return OneShader ? OneShader->About() : FString(); }
@@ -220,6 +238,7 @@ FText AStageShow::Status(bool& bGood)
 		bGood = true;
 		return Demos().IsValidIndex(Shows) ? FText::Format(LOCTEXT("Demo", "Demo: {0}. Light data from MadMapper takes over when it arrives."), Demos()[Shows]) : LOCTEXT("DemoSoon", "The light demo starts.");
 	}
+	if (bPainted) return LOCTEXT("Painted", "An agent chose these colours. N plays a demo, and light data takes over when it arrives.");
 	if (S.Quiet < 0) return LOCTEXT("None", "No light data yet, so you see the planned colours. Send sACN or Art-Net from MadMapper.");
 	if (S.Quiet > 2) return FText::Format(LOCTEXT("Quiet", "The light data stopped {0} seconds ago. You see the last light. N plays a demo."), FText::AsNumber(int32(S.Quiet)));
 	bGood = true;
