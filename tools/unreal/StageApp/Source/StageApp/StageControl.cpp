@@ -503,6 +503,8 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
 	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), TEXT("Dark while live light data arrives, which has nothing for the laser"));
 	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread and tilt now. Those here come back when it ends, or when somebody changes one"));
+	const int32 Shown = Laser->PatternNow();
+	Its->SetStringField(TEXT("shows"), Shown < 0 ? FString(TEXT("nothing")) : Laser->Patterns()[Shown].ToString());
 	Its->SetStringField(TEXT("pattern"), Laser->Patterns()[Laser->Pattern()].ToString());
 	Its->SetStringField(TEXT("colour"), Laser->Colours()[Laser->Colour()].Name.ToString());
 	for (int32 I = Laser->HasBeams() ? 0 : 1; I < AStageLaser::Parts; I++) Its->SetNumberField(LaserWords[I], FMath::RoundToDouble(Laser->Get(ELaserPart(I)) * 100) / 100); // a sheet of light has no beams
