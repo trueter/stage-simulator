@@ -119,7 +119,7 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bMore = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bMore = false;
 };
 
 /** Between a window and the whole screen. */

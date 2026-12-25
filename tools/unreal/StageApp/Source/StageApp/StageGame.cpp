@@ -56,6 +56,7 @@ void AStageGame::BeginPlay()
 	{
 		Show = GetWorld()->SpawnActor<AStageShow>();
 		Show->Begin(Data);
+		Problem = Show->Look().Begin(); // the light demos play without it too
 		if (Camera) Camera->GoTo(Data.Views[0], true);
 	}
 	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();
@@ -64,7 +65,7 @@ void AStageGame::BeginPlay()
 	AStageSparkle* Sparkle = GetWorld()->SpawnActor<AStageSparkle>();
 	AStageCrowd* Crowd = GetWorld()->SpawnActor<AStageCrowd>();
 	AStageFlight* Flight = GetWorld()->SpawnActor<AStageFlight>();
-	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), Sparkle->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky), Crowd->Begin(Sky), Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle, Crowd})}) // the stage shows without them too
+	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), Sparkle->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky), Crowd->Begin(Show, Sky), Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle, Crowd})}) // the stage shows without them too
 		if (Problem.IsEmpty()) Problem = Missing;
 	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Flight(Flight);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());

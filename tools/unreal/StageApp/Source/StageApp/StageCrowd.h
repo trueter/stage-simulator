@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "StageCrowd.generated.h"
 
+class AStageShow;
 class AStageSky;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
@@ -21,7 +22,7 @@ class AStageCrowd : public AActor
 public:
 	AStageCrowd();
 	/** Empty if it worked, otherwise what went wrong. */
-	FString Begin(AStageSky* InSky);
+	FString Begin(AStageShow* InShow, AStageSky* InSky);
 	virtual void Tick(float Seconds) override;
 
 	bool IsThere() const { return Folk.IsValid(); }
@@ -41,9 +42,10 @@ private:
 
 	TUniquePtr<Stage::Crowd> Folk;
 	std::vector<float> Before; // the table of the last frame. It tells Unreal how everything moves, or it would smear them
+	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	float Wanted = 1;
-	double Passed = 0;
+	double Passed = 0; // seconds of the music, which goes as fast as the lights
 	int32 Frames = 0;
 
 	UPROPERTY() TObjectPtr<UTexture2D> Table; // a row for each of them now, and below it a row for each as they were

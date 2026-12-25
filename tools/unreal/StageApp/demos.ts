@@ -1,5 +1,5 @@
 // The light programs of the stage page, for the app: app.ts packs this file and everything it needs into Content/Data/demos.js, and Source/StageApp/DemoPlayer runs it in the JavaScript engine of macOS or Windows.
-import { run, tentVideo } from '@stage/lights';
+import { PATTERN_MODES, run, SIGN_MODES, tentVideo } from '@stage/lights';
 import type { Pixel } from '@stage/lights';
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
 
@@ -15,6 +15,7 @@ export const names = ['All in turn', ...programs.map(p => p.name)];
 let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to = 0, since = -Infinity, last = -Infinity;
 const spill = new Float32Array(24);
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer); // what Tent in DemoScript.h holds
+const look = new Float64Array(11), lookBytes = new Uint8Array(look.buffer); // and what Choices holds, in the same order
 
 export function begin(lights: PackedLight[]) {
   px = []; at = [];
@@ -27,14 +28,16 @@ export function begin(lights: PackedLight[]) {
   buf = new Uint8Array(px.length * 4); from = to = 0; since = -Infinity;
 }
 
-/** Fills a frame, with the channels as tools/bridge sends them, and after them what shows on the tent. choice: a number from names. t: seconds, which only go up or stand still. Gives back which program shows. */
+/** Fills a frame, with the channels as tools/bridge sends them, and after them what shows on the tent. Behind that it finds what people have chosen. choice: a number from names. t: seconds for the programs, which only go up or stand still. Gives back which program shows. */
 export function draw(choice: number, t: number, frame: Uint8Array): number {
-  const next = choice > 0 ? choice - 1 : inTurn[Math.floor(t / LONG) % inTurn.length];
-  if (since === -Infinity) { from = to = next; since = t - FADE; } else if (next !== to) { from = to; to = next; since = t === last ? t - FADE : t; } // no time to fade while it stands still
-  last = t;
-  const k = Math.min(1, (t - since) / FADE);
+  const end = frame.length - lookBytes.length; lookBytes.set(frame.subarray(end)); const [level, spirals, poles, wires, spread, logo, logoWay, edge, edgeWay, sign, clock] = look; // clock: real seconds, however fast the programs run
+  const next = choice > 0 ? choice - 1 : inTurn[Math.floor(clock / LONG) % inTurn.length];
+  if (since === -Infinity) { from = to = next; since = clock - FADE; } else if (next !== to) { from = to; to = next; since = clock === last ? clock - FADE : clock; } // no time to fade while it stands still
+  last = clock;
+  const k = Math.min(1, (clock - since) / FADE);
   const m = k * k * (3 - 2 * k), video = tentVideo(programs[from], programs[to], m, t);
-  run(px, programs[from], programs[to], m, t, 1, buf, spill); tent.set(video.colours); tent[9] = video.strength; tent[10] = video.speed; frame.set(tentBytes, frame.length - tentBytes.length);
+  run(px, programs[from], programs[to], m, t, level, buf, spill, { spirals: PATTERN_MODES[spirals], poles: PATTERN_MODES[poles], t: wires, spread, sign: [{ mode: SIGN_MODES[logo], dir: logoWay }, { mode: SIGN_MODES[edge], dir: edgeWay }], signT: sign });
+  tent.set(video.colours); tent[9] = video.strength; tent[10] = video.speed; frame.set(tentBytes, end - tentBytes.length);
   for (let i = 0; i < px.length; i++) { const a = at[i]; if (a >= 0) { frame[a] = buf[i * 4]; frame[a + 1] = buf[i * 4 + 1]; frame[a + 2] = buf[i * 4 + 2]; } }
   return to + 1;
 }

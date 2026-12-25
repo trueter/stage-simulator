@@ -112,6 +112,7 @@ void AStageShow::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	if (bPaused || !Receiver) return;
+	Looks.Send(*Player);
 	if (Receiver->Newest(Newest))
 	{
 		if (!bLive) Player->Play(-1);
@@ -227,6 +228,13 @@ FString AStageShow::LightName()
 }
 
 FString AStageShow::Shader() const { return OneShader ? OneShader->About() : FString(); }
+
+FText AStageShow::LookNote() const
+{
+	if (IsDataArriving()) return LOCTEXT("LookLive", "Live light data runs the lights now. This is for the light demos");
+	if (Looks.IsLed()) return LOCTEXT("LookLed", "The demo flight runs the patterns. Pick one to take over");
+	return Choice < 0 ? LOCTEXT("LookIdle", "No light demo plays now. N plays one") : FText();
+}
 
 FText AStageShow::Status(bool& bGood)
 {

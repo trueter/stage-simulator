@@ -1,4 +1,3 @@
-import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { channelMap, LASER_PATTERNS, pixelMap } from '@stage/lights';
@@ -6,7 +5,7 @@ import { createPlayback } from '@stage/viewer/playback';
 import { lightList } from '../../bridge/light-list.ts';
 import { names } from './demos.ts';
 import { flightData, theFlight } from './flight.ts';
-import { demoScript } from './app.ts';
+import { demoPlayer } from './Tests/demo-frame.ts';
 import { clang, program } from './Tests/processor.ts';
 
 /** Presses the same buttons in the app and on the page. Each line of the app in numbers, see Tests/flight.cpp. */
@@ -46,8 +45,8 @@ test('the camera never jumps into the flight', { skip: !clang && 'needs clang++'
 });
 
 test('a light demo that is picked while time stands still shows at once', async () => {
-  const { built } = await lightList('afrikaburn-2027', 'why-not'), size = channelMap(built, pixelMap(built)).size + 44, demos = vm.runInNewContext(`${await demoScript()};demos`), draw = (choice: number, t: number) => { const frame = new Uint8Array(size); demos.draw(choice, t, frame); return Buffer.from(frame).toString('hex'); };
-  const off = names.indexOf('Lights off'), other = names.indexOf('Rainbow'), dark = (frame: string) => /^0*$/.test(frame.slice(0, -88)); draw(other, 10); assert.ok(!dark(draw(other, 15)));
-  assert.ok(dark(draw(off, 15))); draw(other, 16); assert.ok(!dark(draw(off, 17)), 'otherwise it fades'); assert.ok(dark(draw(off, 20)));
-  const shown = new Set(Array.from({ length: 60 }, (_, i) => demos.draw(0, 100 + i * 24, new Uint8Array(size)))); assert.equal(shown.size, names.length - 3); assert.ok(!shown.has(off), 'not among those that come in turn');
+  const { built } = await lightList('afrikaburn-2027', 'why-not'), draw = await demoPlayer(channelMap(built, pixelMap(built)).size), dark = (choice: number, t: number) => draw(choice, t).lights.every(v => !v);
+  const off = names.indexOf('Lights off'), other = names.indexOf('Rainbow'); draw(other, 10); assert.ok(!dark(other, 15));
+  assert.ok(dark(off, 15)); draw(other, 16); assert.ok(!dark(off, 17), 'otherwise it fades'); assert.ok(dark(off, 20));
+  const shown = new Set(Array.from({ length: 60 }, (_, i) => draw(0, 100 + i * 24).shows)); assert.equal(shown.size, names.length - 3); assert.ok(!shown.has(off), 'not among those that come in turn');
 });

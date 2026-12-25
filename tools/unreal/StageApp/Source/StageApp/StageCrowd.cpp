@@ -18,6 +18,7 @@
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "StageShow.h"
 #include "StageSky.h"
 
 static constexpr double BeatsPerSecond = 2.03;
@@ -48,8 +49,9 @@ UInstancedStaticMeshComponent* AStageCrowd::Part(UStaticMesh* Shape, UMaterialIn
 	return Out;
 }
 
-FString AStageCrowd::Begin(AStageSky* InSky)
+FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 {
+	Show = InShow;
 	Sky = InSky;
 	UMaterialInterface* Skin = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Crowd.M_Crowd"));
 	UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Feet.M_Feet"));
@@ -188,7 +190,7 @@ void AStageCrowd::Tick(float Seconds)
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);
 	const double Step = FMath::Min(double(Seconds), LongestStep);
-	Passed += Step;
+	Passed += Step * (Show.IsValid() ? Show->Look().Pace() : 1); // they dance to it, but walk at their own speed
 	Folk->Update(Step, Passed * BeatsPerSecond, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
 	if (Folk->TakeChanged()) Dress();
 	SendTable();

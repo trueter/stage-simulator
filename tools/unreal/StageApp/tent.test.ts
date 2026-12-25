@@ -1,21 +1,20 @@
-import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { channelMap, pixelMap, TENT, tentStrength, tentVideo } from '@stage/lights';
 import { lightList } from '../../bridge/light-list.ts';
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
-import { demoScript } from './app.ts';
 import { tentCloth } from './tent.ts';
+import { demoPlayer } from './Tests/demo-frame.ts';
 import { clang, numbers, program } from './Tests/processor.ts';
 
 /** Takes away what JavaScript has learnt since 2017, because the engine of Windows does not know it. */
 const OLD = `for (const [its, names] of [[Array.prototype, 'flat flatMap at findLast findLastIndex toSorted toReversed toSpliced with'], [Object, 'fromEntries hasOwn groupBy'], [String.prototype, 'at matchAll replaceAll trimStart trimEnd'], [Object.getPrototypeOf(Uint8Array.prototype), 'at findLast findLastIndex toSorted toReversed with'], [Promise, 'allSettled any withResolvers']]) for (const name of names.split(' ')) delete its[name];`;
 
 test('the light demos of the app bring the video of the stage page along', async () => {
-  const { built } = await lightList('afrikaburn-2027', 'why-not'), { size } = channelMap(built, pixelMap(built)), frame = new Uint8Array(size + 44), demos = vm.runInNewContext(`${OLD}${await demoScript(true)};demos`), { programs } = show; let bright = 0;
+  const { built } = await lightList('afrikaburn-2027', 'why-not'), draw = await demoPlayer(channelMap(built, pixelMap(built)).size, true, OLD), { programs } = show; let bright = 0;
   programs.forEach((p, i) => {
-    const t = 10 + i * 20; demos.draw(i + 1, t, frame); demos.draw(i + 1, t + 5, frame); const got = new Float32Array(frame.slice(size).buffer), want = tentVideo(p, p, 1, t + 5); // the second frame shows it alone
+    const t = 10 + i * 20; draw(i + 1, t); const got = draw(i + 1, t + 5).tent, want = tentVideo(p, p, 1, t + 5); // the second frame shows it alone
     assert.equal(got.length, want.colours.length + 2); [...want.colours, want.strength, want.speed].forEach((v, k) => assert.ok(Math.abs(got[k] - v) < 1e-6, `${p.name}, number ${k}: ${got[k]} instead of ${v}`)); assert.equal(want.strength, p.proj); if (p.proj) bright++;
     if (!p.tentAt) p.tent.forEach((c, k) => new T.Color(c).toArray().forEach((v, j) => assert.ok(Math.abs(v - want.colours[k * 3 + j]) < 1e-6)));
   });

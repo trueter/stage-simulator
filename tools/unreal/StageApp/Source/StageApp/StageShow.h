@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "DemoPlayer.h"
+#include "LightLook.h"
 #include "StageData.h"
 #include "StageShow.generated.h"
 
@@ -41,7 +42,11 @@ public:
 	/** What was picked last, or -1. */
 	int32 Picked() const { return Choice; }
 	/** How often something was picked: whoever picked something can see that somebody else did since. */
-	uint32 Picks() const { return Picking; }
+	uint32 Picks() const { return Picking + Looks.Picks(); }
+	/** Brightness, speed and patterns that people have chosen for all light demos. */
+	FLightLook& Look() { return Looks; }
+	/** Why some of that has nothing to do now, for people, or empty. */
+	FText LookNote() const;
 	/** Leaves the light as it is until it is called with false. */
 	void Pause(bool bOn);
 	/** The light demo stands still, but another one can be picked and shows at once. Light data goes on. */
@@ -66,6 +71,7 @@ private:
 	TUniquePtr<Stage::DemoPlayer> Player;
 	std::vector<uint8_t> Newest;
 	Stage::Tent Video;
+	FLightLook Looks;
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
 	uint32 Picking = 0;
