@@ -5,7 +5,8 @@ import type { View } from '@stage/core';
 import type { MakeExtra } from '@stage/viewer';
 import { sandworms } from './worms.ts';
 
-const VIEW: View = { at: [4.5, 2, 26], look: [12.5, 4.6, -4], fov: 56 }, CROWD = new Vector3(3, 0, 24); // over the crowd to the worm; the worm looks at the crowd
+/** Over the crowd to the worm, which looks at the crowd. The Unreal app has the same. */
+export const VIEW: View = { at: [4.5, 2, 26], look: [12.5, 4.6, -4], fov: 56 }, CROWD = new Vector3(3, 0, 24);
 
 export const dune: MakeExtra = (scene, noise) => {
   const worms = sandworms(scene, noise), led = new Vector3(), state = { on: false, cam: false, t: 0 };
