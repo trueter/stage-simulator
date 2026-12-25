@@ -719,8 +719,8 @@ private:
 		P.Z = Z;
 		P.Phase += V * Dt * 4.1 / P.Size;
 		P.Walks += (std::min(1., std::max(0., (V - .12) / .4)) - P.Walks) * std::min(1., Dt * 5);
-		const double Wish = P.Walks > .5 && bMoving ? std::atan2(-P.VX, -P.VZ) : Facing(P) + (P.bStays ? .35 * std::sin(Beat * .07 + P.K * 20) : 0), Turn = std::atan2(std::sin(Wish - P.Yaw), std::cos(Wish - P.Yaw));
-		P.Yaw += Turn * std::min(1., Dt * 4);
+		const double Wish = P.Walks > .5 && bMoving ? std::atan2(-P.VX, -P.VZ) : Facing(P) + (P.bStays ? .35 * std::sin(Beat * .07 + P.K * 20) : 0), Round = std::atan2(std::sin(Wish - P.Yaw), std::cos(Wish - P.Yaw));
+		P.Yaw += Round * std::min(1., Dt * 4);
 
 		// Joints: the way they dance now, blended with the last one and with walking
 		if (P.bStays)
