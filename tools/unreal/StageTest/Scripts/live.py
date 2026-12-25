@@ -261,6 +261,8 @@ def run():
     camera, tuning = cameras['front'], choose(os.environ.get('STAGE_TUNING') if MODE == 'live' else 'before')
     show = Show(there, volume, tuning)
     REPORT['settings'], REPORT['lights'] = str(tuning), len(show.parts)
+    if MODE == 'material':  # StageApp/windows.ts needs only M_LiveLight, which exists now
+        return
     full_speed()
     for c in (f'r.Editor.Viewport.ScreenPercentage {SHARE}', f'r.ScreenPercentage {SHARE}'):
         console(c)

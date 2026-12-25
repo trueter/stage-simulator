@@ -1,18 +1,8 @@
 #include "LightReceiver.h"
 
 #include <algorithm>
-#include <cerrno>
 #include <chrono>
 #include <cstring>
-
-#include <arpa/inet.h>
-#include <fcntl.h>
-#include <ifaddrs.h>
-#include <net/if.h>
-#include <netinet/in.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 namespace Stage
 {
@@ -44,23 +34,6 @@ namespace Stage
 		return true;
 	}
 
-	static std::vector<std::string> InterfaceAddresses()
-	{
-		std::vector<std::string> Out;
-		ifaddrs* All = nullptr;
-		if (getifaddrs(&All) != 0) return Out;
-		for (const ifaddrs* I = All; I; I = I->ifa_next)
-		{
-			if (!I->ifa_addr || I->ifa_addr->sa_family != AF_INET || !(I->ifa_flags & IFF_UP)) continue;
-			char Text[INET_ADDRSTRLEN];
-			if (inet_ntop(AF_INET, &reinterpret_cast<const sockaddr_in*>(I->ifa_addr)->sin_addr, Text, sizeof(Text))) Out.push_back(Text);
-		}
-		freeifaddrs(All);
-		std::sort(Out.begin(), Out.end());
-		Out.erase(std::unique(Out.begin(), Out.end()), Out.end());
-		return Out;
-	}
-
 	Receiver::Receiver(std::vector<Run> InRuns, int InSize, Options InOptions)
 		: Runs(std::move(InRuns)), Size(InSize), Settings(std::move(InOptions))
 	{
@@ -77,26 +50,18 @@ namespace Stage
 		Thread.join();
 	}
 
-	int Receiver::Bind(int Port)
+	bool Receiver::Bind(int Port, bool bSacn)
 	{
-		const int S = socket(AF_INET, SOCK_DGRAM, 0);
-		if (S < 0) return -1;
-		// Other programs on this Mac may listen to the same light data
-		const int Yes = 1, Room = 1 << 20;
-		setsockopt(S, SOL_SOCKET, SO_REUSEADDR, &Yes, sizeof(Yes));
-		setsockopt(S, SOL_SOCKET, SO_REUSEPORT, &Yes, sizeof(Yes));
-		setsockopt(S, SOL_SOCKET, SO_RCVBUF, &Room, sizeof(Room));
-		fcntl(S, F_SETFL, O_NONBLOCK);
-		sockaddr_in To = {};
-		To.sin_family = AF_INET;
-		To.sin_port = htons(uint16_t(Port));
-		To.sin_addr.s_addr = htonl(INADDR_ANY);
-		if (bind(S, reinterpret_cast<sockaddr*>(&To), sizeof(To)) == 0) return S;
-		const std::string Why = "Port " + std::to_string(Port) + ": " + std::strerror(errno);
-		close(S);
+		std::string Why;
+		const Net::Socket S = Net::Open(Port, Why);
+		if (S != Net::None)
+		{
+			Sockets.push_back({S, bSacn});
+			return true;
+		}
 		std::lock_guard<std::mutex> Hold(Lock);
 		Problem = Why;
-		return -1;
+		return false;
 	}
 
 	void Receiver::Open(const std::vector<std::string>& Addresses)
@@ -106,32 +71,22 @@ namespace Stage
 			std::lock_guard<std::mutex> Hold(Lock);
 			Problem.clear();
 		}
-		const int Art = Bind(Settings.ArtNetPort);
-		if (Art >= 0) Sockets.push_back({Art, false});
+		Bind(Settings.ArtNetPort, false);
 
-		std::vector<ip_mreq> Joins;
+		std::vector<std::pair<int, std::string>> Joins; // universe and interface
 		for (const std::string& Address : Addresses)
-			for (int U : Groups)
-			{
-				ip_mreq M = {};
-				M.imr_multiaddr.s_addr = htonl(0xefff0000u | uint32_t(U)); // 239.255.<high>.<low>
-				inet_pton(AF_INET, Address.c_str(), &M.imr_interface);
-				Joins.push_back(M);
-			}
-		// One socket even without a network, for data that is sent straight to this Mac
+			for (int U : Groups) Joins.push_back({U, Address});
+		// One socket even without a network, for data that is sent straight to this computer
 		for (size_t I = 0; I == 0 || I < Joins.size(); I += GroupsPerSocket)
 		{
-			const int S = Bind(Settings.SacnPort);
-			if (S < 0) return;
-			Sockets.push_back({S, true});
-			for (size_t K = I; K < std::min(I + GroupsPerSocket, Joins.size()); K++)
-				setsockopt(S, IPPROTO_IP, IP_ADD_MEMBERSHIP, &Joins[K], sizeof(ip_mreq)); // an interface that cannot do multicast is no problem
+			if (!Bind(Settings.SacnPort, true)) return;
+			for (size_t K = I; K < std::min(I + GroupsPerSocket, Joins.size()); K++) Net::Join(Sockets.back().first, Joins[K].first, Joins[K].second);
 		}
 	}
 
 	void Receiver::Close()
 	{
-		for (const auto& S : Sockets) close(S.first);
+		for (const auto& S : Sockets) Net::Close(S.first);
 		Sockets.clear();
 	}
 
@@ -162,7 +117,7 @@ namespace Stage
 			if (Clock() - Look > 5) // a cable or a Wi-Fi network can come and go
 			{
 				Look = Clock();
-				const std::vector<std::string> Addresses = Settings.Interface.empty() ? InterfaceAddresses() : std::vector<std::string>{Settings.Interface};
+				const std::vector<std::string> Addresses = Settings.Interface.empty() ? Net::Addresses() : std::vector<std::string>{Settings.Interface};
 				if (Addresses != Known || Sockets.size() < 2)
 				{
 					Open(Addresses);
@@ -174,18 +129,12 @@ namespace Stage
 				std::this_thread::sleep_for(std::chrono::milliseconds(100));
 				continue;
 			}
-			std::vector<pollfd> Wait;
-			for (const auto& S : Sockets) Wait.push_back({S.first, POLLIN, 0});
-			if (poll(Wait.data(), nfds_t(Wait.size()), 100) <= 0) continue;
-			for (size_t I = 0; I < Wait.size(); I++)
-			{
-				if (!Wait[I].revents) continue;
-				for (ssize_t N; (N = recv(Wait[I].fd, Buffer.data(), Buffer.size(), 0)) >= 0;)
+			for (const size_t I : Net::Wait(Sockets, 100))
+				for (int N; (N = Net::Receive(Sockets[I].first, Buffer)) >= 0;)
 				{
 					Packet P;
 					if (Sockets[I].second ? ParseSacn(Buffer.data(), size_t(N), P) : ParseArtNet(Buffer.data(), size_t(N), P)) Store(P);
 				}
-			}
 		}
 		Close();
 	}
