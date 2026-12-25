@@ -66,7 +66,11 @@ if (how !== 'upload') {
   fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(inside, { recursive: true });
   fs.copyFileSync(path.join(here, 'licence.txt'), path.join(inside, 'Licence.txt'));
   if (system === 'Mac') { // ditto keeps the signature and the links inside an app
-    show('ditto', [path.join(app, 'App', `${name}.app`), path.join(inside, `${name}.app`)]); show('ditto', ['-c', '-k', '--keepParent', inside, zip]);
+    show('ditto', [path.join(app, 'App', `${name}.app`), path.join(inside, `${name}.app`)]);
+    const its = path.join(inside, `${name}.app`); // Unreal writes its own version there, and Finder shows it. A change needs a new signature
+    for (const key of ['CFBundleShortVersionString', 'CFBundleVersion']) show('plutil', ['-replace', key, '-string', version, path.join(its, 'Contents/Info.plist')]);
+    show('codesign', ['--force', '--sign', '-', '--preserve-metadata=identifier,entitlements,flags', its]); show('codesign', ['--verify', '--deep', '--strict', its]);
+    show('ditto', ['-c', '-k', '--keepParent', inside, zip]);
   } else {
     fs.cpSync(path.join(app, 'App', name), inside, { recursive: true }); // Windows brings a tar that writes zip files
     show(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe'), ['-a', '-c', '-f', zip, '-C', folder, name]);
