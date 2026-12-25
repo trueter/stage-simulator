@@ -68,8 +68,6 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	if (bAtOnce) Shown = Goal;
 }
 
-FStageView AStageCamera::Now() const { return {FString(), Shown.Eye(), Shown.Target, Shown.Fov}; }
-
 /** Takes away what would be in the way, such as the tent from above, until the next view. */
 void AStageCamera::Hide(const TArray<FString>& Names)
 {
@@ -94,6 +92,16 @@ bool AStageCamera::Sees(const FVector& Place, FVector2D& Out) const
 	if (There.X <= 1) return false;
 	Out = FVector2D(There.Y, -There.Z) / (There.X * 2 * FMath::Tan(FMath::DegreesToRadians(Shown.Fov / 2)));
 	return true;
+}
+
+FStageView AStageCamera::Now() const
+{
+	FStageView View;
+	View.At = Shown.Eye();
+	View.Look = Shown.Target;
+	View.Fov = Shown.Fov;
+	View.bHigh = Shown.bHigh;
+	return View;
 }
 
 void AStageCamera::Turn(const FVector2D& By)

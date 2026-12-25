@@ -32,6 +32,7 @@
 #include "WindowSight.h"
 
 static constexpr double Settle = 1.5, LongestSettle = 20, GiveUp = 10; // seconds: bounced light and smoothing need some frames after a change
+static constexpr double HighUp = 6000; // centimetres. Whoever wants to stand higher than that wants to see the city
 static constexpr int32 OverAll = 20; // plan mode has 10
 static constexpr int32 LongestWords = 160;
 static constexpr int32 WidestPicture = 1600, PictureQuality = 85;
@@ -391,13 +392,21 @@ FString FStageControl::Status(FJsonObject& Out) const
 	From->SetArrayField(TEXT("look"), Metres(Now.Look));
 	From->SetNumberField(TEXT("fov"), Now.Fov);
 	From->SetBoolField(TEXT("moving"), Camera->IsMoving());
+	if (Sky.IsValid() && !Sky->Moments().IsEmpty()) // as the compass in the window shows it
+	{
+		static const TCHAR* const Ways[] = {TEXT("north"), TEXT("north-east"), TEXT("east"), TEXT("south-east"), TEXT("south"), TEXT("south-west"), TEXT("west"), TEXT("north-west")};
+		const int32 Degrees = (FMath::RoundToInt(FMath::RadiansToDegrees(Sky->Compass(Camera->GetActorRightVector()))) + 270) % 360;
+		From->SetNumberField(TEXT("compassDegrees"), Degrees);
+		From->SetStringField(TEXT("looksTowards"), Ways[(Degrees + 22) / 45 % 8]);
+	}
 	Out.SetObjectField(TEXT("camera"), From);
 
 	SkyStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
-	for (const FStageView& View : Data.Views) Views.Add(MakeShared<FJsonValueString>(View.Name));
+	for (const TArray<FStageView>* Some : {&Data.Views, &Data.MoreViews})
+		for (const FStageView& View : *Some) Views.Add(MakeShared<FJsonValueString>(View.Name));
 	for (const FText& Name : Show->Demos()) Demos.Add(MakeShared<FJsonValueString>(Name.ToString()));
 	Out.SetArrayField(TEXT("views"), Views);
 	Out.SetArrayField(TEXT("demos"), Demos);
@@ -423,7 +432,9 @@ bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Pro
 	FString Name;
 	if (Ask.TryGetStringField(TEXT("view"), Name))
 	{
-		const FStageView* Found = Data.Views.FindByPredicate([&Name](const FStageView& View) { return View.Name.Equals(Name, ESearchCase::IgnoreCase); });
+		const auto IsIt = [&Name](const FStageView& View) { return View.Name.Equals(Name, ESearchCase::IgnoreCase); };
+		const FStageView* Found = Data.Views.FindByPredicate(IsIt);
+		if (!Found) Found = Data.MoreViews.FindByPredicate(IsIt);
 		if (Found) Out = *Found;
 		else Problem = FString::Printf(TEXT("There is no view \"%s\". The status lists them"), *Name);
 		return Found != nullptr;
@@ -433,6 +444,7 @@ bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Pro
 	double Fov = Out.Fov;
 	Ask.TryGetNumberField(TEXT("fov"), Fov);
 	Out.Fov = FMath::Clamp(Fov, 10., 100.);
+	Out.bHigh = Out.At.Z > HighUp;
 	Out.Name = TEXT("chosen by an agent");
 	return Problem.IsEmpty();
 }
