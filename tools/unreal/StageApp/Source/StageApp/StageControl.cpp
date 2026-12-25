@@ -52,6 +52,10 @@ static FString ControlFolder()
 
 /** What agents call the numbers of the laser, in the order of ELaserPart. */
 static const TCHAR* const LaserWords[AStageLaser::Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("speed"), TEXT("brightness")};
+/** And the light settings, in the order of ELightPart and ELightPlace. Only the sign has directions. */
+static const TCHAR* const LookWords[FLightLook::Parts] = {TEXT("brightness"), TEXT("speed"), TEXT("wireSpeed"), TEXT("inTurn"), TEXT("signSpeed")};
+static const TCHAR* const LookPlaces[FLightLook::Places] = {TEXT("flowers"), TEXT("pyramids"), TEXT("logo"), TEXT("edge")};
+static const TCHAR* const LookWays[FLightLook::Places] = {nullptr, nullptr, TEXT("logoClockwise"), TEXT("edgeClockwise")};
 
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
@@ -191,6 +195,36 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		TentStatus(Out);
+		return FString();
+	});
+	On(TEXT("looks"), TEXT("Changing the light settings"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid() || !Show->Look().IsThere()) return FString(TEXT("The app has no light settings. Its window says why"));
+		FLightLook& Look = Show->Look();
+		int32 Next[FLightLook::Places];
+		for (int32 I = 0; I < FLightLook::Places; I++)
+		{
+			FString Wanted;
+			Next[I] = INDEX_NONE;
+			if (!Ask.TryGetStringField(LookPlaces[I], Wanted)) continue;
+			const TArray<FText>& Patterns = Look.Patterns(ELightPlace(I));
+			Next[I] = Patterns.IndexOfByPredicate([&Wanted](const FText& Name) { return Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
+			if (Next[I] == INDEX_NONE) return FString::Printf(TEXT("There is no pattern \"%s\" for that. The status lists them"), *Wanted);
+		}
+		for (int32 I = 0; I < FLightLook::Places; I++)
+		{
+			bool bClockwise = false;
+			if (Next[I] != INDEX_NONE) Look.SetPattern(ELightPlace(I), Next[I]);
+			if (LookWays[I] && Ask.TryGetBoolField(LookWays[I], bClockwise)) Look.SetClockwise(ELightPlace(I), bClockwise);
+		}
+		for (int32 I = 0; I < FLightLook::Parts; I++)
+		{
+			double Value = 0;
+			if (Ask.TryGetNumberField(LookWords[I], Value)) Look.Set(ELightPart(I), Value);
+		}
+		ToStage();
+		Overlay->GoOn();
+		LooksStatus(Out);
 		return FString();
 	});
 	On(TEXT("flight"), TEXT("Running the demo flight"), [this](const FJsonObject& Ask, FJsonObject& Out)
@@ -471,6 +505,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	SkyStatus(Out);
 	LaserStatus(Out);
 	TentStatus(Out);
+	LooksStatus(Out);
 	FlightStatus(Out);
 	PlanStatus(Out);
 
@@ -526,6 +561,30 @@ void FStageControl::TentStatus(FJsonObject& Out) const
 	Its->SetBoolField(TEXT("shows"), Dark.IsEmpty() && Tent->Bright() > 0);
 	if (!Dark.IsEmpty()) Its->SetStringField(TEXT("note"), Dark.ToString());
 	Out.SetObjectField(TEXT("tentVideo"), Its);
+}
+
+void FStageControl::LooksStatus(FJsonObject& Out) const
+{
+	if (!Show.IsValid() || !Show->Look().IsThere()) return;
+	const FLightLook& Look = Show->Look();
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	const FText Note = Show->LookNote();
+	if (!Note.IsEmpty()) Its->SetStringField(TEXT("note"), Note.ToString());
+	for (int32 I = 0; I < FLightLook::Parts; I++) Its->SetNumberField(LookWords[I], FMath::RoundToDouble(Look.Get(ELightPart(I)) * 100) / 100);
+	for (int32 I = 0; I < FLightLook::Places; I++)
+	{
+		Its->SetStringField(LookPlaces[I], Look.Patterns(ELightPlace(I))[Look.Pattern(ELightPlace(I))].ToString());
+		if (LookWays[I]) Its->SetBoolField(LookWays[I], Look.IsClockwise(ELightPlace(I)));
+	}
+	const auto List = [&Its, &Look](const TCHAR* Name, ELightPlace Place)
+	{
+		TArray<TSharedPtr<FJsonValue>> Names;
+		for (const FText& One : Look.Patterns(Place)) Names.Add(MakeShared<FJsonValueString>(One.ToString()));
+		Its->SetArrayField(Name, Names);
+	};
+	List(TEXT("wirePatterns"), ELightPlace::Spirals);
+	List(TEXT("signPatterns"), ELightPlace::Logo);
+	Out.SetObjectField(TEXT("lightSettings"), Its);
 }
 
 void FStageControl::FlightStatus(FJsonObject& Out) const

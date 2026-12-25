@@ -19,6 +19,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "FlightPanel.h"
 #include "LaserPanel.h"
+#include "LooksPanel.h"
 #include "StageCamera.h"
 #include "StageData.h"
 #include "StageFlight.h"
@@ -144,6 +145,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { Open(bTime); }, [this] { return bTime; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Looks", "Light settings"), [this] { Open(bLooks); }, [this] { return bLooks; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
@@ -157,6 +159,11 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
 				SNew(SLaserPanel, Args._Laser).Visibility_Lambda([this] { return bLaser ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SNew(SLooksPanel, InShow).Visibility_Lambda([this] { return bLooks ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
@@ -216,7 +223,7 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bPanel)
 {
 	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = bFlight = false;
+	bTime = bLaser = bDemos = bFlight = bLooks = false;
 	bPanel = bOpen;
 	Awake();
 }

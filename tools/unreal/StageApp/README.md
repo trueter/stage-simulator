@@ -16,6 +16,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 1 to 9, or the buttons | Flies to a view. More views has the other eight of the stage page, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city |
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them with a slider for [the video on the tent](#the-video-on-the-tent) |
+| Light settings | [Brightness, speed and patterns](#the-light-settings) of all light demos |
 | T, or Time of day | Clock, clouds and haze, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
@@ -62,6 +63,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `begin_work`, `next_step`, `finish_work` | Takes control under a name, with a goal and steps, says which step it is at, and gives control up |
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
+| `set_light_settings` | [Brightness, speed and patterns](#the-light-settings) of all light demos |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, speed and brightness |
@@ -129,7 +131,7 @@ What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (th
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
 - `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds), [the sky](#the-sky-and-the-time-of-day), [mirror balls and candles](#mirror-balls-and-candles) and [the laser](#the-laser).
-- `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The colours of the video on the tent come after the channels in the same frame. The laser is not part of it.
+- `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The colours of the video on the tent come after the channels in the same frame, and behind them is what people have chosen in the [light settings](#the-light-settings). The laser is not part of it.
 - `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `plan.ts` writes `Content/Data/plan.txt`, the drawing for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageApp/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
@@ -236,11 +238,21 @@ When it gets dark, every light demo projects three colours on the inner side of 
 
 `tent.test.ts` compares colours, brightness and speed with the page for every light program, and runs the pattern on the processor.
 
+## The light settings
+
+What the page has in its Lights panel, for all light demos: brightness and speed, one of 14 patterns along the wire for the flowers and the legs of the pyramids, and one of nine patterns and a direction for each of the two parts of the Why Not sign. In turn says how far one flower is behind the one before. The button Light settings and the tool `set_light_settings` for agents change the same things. They say nothing to live light data.
+
+- Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles and the video on the tent. All demos still come in turn every 24 seconds. Unlike on the page, the clouds go on at their own speed.
+- During [the demo flight](#the-demo-flight) every program has its own patterns at the usual speed, and only the brightness counts. Whoever picks a pattern or a direction ends the flight.
+- `looks.ts` writes the names and limits of the page into `Content/Data/looks.json`. `LightLook` knows what is chosen, and `LooksPanel` has the buttons. `DemoPlayer` keeps the clocks and hands everything to `demos.ts` in the frame itself, behind the video on the tent.
+
+`looks.test.ts` compares the colours with those of the page for several choices, and tries the clocks.
+
 ## The demo flight
 
 One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the page: every light program and every laser pattern has its hour. The panel has play, back and next for its parts, a slider for its seconds, Stand still and Fly along.
 
-- Whoever moves the camera, or picks a view, has it from then on, while the day and the lights go on. Fly along gives it back. Whoever picks a pattern, a colour or a direction for the laser has the laser. A light demo or a time of day that somebody picks ends the flight, and what shows just then stays.
+- Whoever moves the camera, or picks a view, has it from then on, while the day and the lights go on. Fly along gives it back. Whoever picks a pattern, a colour or a direction for the laser has the laser. A light demo, a pattern from the [light settings](#the-light-settings) or a time of day that somebody picks ends the flight, and what shows just then stays.
 - Live light data goes first here too. The camera and the day go on meanwhile, and the light demo comes back when the data ends.
 - While it stands still, so do the light demo, the laser, the mirror balls and the clouds. The camera can look around.
 - The route and its times are in the stage's `show.ts`, the curve through them is in `packages/core/src/flight.ts`. `flight.ts` writes the curve into `Content/Data/flight.json`. `Source/StageApp/Flight.h` flies it and knows nothing about Unreal. `StageFlight` leads camera, clock, light demos and laser with it, and `FlightPanel` has the buttons.

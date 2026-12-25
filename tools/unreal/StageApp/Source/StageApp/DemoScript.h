@@ -16,6 +16,19 @@ namespace Stage
 		float Strength = 0, Speed = 0;
 	};
 
+	/** What people have chosen for all light programs. demos.ts reads it behind the Tent, in this order. The patterns count from 0, which is the one of the program. */
+	struct Choices
+	{
+		double Level = 1;               // how bright
+		double Spirals = 0, Poles = 0;  // pattern
+		double WireTime = 0, Turn = .5; // the seconds that spirals and poles have run, and how far one of them is behind the one before
+		double Logo = 0, LogoWay = 1;   // the sign in two parts: pattern, and 1 for clockwise or -1
+		double Edge = 0, EdgeWay = -1;
+		double SignTime = 0, Clock = 0; // the seconds that the sign has run, and real ones
+
+		bool operator==(const Choices&) const = default;
+	};
+
 	/** Use it from one thread only. */
 	class DemoScript
 	{
@@ -26,11 +39,11 @@ namespace Stage
 		DemoScript(const DemoScript&) = delete;
 		DemoScript& operator=(const DemoScript&) = delete;
 
-		/** Fills Frame. Choice: a number from Names. Gives back the number of the program that shows, or -1. */
-		int Draw(int Choice, double Seconds);
+		/** Fills Frame. Choice: a number from Names. Seconds: the time of the program, which can run faster or slower. Gives back the number of the program that shows, or -1. */
+		int Draw(int Choice, double Seconds, const Choices& With);
 
 		std::vector<std::string> Names; // the first one plays all others in turn
-		std::vector<uint8_t> Frame;     // the script writes straight into it, so it never changes its size. A Tent comes after the channels
+		std::vector<uint8_t> Frame;     // the script writes straight into it, so it never changes its size. A Tent and the Choices come after the channels
 		std::string Problem;
 
 	private:

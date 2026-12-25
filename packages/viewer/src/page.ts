@@ -1,17 +1,17 @@
 // The page's own parts, in plain HTML: the same frame for every stage. The viewer fills in the buttons and hides what a stage does not have.
 // Round the picture: title and clock at the top left, a free corner at the top right, full screen at the bottom left, play buttons at the bottom right. Extras add to the corner and the play buttons.
-import { LASER_RANGES, TENT_RANGE } from '@stage/lights';
+import { wordsOf } from '@stage/core';
+import { LASER_RANGES, LIGHT_RANGES, TENT_RANGE } from '@stage/lights';
 import type { EventDefinition, StageDefinition, Words } from '@stage/core';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-
-export const wordsOf = (def: StageDefinition): Words => ({ spirals: 'Spirals', poles: 'Poles', both: 'Spirals and poles', sign: 'Round sign', signParts: ['Inside', 'Edge'], ...def.words });
 
 /** The parts as they are while the stage loads. index.html has them already, so that they show before any script arrives. poster: a picture of the stage to look at until then. */
 export const page = ({ title, site }: EventDefinition, def: StageDefinition, poster = '') => frame(title, def, wordsOf(def), site.opens ?? 18.55, poster);
 const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 /** A slider with its value beside it. unit: % or ×, or nothing for a number that the viewer writes itself. by: what may take it over, the demo or live light data. */
 const slider = (label: string, id: string, max: number, step: number, value: number, { unit = '', min = 0, wrap = '', by = '' } = {}) => `<label class="sl"${wrap && ` id="${wrap}"`}${by && ` data-by="${by}"`}>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"${unit && ` data-unit="${unit}"`}${by && ' aria-describedby="over"'}><output for="${id}"></output></label>`;
+const lightSlider = (label: string, id: string, what: keyof typeof LIGHT_RANGES, more: { unit: string; by?: string }) => { const { min, max, step, opens } = LIGHT_RANGES[what]; return slider(label, id, max, step, opens, { min, ...more }); };
 const laserSlider = (label: string, what: keyof typeof LASER_RANGES, value: number) => { const { min, max, step } = LASER_RANGES[what]; return slider(label, 'l-' + what, max, step, value, { min }); };
 const tab = (id: string, name: string, paths: string, gone = false) => `<button inert aria-controls="${id}"${gone ? ' hidden' : ''}>${icon(paths)}${name}</button>`;
 
@@ -26,12 +26,12 @@ const frame = (title: string, def: StageDefinition, words: Words, opens: number,
 <button id="follow" aria-pressed="true" title="Follow camera" hidden>${icon('<path d="M3 8h9v8H3zM12 11l5-3v8l-5-3M20 9v6"/>')}<span>Follow camera</span></button><div id="plays"></div></div></main>
 <div id="grab" inert><button id="more" aria-expanded="false" aria-label="Show more of the panel"><i></i></button><button id="shut" aria-label="Close the panel">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
 <section id="p-time" inert><div><input type="range" id="hour" min="12" max="36" step=".05" value="${opens < 12 ? opens + 24 : opens}" aria-label="Time of day"><div id="scale"><span>12:00</span><span>18:00</span><span>0:00</span><span>6:00</span><span>12:00</span></div></div><div class="chips" id="times"></div>${slider('Clouds', 'clouds', 1, .01, .55, { unit: '%' })}${slider('Haze', 'haze', 1, .05, .4, { unit: '%' })}${slider('People', 'folk', 1, .05, 1, { unit: '%', wrap: 'l-folk' })}</section>
-<section id="p-light" inert hidden><div id="main">${slider('Brightness', 'master', 1, .01, 1, { unit: '%', by: 'live' })}${slider('Speed', 'speed', 2, .05, 1, { unit: '×', by: 'demo live' })}<div id="quick"></div></div>
+<section id="p-light" inert hidden><div id="main">${lightSlider('Brightness', 'master', 'bright', { unit: '%', by: 'live' })}${lightSlider('Speed', 'speed', 'speed', { unit: '×', by: 'demo live' })}<div id="quick"></div></div>
 <h2>Programs</h2><p id="over" role="status" hidden></p><div class="cards three" id="programs" data-by="demo live"></div>${slider('Tent video', 'proj', TENT_RANGE.max, TENT_RANGE.step, 1, { min: TENT_RANGE.min, unit: '%', wrap: 'l-proj', by: 'live' })}
 <div id="parts"><details id="wire" data-by="demo live"><summary>Patterns along the wire<small id="wire-is"></small></summary><div class="chips" id="target"></div><div class="chips" id="flowers"></div>
-${slider('Speed', 'f-speed', 3, .05, 1, { unit: '×' })}${slider('In turn', 'f-spread', 1, .05, .5, { unit: '%' })}</details>
+${lightSlider('Speed', 'f-speed', 'wires', { unit: '×' })}${lightSlider('In turn', 'f-spread', 'turn', { unit: '%' })}</details>
 <details id="sign" data-by="demo live"><summary>${esc(words.sign)}<small id="sign-is"></small></summary><div class="chips" id="s-part"></div><div class="chips" id="s-fx"></div><div class="chips" id="s-dir"></div>
-${slider('Speed', 's-speed', 3, .05, 1, { unit: '×' })}</details></div></section>
+${lightSlider('Speed', 's-speed', 'sign', { unit: '×' })}</details></div></section>
 <section id="p-laser" inert hidden><p id="over-laser" role="status" hidden></p><div class="two"><label class="sw"><input type="checkbox" id="l-on"> Laser on</label><label class="sw"><input type="checkbox" id="l-auto" checked> Let the demo run it</label></div>
 <div class="chips" id="l-pattern"></div><div class="chips" id="l-color"></div>
 ${laserSlider('Beams', 'beams', 14)}${laserSlider('Spread', 'spread', 70)}${laserSlider('Up or down', 'tilt', -4)}${laserSlider('Speed', 'speed', .5)}${laserSlider('Brightness', 'bright', .8)}</section>

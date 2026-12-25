@@ -55,6 +55,7 @@ void AStageGame::BeginPlay()
 	{
 		Show = GetWorld()->SpawnActor<AStageShow>();
 		Show->Begin(Data);
+		Problem = Show->Look().Begin(); // the light demos play without it too
 		if (Camera) Camera->GoTo(Data.Views[0], true);
 	}
 	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();

@@ -1,5 +1,6 @@
 #include "DemoScript.h"
 
+#include <cstring>
 #include <type_traits>
 
 #ifdef _WIN32
@@ -211,7 +212,7 @@ private:
 
 namespace Stage
 {
-	DemoScript::DemoScript(const std::string& Script, size_t InSize) : Frame(InSize + sizeof(Tent))
+	DemoScript::DemoScript(const std::string& Script, size_t InSize) : Frame(InSize + sizeof(Tent) + sizeof(Choices))
 	{
 		Own = std::make_unique<Engine>(Problem);
 		if (!Problem.empty() || !Own->Run(Script)) return;
@@ -227,5 +228,10 @@ namespace Stage
 
 	DemoScript::~DemoScript() = default;
 
-	int DemoScript::Draw(int Choice, double Seconds) { return Names.empty() || !Problem.empty() ? -1 : Own->Draw(Choice, Seconds); }
+	int DemoScript::Draw(int Choice, double Seconds, const Choices& With)
+	{
+		if (Names.empty() || !Problem.empty()) return -1;
+		std::memcpy(Frame.data() + Frame.size() - sizeof(Choices), &With, sizeof(Choices));
+		return Own->Draw(Choice, Seconds);
+	}
 }

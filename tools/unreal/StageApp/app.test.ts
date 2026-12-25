@@ -12,6 +12,7 @@ import { startBridge } from '../../bridge/server.ts';
 import { channelMap, lightPoints, pixelMap, run } from '@stage/lights';
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
 import { appData, dataFiles, demoScript, runsOf } from './app.ts';
+import { CHOICE_BYTES, TENT_BYTES } from './Tests/demo-frame.ts';
 
 const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0;
 const mingw = 'x86_64-w64-mingw32-g++-posix', has = (...names: string[]) => names.every(name => spawnSync('which', [name]).status === 0), windows = process.platform === 'linux' && has(mingw, 'wine');
@@ -119,7 +120,7 @@ for (const system of PLAYERS) test(`the app plays the light programs of the stag
   const { status, stdout, stderr } = spawnSync(file, [...first, script, size, ...programs.flatMap((_, i) => [i + 1, when[i], i + 1, when[i] + 5])].map(String), { encoding: 'utf8', maxBuffer: 1 << 26, env }); assert.equal(status, 0, stderr);
   const lines = stdout.trim().split(/\r?\n/), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24);
   programs.forEach((p, i) => {
-    const line = lines[i * 2 + 1], cut = line.lastIndexOf(' '), got = Buffer.from(line.slice(cut + 1), 'hex'); assert.equal(line.slice(0, cut), p.name); assert.equal(got.length, size + 44); // the video on the tent comes after the channels
+    const line = lines[i * 2 + 1], cut = line.lastIndexOf(' '), got = Buffer.from(line.slice(cut + 1), 'hex'); assert.equal(line.slice(0, cut), p.name); assert.equal(got.length, size + TENT_BYTES + CHOICE_BYTES);
     run(px, p, p, 1, when[i] + 5, 1, buf, spill);
     // The two engines calculate alike but for the last digit, and the app has its places rounded. Now and then that turns a dot on or off that is close to the edge.
     let other = 0; for (let k = 0; k < px.length; k++) if (at[k] >= 0 && [0, 1, 2].some(c => Math.abs(got[at[k] + c] - buf[k * 4 + c]) > 2)) other++;

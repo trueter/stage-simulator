@@ -1,6 +1,6 @@
 // The page: panels, views, the demo and the files, for any stage of any event.
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { clock, createFlight, createSky, defaults, exportFiles, outline } from '@stage/core';
+import { clock, createFlight, createSky, defaults, exportFiles, outline, wordsOf } from '@stage/core';
 import type { EventDefinition, Fixture, Point2, View } from '@stage/core';
 import { byName, EVENING, LASER_COLORS, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
 import { createScene, laserDefaults, QUALITIES } from '@stage/renderer';
@@ -10,7 +10,7 @@ import type { Extra, MakeExtra } from './extras.ts';
 import { fixturesPanel } from './fixtures.ts';
 import { fullScreen } from './full.ts';
 import { TAP, watchGrip } from './grip.ts';
-import { esc, page, wordsOf } from './page.ts';
+import { esc, page } from './page.ts';
 import { createPlayback } from './playback.ts';
 import { browserStorage, createPrefs, read, write } from './prefs.ts';
 import { previews } from './previews.ts';
