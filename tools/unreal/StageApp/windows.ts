@@ -100,7 +100,7 @@ function makeLevel(engine: string) {
   const report = path.join(saved, 'level.json'), log = path.join(saved, 'level.log');
   remove(at('Content', 'Stage'), at('Content', 'Live'), at('Content', 'Sky'), at('Content', 'StageTest.umap'), at('Content', 'Show.umap'), report);
   fs.cpSync(path.join(built, 'Stage'), at('Content', 'Stage'), { recursive: true }); fs.copyFileSync(path.join(built, 'StageTest.umap'), at('Content', 'StageTest.umap'));
-  run(path.join(engine, 'Binaries', 'Win64', 'UnrealEditor-Cmd.exe'), [`"${project}"`, '-run=pythonscript', `-script="${at('Scripts', 'level.py')}"`, '-unattended', '-nosplash', '-nullrhi'], log);
+  run(path.join(engine, 'Binaries', 'Win64', 'UnrealEditor-Cmd.exe'), [`"${project}"`, '-run=pythonscript', `-script="${at('Scripts', 'level.py')}"`, '-unattended', '-nosplash', '-AllowCommandletRendering'], log);
   if (!fs.existsSync(report)) failed('The level was not made', log);
   const text = fs.readFileSync(report, 'utf8'); console.log(text); if (JSON.parse(text).error) process.exit(1);
   fs.writeFileSync(madeFile('level'), now);
