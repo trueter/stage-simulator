@@ -20,7 +20,7 @@ struct Hour
 	Three SunDir, MoonDir;
 	Three KeyDir, KeyColour;          // sun or moon, whichever lights the place
 	float KeyStrength;
-	Three Above;                      // light from the whole sky
+	Three Above, Below;               // light from the whole sky, and from the plain
 	float Ambient;
 	Three Fog;                        // the air far away
 	Three Zenith, Near, Far, Sun;     // colours of the sky, see Shaders/Sky.ush

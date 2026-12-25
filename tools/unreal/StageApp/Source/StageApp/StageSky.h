@@ -45,6 +45,9 @@ public:
 	FText PartOfDay() const;
 	const TArray<FMoment>& Moments() const { return Buttons; }
 
+	/** Sun, moon and sky as they are now, in the page's light, and how many candela one unit of that light is. */
+	const Stage::Hour& Light() const { return Now; }
+	float Candela() const { return Balance.Candela; }
 	/** 0 by day, 1 at night. */
 	float Night() const { return Now.Night; }
 	/** How high up the camera is: 0 anywhere near the stage, 1 where the whole city lies below. */
@@ -59,7 +62,7 @@ public:
 
 private:
 	FString Load();
-	void Light();
+	void Shine();
 
 	std::vector<Stage::Hour> Day;
 	TArray<FMoment> Parts, Buttons;

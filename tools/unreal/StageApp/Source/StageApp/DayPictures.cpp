@@ -36,6 +36,7 @@ void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageS
 	};
 	for (const FStageView& From : Data.Views)
 		if (From.Name == TEXT("Crowd") || From.Name == TEXT("Outside")) Add(From, {});
+	Add(ViewOf(TEXT("Disco balls"), FVector(-.6, 1.7, 3.6), FVector(0, 3.05, .3), 42), {TEXT("Midday"), TEXT("Sunset"), TEXT("Night")});
 	Add(ViewOf(TEXT("East"), FVector(0, 2, 22), FVector(4, 5, 60), 50), {TEXT("Dawn"), TEXT("Sunrise"), TEXT("Afternoon"), TEXT("Night")});
 	Add(ViewOf(TEXT("West"), FVector(4, 2, -16), FVector(-10, 5, -56), 50), {TEXT("Midday"), TEXT("Sunset"), TEXT("Dusk")});
 	Add(ViewOf(TEXT("Up"), FVector(0, 2, 16), FVector(-8, 14, 26), 60), {TEXT("Midday"), TEXT("Night")});

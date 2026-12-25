@@ -2,7 +2,7 @@
 
 The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
-It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the fourth channel of the sign's filled areas are not shown, nor are the crowd, the candles and the disco balls.
+It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the fourth channel of the sign's filled areas are not shown, nor are the crowd and the candles.
 
 ## Looking around
 
@@ -94,7 +94,7 @@ What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (th
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `../StageTest/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
-- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds) and [the sky](#the-sky-and-the-time-of-day).
+- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds), [the sky](#the-sky-and-the-time-of-day) and [the mirror balls](#the-mirror-balls).
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
 - `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
@@ -166,6 +166,17 @@ On the M1 Max `./app.sh day` had 100 to 125 frames a second at all 23 stops, on 
 - The view From above takes the tent away until the next view.
 
 `sky.test.ts` compares the paint of the plain with four pictures of the page's (`Tests/ground.png`), from the ground to 1,500 metres up: 0 to 2.4% apart, without light and with an even colour in place of the painted sand. It also checks that every corner of the 24,000 blades is where the page has it.
+
+## The mirror balls
+
+Six mirror balls hang over the booth. Each of their small mirrors shows what it points at: the stage lights, sky or ground, sun or moon. Two of the balls throw moving spots of light round the stage at night.
+
+- They have no address of their own. `sparkle.ts` writes which channels light which zone of the stage, and `Sparkle.h` adds up how much light every zone gives now. So the balls follow a demo and light data from MadMapper alike.
+- `Shaders/Mirror.ush` has the mirrors and the spots, as `mirror-shader.ts` has them for the page. What a mirror sees of the stage comes from the stage's own `look.ts`. `Scripts/ground.py` puts the mirrors into a material, and `Source/StageLight/MirrorPass.cpp` adds the spots to everything round the balls in one step.
+- The spots go through things that stand in their way, as on the page.
+- There is nothing to switch, so agents have no tool for them.
+
+`sparkle.test.ts` runs both on the processor and compares them with pictures of the page (`Tests/mirror.png`): 0.2 to 1.4% apart. It also checks that every zone gives as much light as on the page.
 
 ## One shader for all LEDs
 

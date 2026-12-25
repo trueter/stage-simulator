@@ -32,6 +32,8 @@ public:
 	const TArray<FText>& Demos();
 	/** Plays a program from Demos, or shows the planned colours for -1. Light data that arrives takes over again. */
 	void Pick(int32 Demo);
+	/** The frame that shows now. */
+	const std::vector<uint8_t>& Shown() const { return Showing ? *Showing : Newest; }
 	/** What was picked last, or -1. */
 	int32 Picked() const { return Choice; }
 	/** Leaves the light as it is until it is called with false. */
@@ -51,6 +53,7 @@ private:
 	TUniquePtr<Stage::Receiver> Receiver;
 	TUniquePtr<Stage::DemoPlayer> Player;
 	std::vector<uint8_t> Newest;
+	const std::vector<uint8_t>* Showing = nullptr; // Newest, or the plan of Data
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
 	double LightMs = 0;

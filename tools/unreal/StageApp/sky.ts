@@ -17,11 +17,11 @@ const REACH = .008;
 
 /** What a row says, in the order of FStageHour in Source/StageApp/StageSky.h. Directions as on the page: x to the audience's right, y up, z towards the audience. */
 export const HOUR = {
-  SunDir: 3, MoonDir: 3, KeyDir: 3, KeyColour: 3, KeyStrength: 1, Above: 3, Ambient: 1, Fog: 3, Zenith: 3, Near: 3, Far: 3, Sun: 3, SunStrength: 1, Exposure: 1, Night: 1, Clear: 1, Milky: 1, Stars: 1, TurnX: 3, TurnY: 3, TurnZ: 3,
+  SunDir: 3, MoonDir: 3, KeyDir: 3, KeyColour: 3, KeyStrength: 1, Above: 3, Below: 3, Ambient: 1, Fog: 3, Zenith: 3, Near: 3, Far: 3, Sun: 3, SunStrength: 1, Exposure: 1, Night: 1, Clear: 1, Milky: 1, Stars: 1, TurnX: 3, TurnY: 3, TurnZ: 3,
 };
 function row(sky: Sky, hour: number): Record<keyof typeof HOUR, number | number[]> {
   const d = daylight(sky, hour), [TurnX, TurnY, TurnZ] = sky.skyTurn(d.hour);
-  return { SunDir: d.sunDir, MoonDir: d.moonDir, KeyDir: d.key.dir, KeyColour: d.key.colour, KeyStrength: d.key.strength, Above: d.above, Ambient: d.ambient, Fog: d.fog, Zenith: d.zenith, Near: d.near, Far: d.far, Sun: d.sun, SunStrength: d.sunI, Exposure: d.exposure, Night: d.night, Clear: d.clear, Milky: d.milky, Stars: d.stars, TurnX, TurnY, TurnZ };
+  return { SunDir: d.sunDir, MoonDir: d.moonDir, KeyDir: d.key.dir, KeyColour: d.key.colour, KeyStrength: d.key.strength, Above: d.above, Below: d.below, Ambient: d.ambient, Fog: d.fog, Zenith: d.zenith, Near: d.near, Far: d.far, Sun: d.sun, SunStrength: d.sunI, Exposure: d.exposure, Night: d.night, Clear: d.clear, Milky: d.milky, Stars: d.stars, TurnX, TurnY, TurnZ };
 }
 
 /** The place of a direction on the folded square, 0 to 1. As SkyFold in Shaders/Sky.ush. */

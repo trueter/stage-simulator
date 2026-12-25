@@ -20,6 +20,7 @@
 #include "StagePlain.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageSparkle.h"
 #include "UnrealClient.h"
 #include "WindowSight.h"
 
@@ -42,7 +43,7 @@ void AStageGame::BeginPlay()
 	FString Line; // -StageSet=r.One=1+r.Two=0 tries engine settings, in the packaged app too
 	if (FParse::Value(FCommandLine::Get(), TEXT("StageSet="), Line)) Try(Line);
 
-	const FString Problem = Data.Load();
+	FString Problem = Data.Load();
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	AStageCamera* Camera = Player ? Cast<AStageCamera>(Player->GetPawn()) : nullptr;
 	AStageShow* Show = nullptr;
@@ -53,8 +54,9 @@ void AStageGame::BeginPlay()
 		if (Camera) Camera->GoTo(Data.Views[0], true);
 	}
 	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();
-	const FString NoSky = Sky->Begin(), NoPlain = GetWorld()->SpawnActor<AStagePlain>()->Begin(); // the stage shows without them too
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, !Problem.IsEmpty() ? Problem : !NoSky.IsEmpty() ? NoSky : NoPlain);
+	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), GetWorld()->SpawnActor<AStageSparkle>()->Begin(Show, Sky)}) // the stage shows without them too
+		if (Problem.IsEmpty()) Problem = Missing;
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show);
 	if (Player)
