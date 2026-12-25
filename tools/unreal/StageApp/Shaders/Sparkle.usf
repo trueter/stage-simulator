@@ -8,7 +8,8 @@ Texture2D SurfaceNormal;
 Texture2D SurfaceKind;
 Texture2D SurfacePaint;
 Texture2D SurfaceDepth;
-float3 SparkleFirst, SparkleSecond; // the two balls, as seen from the camera, in centimetres
+float3 SparkleFirst;                // the two balls, as seen from the camera, in centimetres. One parameter a line: Unreal's compiler for Direct3D fails on two
+float3 SparkleSecond;
 float3 SparkleSpots;                // the light of a spot
 float SparkleSpin;
 float4 SparkleCandles[8];           // where they are, as seen from the camera, in centimetres
