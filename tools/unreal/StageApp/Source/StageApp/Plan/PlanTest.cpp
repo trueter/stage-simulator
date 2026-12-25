@@ -81,6 +81,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	}});
 	Steps.Add({TEXT("typed"), [this]
 	{
+		High = Mode.Board->Seen().High;
 		Hand = Mode.Page->FieldAt();
 		Click();
 		Write(TEXT("5,25"));
@@ -88,6 +89,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	}});
 	Steps.Add({TEXT("corrected"), [this]
 	{
+		Say(FString::Printf(TEXT("With the button to copy, the drawing is %s"), FMath::Abs(Mode.Board->Seen().High - High) < .01 ? TEXT("as high as before") : TEXT("not as high as before")));
 		Tap(EKeys::Enter);
 		Say(FString::Printf(TEXT("After Enter the card is %s"), Mode.Board->Picked() ? TEXT("still there") : TEXT("closed")));
 		Tap(EKeys::One);
