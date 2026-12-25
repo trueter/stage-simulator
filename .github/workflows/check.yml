@@ -36,6 +36,15 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      # Without these, the tests of the app's Windows code and of its shaders are left out or can't be compiled
+      - name: Get what the tests on Linux need
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++-mingw-w64-x86-64-posix wine wine64 xvfb xauth
+      - name: Get what the tests on Windows need
+        if: runner.os == 'Windows' # the clang++ that is there is too old for the Visual Studio that is there
+        run: |
+          /c/msys64/usr/bin/pacman -Sy --noconfirm --needed mingw-w64-clang-x86_64-clang
+          echo 'C:\msys64\clang64\bin' >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test

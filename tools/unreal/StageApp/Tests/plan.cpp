@@ -1,4 +1,5 @@
 // Runs plan mode without Unreal: plan <plan.txt>   Reads orders, one a line, and prints what came of them. plan.test.ts uses it.
+#include "plain-output.h"
 #include <cstdio>
 #include <fstream>
 #include <iostream>
