@@ -381,7 +381,9 @@ void SStageOverlay::LookFrom(const FStageView& View, bool bAtOnce)
 	if (!Camera.IsValid()) return;
 	Camera->GoTo(View, bAtOnce);
 	ViewName = View.Name;
-	if (View.Hour >= 0 && Sky.IsValid() && Sky->Night() < .98f) Sky->GlideTo(View.Hour); // some belong to an hour of the night
+	if (View.Hour < 0 || !Sky.IsValid() || Sky->Night() >= .98f) return; // some belong to an hour of the night
+	if (bAtOnce) Sky->SetHour(View.Hour);
+	else Sky->GlideTo(View.Hour);
 }
 
 void SStageOverlay::ToggleLog()

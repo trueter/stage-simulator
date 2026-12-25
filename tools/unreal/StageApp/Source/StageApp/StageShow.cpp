@@ -162,7 +162,6 @@ void AStageShow::Pause(bool bOn)
 void AStageShow::Show(const std::vector<uint8_t>& Frame)
 {
 	const double Began = FPlatformTime::Seconds();
-	Showing = &Frame;
 	const int32 Pitch = Data->Wide * 4;
 	uint8* Picture = static_cast<uint8*>(FMemory::MallocZeroed(Pitch * Data->Tall));
 	for (const FStageDots& D : Data->Dots)

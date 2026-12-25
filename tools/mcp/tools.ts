@@ -79,8 +79,8 @@ const answer = (work: () => Promise<CallToolResult>) => work().catch((e: Error):
 
 const place = (what: string) => z.array(z.number()).length(3).describe(`${what}, as [x, y, z] in metres`);
 const camera = {
-  view: z.string().optional().describe('One of the views that get_status lists, such as "Crowd"'),
-  at: place('Where the camera stands').optional(), look: place('What it looks at').optional(),
+  view: z.string().optional().describe('One of the views that get_status lists, such as "Crowd". By day some of them, such as "Sunrise", also set the clock'),
+  at: place('Where the camera stands. It stays within 60 metres of what it looks at. More than 60 metres up it sees the whole city instead, looks down at 43 degrees or more, and can be 2,600 metres away').optional(), look: place('What it looks at').optional(),
   fov: z.number().min(10).max(100).optional().describe('Angle from top to bottom in degrees, 50 without it'),
 };
 const pixel = z.array(z.number()).length(2).describe('[x, y] in the last picture, from its top left');
@@ -93,7 +93,7 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera, pause, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, pause, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
   server.registerTool('take_picture', {
     description: 'A picture of the stage from the app. With a view, or with at and look, the camera goes there first and stays there, and a pause or plan mode ends. Without them it shows what the window shows now, also the drawing if plan mode is open.',
