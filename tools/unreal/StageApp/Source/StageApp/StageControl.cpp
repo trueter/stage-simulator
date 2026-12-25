@@ -26,6 +26,7 @@
 #include "StageData.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
+#include "StageSky.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
 #include "WindowSight.h"
@@ -62,8 +63,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -122,6 +123,26 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		Show->Paint(Frame);
+		return FString();
+	});
+	On(TEXT("sky"), TEXT("Changing the time of day"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Sky.IsValid() || Sky->Moments().IsEmpty()) return FString(TEXT("The app has no sky. Its window says why"));
+		FString Name;
+		double Hour = 0, Share = 0;
+		const bool bHour = Ask.TryGetNumberField(TEXT("hour"), Hour);
+		if (Ask.TryGetStringField(TEXT("moment"), Name))
+		{
+			const AStageSky::FMoment* Found = Sky->Moments().FindByPredicate([&Name](const AStageSky::FMoment& M) { return M.Name.ToString().Equals(Name, ESearchCase::IgnoreCase); });
+			if (!Found) return FString::Printf(TEXT("There is no moment \"%s\". The status lists them"), *Name);
+			Sky->SetHour(Found->Hour);
+		}
+		else if (bHour) Sky->SetHour(Hour);
+		if (Ask.TryGetNumberField(TEXT("clouds"), Share)) Sky->SetClouds(float(Share));
+		if (Ask.TryGetNumberField(TEXT("haze"), Share)) Sky->SetHaze(float(Share));
+		ToStage();
+		Overlay->ChangeTime();
+		SkyStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -371,6 +392,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	From->SetBoolField(TEXT("moving"), Camera->IsMoving());
 	Out.SetObjectField(TEXT("camera"), From);
 
+	SkyStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -379,6 +401,20 @@ FString FStageControl::Status(FJsonObject& Out) const
 	Out.SetArrayField(TEXT("views"), Views);
 	Out.SetArrayField(TEXT("demos"), Demos);
 	return FString();
+}
+
+void FStageControl::SkyStatus(FJsonObject& Out) const
+{
+	if (!Sky.IsValid() || Sky->Moments().IsEmpty()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetStringField(TEXT("clock"), Sky->ClockText().ToString());
+	Its->SetStringField(TEXT("partOfDay"), Sky->PartOfDay().ToString());
+	Its->SetNumberField(TEXT("cloudsPercent"), FMath::RoundToInt(Sky->Clouds() * 100));
+	Its->SetNumberField(TEXT("hazePercent"), FMath::RoundToInt(Sky->Haze() * 100));
+	TArray<TSharedPtr<FJsonValue>> Moments;
+	for (const AStageSky::FMoment& M : Sky->Moments()) Moments.Add(MakeShared<FJsonValueString>(M.Name.ToString()));
+	Its->SetArrayField(TEXT("moments"), Moments);
+	Out.SetObjectField(TEXT("sky"), Its);
 }
 
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const

@@ -1,6 +1,6 @@
 # Why Not Stage, the app
 
-The Why Not stage at night, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
+The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
 It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the fourth channel of the sign's filled areas are not shown, nor are the crowd, the candles and the disco balls.
 
@@ -16,6 +16,8 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 1 to 9, or the buttons | Flies to a view |
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them |
+| T, or Time of day | Clock, clouds and haze, and buttons for the best moments from sunrise to night |
+| Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | G, or Plan | Opens [plan mode](#plan-mode), and goes back to the stage |
 | F, H | Full screen, help |
@@ -44,7 +46,7 @@ A click on a number or on a line of the list opens its card. The real size, type
 
 ## Agents
 
-AI agents such as Claude Code can use the running app through an MCP server, `tools/mcp`. For example: "Show me the booth with only the pyramids lit."
+AI agents such as Claude Code can use the running app through an MCP server, `tools/mcp`. For example: "Show me the booth at sunset with only the pyramids lit."
 
 1. Once: `mise install` and `pnpm install`. Claude Code finds the server through `.mcp.json` in this repo and asks before it uses it the first time. Other programs start it with `mise exec -- node tools/mcp/server.ts`.
 2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, a box at the bottom left says so, in plan mode at the bottom in the middle. Its Stop button takes the access away, as Control and K does.
@@ -56,6 +58,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `begin_work`, `next_step`, `finish_work` | Takes control under a name, with a goal and steps, says which step it is at, and gives control up |
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys |
+| `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
@@ -79,6 +82,7 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
     ./app.sh compare # the test once for each engine setting in question, about seven minutes
     ./app.sh shader  # the test with Unreal's own lights and with one shader for all LEDs, and pictures of both
     ./app.sh plan    # uses plan mode by itself, as a hand would, and takes pictures of it
+    ./app.sh day     # goes through a whole day, with the speed and a picture at every stop
     ./app.sh drops   # what the last log of slow frames says
     ./app.sh waits   # how long the graphics chip stands still between drawing steps, without Unreal
 
@@ -101,9 +105,11 @@ Then, in a folder with a short path, because Unreal makes long ones:
     node tools/unreal/StageApp/windows.ts        # packages the folder App\Why Not Stage, which needs no Unreal
     node tools/unreal/StageApp/windows.ts full   # the same from the beginning
     node tools/unreal/StageApp/windows.ts test   # measures the speed and takes pictures
+    node tools/unreal/StageApp/windows.ts plan   # tries plan mode and takes pictures of it
+    node tools/unreal/StageApp/windows.ts day    # goes through a whole day, with the speed and a picture at every stop
     node tools/unreal/StageApp/windows.ts drops  # what the last log of slow frames says
 
-It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder and start `StageApp.exe` in it. It is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive. If nobody answers, Windows may keep a rule that blocks the app, and does not ask again: look for "Why Not Stage" under the allowed apps of the firewall.
+It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder, about 490 MB or 330 MB as a zip, and start `StageApp.exe` in it. The other PC needs no Unreal, but a graphics card for Direct3D 12 with shader model 6. Microsoft's C++ runtime is in the folder, in case it is missing there. This has not been tried on a second PC yet. The app is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive. If nobody answers, Windows may keep a rule that blocks the app, and does not ask again: look for "Why Not Stage" under the allowed apps of the firewall.
 
 On that PC the first build took about three minutes with the stage and the level, and packaging 88 seconds. In a window of 1600 × 900 all nine views had 159 to 167 frames a second, with live data and with demos. The display has 164 Hz, which is probably what limits it. Right after the first start of a new package the first two views had only 67 to 82, with the processor at 88%; from the second start on that was gone.
 
@@ -116,7 +122,7 @@ What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (th
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `../StageTest/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
-- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds).
+- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds) and [the sky](#the-sky-and-the-time-of-day).
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
 - `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
@@ -167,6 +173,21 @@ Seen on 25 December 2026, on the M1 Max, with the demos:
 
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
+
+## The sky and the time of day
+
+The app opens at 23:00, as before. The sky, the sun, the mountains and the light of every hour are those of the stage page, for the end of April in the Tankwa Karoo.
+
+- `sky.ts` asks the page's own code (`packages/core/src/sky.ts`) where sun, moon and stars stand and what light there is, for every minute of a day, and `app.ts` writes that to `Content/Data/sky.json`. Nothing about the sky is written down twice, and the app needs no JavaScript for it.
+- `Shaders/Sky.ush` is the page's sky shader for Unreal: clouds, sun, moon, 7,000 stars, the Milky Way and the outlines of nine mountain ranges. `Source/StageLight/SkyPass.cpp` draws it in one step wherever Unreal has drawn no surface, before light and haze. Stars are sorted into a grid, so a pixel asks only the few that are near it.
+- `Source/StageApp/StageSky.cpp` turns sun or moon, sets the light from the sky, the air and the exposure. The page dims its LEDs by day. Here they always give the same light, and by day sun and sky are 2.7 times as strong instead and the exposure is that much lower, which gives the same picture and leaves the LEDs alone (`Source/StageLight/SkyHours.h`).
+- `Scripts/ground.py` gives the ground the page's pattern of sand (`Shaders/Ground.ush`) and lays it out to the horizon, 10 km in every direction.
+
+`sky.test.ts` runs the shader on the processor and compares it with twelve pictures of the page's sky from midday to night, `Tests/sky.png`. They differ by 0 to 2.5%, most of it because clouds hide the stars here and do not on the page. If somebody changes the sky of the page, this test fails and says what to do.
+
+On the M1 Max `./app.sh day` had 100 to 125 frames a second at all 23 stops, on 25 December 2026. At night the app had 98 to 114 over the nine views with the sky and 100 to 119 without, one run each.
+
+Not there yet: the streets and the dry grass on the plain.
 
 ## One shader for all LEDs
 

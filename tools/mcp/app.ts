@@ -16,6 +16,11 @@ export class NotRunning extends Error {
   constructor() { super('The app does not run, or does not let agents in. If its window is open, ask the person to press Control and K in it. Otherwise use start_app.'); }
 }
 
+/** The app hung up without an answer. */
+export class Closed extends Error {
+  constructor() { super('The app closed the connection. It may have been closed just now.'); }
+}
+
 /** Where the app writes control.json: StageControl.cpp has the same places. STAGE_CONTROL names another folder, for tests. */
 const folder = () => process.env.STAGE_CONTROL || (process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? '', 'Why Not Stage') : path.join(os.homedir(), 'Library/Application Support/Why Not Stage'));
 
@@ -28,7 +33,7 @@ export async function ask(what: string, more: Record<string, unknown> = {}): Pro
     socket.setTimeout(LONGEST, () => socket.destroy(new Error('The app does not answer. It may be busy, or its window may be minimised.')));
     socket.on('data', (part: Buffer) => { parts.push(part); if (part.at(-1) === 10) { done(Buffer.concat(parts).toString('utf8')); socket.end(); } });
     socket.on('error', (e: NodeJS.ErrnoException) => fail(e.code === 'ECONNREFUSED' ? new NotRunning() : e)); // a crashed app leaves its file behind
-    socket.on('close', () => fail(new Error('The app closed the connection. It may have been closed just now.')));
+    socket.on('close', () => fail(new Closed()));
   });
   const { ok, error, ...answer } = JSON.parse(line);
   if (!ok) throw new Error(error ?? 'The app gave no reason.');

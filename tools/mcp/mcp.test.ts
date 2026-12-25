@@ -12,7 +12,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { lightList } from '../bridge/light-list.ts';
 import { runsOf } from '../unreal/StageApp/app.ts';
-import { colourRuns, distance, lightsFor, sizes, slowFrames } from './tools.ts';
+import { colourRuns, distance, lightsFor, sizes, slowFrames, timeOf } from './tools.ts';
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not');
 const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder; };
@@ -26,8 +26,8 @@ async function agent(t: TestContext, folder: string) {
 }
 
 /** Stands in for the app and remembers what it was asked. */
-async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => object, whos = new Set<string>()) {
-  const asked: any[] = [], server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => { if (!known) { known = line === 'secret'; if (!known) socket.destroy(); return; } const { who, ...ask } = JSON.parse(line); assert.ok(who); whos.add(who); asked.push(ask); socket.write(JSON.stringify(reply(ask)) + '\n'); }); });
+async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => object | undefined, whos = new Set<string>()) {
+  const asked: any[] = [], server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => { if (!known) { known = line === 'secret'; if (!known) socket.destroy(); return; } const { who, ...ask } = JSON.parse(line); assert.ok(who); whos.add(who); asked.push(ask); const back = reply(ask); if (back) socket.write(JSON.stringify(back) + '\n'); else socket.destroy(); }); });
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
   fs.writeFileSync(path.join(folder, 'control.json'), JSON.stringify({ port: (server.address() as net.AddressInfo).port, token: 'secret' })); return asked;
 }
@@ -53,9 +53,15 @@ test('an agent can use the app through the MCP server', async t => {
   assert.equal((await call('plan_mode', { open: true, sheet: 'back' })).isError, true);
   await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true });
   await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true });
+  await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 });
   const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/);
   await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true });
   assert.deepEqual(asked.map(a => a.do), ['status', 'picture', 'demo', 'colours']); assert.equal(asked[1].view, 'Crowd'); assert.equal(asked[3].keep, false); assert.equal(asked[3].runs.length, 2);
+});
+
+test('taking its own access away is no error', async t => {
+  const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args }); await fakeApp(t, folder, () => undefined);
+  const out = await call('press_key', { key: 'k', control: true }); assert.ok(!out.isError); assert.match(text(out), /no access/); assert.equal((await call('get_status')).isError, true);
 });
 
 test('two agents have different names, and one keeps its own', async t => {
@@ -75,6 +81,10 @@ test('colours go to the channels of the right lights', () => {
 test('sizes say how sure they are, and distances are right', () => {
   const { sizes: found } = sizes(built, 'M2'); assert.ok(found.some(s => s.code === 'M2' && s.metres > 0 && s.how_sure && s.source));
   assert.equal(distance(built, [0, 0, 0], [3, 4, 0]).metres, 5); assert.equal(distance(built, built.fixtures[0].id, built.fixtures[0].id).metres, 0);
+});
+
+test('a time is a clock time or a moment', () => {
+  assert.deepEqual(timeOf('18:30'), { hour: 18.5 }); assert.deepEqual(timeOf(' Sunset '), { moment: 'Sunset' }); assert.throws(() => timeOf('25:00'), /not a clock time/);
 });
 
 test('a log of slow frames is cut down to the slow ones', () => assert.equal(slowFrames('clock,second,kind\n1,1,before\n1,2,DROP\n1,3,after\n'), 'clock,second,kind\n1,2,DROP'));

@@ -5,7 +5,7 @@ import { channelText, findFixtures, readings } from '@stage/core';
 import type { Fixture } from '@stage/core';
 import * as z from 'zod/v4';
 import { lightList } from '../bridge/light-list.ts';
-import { ask, start } from './app.ts';
+import { ask, Closed, start } from './app.ts';
 
 const stage = async () => (await lightList('afrikaburn-2027', 'why-not')).built;
 type Built = Awaited<ReturnType<typeof stage>>;
@@ -59,6 +59,13 @@ export function sizes(st: Built, search = '') {
 const NAMES: Record<string, string> = { 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', ',': 'Comma', '.': 'Period', '+': 'Equals', '-': 'Hyphen' };
 /** What Unreal calls a key. */
 export const keyName = (key: string) => NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
+
+/** A clock time in hours, or else the name of a moment. */
+export function timeOf(text: string): { hour: number } | { moment: string } {
+  const clock = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(text); if (!clock) return { moment: text.trim() };
+  const [hour, minutes] = [+clock[1], +clock[2]]; if (hour > 24 || minutes > 59) throw new Error(`"${text}" is not a clock time.`);
+  return { hour: hour + minutes / 60 };
+}
 
 /** The slow frames in a log, newest last. */
 export function slowFrames(csv: string, most = 40) {
@@ -116,6 +123,13 @@ export function addTools(server: McpServer) {
     description: 'Plays one of the light demos that get_status lists. "off" shows every light in its planned colour. Light data from MadMapper takes over as soon as it arrives.',
     inputSchema: z.object({ name: z.string() }), annotations: CHANGES,
   }, input => answer(async () => { await ask('demo', input); return say('Done.'); }));
+  server.registerTool('set_time_of_day', {
+    description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
+    inputSchema: z.object({
+      time: z.string().optional().describe('A clock time such as 18:30, or one of the moments that get_status lists, such as Sunset'),
+      clouds: z.number().min(0).max(100).optional().describe('Percent'), haze: z.number().min(0).max(100).optional().describe('Percent. The light of the LEDs shows in it at night'),
+    }), annotations: CHANGES,
+  }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
   server.registerTool('set_light_colours', {
     description: 'Gives lights in the app a fixed colour, until a demo or light data takes over. Later entries go over earlier ones. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
@@ -160,7 +174,11 @@ export function addTools(server: McpServer) {
   server.registerTool('press_key', {
     description: 'Presses a key in the app, to test its keys. For anything that has a tool of its own, use that. Control and K takes your own access away.',
     inputSchema: z.object({ key: z.string().describe('A letter, a digit, or a name such as Escape, Enter, Delete, Comma or Up'), ...HELD }), annotations: { ...CHANGES, idempotentHint: false },
-  }, ({ key, ...held }) => answer(async () => { await ask('key', { key: keyName(key), ...held }); return say('Pressed.'); }));
+  }, ({ key, ...held }) => answer(async () => {
+    const out = held.control && key.toLowerCase() === 'k'; // the app hangs up before it can answer
+    try { await ask('key', { key: keyName(key), ...held }); } catch (e) { if (!out || !(e instanceof Closed)) throw e; return say('Pressed. Agents have no access any more. The person can give it back with Control and K.'); }
+    return say('Pressed.');
+  }));
   server.registerTool('click', {
     description: 'Clicks or drags in the window of the app, to test its buttons and plan mode. Take a picture with buttons first and name pixels in it.',
     inputSchema: z.object({

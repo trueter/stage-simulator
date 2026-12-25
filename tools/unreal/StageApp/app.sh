@@ -8,6 +8,7 @@
 #   ./app.sh compare    the test once for each setting in question, about seven minutes. compare run: without packaging
 #   ./app.sh shader     the test with Unreal's own lights and with one shader for all LEDs, in the colours of the plan. shader run: without packaging
 #   ./app.sh plan       uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
+#   ./app.sh day        goes through a whole day, measures the speed and takes pictures, about two and a half minutes. day run: without packaging
 #   ./app.sh drops      what the last log of slow frames says. Control and G in the app starts and ends one
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
@@ -15,6 +16,7 @@
 # STAGE_SIGNAL=demo   a test with the light demos, all in turn, instead of a signal
 # STAGE_SIGNAL=none   a test without light data, so every LED keeps the colour of the plan and pictures can be compared
 # STAGE_SET=r.One=1+r.Two=0 engine settings to try in a test
+# STAGE_HOUR=15.8     a test at another time of day than 23:00
 # STAGE_TUNING=... other lights, see choose() in ../StageTest/Scripts/tuning.py
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
@@ -22,8 +24,8 @@ app="$here/App/Why Not Stage.app" project="$here/StageApp.uproject" saved="$here
 node=node
 command -v mise >/dev/null && node="mise exec -- node"
 case ${1:-package} in
-  run | package | full | test | compare | shader | plan | waits | drops) mode=${1:-package} ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  run | package | full | test | compare | shader | plan | day | waits | drops) mode=${1:-package} ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac
 mkdir -p "$saved"
 
@@ -51,12 +53,12 @@ content() { # the level, and what the app knows about the lights
   [ -f "$here/Config/DefaultEngine.ini" ] && [ ! "$here/Config/DefaultEngine.template.ini" -nt "$here/Config/DefaultEngine.ini" ] || cp "$here/Config/DefaultEngine.template.ini" "$here/Config/DefaultEngine.ini"
   (cd "$here" && $node app.ts)
   [ -f "$built/StageTest.umap" ] && [ -f "$built/Stage/M_LiveLight.uasset" ] || { echo "Run ../StageTest/run.sh and then ../StageTest/run.sh live first."; exit 1; }
-  changed level "$built/Stage" "$built/StageTest.umap" "$here/Scripts/level.py" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
+  changed level "$built/Stage" "$built/StageTest.umap" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
   need_engine
   echo "Making the level…"
-  rm -rf "$here/Content/Stage" "$here/Content/Live" "$here/Content/StageTest.umap" "$here/Content/Show.umap" "$saved/level.json"
+  rm -rf "$here/Content/Stage" "$here/Content/Live" "$here/Content/Sky" "$here/Content/StageTest.umap" "$here/Content/Show.umap" "$saved/level.json"
   cp -R "$built/Stage" "$built/StageTest.umap" "$here/Content/"
-  "$engine/Binaries/Mac/UnrealEditor-Cmd" "$project" -run=pythonscript -script="$here/Scripts/level.py" -unattended -nosplash -nullrhi >"$saved/level.log" 2>&1 </dev/null || true
+  "$engine/Binaries/Mac/UnrealEditor-Cmd" "$project" -run=pythonscript -script="$here/Scripts/level.py" -unattended -nosplash -AllowCommandletRendering >"$saved/level.log" 2>&1 </dev/null || true
   [ -f "$saved/level.json" ] || { echo "The level was not made, see $saved/level.log"; exit 1; }
   cat "$saved/level.json"; echo
   ! grep -q '"error"' "$saved/level.json" || exit 1
@@ -129,7 +131,9 @@ if [ "$mode" = compare ]; then
   exit
 fi
 
-if [ "$mode" = test ]; then
+if [ "$mode" = test ] || [ "$mode" = day ]; then
+  what=-StageTest
+  [ "$mode" != day ] || { what=-StageDay; STAGE_SIGNAL=${STAGE_SIGNAL:-none}; }
   if [ "$2" = run ]; then need_engine; set -- "$editor" "$project" -game -log; else
     [ -d "$app" ] || { echo "Run ./app.sh first."; exit 1; }
     set -- open -W -n "$app" --args # opened like this it is in front. A covered window draws several times slower
@@ -142,7 +146,7 @@ if [ "$mode" = test ]; then
     trap 'kill $signal 2>/dev/null' EXIT
   fi
   touch "$saved/began"
-  "$@" ${STAGE_AS:--StageTest} -StageSpeed -StageInterface=127.0.0.1 ${STAGE_SET:+"-StageSet=$STAGE_SET"} >"$saved/output.log" 2>&1 || echo "It ended with status $?."
+  "$@" ${STAGE_AS:-$what} -StageSpeed -StageInterface=127.0.0.1 ${STAGE_SET:+"-StageSet=$STAGE_SET"} ${STAGE_HOUR:+"-StageHour=$STAGE_HOUR"} >"$saved/output.log" 2>&1 || echo "It ended with status $?."
   # A finished app keeps its files in the Library
   result=$(find "$saved" "$HOME/Library/Application Support/Epic" "$HOME/Library/Containers/org.stagesimulator.whynot" "$app" -path '*Pictures/test.txt' -newer "$saved/began" 2>/dev/null | head -1)
   [ -n "$result" ] || { echo "The app wrote no result, see $saved/output.log"; exit 1; }

@@ -10,6 +10,7 @@
 
 class AStageCamera;
 class AStageShow;
+class AStageSky;
 struct FStageData;
 struct FStageView;
 
@@ -19,7 +20,7 @@ public:
 	SLATE_BEGIN_ARGS(SStageOverlay) {}
 	SLATE_END_ARGS()
 
-	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, const FString& InProblem);
+	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
 
 	/** The world stands still, and only the last picture of it is there. */
 	bool IsPaused() const { return bPaused; }
@@ -33,6 +34,8 @@ public:
 	void LookFrom(const FStageView& View, bool bAtOnce = false);
 	/** A number from the list of the show, or -1 for the planned colours. */
 	void PlayDemo(int32 Demo);
+	/** Goes on after a pause, because whoever changes the time wants to see it. */
+	void ChangeTime(double Hours = 0);
 	void ToggleLog();
 	const FFrameLog& DropLogNow() const { return DropLog; }
 	/** The figures of Control and R, also while they are hidden. */
@@ -81,6 +84,7 @@ private:
 	const FStageData* Data = nullptr;
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageShow> Show;
+	TWeakObjectPtr<AStageSky> Sky;
 	FString Problem;
 	FText Line;
 	FButtonStyle Look;
@@ -100,7 +104,7 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false;
 };
 
 /** Between a window and the whole screen. */
