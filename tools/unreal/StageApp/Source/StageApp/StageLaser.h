@@ -53,6 +53,8 @@ public:
 	const TArray<FText>& Patterns() const { return PatternNames; }
 	int32 Pattern() const { return int32(Its.Pattern); }
 	void SetPattern(int32 Number);
+	/** What the picture shows now: that of the demo flight while it runs the laser. -1 for none. */
+	int32 PatternNow() const { return !Its.bOn || (bLed && !Cued.bOn) || IsHeldBack() ? -1 : int32((bLed ? Cued : Its).Pattern); }
 	/** Some patterns are one sheet of light. Those have no number of beams. */
 	bool HasBeams() const { return !Stage::IsSheet(Its.Pattern); }
 
