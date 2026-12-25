@@ -20,7 +20,7 @@ const cellsOf = (m: Page['near']) => [...m.u.sp.value.flatMap(p => [p.x, p.y, p.
 const moments = Array.from({ length: 700 }, (_, i) => i * .1137 + .01);
 
 test('the sandworms of the app move like those of the stage page', { skip: !clang && 'needs clang++', timeout: 60_000 }, async t => {
-  const worms = await theWorms(), d = await wormsData(), { write, run } = program(t, 'worms'); worms.set(true); write('plan', Buffer.from(new Float64Array([d.edge, ...d.crowd, ...d.far]).buffer)); assert.deepEqual(d.crowd, [CROWD.x, CROWD.z]); assert.match(readFileSync(new URL('Scripts/ground.py', import.meta.url), 'utf8'), new RegExp(`PEOPLE, WORMS = \\d+, ${worms.far.length + 1} `));
+  const worms = await theWorms(), d = await wormsData(), { write, run } = program(t, 'worms'); worms.set(true); write('plan', Buffer.from(new Float64Array([d.edge, ...d.crowd, ...d.far]).buffer)); assert.deepEqual(d.crowd, [CROWD.x, CROWD.z]); assert.match(readFileSync(new URL('Scripts/ground.py', import.meta.url), 'utf8'), new RegExp(`\nWORMS = ${worms.far.length + 1} `));
   const here = (s: number) => [Math.sin(s) * 20, 2, 10 + Math.cos(s) * 20] as const, out = numbers(run([], moments.map(s => [s, ...here(s)].join(' ')).join('\n'))); let at = 0, off = 0, shakes = 0, seen = 0, heaps = 0;
   const same = (ours: number, page: number, what: string, most = 1e-3) => { const by = Math.abs(ours - page); off = Math.max(off, by); assert.ok(by < most, `${what}: ${ours} instead of ${page}`); };
   for (const s of moments) {

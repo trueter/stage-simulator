@@ -74,7 +74,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 
 Without names, commands use AfrikaBurn and its first stage; `check` looks at everything.
 
-Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. Nothing runs on GitHub.
+Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. GitHub runs the same checks on Linux, Mac and Windows for every pull request.
 
 MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac.
 

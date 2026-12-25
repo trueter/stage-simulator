@@ -88,7 +88,7 @@ TSharedRef<SWidget> SLaserPanel::Slider(const FText& Name, ELaserPart Part, TFun
 {
 	return SNew(SHorizontalBox).IsEnabled_Lambda([this, Part] { return Part != ELaserPart::Beams || (Laser.IsValid() && Laser->HasBeams()); })
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[SNew(STextBlock).Font(LaserFont(12)).Text(Name)]]
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 4)
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 		[
 			SNew(SSlider).IsFocusable(false)
 			.Value_Lambda([this, Part]

@@ -623,6 +623,7 @@ void FStageControl::CrowdStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetNumberField(TEXT("percent"), FMath::RoundToInt(Crowd->Share() * 100));
 	Its->SetNumberField(TEXT("there"), Crowd->Number());
+	Its->SetStringField(TEXT("figures"), Crowd->AreReal() ? TEXT("real") : TEXT("simple"));
 	Out.SetObjectField(TEXT("people"), Its);
 }
 

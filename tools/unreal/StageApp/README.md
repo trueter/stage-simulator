@@ -272,8 +272,29 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 - `Shaders/Crowd.ush` bends the one body into everybody, on the graphics chip. It reads a small table with a row for each of them, and one for where they were in the last frame, so that Unreal can tell how every corner moves. `StageCrowd` fills the table and has one mesh for each thing to wear, drawn once for each of those who wear it.
 - The LEDs of the stage light them as they do everything else. Only the sun and the moon give them a shadow, as on the page, besides a soft dark spot at their feet: for each of the six lights that throw one, Unreal would draw all of them in six directions in every frame. `stage.CrowdShadow` is 2 to see that, and 0 for no shadow. Their own LEDs shine, but light nothing except a small spot at their feet.
 - `stage.Crowd` is 0 to hide them.
+- What they cost, measured on 25 December 2026 with the packaged app over the nine views: on the M1 Max about 0.8 ms a frame, somewhere between 0.2 and 1.2, all of it for the graphics chip. With shadows from the stage's lights it was 1.4 ms more. On the PC with an RTX 4090 they take 2 to 3.5 of 150 frames a second.
+- Where a leg has just uncovered the ground, there can be a pattern of fine dots for a moment. It comes from Unreal's smoothing over several frames, together with the soft dark that Lumen puts into corners.
 
 `crowd.test.ts` lets the crowd of the app and that of the page dance for almost six minutes with the same dice, and nobody may be a millimetre away from where the page has them. It also bends all 3,000 corners for all 110 people with both shaders.
+
+### Real figures
+
+The app can show real figures with recorded moves in place of the simple ones. `Crowd.h` still says who is where. Their files are not in the repo, because most licences don't allow it. `STAGE_PEOPLE` is the path of a list of them, for `app.sh` as for `windows.ts`. This one works with nothing but Unreal, and shows grey dummies:
+
+    {
+      "figures": ["/Engine/Tutorial/SubEditors/TutorialAssets/Character/TutorialTPP"],
+      "feet": ["ball_l", "ball_r"],
+      "moves": [
+        { "asset": "/Engine/Tutorial/SubEditors/TutorialAssets/Character/Tutorial_Idle", "does": "stand" },
+        { "asset": "/Engine/Tutorial/SubEditors/TutorialAssets/Character/Tutorial_Walk_Fwd", "does": "walk" }
+      ]
+    }
+
+- A move does `stand`, `talk`, `walk` or `dance`. A dance needs `beats`, the number of beats it was made for, and is then played in time with the music. All moves must fit the skeleton of all figures.
+- `feet` are the two bones that touch the ground. `Scripts/people.py` measures with them how fast a recorded walk goes, so that no foot slides.
+- `"nanite": true` or `false` turns Unreal's Nanite on or off for the figures.
+- If something in the list is missing, `Saved/level.json` says so under `problems`, and the simple figures stay. `get_status` tells which are there.
+- `Source/StageApp/Acting.h` picks the moves and `StagePeople` shows them, with Unreal's instanced skinned meshes. `crowd.test.ts` checks that they keep time and that their feet don't slide.
 
 ## The sandworms
 

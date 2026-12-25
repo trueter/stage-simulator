@@ -94,11 +94,11 @@ function makeLevel(engine: string) {
   const python = ['.', ...fs.readdirSync(pythons)].map(version => path.join(pythons, version, 'Win64', 'python.exe')).find(file => fs.existsSync(file));
   const data = spawnSync(process.execPath, [at('app.ts')], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1', PYTHON: process.env.PYTHON || python } });
   if (data.status !== 0) stop('The data about the lights was not made.');
-  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), at('Shaders', 'Mirror.ush'), at('Shaders', 'Candle.ush'), at('Shaders', 'Crowd.ush'), at('Shaders', 'Worm.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
+  const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Scripts', 'people.py'), at('Scripts', 'gait.py'), ...process.env.STAGE_PEOPLE ? [process.env.STAGE_PEOPLE] : [], at('Shaders', 'Ground.ush'), at('Shaders', 'Mirror.ush'), at('Shaders', 'Candle.ush'), at('Shaders', 'Crowd.ush'), at('Shaders', 'Worm.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
   if (isMade('level', now) && fs.existsSync(at('Content', 'Show.umap'))) return;
   console.log('Making the level…');
   const report = path.join(saved, 'level.json'), log = path.join(saved, 'level.log');
-  remove(at('Content', 'Stage'), at('Content', 'Live'), at('Content', 'Sky'), at('Content', 'StageTest.umap'), at('Content', 'Show.umap'), report);
+  remove(at('Content', 'Stage'), at('Content', 'Live'), at('Content', 'Sky'), at('Content', 'People'), at('Content', 'StageTest.umap'), at('Content', 'Show.umap'), report);
   fs.cpSync(path.join(built, 'Stage'), at('Content', 'Stage'), { recursive: true }); fs.copyFileSync(path.join(built, 'StageTest.umap'), at('Content', 'StageTest.umap'));
   run(path.join(engine, 'Binaries', 'Win64', 'UnrealEditor-Cmd.exe'), [`"${project}"`, '-run=pythonscript', `-script="${at('Scripts', 'level.py')}"`, '-unattended', '-nosplash', '-AllowCommandletRendering'], log);
   if (!fs.existsSync(report)) failed('The level was not made', log);

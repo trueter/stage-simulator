@@ -2,6 +2,7 @@
 // worms <folder> reads "plan", numbers of 64 bits: how far the stage reaches, x and z of the crowd, then ten for each worm far out.
 // On its input a line for each moment: seconds, then a place where somebody stands. It writes for each: how much the ground trembles there, and for each worm all cells and its heaps (shown, x, z, wide, high, deep, turn), as 32-bit numbers.
 #include "../Source/StageApp/Worms.h"
+#include "plain-output.h"
 
 #include <cstdio>
 #include <fstream>

@@ -83,7 +83,7 @@ TSharedRef<SWidget> STimePanel::Share(const FText& Name, TFunction<float()> Get,
 {
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(PanelFont(12)).Text(Name)]]
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 4)
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 		[
 			SNew(SSlider).IsFocusable(false).Value_Lambda([Get] { return Get(); }).OnValueChanged_Lambda([this, Set = MoveTemp(Set)](float Value) { Set(Value); OnUse.ExecuteIfBound(); })
 		]
@@ -100,7 +100,7 @@ TSharedRef<SWidget> STimePanel::MoopLevel()
 {
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(PanelFont(12)).Text(LOCTEXT("Moop", "Moop level"))]]
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 4)
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 		[
 			SNew(SSlider).IsFocusable(false).StepSize(.1f).MouseUsesStep(true).Value_Lambda([this] { return IsRefusing() ? Moop : 0.f; })
 			.OnValueChanged_Lambda([this](float Value)

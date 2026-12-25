@@ -7,7 +7,8 @@ import unreal
 from rig import PROBLEMS, PROJECT, put
 
 HERE = '/Game/Sky'
-PEOPLE, WORMS = 110, 10  # CrowdPeople in Crowd.h, and the one beside the stage with those of FAR in the page's worms.ts
+PEOPLE = 110  # CrowdPeople in Crowd.h
+WORMS = 10  # the one beside the stage with those of FAR in the page's worms.ts
 
 
 def texture_of(part, kind):
