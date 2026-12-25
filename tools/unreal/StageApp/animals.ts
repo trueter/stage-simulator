@@ -64,6 +64,7 @@ function cat(): AnimalKind {
     }
   }
   add(ball(0, .36, .01, .098, .115, .24, 16), 'body', 'fur'); add(ball(0, .4, -.17, .1, .1, .1), 'body', 'fur');
+  add(new T.TorusGeometry(.098, .0095, 6, 24).rotateX(.49).translate(0, .413, -.198), 'body', 'led'); // a collar that shines, or a dark cat would have no face at night
 
   // The doughnut stands upright round it, with icing on both sides, and sprinkles that shine
   const round = .142, thick = .082, high = .37, middle = .045;
@@ -82,7 +83,7 @@ function cat(): AnimalKind {
   for (let block = 0; block < 12; block++) for (let stripe = 0; stripe < 6; stripe++) add(new T.BoxGeometry(.06, .042, 1 / 12, 1, 1, 2).translate(0, .475 - stripe * .042, (block + .5) / 12), 'trail', 'rainbow', { along: stripe, block });
   return { name: 'cat', size: .86, step: 'trot', dances: ['knead', 'beckon', 'circle', 'leap'], speed: [1.6, 2.6], parts, coats: [
     { fur: 0x8f949e, top: 0x7ad8c8, bottom: 0xd89a58, detail: 0xff8fa8, extra: 0xf4f0ea, light: 0xff7a9a }, { fur: 0xf2ece2, top: 0xff8ac8, bottom: 0xd89a58, detail: 0xff9ab0, extra: 0xffffff, light: 0xff8a70 },
-    { fur: 0xe08a3a, top: 0x8ac8ff, bottom: 0xe0a868, detail: 0xff8fa0, extra: 0xfff0dc, light: 0xffa060 }, { fur: 0x5c546c, top: 0xc79aff, bottom: 0xc88a48, detail: 0xff8fb0, extra: 0xe8e2ee, light: 0xb080ff }] };
+    { fur: 0xe08a3a, top: 0x8ac8ff, bottom: 0xe0a868, detail: 0xff8fa0, extra: 0xfff0dc, light: 0xffa060 }, { fur: 0x6a6080, top: 0xc79aff, bottom: 0xc88a48, detail: 0xff8fb0, extra: 0xe8e2ee, light: 0xb080ff }] };
 }
 
 /** A bunny in the jacket and the wide skirt of a hanbok, with lights along its ears, which flip up and down in time like those of the hats that are sold in Korea. */
