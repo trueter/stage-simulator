@@ -13,6 +13,7 @@ import type { PackedLight } from './demos.ts';
 import { plainData } from './plain.ts';
 import { png } from './png.ts';
 import { skyData, skyPictures } from './sky.ts';
+import { mirrorCode, sparkleData, ZONES } from './sparkle.ts';
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170; // 510 channels; a pixel is never split across universes
 /** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. The others are behind the button More views. */
@@ -85,6 +86,9 @@ if (import.meta.main) {
   const { files, plain } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky');
   fs.mkdirSync(folder, { recursive: true }); for (const [name, its] of Object.entries(files)) fs.writeFileSync(path.join(folder, name + '.json'), JSON.stringify(its));
   fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })); // Scripts/ground.py makes textures and materials of all this
+  const { string, ...sparkle } = await sparkleData();
+  fs.writeFileSync(path.join(path.dirname(file), 'sparkle.json'), JSON.stringify(sparkle));
+  fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string }));
   for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script);
   fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));

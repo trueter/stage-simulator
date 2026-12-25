@@ -1,4 +1,4 @@
-"""The plain out to the horizon with its streets, and the pictures that sky and plain are made of. For level.py."""
+"""The plain out to the horizon with its streets, the mirror balls, and the pictures that sky and plain are made of. For level.py."""
 import json
 import os
 
@@ -53,6 +53,14 @@ def pictures():
     return out
 
 
+def shape(simple, name):
+    """One of Unreal's simple shapes, one metre wide, for the app to load by name."""
+    fresh(name)
+    if not unreal.EditorAssetLibrary.duplicate_asset(f'/Engine/BasicShapes/{simple}', f'{HERE}/{name}'):
+        raise RuntimeError(f'{name} could not be made.')
+    unreal.EditorAssetLibrary.save_asset(f'{HERE}/{name}', False)
+
+
 class Sheet:
     """A new material, and the nodes on it."""
 
@@ -74,14 +82,14 @@ class Sheet:
             self.wire(source, made, socket)
         return made
 
-    def code(self, text, kind, about, **inputs):
-        """A piece of shader code that can use Shaders/Ground.ush."""
+    def code(self, text, kind, about, file='Ground', **inputs):
+        """A piece of shader code that can use a file in Shaders."""
         sockets = []
         for name in inputs:
             socket = unreal.CustomInput()
             socket.set_editor_property('input_name', name)
             sockets.append(socket)
-        made = self.node('Custom', code=text, output_type=kind, description=about, inputs=sockets, include_file_paths=['/Stage/Ground.ush'])
+        made = self.node('Custom', code=text, output_type=kind, description=about, inputs=sockets, include_file_paths=[f'/Stage/{file}.ush'])
         for name, source in inputs.items():
             self.wire(source, made, name)
         return made
@@ -141,7 +149,31 @@ def plain(ground, painted):
     for i in range(ground.get_num_materials()):
         ground.set_material(i, material)
     grass_material(about['grass'])
-    fresh('Plain')
-    if not unreal.EditorAssetLibrary.duplicate_asset('/Engine/BasicShapes/Plane', f'{HERE}/Plain'):
-        raise RuntimeError('The plain could not be made.')
-    unreal.EditorAssetLibrary.save_asset(f'{HERE}/Plain', False)
+    shape('Plane', 'Plain')
+
+
+def mirror_balls():
+    """What StageSparkle.cpp needs for the mirror balls: a ball that shines by itself with what Shaders/Mirror.ush sees in each of its small mirrors, and the string it hangs from."""
+    with open(os.path.join(PROJECT, 'Saved', 'Sky', 'sparkle.json')) as f:
+        about = json.load(f)
+    sheet = Sheet('M_Mirror', shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
+    node, output = sheet.node, unreal.CustomMaterialOutputType
+    at, eye = (node('TruncateLWC', (('', node(kind)),)) for kind in ('WorldPosition', 'CameraPositionWS'))
+    zones = [f'Zone{i}' for i in range(about['zones'])]
+    light = {name: node('VectorParameter', parameter_name=name) for name in (*zones, 'Sky', 'Ground', 'Under', 'KeyWay', 'Key')}
+    own = dict(use_custom_primitive_data=True)  # every ball has its own numbers there: x, y and z of its middle, then its number
+    text = '\n'.join((
+        f'const float3 uC[{len(zones)}] = {{' + ', '.join(zones) + '};',
+        'const float3 w = At.xzy / 100;',
+        'const FMirror M = MirrorAt(w, Eye.xzy / 100, Middle, Number, Spin);',
+        'const float h2 = M.Other;',
+        'float3 c = MirrorDay(M, Sky, Ground, Under, normalize(KeyWay), Key);',
+        about['mirrors'],
+        'return MirrorEnd(M, c) * Candela;'))
+    shows = sheet.code(text, output.CMOT_FLOAT3, 'Mirrors', 'Mirror', At=at, Eye=eye, Middle=node('VectorParameter', parameter_name='Middle', primitive_data_index=0, **own), Number=node('ScalarParameter', parameter_name='Number', primitive_data_index=3, **own),
+                       Spin=node('ScalarParameter', parameter_name='Spin'), Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **light)
+    sheet.end(emissive_color=shows)
+    shape('Sphere', 'Ball')
+    rope = Sheet('M_String')
+    rope.end(base_color=rope.node('Constant3Vector', constant=unreal.LinearColor(*about['string'], 1)), roughness=rope.node('Constant', r=1))
+    shape('Cylinder', 'String')

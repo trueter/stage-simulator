@@ -66,8 +66,11 @@ float3 MirrorDay(FMirror M, float3 Sky, float3 Ground, float3 Under, float3 KeyW
 	return (Below + (Above - Below) * MirrorStep(-.25f, .35f, M.Shows.y)) * (.45f + .9f * M.Chance) + Key * (MirrorStep(.985f, .998f, dot(M.Shows, KeyWay)) * 6);
 }
 
-/** What the look of a stage calls BACK: a zone of the stage lights that a mirror shows if it points towards x, y and z. */
+/** A zone of the stage lights, which a mirror shows if it points that way. */
 float3 MirrorLight(FMirror M, float3 Light, float3 Way, float Sharp, float Strong) { return Light * (pow(max(dot(M.Shows, normalize(Way)), 0.f), Sharp) * Strong); }
+
+/** One reflection in the words of the page (look.ts), for a piece of code that has the colours of the zones in uC and adds up its light in c. sparkle.ts puts this name in. */
+#define MIRROR_BACK(Zone, X, Y, Z, Sharp, Strong) c += MirrorLight(M, uC[Zone], float3(X, Y, Z), Sharp, Strong);
 
 float3 MirrorEnd(FMirror M, float3 Colour)
 {

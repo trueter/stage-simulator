@@ -9,6 +9,7 @@
 #include "RenderingThread.h"
 #include "SceneView.h"
 #include "ShaderParameterStruct.h"
+#include "Surfaces.h"
 
 static TAutoConsoleVariable<int32> LedShader(TEXT("stage.LedShader"), 1, TEXT("1: one shader gives the light of all LEDs that throw no shadow. 0: each of them is one of Unreal's own lights."), ECVF_RenderThreadSafe);
 
@@ -73,16 +74,6 @@ FString FLedLight::About() const
 	}
 }
 
-static FRDGTextureRef Find(const FRenderTargetBindingSlots& Targets, const TCHAR* Name)
-{
-	for (int32 I = 0; I < Targets.Output.Num(); I++)
-	{
-		const FRDGTextureRef Texture = Targets.Output[I].GetTexture();
-		if (Texture && !FCString::Strcmp(Texture->Name, Name)) return Texture;
-	}
-	return nullptr;
-}
-
 /** Sent to the graphics chip once and then kept there. */
 static FRDGBufferRef Keep(FRDGBuilder& GraphBuilder, TRefCountPtr<FRDGPooledBuffer>& There, const TCHAR* Name, uint32 Stride, uint32 Count, const void* Data)
 {
@@ -101,7 +92,7 @@ void FLedLight::PostRenderBasePassDeferred_RenderThread(FRDGBuilder& GraphBuilde
 		return;
 	}
 	const FRDGTextureRef Picture = Targets.Output[0].GetTexture(), Depth = Targets.DepthStencil.GetTexture();
-	const FRDGTextureRef Normal = Find(Targets, TEXT("GBufferA")), Kind = Find(Targets, TEXT("GBufferB")), Paint = Find(Targets, TEXT("GBufferC"));
+	const FRDGTextureRef Normal = FindSurface(Targets, TEXT("GBufferA")), Kind = FindSurface(Targets, TEXT("GBufferB")), Paint = FindSurface(Targets, TEXT("GBufferC"));
 	if (!Picture || !Depth || !Normal || !Kind || !Paint) // for example with Substrate's own way to keep surfaces. Better slow than dark
 	{
 		State = EState::NoSurfaces;

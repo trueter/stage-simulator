@@ -1,5 +1,6 @@
-// What glitters on the stage without an address of its own: mirror balls, their spots of light, and candles.
+// What glitters on the stage without an address of its own: mirror balls and their spots of light.
 // app.ts writes it to Content/Data/sparkle.json, and the shader code of the stage's look for Scripts/ground.py.
+import * as T from 'three';
 import { channelMap, lightPoints, pixelMap } from '@stage/lights';
 import type { Stage } from '@stage/core';
 import { lightList } from '../../bridge/light-list.ts';
@@ -23,7 +24,7 @@ export async function sparkleData() {
   const strings = built.meshes.filter(m => m.name.startsWith('disco_ball_') && m.name.endsWith('_string')).map(m => { m.geo.computeBoundingBox(); const { min, max } = m.geo.boundingBox!; return { from: place({ x: (min.x + max.x) / 2, y: min.y, z: (min.z + max.z) / 2 }), to: place({ x: (min.x + max.x) / 2, y: max.y, z: (min.z + max.z) / 2 }), thick: round(max.x - min.x) }; });
   return {
     zones: zoneRuns(built).runs.flat(), throws: share('mirror'), fills: share('ambient'),
-    balls: built.balls.map(b => ({ at: place(b.c), radius: b.r })), spotsFrom: (marked.length ? marked : built.balls).slice(0, 2).map(b => built.balls.indexOf(b)), strings, candles: built.lamps.map(place),
+    balls: built.balls.map(b => ({ at: place(b.c), radius: b.r })), spotsFrom: (marked.length ? marked : built.balls).slice(0, 2).map(b => built.balls.indexOf(b)), strings, string: new T.Color(built.def.paint!.rope).toArray().map(v => +v.toFixed(5)),
   };
 }
 

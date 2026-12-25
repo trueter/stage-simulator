@@ -11,7 +11,6 @@ static float cos(float V) { return std::cos(V); }
 #define float3(...) MakeFloat3(__VA_ARGS__)
 #define abs(V) std::fabs(V)
 #include "../Shaders/Mirror.ush"
-#define MIRROR_BACK(I, X, Y, Z, Sharp, Strong) c += MirrorLight(M, uC[I], float3(X, Y, Z), Sharp, Strong);
 /** As the piece of code in Scripts/ground.py. */
 static float3 Ball(const float3* uC, float3 w, float3 Eye, float3 Middle, float Number, float Spin, float3 Sky, float3 Ground, float3 Under, float3 KeyWay, float3 Key)
 {

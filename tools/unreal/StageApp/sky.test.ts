@@ -1,6 +1,4 @@
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,9 +6,10 @@ import * as T from 'three';
 import { plainData } from './plain.ts';
 import { readPng } from './png.ts';
 import { CELLS, HOUR, skyData, skyPictures, starCells } from './sky.ts';
-import { ACROSS, FILE, FINER, GROUND, GROUND_FILE, GROUND_FINER, groundShaders, HIGH, PICTURES, SAND, shaders, smaller, toByte, WIDE } from './Tests/sky-pictures.ts';
+import { clang, compare, numbers, program } from './Tests/processor.ts';
+import { FILE, FINER, GROUND, GROUND_FILE, GROUND_FINER, groundShaders, HIGH, PICTURES, SAND, shaders, WIDE } from './Tests/sky-pictures.ts';
 
-const clang = spawnSync('clang++', ['--version']).status === 0, here = import.meta.dirname;
+const here = import.meta.dirname;
 
 test('the app reads the minutes of the day in the order in which sky.ts writes them', () => {
   const source = fs.readFileSync(path.join(here, 'Source/StageLight/SkyHours.h'), 'utf8').replaceAll('\r', ''), [, body] = source.match(/struct Hour\n\{([\s\S]*?)\n\};/)!;
@@ -26,25 +25,6 @@ test('every star is listed wherever it can be seen', () => {
   };
   for (let i = 0; i < 100_000; i++) { const n = Math.floor(r() * stars.length), near = unit(stars[n].map(v => v + (r() - .5) * .009)), c = cell(near); if (Math.hypot(...near.map((v, k) => v - stars[n][k])) < .0079) assert.ok(list.slice(list[c], list[c + 1]).includes(n), `star ${n} is missing in cell ${c}`); }
 });
-
-/** Builds one of the programs in Tests that run a shader of the app on the processor. */
-function program(t: { after(f: () => void): void }, name: string) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), `stage-${name}-`)), file = path.join(folder, name); t.after(() => fs.rmSync(folder, { recursive: true }));
-  const built = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Werror', path.join(here, `Tests/${name}.cpp`), '-o', file], { encoding: 'utf8' }); assert.equal(built.status, 0, built.stderr);
-  return {
-    write: (part: string, data: Uint8Array) => fs.writeFileSync(path.join(folder, part), data),
-    run(words: (string | number)[], input = '') { const { status, stdout, stderr } = spawnSync(file, [folder, ...words.map(String)], { input, maxBuffer: 1 << 28 }); assert.equal(status, 0, stderr.toString()); return stdout; },
-  };
-}
-const numbers = (b: Buffer) => new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer);
-/** Compares what a program has drawn with a sheet of pictures from the page. */
-function compare(pictures: { name: string; white: number }[], light: Float32Array, finer: number, page: ReturnType<typeof readPng>, most: number) {
-  assert.equal(light.length, pictures.length * WIDE * HIGH * finer ** 2 * 3);
-  return pictures.map((p, n) => {
-    const size = light.length / pictures.length, ours = smaller(light.subarray(n * size, (n + 1) * size), finer); let off = 0, sum = 0; for (let y = 0; y < HIGH; y++) for (let x = 0; x < WIDE; x++) for (let c = 0; c < 3; c++) { const theirs = page.pixels[(((n / ACROSS | 0) * HIGH + y) * page.wide + n % ACROSS * WIDE + x) * 3 + c]; off += Math.abs(toByte(ours[(y * WIDE + x) * 3 + c], p.white) - theirs); sum += theirs; }
-    assert.ok(sum > WIDE * HIGH * 3 * 10, `${p.name}: the page's picture is black`); assert.ok(off / sum < most, `${p.name}: ${(off / sum * 100).toFixed(1)}% off`); return `${p.name} ${(off / sum * 100).toFixed(1)}%`;
-  }).join(', ');
-}
 
 test('the sky of the app looks like the one of the stage page', { skip: !clang && 'needs clang++', timeout: 60_000 }, async t => {
   const page = readPng(fs.readFileSync(FILE)); assert.equal(page.note, shaders(), 'The sky of the stage page has changed. Change Shaders/Sky.ush too, and then run Tests/sky-pictures.ts');

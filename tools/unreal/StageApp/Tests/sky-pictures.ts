@@ -1,4 +1,4 @@
-// The sky of the stage page at twelve times of day, and its plain from four places, to compare the app's with: sky.png and ground.png. After the page's have changed, and Shaders/Sky.ush or Ground.ush with them:
+// The sky of the stage page at twelve times of day, its plain from four places, and its mirror balls, to compare the app's with: sky.png, ground.png and mirror.png. After the page's have changed, and Shaders/Sky.ush, Ground.ush or Mirror.ush with them:
 //   node tools/unreal/StageApp/Tests/sky-pictures.ts [address of the simulator]
 // Start the simulator first (pnpm dev afrikaburn-2027). Needs Playwright with Chromium, which is not part of this repo.
 import { createHash } from 'node:crypto';
@@ -6,7 +6,9 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { GROUND_PAINT, ROAD_GLSL } from '@stage/renderer/ground-shader';
+import { ballShader, SPOTS } from '@stage/renderer/mirror-shader';
 import { HILL_FRAG, SKY_FRAG } from '@stage/renderer/sky-shaders';
+import { look } from '../../../../events/afrikaburn-2027/stages/why-not/look.ts';
 import { png } from '../png.ts';
 
 /** Both skies are drawn FINER times as large and then made smaller, or the stars would fill such small pictures. */
@@ -26,9 +28,20 @@ export const GROUND: GroundPicture[] = [
 ];
 /** The painted sand is not part of the comparison. This even colour takes its place. */
 export const SAND = [.25, .17, .11];
+/** One ball close by, or the spots of light that one throws on the floor or on a wall at z = -3. number: which ball, or which of the two that throw spots. */
+export interface MirrorPicture extends GroundPicture { shows: 'ball' | 'floor' | 'wall'; ball: [number, number, number]; radius: number; number: number }
+export const MIRROR_FILE = path.join(import.meta.dirname, 'mirror.png'), MIRROR_FINER = 4;
+export const MIRRORS: MirrorPicture[] = [
+  { name: 'a ball from the crowd', shows: 'ball', ball: [-1.05, 3, .35], radius: .22, number: 0, at: [-1.4, 1.7, 2.6], look: [-1.05, 3, .35], fov: 11, white: 2 }, { name: 'a ball from below', shows: 'ball', ball: [1.1, 3.3, .1], radius: .17, number: 3, at: [1.5, 1.5, -.6], look: [1.1, 3.3, .1], fov: 12, white: 2 },
+  { name: 'spots on the floor', shows: 'floor', ball: [-1.05, 3, .35], radius: .22, number: 0, at: [0, 7, 5], look: [0, 0, .5], fov: 60, white: .8 }, { name: 'spots on a wall', shows: 'wall', ball: [1.65, 2.82, .5], radius: .23, number: 1, at: [1, 2, 4], look: [1, 2.4, -3], fov: 55, white: .8 },
+];
+/** The light for these pictures. No hour looks like this, but every part of it shows. */
+export const MIRROR_LIGHT = {
+  spin: 7.31, zones: [[.9, .1, .3], [.2, .3, 1], [1, .5, .1], [.1, .8, .3], [.7, .1, .8], [.9, .8, .2], [.1, .6, .9], [.5, .5, .5]], sky: [.2, .28, .4], ground: [.3, .2, .12], under: [.08, .05, .06], key: [1.1, 1, .8], keyWay: [.35, .5, .79],
+};
 const hash = (code: string) => createHash('sha256').update(code).digest('hex').slice(0, 16);
 /** Change with the page's shaders. */
-export const shaders = () => hash(SKY_FRAG + HILL_FRAG), groundShaders = () => hash(ROAD_GLSL + GROUND_PAINT);
+export const shaders = () => hash(SKY_FRAG + HILL_FRAG), groundShaders = () => hash(ROAD_GLSL + GROUND_PAINT), mirrorShaders = () => hash(SPOTS + ballShader(look.mirrors));
 /** Averages finer x finer pixels. */
 export function smaller(light: ArrayLike<number>, finer = FINER) {
   const out = new Float64Array(WIDE * HIGH * 3); for (let y = 0, i = 0; y < HIGH * finer; y++) for (let x = 0; x < WIDE * finer; x++) for (let c = 0; c < 3; c++, i++) out[((y / finer | 0) * WIDE + (x / finer | 0)) * 3 + c] += light[i] / finer ** 2; return out;
@@ -44,5 +57,5 @@ if (import.meta.main) {
     pictures.forEach((p, n) => { for (let y = 0; y < HIGH; y++) for (let x = 0; x < WIDE; x++) for (let c = 0; c < 3; c++) sheet[(((n / ACROSS | 0) * HIGH + y) * WIDE * ACROSS + n % ACROSS * WIDE + x) * 3 + c] = toByte(light[n][(y * WIDE + x) * 3 + c], p.white); });
     fs.writeFileSync(file, png(WIDE * ACROSS, HIGH * rows, 3, sheet, note)); console.log(`${pictures.length} pictures in ${file}`);
   };
-  await ask('skies', PICTURES, FINER, FILE, shaders()); await ask('grounds', GROUND, GROUND_FINER, GROUND_FILE, groundShaders()); await browser.close();
+  await ask('skies', PICTURES, FINER, FILE, shaders()); await ask('mirrors', MIRRORS.map(p => ({ ...p, light: MIRROR_LIGHT })), MIRROR_FINER, MIRROR_FILE, mirrorShaders()); await ask('grounds', GROUND, GROUND_FINER, GROUND_FILE, groundShaders()); await browser.close();
 }
