@@ -1,4 +1,4 @@
-// The people around the stage. If this app was made with real figures, StagePeople.h shows those. Otherwise Crowd.h moves the joints of simple ones, and Shaders/Crowd.ush bends one body into all of them. Everything that can be worn is a mesh of its own, drawn once for each of those who wear it.
+// The people around the stage. Crowd.h moves their joints, and Shaders/Crowd.ush bends one body into all of them. Everything that can be worn is a mesh of its own, drawn once for each of those who wear it.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -6,7 +6,6 @@
 #include "GameFramework/Actor.h"
 #include "StageCrowd.generated.h"
 
-class AStagePeople;
 class AStageShow;
 class AStageSky;
 class UInstancedStaticMeshComponent;
@@ -31,8 +30,6 @@ public:
 	void SetShare(float Value) { Wanted = FMath::Clamp(Value, 0.f, 1.f); }
 	/** How many are around the stage now, also those on their way. */
 	int32 Number() const { return IsThere() && Wanted > 0 ? Folk->Number() : 0; }
-	/** Whether they are real figures with recorded moves, and not the simple ones. */
-	bool AreReal() const;
 
 private:
 	void Dress();
@@ -46,7 +43,6 @@ private:
 	int32 Frames = 0;
 	int32 Shaded = -1; // what stage.CrowdShadow was in the last frame
 
-	UPROPERTY() TObjectPtr<AStagePeople> People;
 	UPROPERTY() TObjectPtr<UTexture2D> Table; // a row for each of them now, and below it a row for each as they were
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Body;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Feet;

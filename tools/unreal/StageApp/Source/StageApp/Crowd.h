@@ -14,7 +14,7 @@
 
 namespace Stage
 {
-/** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 joints, 4 colour and pattern of their LEDs, 5 the second colour and its pace, 6 top, 7 trousers, 8 skin, 9 hair, 10 second cloth, 11 what is bare, 12 build, 13 place, turn and size. */
+/** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 joints, 4 colour and pattern of their LEDs, 5 the second colour and its pace, 6 top, 7 trousers, 8 skin, 9 hair, 10 second cloth, 11 what they wear (a bit for each CrowdWear, only here and not on the page) and what is bare, 12 build, 13 place, turn and size. */
 static constexpr int CrowdPeople = 110, CrowdCells = 14;
 
 /** Things that somebody can wear, each a mesh of its own. */
@@ -295,18 +295,6 @@ private:
 };
 
 // ---- The people ----
-/** What somebody does just now, for Acting.h. */
-struct CrowdPose
-{
-	double X, Z, Yaw;   // metres, and 0 looks away from the audience
-	double Size;        // 1 is usual, 0 while nobody may see them
-	double Speed, Walks; // metres a second, and from 0 to 1 how much this is walking
-	CrowdKind Kind;
-	int Move;           // of CrowdMoves. Changes every few seconds
-	int Guest;          // the number of this person among all who have come so far
-	double K, Q, Lag, Half; // their own numbers. Lag: beats that they are behind. Half: 0.5 for those who dance to every other beat
-};
-
 class Crowd
 {
 public:
@@ -338,25 +326,18 @@ public:
 	bool TakeChanged() { return std::exchange(bChanged, false); }
 	bool IsOn(int I) const { return Folk[size_t(I)].bOn; }
 	bool Wears(int I, int What) const { return Folk[size_t(I)].Wearing >> What & 1; }
-	CrowdPose Pose(int I) const
-	{
-		const Person& P = Folk[size_t(I)];
-		const CrowdKind Kind = P.Spot >= 0 ? Plan.Spots[size_t(P.Spot)].Kind : CrowdKind::Far;
-		return {P.X, P.Z, P.Yaw, double(Table[size_t((I * CrowdCells + 13) * 4 + 3)]), P.Speed, P.Walks, Kind, P.Moves[size_t(P.Now)], P.Guest, P.K, P.Q, P.Lag, P.Half};
-	}
 
 private:
 	struct Person
 	{
 		// what they are like
 		uint32_t Wearing = 0;
-		int Guest = 0;
 		double Size = 1, K = 0, Q = 0, Lag = 0, Half = 1, Energy = 1, Pace = 1;
 		std::array<int, 3> Moves{};
 		// what they do
 		bool bOn = false, bLeaves = false, bStays = false; // bStays: is at the spot
 		int Spot = -1;
-		double X = 0, Z = 0, GoesX = 0, GoesZ = 0, VX = 0, VZ = 0, Speed = 0, Yaw = 0, Walks = 0, Phase = 0, Grown = 0, Stay = 0, Next = 0, Mix = 1, Slow = 0;
+		double X = 0, Z = 0, GoesX = 0, GoesZ = 0, VX = 0, VZ = 0, Yaw = 0, Walks = 0, Phase = 0, Grown = 0, Stay = 0, Next = 0, Mix = 1, Slow = 0;
 		int Now = 0, Was = 0; // of Moves
 		std::vector<CrowdPoint> Path; // empty: none yet
 	};
@@ -435,7 +416,7 @@ private:
 		Put(8, Pick(Plan.Skins), 1, 0);
 		Put(9, Pick(Plan.Hairs), 1, 0);
 		Put(10, Pick(Plan.Coats), Shade, 0);
-		Put(11, {0, 0, bBareArms ? 1. : 0.}, 1, bBareLegs ? 1 : 0);
+		Put(11, {double(P.Wearing), 0, bBareArms ? 1. : 0.}, 1, bBareLegs ? 1 : 0);
 		Put(12, {Shoulders, Hips, Belly}, 1, Limbs);
 		bChanged = true;
 
@@ -447,7 +428,6 @@ private:
 		P.Energy = .55 + .6 * Chance();
 		P.Pace = 1.05 + .55 * Chance();
 		for (int& Which : P.Moves) Which = int(OneOf(CrowdMoves::Dances));
-		P.Guest = ++Guests;
 		Folk[size_t(I)] = std::move(P);
 	}
 
@@ -737,7 +717,6 @@ private:
 		const double V = Dt > 0 ? std::hypot(X - P.X, Z - P.Z) / Dt : 0;
 		P.X = X;
 		P.Z = Z;
-		P.Speed = V;
 		P.Phase += V * Dt * 4.1 / P.Size;
 		P.Walks += (std::min(1., std::max(0., (V - .12) / .4)) - P.Walks) * std::min(1., Dt * 5);
 		const double Wish = P.Walks > .5 && bMoving ? std::atan2(-P.VX, -P.VZ) : Facing(P) + (P.bStays ? .35 * std::sin(Beat * .07 + P.K * 20) : 0), Round = std::atan2(std::sin(Wish - P.Yaw), std::cos(Wish - P.Yaw));
@@ -797,7 +776,7 @@ private:
 	std::vector<Person> Folk;
 	std::vector<float> Table;
 	double Wait = 0;
-	int Plans = 0, Out = 0, Guests = 0; // Plans: ways looked for in this frame
+	int Plans = 0, Out = 0; // Plans: ways looked for in this frame
 	bool bBegan = false, bChanged = true;
 };
 }

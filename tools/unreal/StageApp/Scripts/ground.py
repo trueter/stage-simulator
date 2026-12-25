@@ -245,7 +245,7 @@ def crowd():
     body = dict(person, At=at, Faces=node('PreSkinnedNormal'), First=first, Second=second)
     bent = 'CrowdBody(Table, Who{}, At.xzy / 100, Faces.xzy, float3(First, Second.x))'  # the page's metres with y up
     faces = between(sheet, 'Crowd', f'return {bent.format("")}.Faces.xzy;', output.CMOT_FLOAT3, 'Faces', **body)
-    lamp = between(sheet, 'Crowd', 'return CrowdLamp(Table, Who, First.y, Second.y, Seconds);', output.CMOT_FLOAT3, 'Lamp', **person, First=first, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds'))
+    lamp = between(sheet, 'Crowd', 'return CrowdLamp(Table, Who, First.y, Second.y, Seconds) + CrowdGlow(Table, Who, At.xzy / 100, First);', output.CMOT_FLOAT3, 'Lamp', **person, At=at, First=first, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds'))
     sheet.end(
         world_position_offset=sheet.code(f'return {bent.format(" + Then")}.At.xzy * 100 - At;', output.CMOT_FLOAT3, 'Body', 'Crowd', **body, Then=before(sheet, PEOPLE)),
         normal=sheet.code('return normalize(Faces) * Side;', output.CMOT_FLOAT3, 'Side', None, Faces=faces, Side=node('TwoSidedSign')),

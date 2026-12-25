@@ -1,20 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BODY_GLSL, bodyShapes, PEOPLE, ROW } from '@stage/renderer/crowd';
+import { BODY_GLSL, bodyShapes, PEOPLE, ROW, WEAR } from '@stage/renderer/crowd';
 import type { BufferGeometry } from 'three';
 import { crowdData, thePeople } from './crowd.ts';
 import { clang, numbers, program } from './Tests/processor.ts';
 
 const CELLS = 14; // the page has one more, for the light, which Unreal gives
 
-/** For Tests/crowd-plan.h. */
-async function writePlan(write: (part: string, data: Uint8Array) => void) {
-  const d = await crowdData(), long = (v: number[]) => [v.length, ...v]; write('solid', (await thePeople()).map().solid);
-  write('plan', Buffer.from(new Float64Array([...d.focus, d.most, d.seed, ...[d.busy, d.spots, d.skins, d.hairs, d.tops, d.trousers, d.coats, d.leds].flatMap(long)]).buffer));
-}
-
 test('the people of the app are those of the stage page, and walk and dance like them', { skip: !clang && 'needs clang++', timeout: 120_000 }, async t => {
-  const people = await thePeople(), { write, run } = program(t, 'crowd'); await writePlan(write);
+  const people = await thePeople(), d = await crowdData(), { write, run } = program(t, 'crowd'), long = (v: number[]) => [v.length, ...v];
+  write('solid', people.map().solid); write('plan', Buffer.from(new Float64Array([...d.focus, d.most, d.seed, ...[d.busy, d.spots, d.skins, d.hairs, d.tops, d.trousers, d.coats, d.leds].flatMap(long)]).buffer));
   const steps: [dt: number, beat: number, hour: number, amount: number, eye: [number, number, number], shown: boolean][] = []; let time = 0;
   for (let i = 0; i < 9000; i++) { const dt = i % 700 < 20 ? 0 : 1 / 30 + (i % 7) * .002; time += dt; steps.push([dt, time * 2.03, (22 + time / 40) % 24, i < 6500 ? 1 : .3, [Math.sin(time * .1) * 4, 1.7, 5 + Math.cos(time * .07) * 3], i % 100 === 0 || i < 3]); }
   const out = numbers(run([], steps.map(([dt, beat, hour, amount, eye, shown]) => [dt, beat, hour, amount, ...eye, +shown].join(' ')).join('\n'))), size = 1 + PEOPLE * CELLS * 4;
@@ -32,14 +27,7 @@ test('the shader of the app bends, paints and lights the people like that of the
   const people = await thePeople(), spots = { array: new Float32Array(PEOPLE * 4), needsUpdate: false }; for (let i = 0; i < 400; i++) people.update(1 / 20, i / 10, 23, 1, { x: 0, y: 1.7, z: 9 } as never, [], spots);
   write('table', Buffer.from((people.tex.image.data as Float32Array).buffer));
   write('corners', Buffer.from(new Float32Array((bodyShapes() as [number, BufferGeometry][]).flatMap(([, { attributes: { position: p, normal: n, part: q } }]) => Array.from({ length: p.count }, (_, i) => [...p.array.slice(i * 3, i * 3 + 3), ...n.array.slice(i * 3, i * 3 + 3), ...q.array.slice(i * 4, i * 4 + 4)]).flat())).buffer));
-  const [place, way, paint, light, corners] = run([]).toString().split(' ').map(Number); assert.ok(corners > 3000); for (const v of [place, way, paint, light]) assert.ok(v < 1e-4, `${place} m, ${way}, ${paint}, ${light}`);
-});
-
-test('people with recorded moves keep time, and their feet do not slide', { skip: !clang && 'needs clang++', timeout: 60_000 }, async t => {
-  const STAND = 0, TALK = 1, DANCE = 2, WALK = 3, moves = [[WALK, 1.1, 0, 1.4], [WALK, 1.2, 0, 1.1], [STAND, 7, 0, 0], [TALK, 9, 0, 0], [TALK, 5, 0, 0], [DANCE, 8, 16, 0], [DANCE, 4.4, 8, 0], [DANCE, 13, 24, 0], [DANCE, 6, 0, 0]];
-  const { write, run } = program(t, 'acting'); await writePlan(write); write('moves', Buffer.from(new Float64Array(moves.flat()).buffer));
-  const [wrong, news, offBeat, slides, shortest, leap, stood, talked, danced, walked, used] = run([]).toString().split(' ').map(Number);
-  assert.equal(wrong, 0); assert.equal(used, moves.length); assert.ok(offBeat < 1e-9, `${offBeat} beats off`); assert.ok(slides < .02, `feet slide ${slides * 100}% of the way`);
-  assert.ok(leap < 2.5, `a move goes on ${leap} times as fast as recorded`); assert.ok(shortest > .34, `somebody changes the move after ${shortest} seconds`); assert.ok(Math.min(stood, talked, danced, walked) > 100, `${stood}, ${talked}, ${danced} and ${walked} seconds`);
-  t.diagnostic(`${news} changes, feet slide ${(slides * 100).toFixed(2)}%, the shortest move took ${shortest.toFixed(1)} s, ${[stood, talked, danced, walked].map(Math.round).join(', ')} seconds of standing, talking, dancing and walking`);
+  const [[place, way, paint, light, corners], ...shining] = run([]).toString().trim().split(/\r?\n/).map(line => line.split(' ').map(Number)); assert.ok(corners > 3000); for (const v of [place, way, paint, light]) assert.ok(v < 1e-4, `${place} m, ${way}, ${paint}, ${light}`);
+  // Only the app: what somebody wears lights them, strongest where it is
+  assert.equal(shining.length, 14); for (const [wear, next, most] of shining) if (wear === WEAR.staff) assert.equal(most, 0, 'a staff is too far away'); else assert.ok(next > most * .6 && most > .001 && most < .3, `thing ${wear}: ${next} next to it, ${most} at most`);
 });

@@ -19,7 +19,6 @@
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
-#include "StagePeople.h"
 #include "StageShow.h"
 #include "StageSky.h"
 
@@ -111,15 +110,11 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 	Shadows = MakeMoved(this, Ground, Feet, Below, Above);
 
 	Folk = MakeUnique<Stage::Crowd>(MoveTemp(Plan));
-	People = GetWorld()->SpawnActor<AStagePeople>();
-	return People->Begin(); // if that goes wrong, the simple figures show
+	return FString();
 }
-
-bool AStageCrowd::AreReal() const { return People && People->IsThere(); }
 
 void AStageCrowd::Dress()
 {
-	if (AreReal()) return;
 	TArray<int32> Who;
 	for (int32 I = 0; I < Shapes.Num(); I++)
 	{
@@ -145,8 +140,6 @@ void AStageCrowd::Tick(float Seconds)
 		RootComponent->SetVisibility(bShown, true);
 		for (UInstancedStaticMeshComponent* Shape : Shapes) Shape->SetCastShadow(Shade == 2);
 		for (UInstancedStaticMeshComponent* One : Shades) One->SetVisibility(bShown && Shade == 1);
-		People->SetActorHiddenInGame(!bShown);
-		People->SetShadow(Shade != 0);
 	}
 	if (!bShown) return;
 
@@ -155,11 +148,6 @@ void AStageCrowd::Tick(float Seconds)
 	const double Step = FMath::Min(double(Seconds), LongestStep);
 	Passed += Step * (Show.IsValid() ? Show->Look().Pace() : 1); // they dance to it, but walk at their own speed
 	Folk->Update(Step, Passed * BeatsPerSecond, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
-	if (AreReal())
-	{
-		People->Show(*Folk, Step, Passed * BeatsPerSecond);
-		return;
-	}
 	if (Folk->TakeChanged()) Dress();
 	const std::vector<float>& Now = Folk->Cells();
 	if (Before.size() != Now.size()) Before = Now;

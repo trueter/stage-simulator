@@ -353,6 +353,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(400)[SNew(STextBlock).Font(Font(13, "Bold")).Text(Row.Key)]]
 			+ SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(Font(13)).Text(Row.Value)]
 		];
+	Lines->AddSlot().AutoHeight().Padding(0, 14, 0, 0)[SNew(STextBlock).Font(Font(11)).Text(FText::Format(LOCTEXT("Version", "Version {0}"), FText::FromString(FStageData::Version())))];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(FLinearColor::White)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage
 }
