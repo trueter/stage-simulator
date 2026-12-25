@@ -11,7 +11,13 @@ import { artnet, sacn } from '../../bridge/packets.ts';
 import { startBridge } from '../../bridge/server.ts';
 import { appData, runsOf } from './app.ts';
 
-const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0, clang = process.platform === 'darwin' && anyClang;
+const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0;
+/** The receiver has a Windows side of its own. Wine runs that on Linux, where the packages g++-mingw-w64-x86-64-posix and wine64 bring all it needs. */
+const mingw = 'x86_64-w64-mingw32-g++-posix', wine = process.platform === 'linux' && spawnSync(mingw, ['--version']).status === 0 && spawnSync('which', ['wine']).status === 0;
+const RECEIVERS = [
+  { on: 'this computer', skip: (process.platform === 'win32' || !anyClang) && 'needs clang++, not on Windows', compiler: 'clang++', more: [] as string[], start: [] as string[] },
+  { on: 'Windows', skip: !wine && 'needs mingw and Wine on Linux', compiler: mingw, more: ['-static', '-lws2_32', '-liphlpapi'], start: ['wine'] },
+];
 const HERE = '127.0.0.1';
 
 test('the app knows every channel, light and view', { skip: !python && 'python3 is not installed' }, async () => {
@@ -36,16 +42,22 @@ test('the shader for all LEDs gives the light of the stage', { skip: (!python ||
 });
 
 /** Sends a pattern to the light receiver of the app and to the bridge, and wants the same frame from both. */
-test('the app receives the same light as the bridge', { skip: !clang && 'needs clang++ on a Mac', timeout: 60_000 }, async t => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-app-')), program = path.join(folder, 'receiver'), source = import.meta.dirname;
+for (const { on, skip, compiler, more, start } of RECEIVERS) test(`the app receives the same light as the bridge, on ${on}`, { skip, timeout: 120_000 }, async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-app-')), program = path.join(folder, 'receiver.exe'), source = import.meta.dirname;
   t.after(() => fs.rmSync(folder, { recursive: true }));
-  const built = spawnSync('clang++', ['-std=c++20', '-Wall', '-Wextra', '-Werror', path.join(source, 'Tests/receiver.cpp'), path.join(source, 'Source/StageApp/LightReceiver.cpp'), '-o', program], { encoding: 'utf8' });
+  const code = ['LightReceiver', 'LightSockets', 'ProcessorTime'].map(name => path.join(source, `Source/StageApp/${name}.cpp`));
+  const built = spawnSync(compiler, ['-std=c++20', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(source, 'Tests/receiver.cpp'), ...code, '-o', program, ...more], { encoding: 'utf8' });
   assert.equal(built.status, 0, built.stderr);
+  // Wine makes a Windows of its own in the folder. Some of what is in our environment makes it crash
+  const env = start.length ? { PATH: process.env.PATH, HOME: folder, WINEPREFIX: path.join(folder, 'wine'), WINEDEBUG: '-all' } : process.env, [first, ...rest] = [...start, program];
+  if (start.length) t.after(() => { spawnSync('wineserver', ['-k'], { env }); });
+  const about = spawnSync(first, rest, { encoding: 'utf8', env }).stdout.trim().split(' ');
+  assert.ok(Number(about[1]) - Number(about[0]) > .1, `processor time: ${about}`); assert.ok(about.includes(HERE), `addresses: ${about}`);
   const list = await lightList('afrikaburn-2027', 'why-not'), { runs, size } = runsOf(list.patch.fixtures), universes = [...new Set(runs.map(r => r[0]))];
   const bridge = await startBridge({ list, http: 0, artnet: 0, sacn: 0, interface: HERE }); t.after(() => bridge.close());
   const free = async () => { const s = dgram.createSocket('udp4'); await new Promise<void>(done => s.bind(0, HERE, done)); const { port } = s.address(); await new Promise<void>(done => s.close(done)); return port; };
   const ports = { artnet: await free(), sacn: await free() };
-  const app = spawn(program, [ports.artnet, ports.sacn, HERE, size, ...runs.flat()].map(String)); t.after(() => app.kill());
+  const app = spawn(first, [...rest, ...[ports.artnet, ports.sacn, HERE, size, ...runs.flat()].map(String)], { env }); t.after(() => app.kill());
   let newest = ''; createInterface(app.stdout).on('line', line => { newest = line; });
   const out = dgram.createSocket('udp4'); t.after(() => out.close());
   await new Promise<void>(done => out.bind(0, () => { out.setMulticastInterface(HERE); done(); }));

@@ -27,7 +27,7 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
   const { built, patch } = await lightList('afrikaburn-2027', 'why-not'), fixtures = patch.fixtures as (ListedLight & { kind: string })[];
   const { live, exposure, candelaPerUnit } = JSON.parse(fs.readFileSync(path.join(here, '../StageTest/Scene/scene.json'), 'utf8'));
   const list = path.join(here, '../../../events/afrikaburn-2027/stages/why-not/exports/pixel-positions.json');
-  const python = spawnSync('python3', ['-B', path.join(here, 'Scripts/lights.py'), list, tuning], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const python = spawnSync(process.env.PYTHON || 'python3', ['-B', path.join(here, 'Scripts/lights.py'), list, tuning], { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (python.status !== 0) throw new Error(`lights.py: ${python.stderr || python.error}`);
   const { runs, size } = runsOf(fixtures), { settings, lights, plan } = JSON.parse(python.stdout);
   if (Buffer.from(plan, 'base64').length !== size) throw new Error('exports/pixel-positions.json is not up to date. Run pnpm export.');

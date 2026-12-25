@@ -11,7 +11,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until the first light data
 | Drag | Turns round the stage |
 | Two fingers up or down, pinch, mouse wheel | Closer or further away |
 | Shift and drag, or drag with the right button | Moves sideways, up and down |
-| Option and drag | Looks around from where you stand |
+| Option and drag, on Windows Alt and drag | Looks around from where you stand |
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
 | 1 to 9, or the buttons | Flies to a view |
 | 0, or a double-click | Back to the first view |
@@ -33,11 +33,33 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
 
 On an M1 Max packaging takes about three and a half minutes the first time and one to one and a half after that. Packaging again does only what has changed. The app is signed for the Mac that built it. Another Mac will warn before opening it, because it is not notarised by Apple.
 
+## On Windows
+
+The code has a Windows side, but **nobody has built or run it on a PC yet**. What has been checked: the part that receives light data, compiled for Windows and run in Wine, gives the same frame as `tools/bridge`, and `windows.ts` ran in Wine with a stand-in for Unreal.
+
+As far as we know, a Windows app has to be built on a PC: Unreal on a Mac does not offer Windows as a target. The PC needs:
+
+- Unreal Engine 5.9 from the Epic Games Launcher
+- Visual Studio 2026, or 2022 from 17.14 on, with "Desktop development with C++" and "Game development with C++", MSVC 14.44 or 14.50 (not 14.51) and a Windows SDK from 10.0.22621 on
+- Node 26 and pnpm (`mise install`, `pnpm install`)
+- a graphics card for Direct3D 12 with shader model 6
+
+Then, in a folder with a short path, because Unreal makes long ones:
+
+    node tools/unreal/StageApp/windows.ts run    # builds what has changed and starts it at once
+    node tools/unreal/StageApp/windows.ts        # packages the folder App\Why Not Stage, which needs no Unreal
+    node tools/unreal/StageApp/windows.ts full   # the same from the beginning
+    node tools/unreal/StageApp/windows.ts test   # measures the speed and takes pictures
+
+It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder and start `StageApp.exe` in it. It is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive.
+
+What differs from the Mac: `LightSockets.cpp` (network) and `ProcessorTime.cpp` (the CPU number) have a part for each, `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
+
 ## How it is made
 
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `../StageTest/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
-- `Source/StageApp/LightReceiver` receives the light data and knows nothing about Unreal. `app.test.ts` checks that it gives the same frame as `tools/bridge`.
+- `Source/StageApp/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
 - `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds).
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.

@@ -10,6 +10,7 @@
 #include "Misc/Parse.h"
 #include "DynamicRHI.h"
 #include "LedLight.h"
+#include "ProcessorTime.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "StageCamera.h"
 #include "StageData.h"
@@ -22,8 +23,6 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
-
-#include <sys/resource.h>
 
 #define LOCTEXT_NAMESPACE "StageOverlay"
 
@@ -110,7 +109,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Turn", "Drag"), LOCTEXT("TurnWhat", "Turn round the stage")},
 		{LOCTEXT("Zoom", "Two fingers up or down, pinch, or the mouse wheel"), LOCTEXT("ZoomWhat", "Closer or further away")},
 		{LOCTEXT("Move", "Shift and drag, or drag with the right button"), LOCTEXT("MoveWhat", "Move sideways, up and down")},
-		{LOCTEXT("Around", "Option and drag"), LOCTEXT("AroundWhat", "Look around from where you stand")},
+		{PLATFORM_MAC ? LOCTEXT("Around", "Option and drag") : LOCTEXT("AroundAlt", "Alt and drag"), LOCTEXT("AroundWhat", "Look around from where you stand")},
 		{LOCTEXT("Walk", "Arrow keys or W A S D, and Q E"), LOCTEXT("WalkWhat", "Walk, and go down or up")},
 		{LOCTEXT("Keys", "1 to 9"), LOCTEXT("KeysWhat", "Fly to a view, as with the buttons below")},
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
@@ -150,9 +149,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 void SStageOverlay::Measure(double Now)
 {
 	if (Now - MeasuredAt < 1) return;
-	rusage Used;
-	getrusage(RUSAGE_SELF, &Used);
-	const double Spent = Used.ru_utime.tv_sec + Used.ru_stime.tv_sec + (Used.ru_utime.tv_usec + Used.ru_stime.tv_usec) / 1e6, Passed = Now - MeasuredAt;
+	const double Spent = Stage::ProcessorTime(), Passed = Now - MeasuredAt;
 	const double Frames = double(GFrameCounter - FramesUntil) / Passed;
 	const double Graphics = FPlatformTime::ToSeconds(RHIGetGPUFrameCycles()) * Frames;
 	if (MeasuredAt > 0) Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}%    GPU {2}%    {3}"), FText::AsNumber(FMath::RoundToInt(Frames)),

@@ -1,14 +1,25 @@
 // Runs the light receiver of the app without Unreal, for app.test.ts.
 // receiver <Art-Net port> <sACN port> <interface> <channels> [<universe> <at> <size> <out>]...
 // Prints a line for every new frame: the frame in hex, and what the status says.
+// Without all that it prints what it finds out about this computer: its addresses, and the processor time before and after some work.
 #include "../Source/StageApp/LightReceiver.h"
+#include "../Source/StageApp/ProcessorTime.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 
 int main(int Count, char** Words)
 {
-	if (Count < 5) return 2;
+	if (Count < 5)
+	{
+		const double Before = Stage::ProcessorTime();
+		const auto Until = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
+		while (std::chrono::steady_clock::now() < Until) {}
+		std::printf("%f %f", Before, Stage::ProcessorTime());
+		for (const std::string& Address : Stage::Net::Addresses()) std::printf(" %s", Address.c_str());
+		std::printf("\n");
+		return 0;
+	}
 	std::vector<Stage::Run> Runs;
 	for (int I = 5; I + 3 < Count; I += 4) Runs.push_back({std::atoi(Words[I]), std::atoi(Words[I + 1]), std::atoi(Words[I + 2]), std::atoi(Words[I + 3])});
 	Stage::Options Options;

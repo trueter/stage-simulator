@@ -1,5 +1,5 @@
 // Receives Art-Net and sACN light data on a thread of its own. Does the same as tools/bridge, inside the app.
-// Knows nothing about Unreal, so Tests/receiver.cpp can check it without. macOS only.
+// Knows nothing about Unreal, so Tests/receiver.cpp can check it without.
 #pragma once
 
 #include <atomic>
@@ -9,6 +9,8 @@
 #include <thread>
 #include <unordered_map>
 #include <vector>
+
+#include "LightSockets.h"
 
 namespace Stage
 {
@@ -74,14 +76,14 @@ namespace Stage
 		void Listen();
 		void Open(const std::vector<std::string>& Addresses);
 		void Close();
-		int Bind(int Port);
+		bool Bind(int Port, bool bSacn);
 		void Store(const Packet& P);
 
 		const std::vector<Run> Runs;
 		const int Size;
 		const Options Settings;
 		std::vector<int> Groups;                  // the universes of this stage, in order
-		std::vector<std::pair<int, bool>> Sockets; // and whether it is one for sACN
+		std::vector<std::pair<Net::Socket, bool>> Sockets; // and whether it is one for sACN
 		std::mutex Lock;                          // guards everything below
 		std::unordered_map<int, Universe> Universes;
 		std::string Problem;
