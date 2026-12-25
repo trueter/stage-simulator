@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "DemoPlayer.h"
 #include "StageData.h"
 #include "StageShow.generated.h"
 
@@ -27,6 +28,15 @@ public:
 	/** One line about the light data, for people. bGood: it is arriving. */
 	FText Status(bool& bGood);
 
+	/** The light programs that can play without light data, the first one being all in turn. Empty for a moment at the start. */
+	const TArray<FText>& Demos();
+	/** Plays a program from Demos, or shows the planned colours for -1. Light data that arrives takes over again. */
+	void Pick(int32 Demo);
+	/** What was picked last, or -1. */
+	int32 Picked() const { return Choice; }
+	/** Leaves the light as it is until it is called with false. */
+	void Pause(bool bOn);
+
 	/** What the shader for all LEDs does, see StageLight/LedLight.h. */
 	FString Shader() const;
 
@@ -35,7 +45,11 @@ private:
 
 	const FStageData* Data = nullptr;
 	TUniquePtr<Stage::Receiver> Receiver;
+	TUniquePtr<Stage::DemoPlayer> Player;
 	std::vector<uint8_t> Newest;
+	TArray<FText> DemoNames;
+	int32 Choice = 0;
+	bool bLive = false, bPaused = false;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
 
 	UPROPERTY() TObjectPtr<UTexture2D> Leds;

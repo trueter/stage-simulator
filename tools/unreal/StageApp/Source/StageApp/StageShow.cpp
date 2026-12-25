@@ -8,6 +8,8 @@
 #include "LedLight.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Misc/Parse.h"
 #include "RHITypes.h"
 
@@ -89,11 +91,18 @@ void AStageShow::Begin(const FStageData& InData)
 	FString Interface; // -StageInterface=127.0.0.1 keeps a test on this Mac
 	if (FParse::Value(FCommandLine::Get(), TEXT("StageInterface="), Interface)) Options.Interface = TCHAR_TO_UTF8(*Interface);
 	Receiver = MakeUnique<Stage::Receiver>(Data->Runs, Data->Size, Options);
+
+	FString Script, Demo;
+	FFileHelper::LoadFileToString(Script, *(FPaths::ProjectContentDir() / TEXT("Data/demos.js")));
+	Player = MakeUnique<Stage::DemoPlayer>(TCHAR_TO_UTF8(*Script), Data->Size);
+	const bool bGiven = FParse::Value(FCommandLine::Get(), TEXT("StageDemo="), Demo); // a number, or "off" for the planned colours
+	Pick(!bGiven ? 0 : Demo.IsNumeric() ? FCString::Atoi(*Demo) : -1);
 }
 
 void AStageShow::EndPlay(const EEndPlayReason::Type Reason)
 {
-	Receiver.Reset(); // waits for its thread
+	Receiver.Reset(); // both wait for their threads
+	Player.Reset();
 	OneShader.Reset();
 	Super::EndPlay(Reason);
 }
@@ -101,7 +110,35 @@ void AStageShow::EndPlay(const EEndPlayReason::Type Reason)
 void AStageShow::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
-	if (Receiver && Receiver->Newest(Newest)) Show(Newest);
+	if (bPaused || !Receiver) return;
+	if (Receiver->Newest(Newest))
+	{
+		if (!bLive) Player->Play(-1);
+		bLive = true;
+		Show(Newest);
+	}
+	else if (!bLive && Choice >= 0 && Player->Newest(Newest)) Show(Newest);
+}
+
+const TArray<FText>& AStageShow::Demos()
+{
+	if (DemoNames.IsEmpty() && Player)
+		for (const std::string& Name : Player->Names()) DemoNames.Add(FText::FromString(UTF8_TO_TCHAR(Name.c_str())));
+	return DemoNames;
+}
+
+void AStageShow::Pick(int32 Demo)
+{
+	Choice = Demo;
+	bLive = false;
+	if (Player) Player->Play(bPaused ? -1 : Demo);
+	if (Demo < 0) Show(Data->Plan);
+}
+
+void AStageShow::Pause(bool bOn)
+{
+	bPaused = bOn;
+	if (Player && !bLive) Player->Play(bOn ? -1 : Choice);
 }
 
 void AStageShow::Show(const std::vector<uint8_t>& Frame)
@@ -157,8 +194,17 @@ FText AStageShow::Status(bool& bGood)
 	if (!Receiver) return FText::GetEmpty();
 	const Stage::Status S = Receiver->Now();
 	if (!S.Problem.empty()) return FText::Format(LOCTEXT("Problem", "Cannot receive light data. {0}"), FText::FromString(UTF8_TO_TCHAR(S.Problem.c_str())));
+	if (bPaused) return LOCTEXT("Paused", "Paused");
+	if (!bLive && Choice >= 0)
+	{
+		const FString Wrong = Player ? FString(UTF8_TO_TCHAR(Player->Problem().c_str())) : FString();
+		if (!Wrong.IsEmpty()) return FText::Format(LOCTEXT("DemoProblem", "The light demos cannot play. {0}"), FText::FromString(Wrong));
+		const int32 Shows = Player ? Player->Showing() : -1;
+		bGood = true;
+		return Demos().IsValidIndex(Shows) ? FText::Format(LOCTEXT("Demo", "Demo: {0}. Light data from MadMapper takes over when it arrives."), Demos()[Shows]) : LOCTEXT("DemoSoon", "The light demo starts.");
+	}
 	if (S.Quiet < 0) return LOCTEXT("None", "No light data yet, so you see the planned colours. Send sACN or Art-Net from MadMapper.");
-	if (S.Quiet > 2) return FText::Format(LOCTEXT("Quiet", "The light data stopped {0} seconds ago. You see the last light."), FText::AsNumber(int32(S.Quiet)));
+	if (S.Quiet > 2) return FText::Format(LOCTEXT("Quiet", "The light data stopped {0} seconds ago. You see the last light. N plays a demo."), FText::AsNumber(int32(S.Quiet)));
 	bGood = true;
 	const FText From = S.ArtNet && S.Sacn ? LOCTEXT("Both", "sACN and Art-Net at the same time") : S.ArtNet ? LOCTEXT("ArtNet", "Art-Net") : LOCTEXT("Sacn", "sACN");
 	return FText::Format(LOCTEXT("Live", "Live: {0}, {1} of {2} universes"), From, S.Arriving, S.Used);

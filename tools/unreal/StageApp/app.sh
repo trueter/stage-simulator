@@ -10,6 +10,7 @@
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
 # UNREAL_ENGINE=<path to the folder Engine> if the engine is not in the usual place, nor in ~/dev/unreal.
+# STAGE_SIGNAL=demo   a test with the light demos, all in turn, instead of a signal
 # STAGE_SIGNAL=none   a test without light data, so every LED keeps the colour of the plan and pictures can be compared
 # STAGE_SET=r.One=1+r.Two=0 engine settings to try in a test
 # STAGE_TUNING=... other lights, see choose() in ../StageTest/Scripts/tuning.py
@@ -117,7 +118,8 @@ if [ "$mode" = test ]; then
     set -- open -W -n "$app" --args # opened like this it is in front. A covered window draws several times slower
   fi
   cd "$here/../../bridge"
-  if [ "$STAGE_SIGNAL" != none ]; then
+  case $STAGE_SIGNAL in none) set -- "$@" -StageDemo=off ;; demo) set -- "$@" -StageDemo=0 ;; esac
+  if [ "$STAGE_SIGNAL" != none ] && [ "$STAGE_SIGNAL" != demo ]; then
     $node fake-madmapper.ts "${STAGE_SIGNAL:-sacn}" afrikaburn-2027 why-not --interface 127.0.0.1 >"$saved/signal.log" 2>&1 &
     signal=$!
     trap 'kill $signal 2>/dev/null' EXIT

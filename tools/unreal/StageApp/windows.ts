@@ -131,9 +131,10 @@ function test(packaged: boolean) {
   const program = packaged ? path.join(app, 'StageApp.exe') : path.join(findEngine(), 'Binaries', 'Win64', 'UnrealEditor.exe');
   if (!fs.existsSync(program)) stop('Package the app first: run this without "test".');
   const { STAGE_SIGNAL: signal = 'sacn', STAGE_SET: set } = process.env, began = Date.now(), log = fs.openSync(path.join(saved, 'signal.log'), 'w');
-  const sender = signal === 'none' ? undefined : spawn(process.execPath, [path.join(here, '..', '..', 'bridge', 'fake-madmapper.ts'), signal, 'afrikaburn-2027', 'why-not', '--interface', '127.0.0.1'], { stdio: ['ignore', log, log] });
+  const demo = signal === 'none' ? 'off' : signal === 'demo' ? '0' : undefined; // as in app.sh: the colours of the plan, or the light demos
+  const sender = demo ? undefined : spawn(process.execPath, [path.join(here, '..', '..', 'bridge', 'fake-madmapper.ts'), signal, 'afrikaburn-2027', 'why-not', '--interface', '127.0.0.1'], { stdio: ['ignore', log, log] });
   console.log('Measuring, a bit more than a minute. Leave the window of the app in front.');
-  const status = run(program, [...packaged ? [] : [`"${project}"`, '-game', '-log'], '-StageTest', '-StageSpeed', '-StageInterface=127.0.0.1', ...set ? [`-StageSet=${set}`] : []]);
+  const status = run(program, [...packaged ? [] : [`"${project}"`, '-game', '-log'], '-StageTest', '-StageSpeed', '-StageInterface=127.0.0.1', ...demo ? [`-StageDemo=${demo}`] : [], ...set ? [`-StageSet=${set}`] : []]);
   sender?.kill(); if (status !== 0) console.log(`It ended with status ${status}.`);
   const result = resultSince(began) ?? stop('The app wrote no result.');
   console.log(`${fs.readFileSync(result, 'utf8')}Pictures: ${path.dirname(result)}`);

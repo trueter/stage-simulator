@@ -1,0 +1,76 @@
+#include "DemoPlayer.h"
+
+#include <algorithm>
+#include <chrono>
+
+namespace Stage
+{
+	DemoPlayer::DemoPlayer(std::string InScript, size_t InSize)
+	{
+		Thread = std::thread([this, Script = std::move(InScript), InSize] { Run(Script, InSize); });
+	}
+
+	DemoPlayer::~DemoPlayer()
+	{
+		Stop = true;
+		Thread.join();
+	}
+
+	void DemoPlayer::Run(const std::string& Script, size_t Size)
+	{
+		using Clock = std::chrono::steady_clock;
+		static constexpr std::chrono::milliseconds Step(25);
+		DemoScript Demo(Script, Size);
+		{
+			std::lock_guard<std::mutex> Hold(Lock);
+			Known = Demo.Names;
+			Wrong = Demo.Problem;
+		}
+		double Seconds = 0; // stands still during a rest
+		Clock::time_point Next = Clock::now(), Last = Next;
+		while (!Stop && Demo.Problem.empty())
+		{
+			std::this_thread::sleep_until(Next);
+			const Clock::time_point T = Clock::now();
+			const double Passed = std::chrono::duration<double>(T - Last).count();
+			Last = T;
+			Next = std::max(Next + Step, T); // after a hiccup it goes on from here, and does not catch up
+			const int Wanted = Choice;
+			if (Wanted < 0)
+			{
+				Now = -1;
+				continue;
+			}
+			Seconds += std::min(Passed, .25);
+			const int Shows = Demo.Draw(Wanted, Seconds);
+			std::lock_guard<std::mutex> Hold(Lock);
+			Wrong = Demo.Problem;
+			if (Shows < 0) break;
+			Frame = Demo.Frame;
+			News = true;
+			Now = Shows;
+		}
+		Now = -1;
+	}
+
+	bool DemoPlayer::Newest(std::vector<uint8_t>& Out)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		if (!News) return false;
+		News = false;
+		Out = Frame;
+		return true;
+	}
+
+	std::vector<std::string> DemoPlayer::Names()
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		return Known;
+	}
+
+	std::string DemoPlayer::Problem()
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		return Wrong;
+	}
+}

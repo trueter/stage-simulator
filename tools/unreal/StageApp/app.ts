@@ -3,8 +3,11 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { build } from 'vite';
+import { channelMap, pixelMap } from '@stage/lights';
 import { lightList } from '../../bridge/light-list.ts';
 import type { ListedLight } from '../../bridge/light-list.ts';
+import type { PackedLight } from './demos.ts';
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170; // 510 channels; a pixel is never split across universes
 /** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. */
@@ -43,8 +46,27 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
   return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, exposure, candelaPerUnit };
 }
 
+/** What the light programs want to know about every pixel, one entry for each light. */
+export async function demoLights() {
+  const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(built), { at, size } = channelMap(built, px), round = (v: unknown) => typeof v === 'number' ? +v.toFixed(5) : v;
+  const lights = built.fixtures.map((f, n): PackedLight => {
+    const mine = px.filter(p => p.f === n), first = mine[0], same: PackedLight['same'] = {}, differ: PackedLight['differ'] = {};
+    for (const k of Object.keys(first) as (keyof typeof first)[]) if (mine.every(p => JSON.stringify(p[k]) === JSON.stringify(first[k]))) same[k] = round(first[k]); else differ[k] = mine.map(p => Array.isArray(p[k]) ? p[k].map(round) : round(p[k])) as number[];
+    return { count: mine.length, same, differ, at: mine.map(p => at[p.id]) };
+  });
+  return { lights, size };
+}
+
+/** One script with the light programs and all they need. It leaves an object called demos behind, which has begun already. Windows' own JavaScript engine knows the language of 2017 and no more. */
+export async function demoScript(windows = process.platform === 'win32') {
+  const packed = await build({ configFile: false, logLevel: 'error', build: { write: false, target: windows ? 'es2017' : 'safari17', lib: { entry: path.join(here, 'demos.ts'), formats: ['iife'], name: 'demos' } } });
+  const [out] = [packed].flat() as { output: { type: string; code: string }[] }[], { lights } = await demoLights();
+  return `${out.output.find(o => o.type === 'chunk')!.code}\ndemos.begin(${JSON.stringify(lights)});\n`;
+}
+
 if (import.meta.main) {
   const data = await appData(), file = path.join(here, 'Content/Data/stage.json');
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data));
-  console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length} views. ${data.settings}`);
+  const script = await demoScript(); fs.writeFileSync(path.join(path.dirname(file), 'demos.js'), script);
+  console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`);
 }

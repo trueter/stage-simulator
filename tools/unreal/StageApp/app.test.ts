@@ -4,20 +4,37 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lightList } from '../../bridge/light-list.ts';
 import { artnet, sacn } from '../../bridge/packets.ts';
 import { startBridge } from '../../bridge/server.ts';
-import { appData, runsOf } from './app.ts';
+import { channelMap, lightPoints, pixelMap, run } from '@stage/lights';
+import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
+import { appData, demoScript, runsOf } from './app.ts';
 
 const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0;
-/** The receiver has a Windows side of its own. Wine runs that on Linux, where the packages g++-mingw-w64-x86-64-posix and wine64 bring all it needs. */
-const mingw = 'x86_64-w64-mingw32-g++-posix', wine = process.platform === 'linux' && spawnSync(mingw, ['--version']).status === 0 && spawnSync('which', ['wine']).status === 0;
-const RECEIVERS = [
-  { on: 'this computer', skip: (process.platform === 'win32' || !anyClang) && 'needs clang++, not on Windows', compiler: 'clang++', more: [] as string[], start: [] as string[] },
-  { on: 'Windows', skip: !wine && 'needs mingw and Wine on Linux', compiler: mingw, more: ['-static', '-lws2_32', '-liphlpapi'], start: ['wine'] },
+const mingw = 'x86_64-w64-mingw32-g++-posix', has = (...names: string[]) => names.every(name => spawnSync('which', [name]).status === 0), windows = process.platform === 'linux' && has(mingw, 'wine');
+/** Parts of the app have a Windows side of their own. Wine runs that on Linux, where the packages g++-mingw-w64-x86-64-posix, wine64 and xvfb bring all it needs but the JavaScript engine. */
+const SYSTEMS = [
+  { on: 'this computer', skip: (process.platform === 'win32' || !anyClang) && 'needs clang++, not on Windows', compiler: 'clang++', more: [] as string[], wine: false },
+  { on: 'Windows', skip: !windows && 'needs mingw and Wine on Linux', compiler: mingw, more: ['-static', '-lws2_32', '-liphlpapi', '-ldwmapi', '-lgdi32'], wine: true },
 ];
+/** Microsoft's ChakraCore.dll, which is nearly the chakra.dll of Windows: lib/native/v140/x64/release in the NuGet package microsoft.chakracore.vc140. */
+const chakra = process.env.CHAKRA;
+
+const made: string[] = []; let home = '';
+const newFolder = () => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-app-')); made.push(folder); return folder; };
+/** Wine makes a Windows of its own in a folder. Some of what is in our environment makes it crash, so it gets nearly none of it. */
+const wineEnv = (more = {}) => { home ||= newFolder(); return { PATH: process.env.PATH, HOME: home, WINEPREFIX: path.join(home, 'wine'), WINEDEBUG: '-all', ...more }; };
+after(() => { if (home) spawnSync('wineserver', ['-k', '-w'], { env: wineEnv() }); for (const folder of made) fs.rmSync(folder, { recursive: true, maxRetries: 5 }); });
+
+/** Compiles a program from Tests with parts of the app. Gives back how to start it. */
+function compile({ compiler, more, wine }: { compiler: string; more: string[]; wine: boolean }, name: string, ...parts: string[]) {
+  const program = path.join(newFolder(), `${name}.exe`), files = [`Tests/${name}.cpp`, ...parts.map(part => `Source/StageApp/${part}.cpp`)].map(file => path.join(import.meta.dirname, file));
+  const { status, stderr } = spawnSync(compiler, ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', ...files, '-o', program, ...more], { encoding: 'utf8' }); assert.equal(status, 0, stderr);
+  return wine ? { file: 'wine', first: [program], env: wineEnv() } : { file: program, first: [] as string[], env: process.env };
+}
 const HERE = '127.0.0.1';
 
 test('the app knows every channel, light and view', { skip: !python && 'python3 is not installed' }, async () => {
@@ -42,22 +59,15 @@ test('the shader for all LEDs gives the light of the stage', { skip: (!python ||
 });
 
 /** Sends a pattern to the light receiver of the app and to the bridge, and wants the same frame from both. */
-for (const { on, skip, compiler, more, start } of RECEIVERS) test(`the app receives the same light as the bridge, on ${on}`, { skip, timeout: 120_000 }, async t => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-app-')), program = path.join(folder, 'receiver.exe'), source = import.meta.dirname;
-  t.after(() => fs.rmSync(folder, { recursive: true }));
-  const code = ['LightReceiver', 'LightSockets', 'ProcessorTime'].map(name => path.join(source, `Source/StageApp/${name}.cpp`));
-  const built = spawnSync(compiler, ['-std=c++20', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(source, 'Tests/receiver.cpp'), ...code, '-o', program, ...more], { encoding: 'utf8' });
-  assert.equal(built.status, 0, built.stderr);
-  // Wine makes a Windows of its own in the folder. Some of what is in our environment makes it crash
-  const env = start.length ? { PATH: process.env.PATH, HOME: folder, WINEPREFIX: path.join(folder, 'wine'), WINEDEBUG: '-all' } : process.env, [first, ...rest] = [...start, program];
-  if (start.length) t.after(() => { spawnSync('wineserver', ['-k'], { env }); });
-  const about = spawnSync(first, rest, { encoding: 'utf8', env }).stdout.trim().split(' ');
+for (const system of SYSTEMS) test(`the app receives the same light as the bridge, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, async t => {
+  const { file, first, env } = compile(system, 'receiver', 'LightReceiver', 'LightSockets', 'ProcessorTime');
+  const about = spawnSync(file, first, { encoding: 'utf8', env }).stdout.trim().split(' ');
   assert.ok(Number(about[1]) - Number(about[0]) > .1, `processor time: ${about}`); assert.ok(about.includes(HERE), `addresses: ${about}`);
   const list = await lightList('afrikaburn-2027', 'why-not'), { runs, size } = runsOf(list.patch.fixtures), universes = [...new Set(runs.map(r => r[0]))];
   const bridge = await startBridge({ list, http: 0, artnet: 0, sacn: 0, interface: HERE }); t.after(() => bridge.close());
   const free = async () => { const s = dgram.createSocket('udp4'); await new Promise<void>(done => s.bind(0, HERE, done)); const { port } = s.address(); await new Promise<void>(done => s.close(done)); return port; };
   const ports = { artnet: await free(), sacn: await free() };
-  const app = spawn(first, [...rest, ...[ports.artnet, ports.sacn, HERE, size, ...runs.flat()].map(String)], { env }); t.after(() => app.kill());
+  const app = spawn(file, [...first, ...[ports.artnet, ports.sacn, HERE, size, ...runs.flat()].map(String)], { env }); t.after(() => app.kill());
   let newest = ''; createInterface(app.stdout).on('line', line => { newest = line; });
   const out = dgram.createSocket('udp4'); t.after(() => out.close());
   await new Promise<void>(done => out.bind(0, () => { out.setMulticastInterface(HERE); done(); }));
@@ -79,4 +89,35 @@ for (const { on, skip, compiler, more, start } of RECEIVERS) test(`the app recei
     assert.ok(same, `${protocol}: the app shows another frame than the bridge`);
     assert.match(newest, new RegExp(` ${universes.length}/${universes.length} $`));
   }
+});
+
+const PLAYERS = [
+  { ...SYSTEMS[0], skip: (process.platform !== 'darwin' || !anyClang) && 'needs clang++ on a Mac', more: ['-framework', 'JavaScriptCore'] },
+  { ...SYSTEMS[1], skip: SYSTEMS[1].skip || !chakra && 'needs CHAKRA=<path to ChakraCore.dll>' },
+];
+for (const system of PLAYERS) test(`the app plays the light programs of the stage page, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, async t => {
+  const { file, first, env } = compile(system, 'demo', 'DemoScript'), script = path.join(newFolder(), 'demos.js');
+  if (system.wine) { spawnSync('wine', ['cmd', '/c', 'exit'], { env }); fs.copyFileSync(chakra!, path.join(home, 'wine/drive_c/windows/system32/chakra.dll')); }
+  const { built: stage } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(stage), { at, size } = channelMap(stage, px); lightPoints(px, stage); fs.writeFileSync(script, await demoScript(system.wine));
+  const programs = show.programs.filter(p => p.name !== 'Pixel test' && p.name !== 'Lights off'), when = programs.map((_, i) => 10 + i * 20);
+  // Every program twice: the first frame begins to fade, the second one shows it alone
+  const { status, stdout, stderr } = spawnSync(file, [...first, script, size, ...programs.flatMap((_, i) => [i + 1, when[i], i + 1, when[i] + 5])].map(String), { encoding: 'utf8', maxBuffer: 1 << 26, env }); assert.equal(status, 0, stderr);
+  const lines = stdout.trim().split(/\r?\n/), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24);
+  programs.forEach((p, i) => {
+    const line = lines[i * 2 + 1], cut = line.lastIndexOf(' '), got = Buffer.from(line.slice(cut + 1), 'hex'); assert.equal(line.slice(0, cut), p.name); assert.equal(got.length, size);
+    run(px, p, p, 1, when[i] + 5, 1, buf, spill);
+    // The two engines calculate alike but for the last digit, and the app has its places rounded. Now and then that turns a dot on or off that is close to the edge.
+    let other = 0; for (let k = 0; k < px.length; k++) if (at[k] >= 0 && [0, 1, 2].some(c => Math.abs(got[at[k] + c] - buf[k * 4 + c]) > 2)) other++;
+    assert.ok(other < px.length * .01, `${p.name}: ${other} of ${px.length} pixels have another colour`);
+  });
+  t.diagnostic(`${lines.at(-1)} ms a frame`);
+});
+
+test('the app knows on Windows whether its window can be seen', { skip: SYSTEMS[1].skip || !has('xvfb-run', 'xauth') && 'needs xvfb', timeout: 120_000 }, () => {
+  const { file, first, env } = compile(SYSTEMS[1], 'sight', 'Windows/WindowSight');
+  const { stdout } = spawnSync('xvfb-run', ['-a', '-s', '-screen 0 1280x800x24', file, ...first], { encoding: 'utf8', env });
+  assert.deepEqual(Object.fromEntries([...stdout.matchAll(/^(.+): ([01])\r?$/gm)].map(([, about, seen]) => [about, seen])), {
+    'no window yet': '1', alone: '1', 'half covered': '1', 'covered by two': '0', 'a gap between them': '1', 'behind glass': '1', 'behind glass that is solid': '0',
+    'in front again': '1', 'off the screen': '0', hidden: '0', shown: '1', 'in the taskbar': '0',
+  });
 });
