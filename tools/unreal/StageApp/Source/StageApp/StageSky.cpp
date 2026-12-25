@@ -3,6 +3,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/Engine.h"
@@ -10,9 +11,12 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/SkyLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/Base64.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -26,6 +30,8 @@ static constexpr double GlideSeconds = 1.6;
 // The haze that catches the light of the LEDs reaches this far, as Scripts/build.py of StageTest has set it. Beyond it the air takes on the colour of the sky, until nothing else is left
 static constexpr float HazeEnds = 4000, FarAir = .07f;
 static constexpr float SkyBegins = 2000000; // centimetres. The sky has its own air
+
+static constexpr float PlainWide = 20000; // metres from edge to edge
 
 static FLinearColor ColourOf(const Stage::Three& C, float Times = 1) { return FLinearColor(C.X * Times, C.Y * Times, C.Z * Times); }
 
@@ -83,7 +89,20 @@ FString AStageSky::Begin()
 	for (TActorIterator<ASkyLight> It(GetWorld()); It; ++It) Above = It->GetLightComponent();
 	for (TActorIterator<AExponentialHeightFog> It(GetWorld()); It; ++It) Air = It->GetComponent();
 	for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It) Exposure = *It;
-	if (!Noise || !Galaxy || !Sun || !Above || !Air || !Exposure) return TEXT("The level is older than this app and has no sky yet. Make it again with app.sh");
+	UStaticMesh* Plain = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/Plain.Plain"));
+	UMaterialInterface* Ground = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Ground.M_Ground"));
+	if (!Noise || !Galaxy || !Plain || !Ground || !Sun || !Above || !Air || !Exposure) return TEXT("The level is older than this app and has no sky yet. Make it again with app.sh");
+
+	// The ground out to the horizon, two centimetres lower. The ground of the model stays for the bounced light, which would find such a large plane too coarse
+	AStaticMeshActor* Far = GetWorld()->SpawnActorDeferred<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(FRotator::ZeroRotator, FVector(0, 0, -2), FVector(PlainWide, PlainWide, 1)));
+	UStaticMeshComponent* Part = Far->GetStaticMeshComponent();
+	Part->SetMobility(EComponentMobility::Movable);
+	Part->SetStaticMesh(Plain);
+	Part->SetMaterial(0, Ground);
+	Part->CastShadow = false;
+	Part->bAffectDynamicIndirectLighting = false;
+	Part->bAffectDistanceFieldLighting = false;
+	Far->FinishSpawning(FTransform(FRotator::ZeroRotator, FVector(0, 0, -2), FVector(PlainWide, PlainWide, 1)));
 
 	Air->FogDensity = FarAir;
 	Air->StartDistance = HazeEnds;

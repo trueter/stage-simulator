@@ -6,7 +6,6 @@ import unreal
 from rig import PROBLEMS, PROJECT, put
 
 HERE = '/Game/Sky'
-WIDE = 20000  # metres from edge to edge
 
 
 def texture_of(part, kind):
@@ -58,11 +57,11 @@ def ground_material(sand, bumps, noise):
     material = unreal.AssetToolsHelpers.get_asset_tools().create_asset('M_Ground', HERE, unreal.Material, unreal.MaterialFactoryNew())
     row = [0]
 
-    def node(kind, inputs=(), **values):
+    def node(kind, wires=(), **values):
         row[0] += 1
         made = library.create_material_expression(material, getattr(unreal, 'MaterialExpression' + kind), -300 * (10 - row[0] // 2), 200 * (row[0] % 2))
         put(made, **values)
-        for socket, source in inputs:
+        for socket, source in wires:
             if not library.connect_material_expressions(source, '', made, socket):
                 PROBLEMS.append(f'M_Ground: could not connect {source.get_name()} to {made.get_name()} {socket}')
         return made
@@ -97,7 +96,7 @@ def ground_material(sand, bumps, noise):
 
 
 def plain(ground, noise):
-    """Gives the ground round the stage its material, and lays the same out to the horizon."""
+    """Gives the ground round the stage its material, and leaves a plane that goes out to the horizon."""
     sand, bumps = paint_of(ground), texture_of(ground, 'normal')
     if not sand:
         raise RuntimeError('The ground has no painted texture. Run StageTest/run.sh first.')
@@ -106,10 +105,8 @@ def plain(ground, noise):
     material = ground_material(sand, bumps, noise)
     for i in range(ground.get_num_materials()):
         ground.set_material(i, material)
-    # Two centimetres lower. The ground of the model stays for the bounced light, which would find such a large plane too coarse
-    actor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).spawn_actor_from_object(unreal.load_asset('/Engine/BasicShapes/Plane'), unreal.Vector(0, 0, -2))
-    actor.set_actor_label('plain')
-    actor.set_actor_scale3d(unreal.Vector(WIDE, WIDE, 1))
-    part = actor.static_mesh_component
-    put(part, mobility=unreal.ComponentMobility.STATIC, cast_shadow=False, affect_dynamic_indirect_lighting=False, affect_distance_field_lighting=False)
-    part.set_material(0, material)
+    # The app lays the same out to the horizon (Begin in StageSky.cpp). This editor has no window, and then it spawns no actors
+    fresh('Plain')
+    if not unreal.EditorAssetLibrary.duplicate_asset('/Engine/BasicShapes/Plane', f'{HERE}/Plain'):
+        raise RuntimeError('The plain could not be made.')
+    unreal.EditorAssetLibrary.save_asset(f'{HERE}/Plain', False)
