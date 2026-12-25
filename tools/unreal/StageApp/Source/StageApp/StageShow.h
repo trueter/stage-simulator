@@ -36,6 +36,8 @@ public:
 	void Paint(const std::vector<uint8_t>& Frame);
 	/** The frame that shows now. */
 	const std::vector<uint8_t>& Shown() const { return Newest; }
+	/** What the light demo projects on the tent, or null if none plays. Light data has nothing for it. */
+	const Stage::Tent* OnTent() const { return bLive || Choice < 0 ? nullptr : &Video; }
 	/** What was picked last, or -1. */
 	int32 Picked() const { return Choice; }
 	/** Leaves the light as it is until it is called with false. */
@@ -59,6 +61,7 @@ private:
 	TUniquePtr<Stage::Receiver> Receiver;
 	TUniquePtr<Stage::DemoPlayer> Player;
 	std::vector<uint8_t> Newest;
+	Stage::Tent Video;
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
 	double LightMs = 0;

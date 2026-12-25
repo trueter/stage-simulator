@@ -8,6 +8,7 @@
 
 class AStageCamera;
 class AStageLaser;
+class AStageShow;
 class AStageSky;
 
 UCLASS()
@@ -17,7 +18,7 @@ class ADayPictures : public AActor
 
 public:
 	ADayPictures();
-	void Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser);
+	void Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser, AStageShow* InShow);
 	virtual void Tick(float Seconds) override;
 
 private:
@@ -29,6 +30,7 @@ private:
 		double Hour;
 		FString Name;
 		int32 Pattern = 0; // of the laser, or -1 for none
+		int32 Demo = -1; // -1 leaves the light as it is
 	};
 	TArray<FStop> Stops;
 	TArray<float> Times;
@@ -36,6 +38,7 @@ private:
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageLaser> Laser;
+	TWeakObjectPtr<AStageShow> Show;
 	double Began = 0;
 	int32 At = -1;
 	bool bTaken = false;

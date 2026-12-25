@@ -10,6 +10,7 @@
 
 class AStageCamera;
 class AStageLaser;
+class AStageTent;
 class AStageShow;
 class AStageSky;
 struct FStageData;
@@ -18,8 +19,9 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
+		SLATE_ARGUMENT(AStageTent*, Tent)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);

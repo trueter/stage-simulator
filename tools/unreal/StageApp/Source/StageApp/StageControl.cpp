@@ -28,6 +28,7 @@
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageTent.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
 #include "WindowSight.h"
@@ -68,8 +69,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -178,6 +179,17 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		LaserStatus(Out);
+		return FString();
+	});
+	On(TEXT("tent"), TEXT("Changing the video on the tent"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Tent.IsValid() || !Tent->IsThere()) return FString(TEXT("The app has no video on the tent. Its window says why"));
+		double Bright = 0;
+		if (!Ask.TryGetNumberField(TEXT("brightness"), Bright)) return FString(TEXT("Say how bright the video is to be"));
+		Tent->SetBright(Bright);
+		ToStage();
+		Overlay->GoOn();
+		TentStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -438,6 +450,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 
 	SkyStatus(Out);
 	LaserStatus(Out);
+	TentStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -478,6 +491,17 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	Its->SetArrayField(TEXT("patterns"), Patterns);
 	Its->SetArrayField(TEXT("colours"), Colours);
 	Out.SetObjectField(TEXT("laser"), Its);
+}
+
+void FStageControl::TentStatus(FJsonObject& Out) const
+{
+	if (!Tent.IsValid() || !Tent->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetNumberField(TEXT("brightness"), FMath::RoundToDouble(Tent->Bright() * 100) / 100);
+	const FText Dark = Tent->Dark();
+	Its->SetBoolField(TEXT("shows"), Dark.IsEmpty() && Tent->Bright() > 0);
+	if (!Dark.IsEmpty()) Its->SetStringField(TEXT("note"), Dark.ToString());
+	Out.SetObjectField(TEXT("tentVideo"), Its);
 }
 
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const

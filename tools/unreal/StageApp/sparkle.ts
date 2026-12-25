@@ -6,6 +6,7 @@ import type { Stage } from '@stage/core';
 import { lightList } from '../../bridge/light-list.ts';
 import { FLAME } from '@stage/renderer/candles';
 import { look } from '../../../events/afrikaburn-2027/stages/why-not/look.ts';
+import { unrealCode } from './shader-code.ts';
 
 export const ZONES = 8;
 
@@ -29,5 +30,5 @@ export async function sparkleData() {
   };
 }
 
-/** The reflections in the mirror balls, as Shaders/Mirror.ush wants them: numbers of one kind, and names that nobody else has. */
-export const mirrorCode = () => look.mirrors!.replace(/(?<![\w.])(\d*\.\d+|\d+\.)(?![\w.])/g, '$1f').replaceAll('BACK(', 'MIRROR_BACK(');
+/** The reflections in the mirror balls, as Shaders/Mirror.ush wants them, with names that nobody else has. */
+export const mirrorCode = () => unrealCode(look.mirrors!).replaceAll('BACK(', 'MIRROR_BACK(');

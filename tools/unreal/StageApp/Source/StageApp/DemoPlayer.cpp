@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
+#include <cstring>
 
 namespace Stage
 {
@@ -46,19 +48,21 @@ namespace Stage
 			std::lock_guard<std::mutex> Hold(Lock);
 			Wrong = Demo.Problem;
 			if (Shows < 0) break;
-			Frame = Demo.Frame;
+			Frame.assign(Demo.Frame.begin(), Demo.Frame.begin() + std::ptrdiff_t(Size));
+			std::memcpy(&Video, Demo.Frame.data() + Size, sizeof(Tent));
 			News = true;
 			Now = Shows;
 		}
 		Now = -1;
 	}
 
-	bool DemoPlayer::Newest(std::vector<uint8_t>& Out)
+	bool DemoPlayer::Newest(std::vector<uint8_t>& Out, Tent& OnTent)
 	{
 		std::lock_guard<std::mutex> Hold(Lock);
 		if (!News) return false;
 		News = false;
 		Out = Frame;
+		OnTent = Video;
 		return true;
 	}
 
