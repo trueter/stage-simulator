@@ -18,7 +18,7 @@ The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs 
 | Mac with an Apple chip, macOS 14 or newer | [Why-Not-Stage-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
 | Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Why-Not-Stage-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip) | Unpack all of it, then start `StageApp.exe`. Windows warns because the app is not signed |
 
-The help in the app (H) says which version it is. A version below 1.0.0 can still change in any way.
+While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way.
 
 ## Start
 

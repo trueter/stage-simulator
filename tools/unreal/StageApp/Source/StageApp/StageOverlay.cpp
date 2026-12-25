@@ -87,6 +87,20 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Views->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; }));
 	More->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }));
 
+	const TSharedRef<STextBlock> Version = SNew(STextBlock).Font(Font(16, "Mono")).ColorAndOpacity(FLinearColor(1, .73f, .01f))
+		.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .9f))
+		.Text(FText::FromString((FStageData::Version().Contains(TEXT(".")) ? TEXT("v") : TEXT("")) + FStageData::Version())) // a build without a release has only the short name of its commit
+		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; });
+	// In the corner itself if the views leave room there, otherwise above the compass.
+	const auto Beside = [this, Views, More, Version]
+	{
+		SWrapBox& Row = bMore ? *More : *Views;
+		float Wide = 0;
+		for (int32 I = 0; I < Row.GetChildren()->Num(); I++) Wide += float(Row.GetChildren()->GetChildAt(I)->GetDesiredSize().X) + 8;
+		const bool bRoom = (float(GetCachedGeometry().GetLocalSize().X) - Wide) / 2 > 20 + float(Version->GetDesiredSize().X) + 16;
+		return FMargin(20, 20, 20, bRoom ? 24 : 164);
+	};
+
 	ChildSlot
 	[
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
@@ -181,6 +195,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda(Beside))[Version]
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
 			SAssignNew(Bar, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
@@ -351,7 +366,6 @@ TSharedRef<SWidget> SStageOverlay::Help()
 			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(400)[SNew(STextBlock).Font(Font(13, "Bold")).Text(Row.Key)]]
 			+ SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(Font(13)).Text(Row.Value)]
 		];
-	Lines->AddSlot().AutoHeight().Padding(0, 14, 0, 0)[SNew(STextBlock).Font(Font(11)).Text(FText::Format(LOCTEXT("Version", "Version {0}"), FText::FromString(FStageData::Version())))];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(FLinearColor::White)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage
 }
