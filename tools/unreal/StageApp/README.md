@@ -178,7 +178,7 @@ Seen on 25 December 2026, on the M1 Max, with the demos:
 
 ### Finding out more
 
-- `STAGE_TRY="stage.Crowd=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the people, the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
+- `STAGE_TRY="stage.Crowd=0 stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the people, the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
 

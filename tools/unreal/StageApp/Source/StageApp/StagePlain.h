@@ -22,8 +22,13 @@ public:
 
 private:
 	/** One mesh with every blade, or nothing. */
-	UStaticMesh* Grow(UMaterialInterface* Straw);
+	UStaticMesh* Grow();
 
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Grass;
+	UPROPERTY() TObjectPtr<UMaterialInterface> Sand;
+	UPROPERTY() TObjectPtr<UMaterialInterface> Straw;
+	/** Everything with the material of the plain: Ground, and the piece round the stage. */
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Grounds;
+	bool bPainted = true;
 };
