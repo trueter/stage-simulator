@@ -1,4 +1,4 @@
-// Writes what the app has to know about the stage, once, when it is built: node tools/unreal/StageApp/app.ts   (app.sh does it)
+// Writes what the app has to know about the stage and the sky, once, when it is built: node tools/unreal/StageApp/app.ts   (app.sh does it)
 // STAGE_TUNING chooses other lights, as for run.sh live.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -10,6 +10,8 @@ import type { ListedLight } from '../../bridge/light-list.ts';
 import event from '../../../events/afrikaburn-2027/event.ts';
 import { planText } from './plan.ts';
 import type { PackedLight } from './demos.ts';
+import { png } from './png.ts';
+import { skyData, skyPictures } from './sky.ts';
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170; // 510 channels; a pixel is never split across universes
 /** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. */
@@ -69,6 +71,8 @@ export async function demoScript(windows = process.platform === 'win32') {
 if (import.meta.main) {
   const data = await appData(), file = path.join(here, 'Content/Data/stage.json');
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data));
+  const sky = await skyData(); fs.writeFileSync(path.join(path.dirname(file), 'sky.json'), JSON.stringify({ ...sky, candelaPerUnit: data.candelaPerUnit }));
+  for (const [name, p] of Object.entries(skyPictures())) { const to = path.join(here, 'Saved/Sky', name + '.png'); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, png(p.wide, p.high, p.channels, p.pixels)); } // Scripts/ground.py makes textures of them
   const script = await demoScript(); fs.writeFileSync(path.join(path.dirname(file), 'demos.js'), script);
   fs.writeFileSync(path.join(path.dirname(file), 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));
   console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`);

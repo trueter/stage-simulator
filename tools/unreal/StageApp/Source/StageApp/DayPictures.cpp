@@ -1,0 +1,69 @@
+#include "DayPictures.h"
+
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "StageCamera.h"
+#include "StageSky.h"
+#include "UnrealClient.h"
+
+ADayPictures::ADayPictures() { PrimaryActorTick.bCanEverTick = true; }
+
+/** Metres with y up, as in the views of the stage page. */
+static FStageView ViewOf(const TCHAR* Name, const FVector& At, const FVector& Look, double Fov)
+{
+	return {Name, FVector(At.X, At.Z, At.Y) * 100, FVector(Look.X, Look.Z, Look.Y) * 100, Fov};
+}
+
+void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky)
+{
+	Camera = InCamera;
+	Sky = InSky;
+	Began = FPlatformTime::Seconds();
+	const auto Add = [&](const FStageView& From, const TArray<FString>& Only)
+	{
+		for (const AStageSky::FMoment& Moment : InSky->Moments())
+			if (Only.IsEmpty() || Only.Contains(Moment.Name.ToString())) Stops.Add({From, Moment.Hour, From.Name + TEXT(", ") + Moment.Name.ToString()});
+	};
+	for (const FStageView& From : Data.Views)
+		if (From.Name == TEXT("Crowd") || From.Name == TEXT("Outside")) Add(From, {});
+	Add(ViewOf(TEXT("East"), FVector(0, 2, 22), FVector(4, 5, 60), 50), {TEXT("Dawn"), TEXT("Sunrise"), TEXT("Afternoon"), TEXT("Night")});
+	Add(ViewOf(TEXT("West"), FVector(4, 2, -16), FVector(-10, 5, -56), 50), {TEXT("Midday"), TEXT("Sunset"), TEXT("Dusk")});
+	Add(ViewOf(TEXT("Up"), FVector(0, 2, 16), FVector(-8, 14, 26), 60), {TEXT("Midday"), TEXT("Night")});
+}
+
+void ADayPictures::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	if (Stops.IsEmpty() || !Camera.IsValid() || !Sky.IsValid()) return;
+	const double T = FPlatformTime::Seconds() - Began - Before;
+	const int32 Stop = T < 0 ? -1 : int32(T / Stay);
+	const double Here = T - Stop * Stay;
+	if (Stop != At)
+	{
+		At = Stop;
+		Times.Reset();
+		bTaken = false;
+		if (!Stops.IsValidIndex(At))
+		{
+			FFileHelper::SaveStringToFile(Result, *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt")));
+			FPlatformMisc::RequestExit(false);
+			return;
+		}
+		Sky->SetHour(Stops[At].Hour);
+	}
+	if (At < 0) return;
+	Camera->GoTo(Stops[At].View, true); // every time, so that a hand on the mouse moves nothing
+	if (Here > Settle && Here <= Settle + Measure) Times.Add(float(FApp::GetDeltaTime()));
+	if (Here <= Settle + Measure || bTaken || Times.IsEmpty()) return;
+	bTaken = true;
+	Times.Sort();
+	FVector2D Window;
+	GetWorld()->GetGameViewport()->GetViewportSize(Window);
+	Result += FString::Printf(TEXT("%02d %-20s %s  %5.1f frames a second, slowest twentieth %.1f ms, %.0f x %.0f\n"), At + 1, *Stops[At].Name, *Sky->ClockText().ToString(), 1 / Times[Times.Num() / 2], Times[Times.Num() * 19 / 20] * 1000, Window.X, Window.Y);
+	FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Pictures/day_%02d.png"), At + 1), false, false);
+}

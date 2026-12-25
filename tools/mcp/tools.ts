@@ -60,6 +60,13 @@ const NAMES: Record<string, string> = { 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three
 /** What Unreal calls a key. */
 export const keyName = (key: string) => NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
 
+/** A clock time in hours, or else the name of a moment. */
+export function timeOf(text: string): { hour: number } | { moment: string } {
+  const clock = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(text); if (!clock) return { moment: text.trim() };
+  const [hour, minutes] = [+clock[1], +clock[2]]; if (hour > 24 || minutes > 59) throw new Error(`"${text}" is not a clock time.`);
+  return { hour: hour + minutes / 60 };
+}
+
 /** The slow frames in a log, newest last. */
 export function slowFrames(csv: string, most = 40) {
   const [head, ...rows] = csv.trim().split(/\r?\n/), kind = head.split(',').indexOf('kind');
@@ -103,6 +110,13 @@ export function addTools(server: McpServer) {
     description: 'Plays one of the light demos that get_status lists. "off" shows every light in its planned colour. Light data from MadMapper takes over as soon as it arrives.',
     inputSchema: z.object({ name: z.string() }), annotations: CHANGES,
   }, input => answer(async () => { await ask('demo', input); return say('Done.'); }));
+  server.registerTool('set_time_of_day', {
+    description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
+    inputSchema: z.object({
+      time: z.string().optional().describe('A clock time such as 18:30, or one of the moments that get_status lists, such as Sunset'),
+      clouds: z.number().min(0).max(100).optional().describe('Percent'), haze: z.number().min(0).max(100).optional().describe('Percent. The light of the LEDs shows in it at night'),
+    }), annotations: CHANGES,
+  }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
   server.registerTool('set_light_colours', {
     description: 'Gives lights in the app a fixed colour, until a demo or light data takes over. Later entries go over earlier ones. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({

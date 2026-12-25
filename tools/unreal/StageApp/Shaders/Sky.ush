@@ -1,0 +1,223 @@
+// The sky of the stage page: colours for the hour, clouds, sun, moon, stars, the Milky Way and the mountains on the horizon.
+// It says what one direction looks like, in the page's own units of light, and follows packages/renderer/src/sky-shaders.ts line by line.
+// Directions are as on the page: x to the audience's right, y up, z towards the audience.
+// Knows nothing about Unreal, so Tests/sky.cpp runs it on the processor. Whoever includes it brings two functions along:
+//   float SkyNoise(float2 At, float Blur)   the page's noise, 0 to 1. Blur 0 is the picture as it is, 1 half as sharp, and so on
+//   float3 SkyMilkyWay(float2 At)           the page's picture of the Milky Way
+#pragma once
+
+// One line for each, because Unreal reads these lines by itself
+float3 SkyZenith;       // colour straight up
+float3 SkyNear;         // on the horizon towards the sun
+float3 SkyFar;          // on the horizon away from it
+float3 SkySun;
+float3 SkySunDir;
+float3 SkyMoonDir;
+float SkySunStrength;
+float SkyClear;         // how much of the sun stands above the mountains, 0 to 1
+float SkyNight;         // 0 by day, 1 at night
+float SkyMilky;
+float SkyStarlight;
+float SkyClouds;        // how many, 0 to 1
+float SkyDrift;         // how far the wind has moved them
+float3 SkyTurnX;        // from directions on the stage to right ascension and declination
+float3 SkyTurnY;
+float3 SkyTurnZ;
+float3 SkyGalaxyX;      // from there to the Milky Way: towards its centre,
+float3 SkyGalaxyY;      // sideways,
+float3 SkyGalaxyZ;      // and its pole
+float SkyPixel;         // how wide a pixel looks, in radians
+float SkyStarPixel;     // the same for a pixel of the page, in which stars are measured
+float SkyEye;           // metres above the plain
+float2 SkyNorth;        // on the stage's x and z
+float2 SkyEast;
+
+StructuredBuffer<float4> SkyStars;    // for every star: direction and width in pixels of the page, then its colour
+StructuredBuffer<uint> SkyStarCells;  // from sky.ts: which stars are near which cell of the sky
+int SkyStarCellCount;                 // along one side
+StructuredBuffer<float4> SkyRanges;   // for every range of mountains, far to near: from which compass direction, points per degree, how many, the first point; haze, distance
+StructuredBuffer<float> SkyOutline;   // how high they stand, in degrees
+int SkyRangeCount;
+float SkyHighest;                     // of them all
+
+/** How blurred the noise has to be so that a pixel does not skip over its grain. Wide: how far across the noise a pixel reaches. */
+float SkyBlur(float Wide) { return log2(max(Wide * 512, .0001f)); }
+
+float SkyStep(float From, float To, float V)
+{
+	const float K = saturate((V - From) / (To - From));
+	return K * K * (3 - 2 * K);
+}
+
+float SkyPower(float V, float By) { return pow(max(V, 0.f), By); }
+
+/** The air without anything in it. */
+float3 SkyAir(float3 V)
+{
+	const float Towards = saturate(dot(normalize(V.xz + .00001f), normalize(SkySunDir.xz + .00001f)) * .5f + .5f);
+	return lerp(lerp(SkyFar, SkyNear, SkyPower(Towards, 2.2f)), SkyZenith, 1 - exp(-max(V.y, 0.f) * 4.2f));
+}
+
+/** Whether the sun is low, 0 to 1. */
+float SkyLow() { return SkyStep(-.05f, .06f, SkySunDir.y) * (1 - SkyStep(.25f, .5f, SkySunDir.y)); }
+
+/** How much of the sun's glow there is at all. */
+float SkyGlow() { return min(1.f, SkySunStrength * .6f + .05f * (SkySunDir.y >= -.09f ? 1.f : 0.f)); }
+
+/** Rays that fan out from a low sun. */
+float SkyRays(float3 V)
+{
+	const float3 Right = normalize(cross(SkySunDir, float3(0, 1, 0))), Up = cross(Right, SkySunDir);
+	const float2 Q = float2(dot(V, Right), dot(V, Up));
+	const float Round = atan2(Q.x, -Q.y), Off = length(Q);
+	if (dot(V, SkySunDir) < 0 || Off < .02f || abs(Round) > 1.7f) return 0;
+	const float Turn = SkyPixel / Off;
+	const float Grain = SkyNoise(float2(Round * .55f + SkyDrift * .3f, .37f), SkyBlur(Turn * .55f)) * .6f + SkyNoise(float2(Round * 1.7f, .71f), SkyBlur(Turn * 1.7f)) * .4f;
+	return SkyStep(.42f, .72f, Grain) * exp(-Off * 3.2f) * SkyStep(.02f, .1f, Off) * (1 - SkyStep(.5f, 1.7f, abs(Round)));
+}
+
+// ---- Mountains ----
+struct FSkyRock
+{
+	float Haze;      // below 0: there is no mountain in this direction
+	float Direction; // on the compass, in degrees
+	float Share;     // of the height of the mountain here, 0 to 1
+	float High;      // the whole height, in degrees
+};
+
+FSkyRock SkyFindRock(float3 V)
+{
+	FSkyRock Rock;
+	Rock.Haze = -1;
+	Rock.Direction = Rock.Share = Rock.High = 0;
+	const float Flat = max(length(V.xz), .0001f), Rise = V.y / Flat;
+	if (Rise > tan(SkyHighest * .01745329f)) return Rock;
+	const float Compass = atan2(dot(V.xz, SkyEast), dot(V.xz, SkyNorth)) * 57.2957795f;
+	for (int K = SkyRangeCount - 1; K >= 0; K--) // the nearest one hides the others
+	{
+		const float4 Range = SkyRanges[K * 2], More = SkyRanges[K * 2 + 1];
+		const float Turn = Compass - Range.x, Along = Turn - floor(Turn / 360) * 360, At = Along * Range.y;
+		if (At >= Range.z) continue;
+		const int I = int(Range.w) + int(At);
+		const float High = lerp(SkyOutline[I], SkyOutline[I + 1], frac(At));
+		const float Away = More.y, Top = tan(High * .01745329f) * Away, Share = (SkyEye + Rise * Away + 2.5f) / (Top + 2.5f); // their foot is 2.5 metres below the plain
+		if (Share < 0 || Share > 1) continue;
+		Rock.Haze = More.x;
+		Rock.Direction = Range.x + Along;
+		Rock.Share = Share;
+		Rock.High = High;
+		return Rock;
+	}
+	return Rock;
+}
+
+float3 SkyRockColour(float3 V, FSkyRock Rock)
+{
+	const float A = Rock.Direction, H = Rock.Share, Degrees = SkyPixel * 57.2957795f;
+	const float Blur = SkyBlur(Degrees * max(.085f, .1f / max(Rock.High, .3f))), Blur2 = SkyBlur(Degrees * max(.31f, .22f / max(Rock.High, .3f)));
+	const float G = SkyNoise(float2(A * .085f, H * .1f + Rock.Haze), Blur), G2 = SkyNoise(float2(A * .31f, H * .22f + .4f), Blur2);
+	const float Cliff = SkyStep(.56f, .68f, H + (G - .5f) * .3f) * SkyStep(1.2f, 3, Rock.High), Strata = .5f + .5f * sin(H * Rock.High * 9 + G * 5);
+	float3 Stone = lerp(float3(.17f, .125f, .085f), float3(.115f, .088f, .072f), Cliff) * (.72f + .6f * G2);
+	Stone *= 1 - .28f * Cliff * Strata;
+	Stone = lerp(Stone, float3(.34f, .24f, .13f), (1 - SkyStep(.12f, .34f, H)) * .5f);
+	const float Side = (SkyNoise(float2(A * .085f + .012f, H * .1f + Rock.Haze), Blur) - G) * 4.5f + (SkyNoise(float2(A * .31f + .014f, H * .22f + .4f), Blur2) - G2) * 3;
+	const float3 Right = normalize(cross(V, float3(0, 1, 0))), N = normalize(float3(-V.x, lerp(.75f, .2f, Cliff), -V.z) + Right * Side);
+	float3 C = Stone * (SkySun * (SkySunStrength * max(dot(N, SkySunDir), 0.f) * SkyStep(0, .07f, SkySunDir.y) * .62f) + lerp(SkyZenith, SkyFar, .5f) * (1.1f - .3f * Cliff) + float3(.006f, .008f, .016f) * SkyNight);
+
+	const float3 Air = SkyAir(float3(V.x, .02f, V.z));
+	const float Low = SkyLow(), Before = 1 - H, Thick = clamp(Rock.Haze * .8f + .16f * Before * Before * (1 - SkyNight) - .1f * (1 - Rock.Haze) * Low, 0.f, .93f);
+	C = lerp(C, Air * (lerp(.6f, .8f, Rock.Haze) * (1 - .35f * Low * (1 - Rock.Haze))), Thick * lerp(1.f, .8f, SkyNight));
+	return C + SkySun * (SkyGlow() * Low * (SkyPower(dot(V, SkySunDir), 30) * .05f + SkyRays(V) * .2f * (.3f + .7f * SkyClear)));
+}
+
+// ---- Stars ----
+/** The place of a direction on a square, 0 to 1: the sphere is folded like an octahedron. As fold() in sky.ts. */
+float2 SkyFold(float3 D)
+{
+	const float3 P = D * (1 / (abs(D.x) + abs(D.y) + abs(D.z)));
+	const float2 Out = P.z < 0 ? float2((1 - abs(P.y)) * (P.x < 0 ? -1.f : 1.f), (1 - abs(P.x)) * (P.y < 0 ? -1.f : 1.f)) : P.xy;
+	return Out * .5f + .5f;
+}
+
+/** Star: the direction in right ascension and declination. */
+float3 SkyStarsAt(float3 Star)
+{
+	const float2 Fold = SkyFold(Star) * float(SkyStarCellCount);
+	const uint Cell = uint(min(int(Fold.y), SkyStarCellCount - 1) * SkyStarCellCount + min(int(Fold.x), SkyStarCellCount - 1)), End = SkyStarCells[Cell + 1];
+	float3 Sum = float3(0, 0, 0);
+	for (uint I = SkyStarCells[Cell]; I < End; I++)
+	{
+		const uint N = SkyStarCells[I] * 2;
+		const float4 At = SkyStars[N];
+		const float3 Off = Star - At.xyz;
+		// A star that is smaller than a pixel would come and go. It gets as large as one and as much darker
+		const float Right = At.w * .5f * SkyStarPixel, Wide = min(max(Right, SkyPixel), .008f), Part = length(Off) / Wide;
+		if (Part >= 1) continue;
+		const float Dot = Part < .35f ? 1 - Part * (.267f / .35f) : .733f * (1 - Part) / .65f;
+		Sum += SkyStars[N + 1].xyz * (Dot * min(Right * Right / (Wide * Wide), 1.f));
+	}
+	return Sum;
+}
+
+float3 SkyGalaxy(float3 Star)
+{
+	const float3 G = float3(dot(SkyGalaxyX, Star), dot(SkyGalaxyY, Star), dot(SkyGalaxyZ, Star));
+	const float L = atan2(G.y, G.x), B = asin(clamp(G.z, -1.f, 1.f));
+	float3 C = float3(0, 0, 0);
+	if (abs(B) < .6f)
+	{
+		const float3 Seen = SkyMilkyWay(float2(L / 6.283185f + .5f, B / 1.2f + .5f));
+		C = Seen * Seen * (1 - SkyStep(.45f, .6f, abs(B)));
+	}
+	const float3 Large = (G - float3(.1526f, -.8258f, -.5430f)) / .05f, Small = (G - float3(.3877f, -.6016f, -.6984f)) / .028f; // the two Magellanic Clouds
+	return C + float3(.8f, .86f, 1) * ((exp(-dot(Large, Large)) * .3f + exp(-dot(Small, Small)) * .2f) * (.3f + SkyNoise(float2(G.x * 3 + G.z, G.y * 3 + G.z), SkyBlur(SkyPixel * 3))));
+}
+
+// ---- Clouds ----
+/** Wide: how far across the clouds a pixel reaches. */
+float SkyCloudAt(float2 P, float Wide)
+{
+	return SkyNoise(P * .12f, SkyBlur(Wide * .12f)) * .4f + SkyNoise(P * float2(.38f, .3f) + .3f, SkyBlur(Wide * .38f)) * .31f
+		+ SkyNoise(P * float2(1.15f, .95f) + .6f, SkyBlur(Wide * 1.15f)) * .19f + SkyNoise(P * 3.1f + .1f, SkyBlur(Wide * 3.1f)) * .1f;
+}
+
+/** What there is to see in a direction. */
+float3 SkyLook(float3 V)
+{
+	const FSkyRock Rock = SkyFindRock(V);
+	if (Rock.Haze >= 0) return clamp(SkyRockColour(V, Rock), 0.f, 500.f);
+
+	const float Sunward = max(dot(V, SkySunDir), 0.f), On = SkyGlow(), Low = SkyLow();
+	float3 C = SkyAir(V);
+	C += SkySun * ((pow(Sunward, 60.f) * .35f + pow(Sunward, 8.f) * .12f) * On);
+	const float Moonward = max(dot(V, SkyMoonDir), 0.f);
+	C += float3(.75f, .82f, 1) * (SkyNight * (SkyStep(.99988f, .99993f, Moonward) * 2.2f + pow(Moonward, 900.f) * .25f + pow(Moonward, 40.f) * .012f));
+
+	float3 Behind = float3(0, 0, 0); // what clouds can hide
+	if (V.y > 0 && (SkyMilky > .004f || SkyStarlight > .004f))
+	{
+		const float3 Star = SkyTurnX * V.x + SkyTurnY * V.y + SkyTurnZ * V.z;
+		if (SkyMilky > .004f) C += SkyGalaxy(Star) * (SkyMilky * SkyStep(0, .3f, V.y));
+		if (SkyStarlight > .004f) Behind = SkyStarsAt(Star) * SkyStarlight;
+	}
+
+	float Cover = 0;
+	if (V.y > 0 && SkyClouds > .01f)
+	{
+		const float Up = 1 / (V.y + .13f), Wide = SkyPixel * .8f * Up * max(Up, 1.f);
+		const float2 P = V.xz * Up * float2(.62f, .8f) + float2(SkyDrift, SkyDrift * .4f);
+		const float Cut = lerp(.7f, .34f, SkyClouds * (1 - .72f * SkyNight)), N = SkyCloudAt(P, Wide);
+		Cover = SkyStep(Cut, Cut + .085f, N) * SkyStep(0, .05f, V.y);
+		if (Cover > 0)
+		{
+			const float N2 = SkyCloudAt(P + normalize(SkySunDir.xz + .0001f) * .16f, Wide), Thick = SkyStep(Cut + .02f, Cut + .2f, N), Edge = saturate(.45f + (N - N2) * 5.5f);
+			const float3 Dark = lerp(SkyZenith, SkyFar, .55f) * lerp(.85f, .3f, Thick), Lit = SkySun * min(1.f, SkySunStrength * .45f + .12f * Low);
+			const float3 Cloud = Dark + Lit * ((.08f + .72f * Edge) * (1 - .62f * Thick)) + SkySun * (On * (pow(Sunward, 6.f) * .55f + pow(Sunward, 40.f) * 1.6f) * (1 - Thick) * (1 - .45f * Cover));
+			C = lerp(C, Cloud, Cover * (.94f - .2f * SkyNight));
+		}
+	}
+	C += Behind * (1 - .85f * Cover);
+	C += SkySun * ((pow(Sunward, 900.f) * 6 * On + SkyStep(.99985f, .99995f, Sunward) * SkySunStrength * 9) * (1 - .88f * Cover) * SkyClear);
+	C += SkySun * (SkyRays(V) * On * Low * .4f * (.4f + .6f * SkyClear));
+	return clamp(C, 0.f, 500.f);
+}

@@ -33,6 +33,20 @@ const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b
 export const GALAXY = (() => { const x = starDir(266.405 / 15, -28.936), z = starDir(192.859 / 15, 27.128); return [x, cross(z, x), z]; })(); // towards its centre, sideways, and its pole
 // bright stars: right ascension in hours, declination, magnitude, warmth (0 blue, 1 orange)
 export const BRIGHT: [ra: number, dec: number, magnitude: number, warmth: number][] = [[6.752, -16.72, -1.46, .1], [6.399, -52.7, -.74, .3], [14.66, -60.83, -.27, .5], [14.261, 19.18, -.05, .8], [5.242, -8.2, .13, .05], [7.655, 5.22, .34, .4], [1.629, -57.24, .46, 0], [5.919, 7.41, .5, 1], [14.064, -60.37, .61, 0], [19.846, 8.87, .77, .2], [12.443, -63.1, .77, 0], [4.599, 16.51, .85, .9], [16.49, -26.43, .96, 1], [13.42, -11.16, .97, 0], [7.755, 28.03, 1.14, .7], [22.961, -29.62, 1.16, .2], [12.795, -59.69, 1.25, 0], [10.139, 11.97, 1.4, .1], [6.977, -28.97, 1.5, 0], [12.519, -57.11, 1.63, .95], [17.56, -37.1, 1.62, 0], [5.418, 6.35, 1.64, 0], [9.22, -69.72, 1.68, .2], [5.604, -1.2, 1.69, 0], [5.679, -1.94, 1.77, 0], [22.137, -46.96, 1.74, .05], [8.159, -47.34, 1.8, 0], [18.403, -34.38, 1.85, .1], [7.14, -26.39, 1.84, .4], [8.375, -59.51, 1.86, .8], [17.622, -43, 1.87, .4], [16.811, -69.03, 1.91, .8], [20.427, -56.74, 1.94, 0], [8.745, -54.71, 1.96, .1], [6.378, -17.96, 1.98, 0], [9.46, -8.66, 1.98, .8], [18.921, -26.3, 2.05, 0], [14.111, -36.37, 2.06, .7], [5.533, -.3, 2.23, 0], [5.796, -9.67, 2.09, 0], [9.133, -43.43, 2.21, .9], [8.06, -40, 2.25, 0], [9.285, -59.28, 2.25, .3], [16.836, -34.29, 2.29, .8], [16.006, -22.62, 2.32, 0], [14.592, -42.16, 2.31, 0], [14.699, -47.39, 2.3, 0], [13.665, -53.47, 2.3, 0], [17.708, -39.03, 2.41, 0], [7.402, -29.3, 2.45, 0], [9.369, -55.01, 2.5, 0], [12.139, -50.72, 2.52, 0], [13.926, -47.29, 2.55, 0], [16.091, -19.81, 2.62, 0], [15.981, -26.11, 2.89, 0], [17.531, -37.3, 2.7, 0], [18.35, -29.83, 2.7, .7], [18.466, -25.42, 2.81, .7], [19.043, -29.88, 2.6, .1], [18.097, -30.42, 2.98, .7], [12.252, -58.75, 2.8, 0], [12.356, -60.4, 3.59, .8], [16.353, -25.59, 2.89, 0], [16.598, -28.22, 2.82, 0], [17.202, -43.24, 3.33, .2], [16.864, -38.05, 3.04, 0], [16.91, -42.36, 3.6, .7], [17.793, -40.13, 3.03, .3], [12.62, -69.14, 2.69, 0], [12.26, -17.54, 2.59, 0], [12.573, -23.4, 2.65, .5], [12.169, -22.62, 3.02, .7], [12.498, -16.52, 2.95, 0], [20.691, 45.28, 1.25, .1], [18.616, 38.78, .03, .1]];
+/**
+ * All stars, as directions in right ascension and declination, their colours and how wide they look in pixels. The first group are the faint ones:
+ * made up, and denser towards the Milky Way. The others are real.
+ */
+export function starList(): { size: number; at: number[]; colour: number[] }[] {
+  const at: number[] = [], colour: number[] = []; let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, dot = (v: number[], w: number[]) => v[0] * w[0] + v[1] * w[1] + v[2] * w[2];
+  while (at.length < 21000) {
+    const q = [r() * 2 - 1, r() * 2 - 1, r() * 2 - 1], l = Math.hypot(...q); if (l > 1 || l < .1) continue; const v = q.map(x => x / l), b = Math.asin(dot(v, GALAXY[2]));
+    if (r() > .16 + (.45 + .4 * Math.max(0, dot(v, GALAXY[0]))) * Math.exp(-((b / .2) ** 2))) continue; at.push(...v); const k = .1 + .8 * r() ** 5, w = r(); colour.push(k * (.8 + .2 * w), k * .9, k * (1.1 - .2 * w));
+  }
+  return [{ size: 1.6, at, colour }, ...[[5.6, -9, .7], [4.2, .7, 1.7], [3.1, 1.7, 9]].map(([size, lo, hi]) => {
+    const some = BRIGHT.filter(b => b[2] >= lo && b[2] < hi); return { size, at: some.flatMap(([ra, dec]) => starDir(ra, dec)), colour: some.flatMap(([, , m, w]) => { const k = 1.5 * Math.pow(.75, Math.max(0, m)); return [k * (.72 + .5 * w), k * (.85 - .12 * w), k * (1.2 - .75 * w)]; }) };
+  })];
+}
 
 // ---- Colours of the sky ----
 export interface SkyColours { zenith: Point3; near: Point3; far: Point3; sun: Point3; sunI: number; skyI: number; exposure: number; night: number }
@@ -47,6 +61,26 @@ export function skyAt(alt: number): SkyColours {
   const a = KEYS[i], b = KEYS[i + 1], k = Math.max(0, Math.min(1, (alt - a[0]) / (b[0] - a[0]))), m = (n: number): any => Array.isArray(a[n]) ? a[n].map((v: number, j: number) => mixN(v, b[n][j], k)) : mixN(a[n], b[n], k);
   return { zenith: m(1), near: m(2), far: m(3), sun: m(4), sunI: m(5), skyI: m(6), exposure: m(7), night: 1 - Math.max(0, Math.min(1, (alt + 7) / 13)) };
 }
+
+/** The light at a clock time, for everything that draws the place. Light is in the units of the page: a white surface square to a light of strength 1 is 1 / pi bright. */
+export function daylight(sky: Sky, clock: number) {
+  const hour = ((clock % 24) + 24) % 24, { dir, alt } = sky.sunAt(hour), moon = sky.moonAt(hour), day = alt > -1.2, c = skyAt(alt), share = (v: number) => Math.max(0, Math.min(1, v)), clear = share(sky.clearance(hour) / .5 + .5);
+  const d: Point3 = [...day ? dir : moon]; d[1] = Math.max(d[1], .015); const l = Math.hypot(...d); // the strongest light never comes from below the plain
+  return {
+    ...c, hour, alt, sunDir: dir, moonDir: moon,
+    /** How much of the sun stands above the skyline, 0 to 1. */
+    clear,
+    /** Sun or moon, whichever lights the place. */
+    key: { dir: d.map(v => v / l) as Point3, colour: (day ? c.sun : [.55, .68, 1]) as Point3, strength: day ? c.sunI * clear : .3 * share((-1.2 - alt) / 8) * Math.min(1, moon[1] * 4) },
+    /** What the sky gives from above, what the plain sends back, and how strong both are. */
+    above: c.zenith.map((v, i) => (v * .6 + c.far[i] * .55) * 1.15) as Point3, below: c.far.map((v, i) => v * [.6, .46, .34][i]) as Point3, ambient: c.skyI * 2.5,
+    /** The air far away. */
+    fog: c.far.map((v, i) => v * .75 + c.near[i] * .25) as Point3,
+    /** How well the Milky Way and the stars show. */
+    milky: .62 * share((-8 - alt) / 9), stars: Math.max(0, c.night * 1.3 - .3),
+  };
+}
+export type Daylight = ReturnType<typeof daylight>;
 
 // ---- The skyline ----
 const wob = (a: number) => .05 * Math.sin(a * 1.9) + .035 * Math.sin(a * 4.7 + 1) + .02 * Math.sin(a * 9.1 + 2);
@@ -77,12 +111,15 @@ export function createSky(site: Site, heading = 90) {
   let early = Math.round((NOON - 7.13) * 100) / 100; while (clearance(early) > .1 && early > NOON - 12) early -= .5;
   const sunup = meet(early, NOON); if (site.steepSunrise) { const d = trueSun(sunup).dir; from = Math.atan2(d[2], d[0]); }
   const sundown = meet(Math.round((NOON + 2.37) * 100) / 100, NOON + 12);
+  const evening = (alt: number) => { let h = NOON; while (h < NOON + 12 && trueSun(h).alt > alt) h += .01; return h; };
 
   return {
     /** Clock times at which the sun clears the skyline and goes behind it. */
     sunup, sundown,
     /** Clock time in the evening at which the sun has sunk to a height in degrees, or midnight by the sun if it does not get that low. */
-    evening(alt: number) { let h = NOON; while (h < NOON + 12 && trueSun(h).alt > alt) h += .01; return h; },
+    evening,
+    /** Clock times worth a button. */
+    moments: [[15.8, 'Afternoon'], [sundown - .12, 'Sunset'], [evening(-6.4), 'Dusk'], [Math.max(22, evening(-12)), 'Night'], [sunup - .75, 'Dawn'], [sunup + .1, 'Sunrise'], [12.6, 'Midday']] as [hour: number, name: string][],
     /** Unit vector towards the sun, and its height in degrees. */
     sunAt(hour: number) { const s = sun(hour); return { dir: turned(s.dir), alt: s.alt }; },
     /** A waning moon that climbs over the plain after dark. */
@@ -99,6 +136,8 @@ export function createSky(site: Site, heading = 90) {
     ridge,
     /** How far the sun stands above the skyline, in degrees. */
     clearance,
+    /** The ranges from far to near: how hazy each is, from which to which compass direction it goes, and how high its outline stands there, all in degrees. */
+    ranges: ranges.map(([haze, pts]) => { const from = pts[0][0], to = pts.at(-1)![0]; return { haze, from, to, at: (a: number) => height(pts, a) + (a > from && a < to ? wob(a) : 0) }; }),
     /** Compass direction of a vector on the stage, in degrees. */
     compass: (x: number, z: number) => { const [n, e] = toCompass(x, z); return Math.atan2(e, n) / rad; },
     partOfDay(h: number) { const a = sun(h).alt, am = ((h % 24) + 24) % 24 < NOON; return a > 28 ? 'Midday' : (am ? clearance(h) > 5 : a > 6) ? (am ? 'Morning' : 'Afternoon') : a > -1 ? (am ? 'Sunrise' : 'Sunset') : a > -12 ? (am ? 'Dawn' : 'Dusk') : 'Night'; },
