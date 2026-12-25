@@ -1,0 +1,23 @@
+// Draws the sky wherever Unreal has drawn no surface. SkyPass.cpp starts it before the light and the haze are added, so haze lies over the sky too.
+#include "/Engine/Private/Common.ush"
+
+Texture2D SkyNoiseTexture;
+SamplerState SkyNoiseSampler;
+Texture2D SkyGalaxyTexture;
+SamplerState SkyGalaxySampler;
+float SkyNoise(float2 At, float Blur) { return SkyNoiseTexture.SampleLevel(SkyNoiseSampler, At, Blur).r; }
+float3 SkyMilkyWay(float2 At) { return SkyGalaxyTexture.SampleLevel(SkyGalaxySampler, At, 0).rgb; }
+#include "/Stage/Sky.ush"
+
+Texture2D SurfaceDepth;
+float SkyCandela; // for one unit of the page's light
+
+void MainPS(float4 SvPosition : SV_POSITION, out float4 Out : SV_Target0)
+{
+	Out = 0;
+	if (SurfaceDepth.Load(int3(SvPosition.xy, 0)).r > 0) discard; // 0 is endlessly far away
+
+	const float4 Place = mul(float4(SvPosition.xy, .5f, 1), View.SVPositionToTranslatedWorld);
+	const float3 Way = normalize(Place.xyz / Place.w - View.TranslatedWorldCameraOrigin);
+	Out.rgb = SkyLook(Way.xzy) * (SkyCandela * View.PreExposure); // Unreal has z up
+}

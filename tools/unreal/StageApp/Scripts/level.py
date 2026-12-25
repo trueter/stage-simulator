@@ -1,6 +1,6 @@
 """Makes the level of the app, /Game/Show, from the one that StageTest/run.sh and run.sh live have built. app.sh copies that here and starts this script.
 
-The app adds the lights by itself (Source/StageApp/StageShow.cpp). Here every shining surface gets its material, and the bounced light its settings.
+The app adds the lights by itself (Source/StageApp/StageShow.cpp). Here every shining surface gets its material, the bounced light its settings, and the ground reaches out to the horizon (ground.py).
 """
 import json
 import os
@@ -14,17 +14,11 @@ sys.path.insert(0, os.path.join(PROJECT, '..', 'StageTest', 'Scripts'))
 from rig import PROBLEMS, bounced_light, put
 from tuning import choose
 
+sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
+from ground import paint_of, plain, sky_pictures
+
 SCENE = json.load(open(os.path.join(PROJECT, '..', 'StageTest', 'Scene', 'scene.json')))
 REPORT = {'problems': PROBLEMS}
-
-
-def paint_of(part):
-    """The painted texture that the import gave a mesh."""
-    library, material = unreal.MaterialEditingLibrary, part.get_material(0)
-    for name in library.get_texture_parameter_names(material):
-        if 'basecolor' in str(name).lower().replace(' ', '').replace('_', ''):
-            return library.get_material_instance_texture_parameter_value(material, name)
-    return None
 
 
 def shining(number, about, texture):
@@ -47,15 +41,21 @@ def shining(number, about, texture):
 def main():
     levels, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     levels.new_level_from_template('/Game/Show', '/Game/StageTest')
+    noise = sky_pictures()
     materials, missing = {}, dict(SCENE['live']['shines'])
     for actor in actors.get_all_level_actors():
         if isinstance(actor, (unreal.PointLight, unreal.CameraActor)):
             actors.destroy_actor(actor)
         elif isinstance(actor, unreal.PostProcessVolume):
             bounced_light(actor, choose(os.environ.get('STAGE_TUNING')).update)
+        elif isinstance(actor, unreal.DirectionalLight):
+            put(actor.light_component, dynamic_shadow_distance_movable_light=8000.0)  # centimetres. The stage is 30 metres long, and shadows are finer when they need not reach further
         elif isinstance(actor, unreal.StaticMeshActor):
             part = actor.static_mesh_component
             name = part.static_mesh.get_name().lower()
+            if name.startswith('ground'):
+                plain(part, noise)
+                continue
             about = {'shine': [.9, 0, 0], 'paint': [.03, .027, .025], 'textured': False} if name.startswith('leds_') else missing.pop(name, None)
             if not about:
                 continue
