@@ -56,6 +56,10 @@ export function sizes(st: Built, search = '') {
   return { date: drawing.date, sizes: all.filter(s => words.every(w => `${s.code} ${s.name} ${s.part}`.toLowerCase().includes(w))) };
 }
 
+const NAMES: Record<string, string> = { 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', ',': 'Comma', '.': 'Period', '+': 'Equals', '-': 'Hyphen' };
+/** What Unreal calls a key. */
+export const keyName = (key: string) => NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
+
 /** The slow frames in a log, newest last. */
 export function slowFrames(csv: string, most = 40) {
   const [head, ...rows] = csv.trim().split(/\r?\n/), kind = head.split(',').indexOf('kind');
@@ -72,6 +76,8 @@ const camera = {
   at: place('Where the camera stands').optional(), look: place('What it looks at').optional(),
   fov: z.number().min(10).max(100).optional().describe('Angle from top to bottom in degrees, 50 without it'),
 };
+const pixel = z.array(z.number()).length(2).describe('[x, y] in the last picture, from its top left');
+const HELD = { shift: z.boolean().optional(), control: z.boolean().optional(), alt: z.boolean().optional().describe('Option on a Mac') };
 const spot = z.union([z.string(), z.array(z.number()).length(3)]).describe('The id of a light, or [x, y, z] in metres');
 const sheet = z.enum(['plan', 'front', 'side', '3d']).describe('From above, from the front, from the side, or in 3D');
 const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -136,6 +142,23 @@ export function addTools(server: McpServer) {
     description: 'Writes down the real size of something in plan mode, as someone measured it, and gives back the text to send. Only for a number that a person gave you, never for a guess. It does not change the model: AGENTS.md says how a fact gets into the repo.',
     inputSchema: z.object({ code: z.string().describe('Such as M2, see list_sizes'), metres: z.number().gt(0).lt(100).optional().describe('Leave it out to take the correction away') }), annotations: { ...CHANGES, destructiveHint: true },
   }, input => answer(async () => say(await ask('correct', input))));
+
+  // ---- As with a hand, to test the app itself ----
+  server.registerTool('press_key', {
+    description: 'Presses a key in the app, to test its keys. For anything that has a tool of its own, use that. Control and K takes your own access away.',
+    inputSchema: z.object({ key: z.string().describe('A letter, a digit, or a name such as Escape, Enter, Delete, Comma or Up'), ...HELD }), annotations: { ...CHANGES, idempotentHint: false },
+  }, ({ key, ...held }) => answer(async () => { await ask('key', { key: keyName(key), ...held }); return say('Pressed.'); }));
+  server.registerTool('click', {
+    description: 'Clicks or drags in the window of the app, to test its buttons and plan mode. Take a picture with buttons first and name pixels in it.',
+    inputSchema: z.object({
+      at: pixel, to: pixel.optional().describe('Drags to this pixel'), right: z.boolean().optional().describe('With the right button'),
+      only_point: z.boolean().optional().describe('Moves the pointer there without pressing'), ...HELD,
+    }), annotations: { ...CHANGES, idempotentHint: false },
+  }, ({ only_point: onlyPoint, ...input }) => answer(async () => { await ask('click', { ...input, onlyPoint }); return say('Done. Take a picture to see what it did.'); }));
+  server.registerTool('type_text', {
+    description: 'Types into the field of the app that has been clicked, such as the real size on a card in plan mode. Press Enter afterwards with press_key.',
+    inputSchema: z.object({ text: z.string().min(1) }), annotations: { ...CHANGES, idempotentHint: false },
+  }, input => answer(async () => { await ask('type', input); return say('Typed.'); }));
 
   // ---- Without the app ----
   server.registerTool('find_lights', {

@@ -38,6 +38,10 @@ private:
 	bool IsPlanOpen() const;
 	/** Closes plan mode, for whatever only shows on the stage. */
 	void ToStage();
+	/** Keys, mouse and letters, through the same events as from a hand. */
+	void AddHand();
+	/** Where a place in the last picture is on the screen. */
+	bool OnScreen(const FJsonObject& Ask, const TCHAR* Name, FVector2D& Out) const;
 	/** What plan mode can do: open and close, a measurement, a correction. */
 	void AddPlan();
 	/** The camera that a question names: a view, or a place to stand and one to look at, in metres. False with an empty Problem: it names none. */
@@ -59,5 +63,6 @@ private:
 	int32 PictureFor = 0;                 // who waits for one, or 0
 	bool bButtons = false;                // they are to be in it
 	double PictureAt = 0, PictureEnds = 0; // seconds: when it is taken, and when to give up
+	FIntPoint LastPicture = FIntPoint::ZeroValue; // its size
 	FDelegateHandle Capturing;
 };

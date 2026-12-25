@@ -75,11 +75,13 @@ void FPlanMode::Open()
 	bOpen = true;
 	View->AddViewportWidgetContent(Page.ToSharedRef(), 10);
 	Overlay->SetVisibility(EVisibility::Collapsed);
-	FSlateApplication::Get().SetAllUserFocus(Page, EFocusCause::SetDirectly);
+	TakeFocus();
 	// Nobody sees the stage meanwhile
 	View->bDisableWorldRendering = true;
 	if (Show.IsValid()) Show->Pause(true);
 }
+
+void FPlanMode::TakeFocus() { FSlateApplication::Get().SetAllUserFocus(Page, EFocusCause::SetDirectly); }
 
 void FPlanMode::Close()
 {

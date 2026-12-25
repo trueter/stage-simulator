@@ -24,6 +24,8 @@ public:
 	/** The drawing, or nothing if it could not be loaded. */
 	Stage::Plan::Board* Drawing() const { return Page ? &Board.Get() : nullptr; }
 	void Tick();
+	/** The keys go to the open drawing. */
+	void TakeFocus();
 
 private:
 	friend class FPlanTest;

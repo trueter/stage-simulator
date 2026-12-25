@@ -4,12 +4,15 @@
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
+#include "Input/Events.h"
+#include "InputCoreTypes.h"
 #include "Misc/Base64.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -23,6 +26,7 @@
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "UnrealClient.h"
+#include "Widgets/SViewport.h"
 #include "WindowSight.h"
 
 static constexpr double Settle = 1.5, LongestSettle = 20, GiveUp = 10; // seconds: bounced light and smoothing need some frames after a change
@@ -143,6 +147,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	});
 
 	AddPlan();
+	AddHand();
 
 	Overlay->OnControl = [this] { Toggle(); };
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageControl"))) Toggle();
@@ -178,7 +183,7 @@ void FStageControl::Tick()
 {
 	if (!Door) return;
 	Stage::ControlDoor::Question Q;
-	while (Door->Next(Q)) Answer(Q);
+	while (Door && Door->Next(Q)) Answer(Q); // a question can close the door, with Control and K
 	if (!PictureFor) return;
 	const double Now = FPlatformTime::Seconds();
 	if (Now > PictureEnds)
@@ -225,7 +230,7 @@ void FStageControl::Send(int32 To, const FString& Problem, const TSharedRef<FJso
 	else All->SetStringField(TEXT("error"), Problem);
 	FString Text;
 	FJsonSerializer::Serialize(All, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
-	Door->Answer(To, TCHAR_TO_UTF8(*Text));
+	if (Door) Door->Answer(To, TCHAR_TO_UTF8(*Text));
 }
 
 FString FStageControl::Status(FJsonObject& Out) const
@@ -290,6 +295,86 @@ bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Pro
 	Out.Fov = FMath::Clamp(Fov, 10., 100.);
 	Out.Name = TEXT("chosen by an agent");
 	return Problem.IsEmpty();
+}
+
+// ---- A hand ----
+static bool Said(const FJsonObject& Ask, const TCHAR* Name)
+{
+	bool bIs = false;
+	return Ask.TryGetBoolField(Name, bIs) && bIs;
+}
+
+static FModifierKeysState HeldKeys(const FJsonObject& Ask)
+{
+	return FModifierKeysState(Said(Ask, TEXT("shift")), false, Said(Ask, TEXT("control")), false, Said(Ask, TEXT("alt")), false, false, false, false);
+}
+
+bool FStageControl::OnScreen(const FJsonObject& Ask, const TCHAR* Name, FVector2D& Out) const
+{
+	const TArray<TSharedPtr<FJsonValue>>* P = nullptr;
+	double X = 0, Y = 0;
+	const TSharedPtr<SViewport> Window = GEngine->GameViewport ? GEngine->GameViewport->GetGameViewportWidget() : nullptr;
+	if (!Window || LastPicture.X <= 0 || !Ask.TryGetArrayField(Name, P) || P->Num() != 2 || !(*P)[0]->TryGetNumber(X) || !(*P)[1]->TryGetNumber(Y)) return false;
+	if (X < 0 || Y < 0 || X >= LastPicture.X || Y >= LastPicture.Y) return false;
+	const FGeometry& Its = Window->GetTickSpaceGeometry();
+	const FVector2D Size(Its.GetLocalSize());
+	Out = FVector2D(Its.LocalToAbsolute(FVector2D((X + .5) / LastPicture.X * Size.X, (Y + .5) / LastPicture.Y * Size.Y)));
+	return true;
+}
+
+void FStageControl::AddHand()
+{
+	// The keys go nowhere after another program had them
+	const auto Listen = [this]
+	{
+		if (FSlateApplication::Get().GetKeyboardFocusedWidget()) return;
+		if (IsPlanOpen()) Plan->TakeFocus();
+		else FSlateApplication::Get().SetAllUserFocus(Overlay, EFocusCause::SetDirectly);
+	};
+	On(TEXT("key"), [Listen](const FJsonObject& Ask, FJsonObject&)
+	{
+		FString Name;
+		Ask.TryGetStringField(TEXT("key"), Name);
+		const FKey Key(*Name);
+		if (!Key.IsValid() || Key.IsMouseButton()) return FString::Printf(TEXT("There is no key \"%s\". Unreal calls them G, One, Comma, Escape, Enter, Delete or Up"), *Name);
+		Listen();
+		FSlateApplication& App = FSlateApplication::Get();
+		const FKeyEvent Event(Key, HeldKeys(Ask), 0, false, 0, 0);
+		App.ProcessKeyDownEvent(Event);
+		App.ProcessKeyUpEvent(Event);
+		return FString();
+	});
+	On(TEXT("type"), [Listen](const FJsonObject& Ask, FJsonObject&)
+	{
+		FString Text;
+		if (!Ask.TryGetStringField(TEXT("text"), Text)) return FString(TEXT("There is nothing to type"));
+		Listen();
+		bool bTaken = true;
+		for (const TCHAR Letter : Text) bTaken = FSlateApplication::Get().ProcessKeyCharEvent(FCharacterEvent(Letter, FModifierKeysState(), 0, false)) && bTaken;
+		return bTaken ? FString() : FString(TEXT("Nothing took these letters. Click into a field first"));
+	});
+	On(TEXT("click"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		FVector2D From, To;
+		if (!OnScreen(Ask, TEXT("at"), From)) return FString(TEXT("Take a picture with the buttons first, and name a pixel in it"));
+		const bool bDrag = Ask.HasField(TEXT("to"));
+		if (bDrag && !OnScreen(Ask, TEXT("to"), To)) return FString(TEXT("The end of the drag is outside the picture"));
+		FSlateApplication& App = FSlateApplication::Get();
+		const FModifierKeysState With = HeldKeys(Ask);
+		const FKey Button = Said(Ask, TEXT("right")) ? EKeys::RightMouseButton : EKeys::LeftMouseButton;
+		const TSet<FKey> None;
+		const TSet<FKey> Down = {Button};
+		const uint32 Pointer = FSlateApplication::CursorPointerIndex;
+		App.ProcessMouseMoveEvent(FPointerEvent(Pointer, From, From, None, EKeys::Invalid, 0, With));
+		if (Said(Ask, TEXT("onlyPoint"))) return FString();
+		App.ProcessMouseButtonDownEvent(nullptr, FPointerEvent(Pointer, From, From, Down, Button, 0, With));
+		if (bDrag)
+			for (int32 I = 1; I <= 10; I++) // in steps, as a hand
+				App.ProcessMouseMoveEvent(FPointerEvent(Pointer, FMath::Lerp(From, To, I / 10.), FMath::Lerp(From, To, (I - 1) / 10.), Down, EKeys::Invalid, 0, With));
+		const FVector2D End = bDrag ? To : From;
+		App.ProcessMouseButtonUpEvent(FPointerEvent(Pointer, End, End, None, Button, 0, With));
+		return FString();
+	});
 }
 
 // ---- Plan mode ----
@@ -443,6 +528,7 @@ void FStageControl::Captured(int32 Width, int32 Height, const TArray<FColor>& Pi
 		EndPicture(TEXT("The picture could not be packed"), Out);
 		return;
 	}
+	LastPicture = FIntPoint(Wide, High);
 	Out->SetNumberField(TEXT("wide"), Wide);
 	Out->SetNumberField(TEXT("high"), High);
 	Out->SetStringField(TEXT("jpeg"), FBase64::Encode(Jpeg.GetData(), uint32(Jpeg.Num())));
