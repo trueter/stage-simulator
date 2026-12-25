@@ -2,6 +2,8 @@
 
 Status on 23 December 2026: paused. Nothing here is decided. AfrikaBurn runs from [26 April to 2 May 2027](https://tickets.afrikaburn.org/afrikaburn-2027-theme/).
 
+What is known about the gear and its power, and what is only assumed, is in [`facts.md`](facts.md). Record measurements there.
+
 ## Questions to answer first
 
 - [ ] Which controllers, strips and power supplies do we already own?
