@@ -10,11 +10,12 @@ import type { ListedLight } from '../../bridge/light-list.ts';
 import event from '../../../events/afrikaburn-2027/event.ts';
 import { planText } from './plan.ts';
 import type { PackedLight } from './demos.ts';
+import { plainData } from './plain.ts';
 import { png } from './png.ts';
 import { skyData, skyPictures } from './sky.ts';
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170; // 510 channels; a pixel is never split across universes
-/** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. */
+/** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. The others are behind the button More views. */
 export const VIEWS = ['Crowd', 'Under the star', 'Logo', 'DJ view', 'Flowers', 'Left container', 'Right container', 'Through the front', 'Outside'];
 
 /** Channels that lie next to each other in a universe and in a frame: [universe, first channel there from 0, how many, first channel in the frame]. A frame has every light's channels in light-list order, as from tools/bridge. */
@@ -46,8 +47,14 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
     if (f.kind !== 'laser') dots.push([out, place[0], place[1], count]);
     out += f.channels;
   }
-  const views = VIEWS.map(name => { const v = built.def.views?.[name]; if (!v) throw new Error(`The stage has no view "${name}".`); return { name, at: v.at, look: v.look, fov: v.fov }; });
-  return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, exposure, candelaPerUnit };
+  const all = built.def.views ?? {};
+  /** high: far above the whole city. hide: names that parts of the stage begin with. */
+  const viewOf = (name: string) => {
+    const v = all[name]; if (!v) throw new Error(`The stage has no view "${name}".`);
+    return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, hide: [...new Set(built.meshes.filter(m => v.hide?.includes(m.group)).map(m => m.name))] };
+  };
+  const views = VIEWS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEWS.includes(name)).map(viewOf);
+  return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit };
 }
 
 /** What the light programs want to know about every pixel, one entry for each light. */
@@ -72,8 +79,10 @@ if (import.meta.main) {
   const data = await appData(), file = path.join(here, 'Content/Data/stage.json');
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data));
   const sky = await skyData(); fs.writeFileSync(path.join(path.dirname(file), 'sky.json'), JSON.stringify({ ...sky, candelaPerUnit: data.candelaPerUnit }));
-  for (const [name, p] of Object.entries(skyPictures())) { const to = path.join(here, 'Saved/Sky', name + '.png'); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, png(p.wide, p.high, p.channels, p.pixels)); } // Scripts/ground.py makes textures of them
+  const plain = await plainData(), paints = path.join(here, 'Saved/Sky'); fs.writeFileSync(path.join(path.dirname(file), 'plain.json'), JSON.stringify(plain.grass));
+  fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })); // Scripts/ground.py makes textures and materials of all this
+  for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
   const script = await demoScript(); fs.writeFileSync(path.join(path.dirname(file), 'demos.js'), script);
   fs.writeFileSync(path.join(path.dirname(file), 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));
-  console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`);
+  console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length + data.moreViews.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`);
 }

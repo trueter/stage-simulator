@@ -18,6 +18,7 @@
 #include "StageCamera.h"
 #include "StageControl.h"
 #include "StageOverlay.h"
+#include "StagePlain.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "UnrealClient.h"
@@ -53,8 +54,8 @@ void AStageGame::BeginPlay()
 		if (Camera) Camera->GoTo(Data.Views[0], true);
 	}
 	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();
-	const FString NoSky = Sky->Begin(); // the stage shows without it too
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem.IsEmpty() ? NoSky : Problem);
+	const FString NoSky = Sky->Begin(), NoPlain = GetWorld()->SpawnActor<AStagePlain>()->Begin(); // the stage shows without them too
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, !Problem.IsEmpty() ? Problem : !NoSky.IsEmpty() ? NoSky : NoPlain);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)

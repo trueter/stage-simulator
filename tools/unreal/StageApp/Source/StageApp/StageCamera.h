@@ -25,6 +25,8 @@ public:
 	void Turn(const FVector2D& By);
 	void Move(const FVector2D& By);
 	void LookAround(const FVector2D& By);
+	/** Where a place shows, from the middle of the window to the right and down in shares of its height. False if it is behind the camera. */
+	bool Sees(const FVector& Place, FVector2D& Out) const;
 	/** True while the picture still glides. */
 	bool IsMoving() const { return Flight < 1 || !Shown.Eye().Equals(Goal.Eye(), .5) || !Shown.Ahead().Equals(Goal.Ahead(), .001); }
 	/** More than 0 goes closer. 1 is one step of a mouse wheel. */
@@ -37,15 +39,19 @@ private:
 	{
 		FVector Target = FVector(0, 0, 200); // the point that the camera turns round
 		double Yaw = 0, Pitch = 0, Distance = 800, Fov = 50;
+		bool bHigh = false; // far above the whole city, with limits of its own
 
 		FVector Ahead() const { return FRotator(Pitch, Yaw, 0).Vector(); }
 		FVector Eye() const { return Target - Ahead() * Distance; }
 		void Hold(); // keeps it above the ground and near the stage
 	};
 	void Take();
+	void Hide(const TArray<FString>& Names);
 
 	FPose Goal, Shown, From;
-	double Flight = 1; // 0 to 1; at 1 no flight is on
+	double Flight = 1, FlightSeconds = 1; // Flight: 0 to 1; at 1 no flight is on
+	TArray<FString> Away; // what the view hides
+	TArray<TWeakObjectPtr<AActor>> Gone;
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 };

@@ -10,6 +10,9 @@ struct FStageView
 	FVector At = FVector::ZeroVector;   // centimetres, z up
 	FVector Look = FVector::ZeroVector;
 	double Fov = 50;                    // from top to bottom, in degrees
+	double Hour = -1;                   // by day, the clock goes there. Less than 0: no matter when
+	bool bHigh = false;                 // far above the whole city
+	TArray<FString> Hide;               // parts of the stage that would be in the way: what their names begin with
 };
 
 /** One light that stands for a piece of LED strip. */
@@ -39,7 +42,8 @@ struct FStageData
 	std::vector<Stage::Run> Runs;
 	TArray<FStageDots> Dots;
 	TArray<FStageLight> Lights;
-	TArray<FStageView> Views;
+	TArray<FStageView> Views, MoreViews; // the first nine have keys
+	FString Marker;                     // what stands over the stage in a high view
 	std::vector<uint8_t> Plan;          // a frame with every LED in the colour of the light list
 
 	/** Empty if it worked, otherwise what went wrong. */

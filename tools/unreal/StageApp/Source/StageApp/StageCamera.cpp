@@ -1,11 +1,18 @@
 #include "StageCamera.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "StageData.h"
 
-static constexpr double Floor = 30, Nearest = 60, Furthest = 6000, FlightSeconds = 1.1;
+static constexpr double Floor = 30, Nearest = 60, Furthest = 6000;
+// High above the city: how close and how far, how far to the side, and it keeps looking down, because the sky and the mountains only look right from the ground
+static constexpr double HighNearest = 6000, HighFurthest = 260000, HighAside = 300000, HighFlattest = -43;
+static constexpr double ShortFlight = 1.1, LongFlight = 2.6, FarAway = 20000; // seconds, and how far it is to a view that takes longer
 
 AStageCamera::AStageCamera()
 {
@@ -18,10 +25,16 @@ AStageCamera::AStageCamera()
 
 void AStageCamera::FPose::Hold()
 {
-	Target.X = FMath::Clamp(Target.X, -6000., 6000.);
-	Target.Y = FMath::Clamp(Target.Y, -6000., 6000.);
+	const double Aside = bHigh ? HighAside : 6000;
+	Target.X = FMath::Clamp(Target.X, -Aside, Aside);
+	Target.Y = FMath::Clamp(Target.Y, -Aside, Aside);
 	Target.Z = FMath::Clamp(Target.Z, Floor + 10, 2000.);
-	Distance = FMath::Clamp(Distance, Nearest, Furthest);
+	Distance = FMath::Clamp(Distance, bHigh ? HighNearest : Nearest, bHigh ? HighFurthest : Furthest);
+	if (bHigh)
+	{
+		Pitch = FMath::Clamp(Pitch, -89., HighFlattest);
+		return;
+	}
 	const double Highest = FMath::RadiansToDegrees(FMath::Asin(FMath::Min(1., (Target.Z - Floor) / Distance))); // looking up from the ground
 	Pitch = FMath::Clamp(Pitch, -89., FMath::Min(77., Highest));
 }
@@ -45,13 +58,43 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	Goal.Pitch = Facing.Pitch;
 	Goal.Yaw = Shown.Yaw + FMath::FindDeltaAngleDegrees(Shown.Yaw, Facing.Yaw); // the short way round
 	Goal.Fov = View.Fov;
+	Goal.bHigh = View.bHigh;
 	Goal.Hold();
+	Hide(View.Hide);
 	From = Shown;
+	Shown.bHigh = Goal.bHigh;
+	FlightSeconds = FVector::Dist(From.Eye(), Goal.Eye()) > FarAway ? LongFlight : ShortFlight;
 	Flight = bAtOnce ? 1 : 0;
 	if (bAtOnce) Shown = Goal;
 }
 
 FStageView AStageCamera::Now() const { return {FString(), Shown.Eye(), Shown.Target, Shown.Fov}; }
+
+/** Takes away what would be in the way, such as the tent from above, until the next view. */
+void AStageCamera::Hide(const TArray<FString>& Names)
+{
+	if (Names == Away) return;
+	Away = Names;
+	for (const TWeakObjectPtr<AActor>& Part : Gone)
+		if (Part.IsValid()) Part->SetActorHiddenInGame(false);
+	Gone.Reset();
+	if (Names.IsEmpty()) return;
+	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+	{
+		const UStaticMesh* Mesh = It->GetStaticMeshComponent()->GetStaticMesh();
+		if (!Mesh || It->IsHidden() || !Names.ContainsByPredicate([Mesh](const FString& Name) { return Mesh->GetName().StartsWith(Name + TEXT("_")); })) continue;
+		It->SetActorHiddenInGame(true);
+		Gone.Add(*It);
+	}
+}
+
+bool AStageCamera::Sees(const FVector& Place, FVector2D& Out) const
+{
+	const FVector There = GetActorRotation().UnrotateVector(Place - GetActorLocation()); // ahead, to the right, up
+	if (There.X <= 1) return false;
+	Out = FVector2D(There.Y, -There.Z) / (There.X * 2 * FMath::Tan(FMath::DegreesToRadians(Shown.Fov / 2)));
+	return true;
+}
 
 void AStageCamera::Turn(const FVector2D& By)
 {
@@ -84,7 +127,7 @@ void AStageCamera::Zoom(double Steps)
 {
 	Take();
 	const double Wanted = Goal.Distance * FMath::Pow(.9, Steps);
-	if (Wanted < Nearest) Goal.Target += Goal.Ahead() * FMath::Min(15 * Steps, 100.); // close to the point: go on past it, so that it never feels stuck
+	if (Wanted < Nearest && !Goal.bHigh) Goal.Target += Goal.Ahead() * FMath::Min(15 * Steps, 100.); // close to the point: go on past it, so that it never feels stuck
 	Goal.Distance = Wanted;
 	Goal.Hold();
 }
@@ -96,7 +139,7 @@ void AStageCamera::Tick(float Seconds)
 	{
 		Take();
 		const FRotationMatrix Level(FRotator(0, Goal.Yaw, 0));
-		const double Speed = FMath::Clamp(Goal.Distance * .6, 150., 1500.); // centimetres a second
+		const double Speed = FMath::Clamp(Goal.Distance * .6, 150., Goal.bHigh ? HighFurthest : 1500.); // centimetres a second
 		Goal.Target += (Level.GetUnitAxis(EAxis::X) * Walk.X + Level.GetUnitAxis(EAxis::Y) * Walk.Y + FVector::UpVector * Walk.Z) * Speed * Seconds;
 		Goal.Hold();
 	}

@@ -19,6 +19,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "StageCamera.h"
 #include "StageData.h"
+#include "StageMarks.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "WindowSight.h"
@@ -73,6 +74,12 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	const TSharedRef<SWrapBox> Views = SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
 	for (int32 I = 0; I < Data->Views.Num(); I++)
 		Views->AddSlot()[Button(FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), FText::FromString(Data->Views[I].Name)), [this, I] { Go(I); })];
+	const TSharedRef<SWrapBox> More = SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
+	for (const FStageView& View : Data->MoreViews) More->AddSlot()[Button(FText::FromString(View.Name), [this, &View] { LookFrom(View); })];
+	if (!Data->MoreViews.IsEmpty()) Views->AddSlot()[Button(LOCTEXT("More", "More views"), [this] { bMore = true; })];
+	More->AddSlot()[Button(LOCTEXT("First", "Back to 1 to 9"), [this] { bMore = false; })];
+	Views->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; }));
+	More->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }));
 
 	ChildSlot
 	[
@@ -83,6 +90,10 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SImage).Image(&StillBrush)
 			]
+		]
+		+ SOverlay::Slot()
+		[
+			SNew(SStageMarks, Data->Marker, InCamera, InSky).Clear_Lambda([this] { return Clear; })
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -144,7 +155,9 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
-			SAssignNew(Bar, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Views]
+			SAssignNew(Bar, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+			+ SVerticalBox::Slot().AutoHeight()[Views]
+			+ SVerticalBox::Slot().AutoHeight()[More]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84) // above the views, which can be as wide as the window
 		[
@@ -205,7 +218,7 @@ void SStageOverlay::PlayDemo(int32 Demo)
 void SStageOverlay::ChangeTime(double Hours)
 {
 	Awake();
-	if (bPaused) TogglePause();
+	GoOn();
 	if (Hours != 0 && Sky.IsValid()) Sky->SetHour(Sky->Hour() + Hours);
 }
 
@@ -300,7 +313,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 {
 	SCompoundWidget::Tick(Geometry, Now, Seconds);
 	Idle = bHelp ? 0 : Idle + Seconds;
-	const float Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
+	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
 	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
@@ -365,6 +378,7 @@ void SStageOverlay::LookFrom(const FStageView& View, bool bAtOnce)
 	if (!Camera.IsValid()) return;
 	Camera->GoTo(View, bAtOnce);
 	ViewName = View.Name;
+	if (View.Hour >= 0 && Sky.IsValid() && Sky->Night() < .98f) Sky->GlideTo(View.Hour); // some belong to an hour of the night
 }
 
 void SStageOverlay::ToggleLog()
