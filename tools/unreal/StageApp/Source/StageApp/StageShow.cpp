@@ -5,6 +5,7 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
+#include "LedLight.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -59,6 +60,7 @@ void AStageShow::Begin(const FStageData& InData)
 		}
 	}
 
+	TArray<FLedPlace> Places;
 	for (const FStageLight& L : Data->Lights)
 	{
 		UPointLightComponent* Part = NewObject<UPointLightComponent>(this, FName(*L.Name));
@@ -70,10 +72,17 @@ void AStageShow::Begin(const FStageData& InData)
 		Part->SourceRadius = L.Size;
 		Part->AttenuationRadius = L.Reach;
 		Part->CastShadows = L.bShadow;
+		if (!L.bShadow)
+		{
+			Part->LightingChannels.bChannel2 = true; // FLedLight::Channel
+			Places.Add({L.At, L.Reach, L.Size});
+		}
 		Part->RegisterComponent();
 		Lights.Add(Part);
 	}
 	UE_LOG(LogTemp, Display, TEXT("STAGE %d lights, %d shining materials"), Lights.Num(), Materials.Num());
+
+	OneShader = FSceneViewExtensions::NewExtension<FLedLight>(GetWorld(), Places);
 
 	Show(Data->Plan);
 	Stage::Options Options;
@@ -85,6 +94,7 @@ void AStageShow::Begin(const FStageData& InData)
 void AStageShow::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Receiver.Reset(); // waits for its thread
+	OneShader.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -118,6 +128,7 @@ void AStageShow::Show(const std::vector<uint8_t>& Frame)
 	});
 
 	const TStaticArray<float, 256>& Value = Linear();
+	TArray<FVector3f> Candela;
 	for (int32 I = 0; I < Lights.Num(); I++)
 	{
 		const FStageLight& L = Data->Lights[I];
@@ -129,11 +140,16 @@ void AStageShow::Show(const std::vector<uint8_t>& Frame)
 				for (int32 K = P.From + C; K < P.To; K += 3) Sum += Value[Frame[K]];
 				Rgb[C] += Sum * 3 / (P.To - P.From) * P.Share;
 			}
+		if (!L.bShadow) Candela.Emplace(Rgb[0] * L.Candela, Rgb[1] * L.Candela, Rgb[2] * L.Candela);
+		// Unreal's own light too while the shader is on: bounced light and haze come from it
 		const float Top = FMath::Max3(Rgb[0], Rgb[1], Rgb[2]);
 		Lights[I]->SetIntensity(L.Candela * Top);
 		if (Top > 0) Lights[I]->SetLightColor(FLinearColor(Rgb[0] / Top, Rgb[1] / Top, Rgb[2] / Top), true);
 	}
+	OneShader->Show(Candela);
 }
+
+FString AStageShow::Shader() const { return OneShader ? OneShader->About() : FString(); }
 
 FText AStageShow::Status(bool& bGood)
 {

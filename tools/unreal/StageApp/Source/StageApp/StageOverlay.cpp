@@ -9,6 +9,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "DynamicRHI.h"
+#include "LedLight.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "StageCamera.h"
 #include "StageData.h"
@@ -114,6 +115,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
+		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
 		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
 	};
 	for (const auto& Row : Rows)
@@ -152,8 +154,9 @@ void SStageOverlay::Measure(double Now)
 	const double Spent = Used.ru_utime.tv_sec + Used.ru_stime.tv_sec + (Used.ru_utime.tv_usec + Used.ru_stime.tv_usec) / 1e6, Passed = Now - MeasuredAt;
 	const double Frames = double(GFrameCounter - FramesUntil) / Passed;
 	const double Graphics = FPlatformTime::ToSeconds(RHIGetGPUFrameCycles()) * Frames;
-	if (MeasuredAt > 0) Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}%    GPU {2}%"), FText::AsNumber(FMath::RoundToInt(Frames)),
-		FText::AsNumber(FMath::RoundToInt((Spent - Processor) / Passed / FPlatformMisc::NumberOfCoresIncludingHyperthreads() * 100)), FText::AsNumber(FMath::Clamp(FMath::RoundToInt(Graphics * 100), 0, 100)));
+	if (MeasuredAt > 0) Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}%    GPU {2}%    {3}"), FText::AsNumber(FMath::RoundToInt(Frames)),
+		FText::AsNumber(FMath::RoundToInt((Spent - Processor) / Passed / FPlatformMisc::NumberOfCoresIncludingHyperthreads() * 100)), FText::AsNumber(FMath::Clamp(FMath::RoundToInt(Graphics * 100), 0, 100)),
+		FLedLight::IsOn() ? LOCTEXT("OneShader", "one LED shader") : LOCTEXT("OwnLights", "Unreal's lights"));
 	MeasuredAt = Now;
 	Processor = Spent;
 	FramesUntil = GFrameCounter;
@@ -231,6 +234,11 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::R) // on a Mac, Unreal swaps Control and Command: both work
 	{
 		if (!Event.IsRepeat()) bSpeed = !bSpeed;
+		return FReply::Handled();
+	}
+	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::L)
+	{
+		if (!Event.IsRepeat()) FLedLight::TurnOn(!FLedLight::IsOn());
 		return FReply::Handled();
 	}
 	if (Event.IsCommandDown() || Event.IsControlDown()) return FReply::Unhandled(); // Command-Q and the like

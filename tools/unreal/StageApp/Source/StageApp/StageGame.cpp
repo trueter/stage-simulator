@@ -99,11 +99,15 @@ void AStageGame::Test()
 	{
 		Times.Sort();
 		bool bGood = false;
-		FString Light;
-		for (TActorIterator<AStageShow> It(GetWorld()); It; ++It) Light = It->Status(bGood).ToString();
+		FString Light, Shader;
+		for (TActorIterator<AStageShow> It(GetWorld()); It; ++It)
+		{
+			Light = It->Status(bGood).ToString();
+			Shader = It->Shader();
+		}
 		FVector2D Window;
 		GetWorld()->GetGameViewport()->GetViewportSize(Window);
-		Result += FString::Printf(TEXT("%-18s %5.1f frames a second, slowest twentieth %.1f ms, %.0f x %.0f. %s\n"), *Data.Views[Pictures].Name, 1 / Times[Times.Num() / 2], Times[Times.Num() * 19 / 20] * 1000, Window.X, Window.Y, *Light);
+		Result += FString::Printf(TEXT("%-18s %5.1f frames a second, slowest twentieth %.1f ms, %.0f x %.0f. %s. %s\n"), *Data.Views[Pictures].Name, 1 / Times[Times.Num() / 2], Times[Times.Num() * 19 / 20] * 1000, Window.X, Window.Y, *Light, *Shader);
 		Times.Reset();
 		FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("Pictures/view_%d.png"), Pictures + 1), true, false);
 	}

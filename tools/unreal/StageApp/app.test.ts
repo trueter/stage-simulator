@@ -11,7 +11,7 @@ import { artnet, sacn } from '../../bridge/packets.ts';
 import { startBridge } from '../../bridge/server.ts';
 import { appData, runsOf } from './app.ts';
 
-const python = spawnSync('python3', ['--version']).status === 0, clang = process.platform === 'darwin' && spawnSync('clang++', ['--version']).status === 0;
+const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0, clang = process.platform === 'darwin' && anyClang;
 const HERE = '127.0.0.1';
 
 test('the app knows every channel, light and view', { skip: !python && 'python3 is not installed' }, async () => {
@@ -21,6 +21,18 @@ test('the app knows every channel, light and view', { skip: !python && 'python3 
   for (const [from, column, row, count] of dots) assert.ok(from + count * 3 <= size && column + count <= wide && row < tall);
   for (const l of lights) { assert.ok(l.reach > 0 && l.candela > 0, l.name); for (const [a, b] of l.parts) assert.ok(a >= 0 && b <= size && (b - a) % 3 === 0 && b > a, l.name); }
   assert.equal(views.length, 9);
+});
+
+test('the shader for all LEDs gives the light of the stage', { skip: (!python || !anyClang) && 'needs python3 and clang++', timeout: 60_000 }, async t => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-light-')), program = path.join(folder, 'light'), source = import.meta.dirname;
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const built = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Werror', path.join(source, 'Tests/light.cpp'), path.join(source, 'Source/StageLight/LedGrid.cpp'), '-o', program], { encoding: 'utf8' });
+  assert.equal(built.status, 0, built.stderr);
+  const { lights } = await appData('');
+  // As in StageData.cpp: metres with y up to centimetres with z up. White, because the colours do not matter here
+  const list = lights.filter((l: { shadow: boolean }) => !l.shadow).map((l: { at: number[]; reach: number; size: number; candela: number }) => [l.at[0] * 100, l.at[2] * 100, l.at[1] * 100, l.reach, l.size * 100, l.candela, l.candela, l.candela].join(' ')).join('\n');
+  const { status, stdout } = spawnSync(program, { input: list, encoding: 'utf8' });
+  assert.equal(status, 0, stdout); t.diagnostic(stdout.trim());
 });
 
 /** Sends a pattern to the light receiver of the app and to the bridge, and wants the same frame from both. */
