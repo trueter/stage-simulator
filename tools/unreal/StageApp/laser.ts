@@ -15,10 +15,13 @@ export function roomData(built: Stage) {
   };
 }
 
+/** A colour of the page as light, which is what the app wants. Nothing means the rainbow. */
+export const lightOf = (web: string) => web === 'rainbow' ? [] : new T.Color(web).toArray().map(v => +v.toFixed(5));
+
 export async function laserData() {
   const { built } = await lightList('afrikaburn-2027', 'why-not'), { on, auto, color, ...opens } = laserDefaults();
   return {
     ...roomData(built), patterns: LASER_PATTERNS.map(name => ({ name, sheet: isSheet(name) })), ranges: LASER_RANGES, opens: { ...opens, on, color: LASER_COLORS.findIndex(([c]) => c === color) },
-    colors: LASER_COLORS.map(([web, name]) => ({ name, web, light: web === 'rainbow' ? [] : new T.Color(web).toArray().map(v => +v.toFixed(5)) })), // no light means the rainbow
+    colors: LASER_COLORS.map(([web, name]) => ({ name, web, light: lightOf(web) })),
   };
 }

@@ -37,6 +37,12 @@ public:
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
+	/** The demo flight runs it, until somebody picks a pattern, a colour or a direction. On and off, speed and brightness stay as they are set here. */
+	void Lead(bool bIt);
+	bool IsLed() const { return bLed; }
+	/** What the flight wants, off for none. Bright: from 0 to 1, of the brightness that is set here. */
+	void Cue(const Stage::LaserSettings& Wanted, double Bright);
+
 	/** Whether there is one. */
 	bool IsThere() const { return Pass.IsValid(); }
 	bool IsOn() const { return Its.bOn; }
@@ -62,7 +68,9 @@ public:
 private:
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
-	Stage::LaserSettings Its;
+	Stage::LaserSettings Its, Cued;
+	double CuedBright = 0;
+	bool bLed = false;
 	Stage::LaserRoom Room;
 	TArray<FText> PatternNames;
 	TArray<FColour> Known;

@@ -81,13 +81,27 @@ void AStageLaser::EndPlay(const EEndPlayReason::Type Reason)
 	Super::EndPlay(Reason);
 }
 
+void AStageLaser::Lead(bool bIt)
+{
+	bLed = bIt;
+	Cued.bOn = false;
+}
+
+void AStageLaser::Cue(const Stage::LaserSettings& Wanted, double Bright)
+{
+	Cued = Wanted;
+	CuedBright = Bright;
+}
+
 void AStageLaser::SetPattern(int32 Number)
 {
+	bLed = false;
 	if (PatternNames.IsValidIndex(Number)) Its.Pattern = Stage::LaserPattern(Number);
 }
 
 void AStageLaser::SetColour(int32 Number)
 {
+	bLed = false;
 	if (!Known.IsValidIndex(Number)) return;
 	Picked = Number;
 	const FColour& Wanted = Known[Number];
@@ -102,6 +116,7 @@ double AStageLaser::Get(ELaserPart Part) const { return Its.*LaserNumbers[int32(
 void AStageLaser::Set(ELaserPart Part, double Value)
 {
 	const FRange& Limits = Range(Part);
+	if (Part != ELaserPart::Speed && Part != ELaserPart::Bright) bLed = false;
 	Its.*LaserNumbers[int32(Part)] = FMath::Clamp(Limits.Least + FMath::RoundToDouble((Value - Limits.Least) / Limits.Step) * Limits.Step, Limits.Least, Limits.Most);
 }
 
@@ -114,15 +129,22 @@ void AStageLaser::Tick(float Seconds)
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
 	Passed += Seconds;
 	FLaserNow Now;
-	if (Its.bOn && !IsHeldBack())
+	Stage::LaserSettings L = bLed ? Cued : Its;
+	if (bLed)
+	{
+		L.bOn = Its.bOn && Cued.bOn;
+		L.Speed = Its.Speed;
+		L.Bright = Its.Bright * CuedBright;
+	}
+	if (L.bOn && !IsHeldBack())
 	{
 		const float Night = Sky->Light().Night;
-		Now.Beams = Stage::BeamsNow(Its, Passed, Room);
+		Now.Beams = Stage::BeamsNow(L, Passed, Room);
 		Now.From = FVector3f(float(Room.From[0]), float(Room.From[1]), float(Room.From[2]));
-		Now.bSheet = Stage::IsSheet(Its.Pattern);
+		Now.bSheet = Stage::IsSheet(L.Pattern);
 		Now.Time = float(FMath::Fmod(Passed, 10000.));
-		Now.InDust = Stage::DustLight(Its, Night) * Sky->Candela();
-		Now.OnThings = Stage::SpotLight(Its, Night) * Sky->Candela();
+		Now.InDust = Stage::DustLight(L, Night) * Sky->Candela();
+		Now.OnThings = Stage::SpotLight(L, Night) * Sky->Candela();
 	}
 	Pass->Show(MoveTemp(Now));
 }

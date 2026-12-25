@@ -17,9 +17,11 @@
 #include "LedLight.h"
 #include "ProcessorTime.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "FlightPanel.h"
 #include "LaserPanel.h"
 #include "StageCamera.h"
 #include "StageData.h"
+#include "StageFlight.h"
 #include "StageMarks.h"
 #include "StageShow.h"
 #include "StageSky.h"
@@ -60,6 +62,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Camera = InCamera;
 	Show = InShow;
 	Sky = InSky;
+	Flight = Args._Flight;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
@@ -141,6 +144,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { Open(bTime); }, [this] { return bTime; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
@@ -154,6 +158,11 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SLaserPanel, Args._Laser).Visibility_Lambda([this] { return bLaser ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SNew(SFlightPanel, Args._Flight).Visibility_Lambda([this] { return bFlight ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { ClearView(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
@@ -207,7 +216,7 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bPanel)
 {
 	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = false;
+	bTime = bLaser = bDemos = bFlight = false;
 	bPanel = bOpen;
 	Awake();
 }
@@ -240,6 +249,14 @@ void SStageOverlay::ChangeTime(double Hours)
 	Awake();
 	GoOn();
 	if (Hours != 0 && Sky.IsValid()) Sky->SetHour(Sky->Hour() + Hours);
+}
+
+// ---- Demo flight ----
+void SStageOverlay::ClearView()
+{
+	Awake();
+	GoOn();
+	bHelp = false;
 }
 
 // ---- Pause ----
@@ -309,6 +326,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
+		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
 		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{LOCTEXT("PlanKey", "G"), LOCTEXT("PlanWhat", "Plan mode: the measured drawing from where you stand, where you can measure too")},
@@ -341,6 +359,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Measure(Now);
 	LogShown = FMath::Max(0., LogShown - Seconds);
 	Log();
+	if (Flight.IsValid() && Flight->Clock().IsFollowing()) ViewName = TEXT("Demo flight");
 	Asked += Seconds;
 	if (Asked < .5) return;
 	Asked = 0;
@@ -399,7 +418,7 @@ void SStageOverlay::LookFrom(const FStageView& View, bool bAtOnce)
 	if (!Camera.IsValid()) return;
 	Camera->GoTo(View, bAtOnce);
 	ViewName = View.Name;
-	if (View.Hour < 0 || !Sky.IsValid() || Sky->Night() >= .98f) return; // some belong to an hour of the night
+	if (View.Hour < 0 || !Sky.IsValid() || Sky->Night() >= .98f || (Flight.IsValid() && Flight->Clock().IsOn())) return; // some belong to an hour of the night. The demo flight has its own clock
 	if (bAtOnce) Sky->SetHour(View.Hour);
 	else Sky->GlideTo(View.Hour);
 }
@@ -511,6 +530,13 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::N) StepDemo(1);
 	if (Key == EKeys::B) StepDemo(-1);
 	if (Key == EKeys::P) TogglePause();
+	if (Key == EKeys::SpaceBar && Flight.IsValid())
+	{
+		const bool bOnlyGoOn = bPaused;
+		ClearView();
+		if (!Flight->Clock().IsOn()) Flight->Play();
+		else if (!bOnlyGoOn) Flight->Pause(!Flight->Clock().IsPaused());
+	}
 	if (Key == EKeys::G && OnPlan) OnPlan();
 	if (Key == EKeys::T) Open(bTime);
 	if (Key == EKeys::L) Open(bLaser);

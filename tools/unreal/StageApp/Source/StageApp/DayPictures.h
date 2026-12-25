@@ -7,6 +7,7 @@
 #include "DayPictures.generated.h"
 
 class AStageCamera;
+class AStageFlight;
 class AStageLaser;
 class AStageShow;
 class AStageSky;
@@ -18,7 +19,7 @@ class ADayPictures : public AActor
 
 public:
 	ADayPictures();
-	void Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser, AStageShow* InShow);
+	void Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser, AStageShow* InShow, AStageFlight* InFlight);
 	virtual void Tick(float Seconds) override;
 
 private:
@@ -31,6 +32,7 @@ private:
 		FString Name;
 		int32 Pattern = 0; // of the laser, or -1 for none
 		int32 Demo = -1; // -1 leaves the light as it is
+		double Second = -1; // of the demo flight, which then has the camera and the clock. Less than 0: without it
 	};
 	TArray<FStop> Stops;
 	TArray<float> Times;
@@ -39,6 +41,7 @@ private:
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageLaser> Laser;
 	TWeakObjectPtr<AStageShow> Show;
+	TWeakObjectPtr<AStageFlight> Flight;
 	double Began = 0;
 	int32 At = -1;
 	bool bTaken = false;

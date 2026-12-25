@@ -6,6 +6,7 @@
     "@stage/core": "workspace:*",
     "@stage/lights": "workspace:*",
     "@stage/renderer": "workspace:*",
+    "@stage/viewer": "workspace:*",
     "@tools/events": "workspace:*",
     "three": "catalog:",
     "@types/three": "catalog:"

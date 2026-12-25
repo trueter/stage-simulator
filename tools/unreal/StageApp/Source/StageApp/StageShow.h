@@ -40,8 +40,12 @@ public:
 	const Stage::Tent* OnTent() const { return bLive || Choice < 0 ? nullptr : &Video; }
 	/** What was picked last, or -1. */
 	int32 Picked() const { return Choice; }
+	/** How often something was picked: whoever picked something can see that somebody else did since. */
+	uint32 Picks() const { return Picking; }
 	/** Leaves the light as it is until it is called with false. */
 	void Pause(bool bOn);
+	/** The light demo stands still, but another one can be picked and shows at once. Light data goes on. */
+	void Hold(bool bOn);
 
 	/** The light data that comes in, in numbers. */
 	Stage::Status Incoming() const { return Receiver ? Receiver->Now() : Stage::Status(); }
@@ -64,6 +68,7 @@ private:
 	Stage::Tent Video;
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
+	uint32 Picking = 0;
 	double LightMs = 0;
 	bool bLive = false, bPaused = false, bPainted = false;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
