@@ -49,6 +49,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Show = InShow;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
+	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")); // it would cover the pictures of a test
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f, .72f), 8.f))
 		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.18f, .18f, .2f, .85f), 8.f))

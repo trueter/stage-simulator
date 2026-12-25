@@ -5,7 +5,7 @@
 #   ./app.sh full    the same, all from the beginning
 #   ./app.sh test    runs the packaged app with a moving test signal that stays on this Mac, measures the speed and takes pictures
 #   ./app.sh test run   the same without packaging
-#   ./app.sh compare    the test once for each setting in question, about ten minutes. compare run: without packaging
+#   ./app.sh compare    the test once for each setting in question, about seven minutes. compare run: without packaging
 #   ./app.sh shader     the test with Unreal's own lights and with one shader for all LEDs, in the colours of the plan. shader run: without packaging
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
@@ -65,12 +65,17 @@ package() {
   changed "code-${STAGE_CONFIG:-Shipping}" "$here/Source" "$here/Config" "$here/Build" "$project" || code=-skipbuild
   [ -d "$here/Binaries/Mac" ] || code=-build
   codestate=$now
+  # An update of Xcode takes it away, and then every shader fails after minutes of work
+  xcrun metal --version >/dev/null 2>&1 || { echo "Apple's shader compiler is missing: xcodebuild -downloadComponent MetalToolchain"; exit 1; }
   echo "Packaging…"
-  rm -rf "$here/App"
-  "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$project" -platform=Mac -clientconfig="${STAGE_CONFIG:-Shipping}" $code -ubtargs=-NoUBA -cook $1 -stage -pak -iostore -compressed -package -archive -archivedirectory="$here/App" -map=/Game/Show -nop4 -utf8output -unattended >"$saved/package.log" 2>&1 </dev/null || { grep -iE "error" "$saved/package.log" | head -20; echo "Packaging failed, see $saved/package.log"; exit 1; }
-  made=$(find "$here/App" -maxdepth 3 -name '*.app' -prune | head -1)
+  new="$saved/New" # so that the app there is stays until a new one is ready
+  rm -rf "$new"
+  "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$project" -platform=Mac -clientconfig="${STAGE_CONFIG:-Shipping}" $code -ubtargs=-NoUBA -cook $1 -stage -pak -iostore -compressed -package -archive -archivedirectory="$new" -map=/Game/Show -nop4 -utf8output -unattended >"$saved/package.log" 2>&1 </dev/null || { grep -iE "error" "$saved/package.log" | head -20; echo "Packaging failed, see $saved/package.log"; exit 1; }
+  made=$(find "$new" -maxdepth 3 -name '*.app' -prune | head -1)
   [ -n "$made" ] || { echo "Unreal made no app, see $saved/package.log"; exit 1; }
-  [ "$made" = "$app" ] || mv "$made" "$app"
+  mkdir -p "$here/App"
+  rm -rf "$app"
+  mv "$made" "$app"
   now=$codestate; done_with "code-${STAGE_CONFIG:-Shipping}"
   echo "Done: $app"
 }
@@ -95,11 +100,9 @@ fi
 if [ "$mode" = compare ]; then
   # First and last as it is: if those two differ, something else on the Mac changed and the rest does not count
   for set in "" \
-    r.LumenScene.SurfaceCache.CardCaptureRefreshFraction=0.01 \
-    r.LumenScene.SurfaceCache.CardCapturesPerFrame=16 \
-    r.AntiAliasingMethod=2 \
+    r.AntiAliasingMethod=4 \
     r.AntiAliasingMethod=1+r.ScreenPercentage=83 \
-    r.UseClusteredDeferredShading=1 \
+    r.LumenScene.SurfaceCache.CardCaptureRefreshFraction=0.125 \
     stage.LedShader=1 \
     ""; do
     echo "== ${set:-as it is}"
