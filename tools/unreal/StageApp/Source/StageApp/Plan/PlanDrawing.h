@@ -2,8 +2,10 @@
 // Metres with y up, as there. Only SPlanPage and SPlanPicture know Unreal, so Tests/plan.cpp can check everything else without.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -97,14 +99,54 @@ namespace Stage::Plan
 	const char* NameOf(Sheet S);
 	bool SheetOf(const std::string& Name, Sheet& Out);
 
-	/** How the drawing is seen: the directions of the screen, the point in its middle in metres, pixels a metre, and its size. */
+	/** What lies under a place on the screen: everything at From + Way * depth. */
+	struct Ray
+	{
+		Vec From, Way;
+	};
+
+	/** How the drawing is seen. As builders draw, a metre is as long everywhere. In perspective it is seen from a place on the stage, as through the camera there. */
 	struct Look
 	{
-		Sheet On = Sheet::Plan;
-		Vec Right, Up, Ahead;
-		double X = 0, Y = 0, K = 1, Wide = 1, High = 1;
+		static constexpr double Closest = .1; // in perspective nothing nearer than this shows
 
-		Spot ToScreen(const Vec& P) const { return {(Dot(P, Right) - X) * K + Wide / 2, High / 2 - (Dot(P, Up) - Y) * K}; }
+		Sheet On = Sheet::Plan;
+		bool bPerspective = false;
+		Vec Right, Up, Ahead;
+		Vec Eye;     // zero without perspective
+		Spot Middle; // where the eye is on the screen, or the point zero
+		double K = 1; // pixels a metre, in perspective one metre in front of the eye
+		double Wide = 1, High = 1;
+
+		/** Metres in front of the eye. */
+		double Depth(const Vec& P) const { return Dot(P - Eye, Ahead); }
+		bool Shows(const Vec& P) const { return !bPerspective || Depth(P) >= Closest; }
+		/** Pixels a metre at this place. */
+		double Fine(const Vec& P) const { return bPerspective ? K / std::max(Depth(P), Closest) : K; }
+		/** In perspective only for what it shows. */
+		Spot ToScreen(const Vec& P) const
+		{
+			const double Its = Fine(P);
+			return {Middle.X + Dot(P - Eye, Right) * Its, Middle.Y - Dot(P - Eye, Up) * Its};
+		}
+		Ray Through(const Spot& At) const;
+		/** Leaves the part of a line that it shows. False if that is nothing. */
+		bool Cut(Vec& A, Vec& B) const;
+		/** The same with a triangle. Gives back how many corners are left: 0, 3 or 4. */
+		int Cut(const Vec* Three, std::array<Vec, 4>& Out) const;
+	};
+
+	/** A place on the stage and where the camera there looks. */
+	struct Stand
+	{
+		Vec At, Target;
+		double Fov = 50; // from the top to the bottom of the window, in degrees
+	};
+
+	/** Parts of the screen. */
+	struct Room
+	{
+		double Left = 0, Top = 0, Right = 0, Bottom = 0;
 	};
 
 	/** Where each sheet has been moved to. */
@@ -113,15 +155,29 @@ namespace Stage::Plan
 	public:
 		explicit View(const Drawing& InAbout) : About(InAbout) {}
 
-		void Resize(double InWide, double InHigh);
+		/** Window: the whole window of the app, seen from the drawing. The camera of the stage has all of it. */
+		void Resize(double InWide, double InHigh, const Room& InWindow);
 		Look Seen(Sheet On);
 		/** Closer or further away, round a place on the screen. */
 		void Zoom(Sheet On, double By, const Spot& Round);
 		void Move(Sheet On, double Dx, double Dy);
 		void Turn(double Dx, double Dy);
+		/** All of it. The 3D drawing leaves the camera's place then. */
 		void Fit(Sheet On);
 
+		/** Shows the 3D drawing as the camera of the stage sees the stage, every point at the same place in the window. */
+		void GoTo(const Stand& Place);
+		/** Where that is by now, if the 3D drawing is seen like that. */
+		std::optional<Stand> Standing() const;
+
 	private:
+		/** As the stage's camera: a point to turn round, and how far away from it. */
+		struct Camera
+		{
+			Vec Target;
+			double Azimuth = 0, Height = 0, Distance = 1, Fov = 50;
+			void Hold(); // above the ground and near the stage
+		};
 		struct Place
 		{
 			bool bSet = false, bMoved = false;
@@ -131,6 +187,8 @@ namespace Stage::Plan
 
 		const Drawing& About;
 		std::array<Place, Sheets> Places;
+		std::optional<Camera> Stage;
+		Room Window;
 		double Wide = 1, High = 1, Azimuth = -.62, Height = .5;
 	};
 

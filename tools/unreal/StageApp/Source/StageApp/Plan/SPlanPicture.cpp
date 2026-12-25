@@ -72,16 +72,20 @@ void SPlanPicture::Tick(const FGeometry& Geometry, const double Now, const float
 	SLeafWidget::Tick(Geometry, Now, Seconds);
 	const FVector2D Size = FVector2D(Geometry.GetLocalSize()) / PageUnit;
 	if (Size.X < 2 || Size.Y < 2) return;
+	const auto RoomOf = [&Geometry](const FGeometry& Its) -> Room
+	{
+		const FVector2D A = FVector2D(Geometry.AbsoluteToLocal(Its.GetAbsolutePosition())) / PageUnit, B = FVector2D(Geometry.AbsoluteToLocal(Its.LocalToAbsolute(Its.GetLocalSize()))) / PageUnit;
+		return {A.X, A.Y, B.X, B.Y};
+	};
 	std::vector<Room> Taken;
 	for (const TWeakPtr<SWidget>& Other : Above)
 	{
 		const TSharedPtr<SWidget> There = Other.Pin();
 		if (!There || !There->GetVisibility().IsVisible()) continue;
-		const FGeometry& Its = There->GetTickSpaceGeometry();
-		const FVector2D A = FVector2D(Geometry.AbsoluteToLocal(Its.GetAbsolutePosition())) / PageUnit, B = FVector2D(Geometry.AbsoluteToLocal(Its.LocalToAbsolute(Its.GetLocalSize()))) / PageUnit;
-		Taken.push_back({A.X, A.Y, B.X, B.Y});
+		Taken.push_back(RoomOf(There->GetTickSpaceGeometry()));
 	}
-	Board->Resize(Size.X, Size.Y, Taken);
+	const TSharedPtr<SWidget> All = Page.Pin();
+	Board->Resize(Size.X, Size.Y, Taken, RoomOf(All ? All->GetTickSpaceGeometry() : Geometry));
 
 	// As many pixels as the screen has here, so that the lines stay sharp
 	const FVector2D From = FVector2D(Geometry.GetAbsolutePosition()), To = FVector2D(Geometry.LocalToAbsolute(Geometry.GetLocalSize()));
@@ -185,7 +189,7 @@ static Stage::Plan::Spot HandAt(const FGeometry& Geometry, const FPointerEvent& 
 FReply SPlanPicture::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	FReply Out = FReply::Handled().CaptureMouse(AsShared());
-	if (const TSharedPtr<SWidget> To = Keys.Pin()) Out.SetUserFocus(To.ToSharedRef());
+	if (const TSharedPtr<SWidget> To = Page.Pin()) Out.SetUserFocus(To.ToSharedRef());
 	if (Button.IsValid()) return Out;
 	Button = Event.GetEffectingButton();
 	Board->Down(HandAt(Geometry, Event), Button == EKeys::LeftMouseButton);

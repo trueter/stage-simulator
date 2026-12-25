@@ -18,8 +18,12 @@ namespace Stage::Plan
 
 		Sheet On() const { return Open; }
 		void Go(Sheet To);
-		/** Taken: where no label may be. */
-		void Resize(double Wide, double High, const std::vector<Room>& Taken);
+		/** Opens the 3D drawing as the camera of the stage sees the stage, until Fit shows all of it again. */
+		void GoTo(const Stand& Place);
+		/** Where that is by now. Nothing when the 3D drawing has no perspective. */
+		std::optional<Stand> Standing() const { return Eye.Standing(); }
+		/** Taken: where no label may be. Window: the whole window, seen from here. */
+		void Resize(double Wide, double High, const std::vector<Room>& Taken, const Room& Window);
 		void Write(Letters In);
 
 		// ---- The hand ----
@@ -70,7 +74,7 @@ namespace Stage::Plan
 		/** Goes up whenever the picture has to be painted again, and whenever there is something new to keep. */
 		int Version() const { return Changes; }
 		int KeepVersion() const { return Kept; }
-		/** Metres of the scale bar. */
+		/** Metres of the scale bar. 0 in perspective, where a metre has no one length. */
 		double Bar();
 
 	private:
@@ -83,6 +87,7 @@ namespace Stage::Plan
 		std::string Chosen;
 		std::map<std::string, double> Sizes;
 		std::vector<Room> Busy;
+		Room Window;
 		Letters Width;
 		Look Now;
 		Notes Labels;

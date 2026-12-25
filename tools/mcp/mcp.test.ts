@@ -48,6 +48,7 @@ test('an agent can use the app through the MCP server', async t => {
   assert.match(text(await call('get_status')), /120 fps/);
   const picture = await call('take_picture', { view: 'Crowd' }); assert.deepEqual(picture.content[0], { type: 'image', data: jpeg, mimeType: 'image/jpeg' });
   await call('plan_mode', { open: true, sheet: 'front', code: 'M2' }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: 'front', code: 'M2' });
+  await call('plan_mode', { open: true, sheet: '3d', whole: true }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: '3d', whole: true });
   assert.equal((await call('plan_mode', { open: true, sheet: 'back' })).isError, true);
   await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true });
   await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true });

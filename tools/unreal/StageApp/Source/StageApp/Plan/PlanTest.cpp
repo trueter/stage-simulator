@@ -2,8 +2,10 @@
 
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "Input/Events.h"
@@ -13,6 +15,7 @@
 #include "SPlanPage.h"
 #include "../StageOverlay.h"
 #include "UnrealClient.h"
+#include "Widgets/SViewport.h"
 
 /** Gets the keys and the mouse before everything else. */
 class FPlanGuard : public IInputProcessor
@@ -40,9 +43,30 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		return Made.empty() ? FString(TEXT("nothing")) : FString::Printf(TEXT("%.3f m"), Distance(Made.back().A, Made.back().B));
 	};
 	Steps.Add({TEXT("stage"), [] {}});
-	Steps.Add({TEXT("plan"), [this] { Tap(EKeys::G); }});
+	Steps.Add({TEXT("same"), [this] { Tap(EKeys::G); }});
+	Steps.Add({TEXT("up"), [this]
+	{
+		Say(Match());
+		Point(On({2, 0, 2}));
+		Key(EKeys::LeftShift, true);
+		Click();
+		Point(On({2, 2.5, 2}));
+	}});
+	Steps.Add({TEXT("upright"), [this, Newest]
+	{
+		Click();
+		Key(EKeys::LeftShift, false);
+		Say(FString::Printf(TEXT("Measured straight up: %s, should be 2.500 m"), *Newest()));
+	}});
+	Steps.Add({TEXT("plan"), [this] { Tap(EKeys::One); }});
 	Steps.Add({TEXT("side"), [this] { Tap(EKeys::Three); }});
-	Steps.Add({TEXT("3d"), [this] { Tap(EKeys::Four); }});
+	Steps.Add({TEXT("3d"), [this]
+	{
+		Tap(EKeys::Four);
+		const bool bStayed = Mode.Board->Standing().has_value();
+		Tap(EKeys::Zero);
+		Say(FString::Printf(TEXT("The 3D drawing %s, and the key 0 %s"), bStayed ? TEXT("still had the place on the stage") : TEXT("forgot the place on the stage"), Mode.Board->Standing() ? TEXT("does nothing") : TEXT("shows all of it")));
+	}});
 	Steps.Add({TEXT("front"), [this] { Tap(EKeys::Two); }});
 	Steps.Add({TEXT("begun"), [this, Of] { const Span S = Of("S4", Sheet::Front); Point(On(S.A)); Click(); Point(On(S.B)); }});
 	Steps.Add({TEXT("measured"), [this, Of, Newest]
@@ -52,22 +76,9 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Point({30, 200});
 		Say(FString::Printf(TEXT("Measured by hand: %s, should be %.3f m"), *Newest(), Distance(S.A, S.B)));
 	}});
-	Steps.Add({TEXT("up"), [this]
-	{
-		Tap(EKeys::Four);
-		Point(On({4, 0, 12}));
-		Key(EKeys::LeftShift, true);
-		Click();
-		Point(On({4, 2.5, 12}));
-	}});
-	Steps.Add({TEXT("upright"), [this, Newest]
-	{
-		Click();
-		Key(EKeys::LeftShift, false);
-		Say(FString::Printf(TEXT("Measured straight up: %s, should be 2.500 m"), *Newest()));
-	}});
 	Steps.Add({TEXT("card"), [this]
 	{
+		Tap(EKeys::Four);
 		Point(On({0, 0, 12})); // away from the last measurement, or the click would be for that
 		Click();
 		const bool bBegun = Mode.Board->Tool().HasBegun();
@@ -81,6 +92,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	}});
 	Steps.Add({TEXT("typed"), [this]
 	{
+		High = Mode.Board->Seen().High;
 		Hand = Mode.Page->FieldAt();
 		Click();
 		Write(TEXT("5,25"));
@@ -88,6 +100,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	}});
 	Steps.Add({TEXT("corrected"), [this]
 	{
+		Say(FString::Printf(TEXT("With the button to copy, the drawing is %s"), FMath::Abs(Mode.Board->Seen().High - High) < .01 ? TEXT("as high as before") : TEXT("not as high as before")));
 		Tap(EKeys::Enter);
 		Say(FString::Printf(TEXT("After Enter the card is %s"), Mode.Board->Picked() ? TEXT("still there") : TEXT("closed")));
 		Tap(EKeys::One);
@@ -121,6 +134,31 @@ void FPlanTest::Say(const FString& Line)
 }
 
 Stage::Plan::Spot FPlanTest::On(const Stage::Plan::Vec& P) const { return Mode.Board->Seen().ToScreen(P); }
+
+FString FPlanTest::Match() const
+{
+	using namespace Stage::Plan;
+	const UGameViewportClient* View = GEngine->GameViewport;
+	const APlayerController* Player = View && View->GetWorld() ? View->GetWorld()->GetFirstPlayerController() : nullptr;
+	const TSharedPtr<SViewport> Window = View ? View->GetGameViewportWidget() : nullptr;
+	const Look& Seen = Mode.Board->Seen();
+	if (!Player || !Window || !Seen.bPerspective) return TEXT("The drawing is not seen from the stage's camera");
+	FVector2D Pixels;
+	View->GetViewportSize(Pixels);
+	const FGeometry& Its = Window->GetTickSpaceGeometry();
+	double Worst = 0;
+	int32 Places = 0;
+	for (const Reading& R : Mode.Board->Get().Readings)
+		for (const Vec& P : {R.At[size_t(Sheet::Solid)].A, R.At[size_t(Sheet::Solid)].B})
+		{
+			FVector2D There;
+			if (!R.At[size_t(Sheet::Solid)].bThere || !Seen.Shows(P) || !Player->ProjectWorldLocationToScreen(FVector(P.X, P.Z, P.Y) * 100, There)) continue;
+			const FVector2D Stage = FVector2D(Its.LocalToAbsolute(FVector2D(Its.GetLocalSize()) * There / Pixels));
+			Worst = FMath::Max(Worst, FVector2D::Distance(Stage, Mode.Page->ScreenOf(Seen.ToScreen(P))));
+			Places++;
+		}
+	return FString::Printf(TEXT("The drawing lies on the picture of the stage: %d places, at most %.1f pixels apart"), Places, Worst);
+}
 
 static FModifierKeysState ModifiersOf(const TSet<FKey>& Down)
 {

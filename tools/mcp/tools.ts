@@ -145,8 +145,8 @@ export function addTools(server: McpServer) {
   }, input => answer(async () => say(await ask('setting', input))));
 
   server.registerTool('plan_mode', {
-    description: 'Opens plan mode in the app, the measured drawing for the builders, or closes it. take_picture then shows it. The stage stands still behind it.',
-    inputSchema: z.object({ open: z.boolean(), sheet: sheet.optional(), code: z.string().optional().describe('Opens the card of a size, such as M2, on a sheet that has it. Empty closes the card. list_sizes has the codes') }), annotations: CHANGES,
+    description: 'Opens plan mode in the app, the measured drawing for the builders, or closes it. take_picture then shows it. The stage stands still behind it. It opens on the 3d sheet, from the place where the camera of the stage is, with everything at the same place in the picture: so set_camera first chooses what it shows. get_status says where it is seen from.',
+    inputSchema: z.object({ open: z.boolean(), sheet: sheet.optional(), whole: z.boolean().optional().describe('Shows the whole sheet, as the button Fit does. The 3d sheet is then no longer seen from the camera'), code: z.string().optional().describe('Opens the card of a size, such as M2, on a sheet that has it. Empty closes the card. list_sizes has the codes') }), annotations: CHANGES,
   }, input => answer(async () => { await ask('plan', input); return say(input.open ? 'Plan mode is open.' : 'The stage is back.'); }));
   server.registerTool('draw_measurement', {
     description: 'Draws a measurement between two places into plan mode and says how long it is, or removes one by its number. They stay on this computer until someone removes them. get_status lists them; do not remove any that you did not draw unless the person asks. To only know a distance, use measure_distance.',

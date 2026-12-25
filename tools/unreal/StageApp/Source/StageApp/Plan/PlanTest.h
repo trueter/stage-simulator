@@ -26,6 +26,8 @@ private:
 	void Listen(bool bToTest);
 	/** Where this is in the drawing. */
 	Stage::Plan::Spot On(const Stage::Plan::Vec& P) const;
+	/** Compares the drawing with the camera of the stage: how far the same places are apart in the window. */
+	FString Match() const;
 
 	struct FStep
 	{
@@ -36,7 +38,7 @@ private:
 	TArray<FStep> Steps;
 	FString Result;
 	FVector2D Hand = FVector2D::ZeroVector;
-	double Began = 0;
+	double Began = 0, High = 0;
 	int32 Next = 0, Frames = 0;
 	bool bPictured = true;
 	TSet<FKey> Down, Buttons;

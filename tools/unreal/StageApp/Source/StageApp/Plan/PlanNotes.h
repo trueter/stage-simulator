@@ -19,12 +19,6 @@ namespace Stage::Plan
 		Vec A, B;
 	};
 
-	/** Parts of the screen where no label may be, because something lies over them. */
-	struct Room
-	{
-		double Left = 0, Top = 0, Right = 0, Bottom = 0;
-	};
-
 	struct Label
 	{
 		Spot At;
@@ -65,7 +59,7 @@ namespace Stage::Plan
 		friend Notes Annotate(const Drawing&, const Look&, const std::vector<Measured>&, const std::map<std::string, double>&, const std::string&, const std::vector<Room>&, const Letters&);
 	};
 
-	/** Own: what was measured by hand. Fixes: corrected sizes by code. Open: the code of the measurement that is picked, or nothing. */
+	/** Own: what was measured by hand. Fixes: corrected sizes by code. Open: the code of the measurement that is picked, or nothing. Taken: where no label may be, because something lies over it. */
 	Notes Annotate(const Drawing& About, const Look& L, const std::vector<Measured>& Own, const std::map<std::string, double>& Fixes, const std::string& Open, const std::vector<Room>& Taken, const Letters& Width);
 
 	uint32_t ColorOf(Kind What, bool bFixed);

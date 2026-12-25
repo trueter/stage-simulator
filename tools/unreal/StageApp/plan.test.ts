@@ -4,11 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { drawnParts, readings, SHEETS } from '@stage/core';
 import type { DrawingSheet, Stage } from '@stage/core';
 import { gridStep, onGrid } from '../../../packages/viewer/src/snap.ts';
 import { lightList } from '../../bridge/light-list.ts';
+import { VIEWS } from './app.ts';
 import { planText } from './plan.ts';
 
 const skip = spawnSync('clang++', ['--version']).status !== 0 && 'needs clang++', SIZE = 'size 1230 813 1';
@@ -83,4 +84,37 @@ test('an agent can measure without a hand', { skip }, () => {
   const out = plan('measure 3d 0 0 0 3 4 12', 'measure front 0 0 0 3 4 12', 'keep'), made = kept(out);
   assert.deepEqual(out.slice(0, 2), ['1', '2']); near(made[0].long, 13, '3d'); near(made[1].long, 5, 'front');
   const less = plan('measure 3d 0 0 0 1 0 0', 'measure 3d 0 0 0 2 0 0', 'remove 1', 'remove 1', 'keep'); assert.deepEqual(less.slice(2, 4), ['removed', 'not there']); assert.equal(kept(less)[0].long, 2);
+});
+
+/** The view of the stage's camera, as StageCamera.cpp has it: the angle goes from the top to the bottom of the window. The drawing is only a part of that window. */
+const DRAWN = 'size 1019 685 1', WINDOW = [0, -52, 1391, 731];
+function fromStage(name: string) {
+  const { at, look, fov = 50 } = stage.def.views![name], [left, top, right, bottom] = WINDOW, camera = new PerspectiveCamera(fov, (right - left) / (bottom - top), .1, 500); camera.position.set(...at); camera.lookAt(...look); camera.updateMatrixWorld();
+  return { orders: [DRAWN, `window ${WINDOW.join(' ')}`, `stage ${[...at, ...look, fov].join(' ')}`], camera, spot: (p: Vector3): Spot | null => { const s = p.clone().project(camera); return p.clone().applyMatrix4(camera.matrixWorldInverse).z < -.1 ? [left + (s.x + 1) / 2 * (right - left), top + (1 - s.y) / 2 * (bottom - top)] : null; } };
+}
+
+test('from the stage, the 3D drawing has everything where the camera sees it', { skip }, () => {
+  const corners = drawnParts(stage.def, stage, stage.sizes).solids.flatMap(s => { const p = s.edges, out = []; for (let i = 0; i + 2 < p.length; i += 30) out.push(new Vector3(p[i], p[i + 1], p[i + 2])); return out; });
+  for (const name of VIEWS) {
+    const { orders, spot } = fromStage(name), seen = corners.map(p => ({ p, s: spot(p) })).filter((c): c is { p: Vector3; s: Spot } => !!c.s); assert.ok(seen.length > 9, name);
+    const out = plan(...orders, ...seen.map(({ p }) => `screen ${p.x} ${p.y} ${p.z}`)).map(l => l.split(' ').map(Number));
+    seen.forEach(({ s }, i) => assert.ok(Math.hypot(out[i][0] - s[0], out[i][1] - s[1]) < .01 + Math.hypot(...s) * 1e-5, `${name}: ${out[i]}, not ${s}`));
+  }
+});
+
+test('measuring works from the stage too, and Fit shows the whole drawing again', { skip }, () => {
+  const { orders, spot } = fromStage('Crowd'), at = (...p: [number, number, number]) => spot(new Vector3(...p))!.join(' ');
+  const [up] = kept(plan(...orders, `click ${at(2, 0, 2)} 0 1`, `click ${at(2, 0, 2)} 0 1`, `click ${at(2, 2.5, 2)} 0 1`, 'keep')); assert.ok(up, 'something was measured'); near(up.b.y - up.a.y, 2.5, 'height'); near(up.a.x, 2, 'x'); near(up.a.z, 2, 'z');
+  const [flat] = kept(plan(...orders, `click ${at(-1.5, 0, 3)} 1 0`, `click ${at(1.5, 0, 2)} 1 0`, 'keep')); assert.ok(Math.abs(flat.long - Math.hypot(3, 1)) < .001, `along the ground: ${flat.long}`);
+  assert.equal(plan(...orders, `move ${at(-3, 30, -20)} 0 0`).at(-1)!.split('|')[0], 'nothing', 'the sky');
+  assert.deepEqual(plan(...orders, 'fit', 'standing', 'screen 1 2 3'), ['nowhere', plan(DRAWN, `window ${WINDOW.join(' ')}`, 'sheet 3d', 'screen 1 2 3')[0]]);
+});
+
+test('from the stage, a drag turns round what the camera looked at, and zooming keeps the place under the pointer', { skip }, () => {
+  const { orders, spot } = fromStage('Outside'), { look } = stage.def.views!.Outside, [x, y] = spot(new Vector3(...look))!, point = `screen ${look.join(' ')}`, numbers = (l: string) => l.split(' ').map(Number);
+  const [turned, place] = plan(...orders, 'drag 200 200 330 240', point, 'standing').map(numbers); near(turned[0], x, 'x'); near(turned[1], y, 'y'); assert.ok(Math.abs(place[0] - 9.5) > .5, 'the camera went round');
+  // a place as far away as what the camera looks at
+  const { camera } = fromStage('Outside'), aside = new Vector3(...look).add(new Vector3(2, 1, 0).applyQuaternion(camera.quaternion)), pointer = spot(aside)!, closer = numbers(plan(...orders, `zoom 1.5 ${pointer.join(' ')}`, `screen ${aside.x} ${aside.y} ${aside.z}`)[0]);
+  assert.ok(Math.hypot(closer[0] - pointer[0], closer[1] - pointer[1]) < .01, `${closer}, not ${pointer}`);
+  const low = numbers(plan(...orders, 'drag 200 600 200 100', 'drag 200 600 200 100', 'standing')[0]); assert.ok(low[1] >= .2999, `the eye stays above the ground: ${low[1]}`);
 });

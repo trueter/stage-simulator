@@ -17,6 +17,8 @@ int main(int Count, char** Values)
 	Board Plan;
 	if (!Plan.Load(Text.str())) return std::puts("The drawing cannot be read"), 1;
 	double Wide = 1, High = 1, Scale = 1;
+	std::vector<Room> Taken;
+	std::optional<Room> Window;
 	for (std::string Line; std::getline(std::cin, Line);)
 	{
 		std::istringstream In(Line);
@@ -27,9 +29,28 @@ int main(int Count, char** Values)
 		if (Order == "size")
 		{
 			In >> Wide >> High >> Scale;
-			std::vector<Room> Taken;
+			Taken.clear();
 			for (Room R; In >> R.Left >> R.Top >> R.Right >> R.Bottom;) Taken.push_back(R);
-			Plan.Resize(Wide, High, Taken);
+			Plan.Resize(Wide, High, Taken, Window ? *Window : Room{0, 0, Wide, High});
+		}
+		else if (Order == "window") // the drawing is only a part of the app's window
+		{
+			Room W;
+			In >> W.Left >> W.Top >> W.Right >> W.Bottom;
+			Window = W;
+			Plan.Resize(Wide, High, Taken, W);
+		}
+		else if (Order == "stage") // opens as the camera of the stage sees it
+		{
+			Stand S;
+			In >> S.At.X >> S.At.Y >> S.At.Z >> S.Target.X >> S.Target.Y >> S.Target.Z >> S.Fov;
+			Plan.GoTo(S);
+		}
+		else if (Order == "standing")
+		{
+			const std::optional<Stand> S = Plan.Standing();
+			if (S) std::printf("%.4f %.4f %.4f %.4f %.4f %.4f %.4f\n", S->At.X, S->At.Y, S->At.Z, S->Target.X, S->Target.Y, S->Target.Z, S->Fov);
+			else std::puts("nowhere");
 		}
 		else if (Order == "sheet")
 		{

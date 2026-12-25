@@ -466,9 +466,12 @@ void FStageControl::AddPlan()
 		if (!Problem.IsEmpty()) return Problem;
 		const bool bCode = Ask.TryGetStringField(TEXT("code"), Code);
 		if (bCode && !Code.IsEmpty() && !Board->Get().Find(TCHAR_TO_UTF8(*Code))) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
+		bool bWhole = false;
+		Ask.TryGetBoolField(TEXT("whole"), bWhole);
+		Plan->SetOpen(bOpen); // first, because it opens in 3D
 		if (bSheet) Board->Go(To);
 		if (bCode) Board->Pick(TCHAR_TO_UTF8(*Code));
-		Plan->SetOpen(bOpen);
+		if (bWhole) Board->Fit();
 		return FString();
 	});
 	On(TEXT("measure"), [this](const FJsonObject& Ask, FJsonObject& Out)
@@ -515,6 +518,15 @@ void FStageControl::PlanStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("open"), Plan->IsOpen());
 	Its->SetStringField(TEXT("sheet"), UTF8_TO_TCHAR(Stage::Plan::NameOf(Board->On())));
+	if (const std::optional<Stage::Plan::Stand> Standing = Board->Standing(); Standing && Board->On() == Stage::Plan::Sheet::Solid)
+	{
+		const auto Place = [](const Stage::Plan::Vec& P) { return Metres({P.X * 100, P.Z * 100, P.Y * 100}); };
+		const TSharedRef<FJsonObject> From = MakeShared<FJsonObject>();
+		From->SetArrayField(TEXT("at"), Place(Standing->At));
+		From->SetArrayField(TEXT("look"), Place(Standing->Target));
+		From->SetNumberField(TEXT("fov"), Standing->Fov);
+		Its->SetObjectField(TEXT("seenFrom"), From);
+	}
 	if (const Stage::Plan::Reading* Picked = Board->Picked()) Its->SetStringField(TEXT("card"), UTF8_TO_TCHAR(Picked->Code.c_str()));
 	TArray<TSharedPtr<FJsonValue>> Made;
 	for (const Stage::Plan::Measured& M : Board->Tool().Made())

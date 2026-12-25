@@ -43,6 +43,11 @@ namespace PlanPage
 	{
 		return TAttribute<EVisibility>::CreateLambda([Is = MoveTemp(Is), There] { return Is() ? There : EVisibility::Collapsed; });
 	}
+	/** The same, but it keeps its place while it is not there. */
+	static TAttribute<EVisibility> ShownIf(TFunction<bool()> Is)
+	{
+		return TAttribute<EVisibility>::CreateLambda([Is = MoveTemp(Is)] { return Is() ? EVisibility::SelfHitTestInvisible : EVisibility::Hidden; });
+	}
 	static const FSlateBrush* Either(bool bFirst, const FSlateBrush& A, const FSlateBrush& B) { return bFirst ? &A : &B; }
 	/** Black, or white on something blue. */
 	static TAttribute<FSlateColor> BlackOr(TFunction<bool()> IsWhite)
@@ -160,7 +165,7 @@ TSharedRef<SWidget> SPlanPage::Middle()
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Pad(16, 9, 0, 0))
 		[
 			SAssignNew(Hint, SVerticalBox).Visibility(EVisibility::HitTestInvisible)
-			+ SVerticalBox::Slot().AutoHeight()[Words(Live([this] { return FText::FromString(ToText(Board->Get().Pages[size_t(Board->On())].Hint)); }), 14, false, SoftColor)]
+			+ SVerticalBox::Slot().AutoHeight()[Words(Live([this] { return Board->Seen().bPerspective ? LOCTEXT("AsThere", "As you saw it on the stage. Drag to turn, Fit shows all of it") : FText::FromString(ToText(Board->Get().Pages[size_t(Board->On())].Hint)); }), 14, false, SoftColor)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(Pad(0, 3, 0, 0)) // keeps its place, or the labels would jump into it and out again
 			[
 				SNew(SBox).Visibility_Lambda([this] { return Board->Over().Hidden > 0 ? EVisibility::HitTestInvisible : EVisibility::Hidden; })[Words(Live([this] { return FText::Format(LOCTEXT("More", "Zoom in for {0} more"), FText::AsNumber(Board->Over().Hidden)); }), 14, false, SoftColor)]
@@ -168,7 +173,7 @@ TSharedRef<SWidget> SPlanPage::Middle()
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(Pad(16, 0, 0, 12))
 		[
-			SAssignNew(Scale, SBox).HeightOverride(Of(18)).Visibility(TAttribute<EVisibility>::CreateLambda([this] { return Board->Picked() ? EVisibility::Hidden : EVisibility::HitTestInvisible; })) // the card lies there
+			SAssignNew(Scale, SBox).HeightOverride(Of(18)).Visibility(TAttribute<EVisibility>::CreateLambda([this] { return Board->Picked() || Board->Bar() <= 0 ? EVisibility::Hidden : EVisibility::HitTestInvisible; })) // the card lies there
 			.WidthOverride_Lambda([this] { return FOptionalSize(Of(float(Board->Bar() * Board->Seen().K))); })
 			[
 				SNew(SBorder).BorderImage(&Ink).Padding(Pad(1.5f, 0, 1.5f, 1.5f))
@@ -195,7 +200,7 @@ TSharedRef<SWidget> SPlanPage::Middle()
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(Pad(0, 10, 10, 0))[SAssignNew(Panel, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Explanation()]]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[SAssignNew(Correct, SBox).Visibility(When([this] { return Board->Picked() != nullptr; }))[Card()]];
 	for (const TSharedPtr<SWidget>& Over : {Hint, Scale, Zoom, Panel, Correct}) Picture->KeepClearOf(Over.ToSharedRef());
-	Picture->GiveFocusTo(AsShared());
+	Picture->BelongTo(AsShared());
 	return Out;
 }
 
@@ -456,13 +461,23 @@ TSharedRef<SWidget> SPlanPage::Row(const Stage::Plan::Reading& R, bool bWithPart
 				+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(FontOf(16)).ColorAndOpacity(FSlateColor(ColorOf(InkColor))).AutoWrapText(true).Text(Name)]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(Pad(8, 0, 0, 0))
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Words(FText::FromString(ToText(R.Text)), 17, true, ColorOf(R.What, false))]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+					// A correction takes the place of the number, so that nothing in the list moves
+					SNew(SBox).MinDesiredWidth(Of(60))
 					[
-						SNew(SBox).Visibility(When([this, Code] { return Board->Fixed(Code) > 0; }))
+						SNew(SOverlay)
+						+ SOverlay::Slot().HAlign(HAlign_Right)
 						[
-							Words(Live([this, Code] { return FText::FromString(ToText("\xE2\x86\x92 " + Metres(Board->Fixed(Code)))); }), 17, true, GreenColor)
+							SNew(SBox).Visibility(ShownIf([this, Code] { return Board->Fixed(Code) <= 0; }))
+							[
+								Words(FText::FromString(ToText(R.Text)), 17, true, ColorOf(R.What, false))
+							]
+						]
+						+ SOverlay::Slot().HAlign(HAlign_Right)
+						[
+							SNew(SBox).Visibility(ShownIf([this, Code] { return Board->Fixed(Code) > 0; }))
+							[
+								Words(Live([this, Code] { return FText::FromString(ToText("\xE2\x86\x92 " + Metres(Board->Fixed(Code)))); }), 17, true, GreenColor)
+							]
 						]
 					]
 				]
@@ -491,15 +506,16 @@ TSharedRef<SWidget> SPlanPage::Foot()
 	Out->AddSlot().VAlign(VAlign_Center)[Entry(InkColor, false, LOCTEXT("GivenLine", "From the plan"))];
 	Out->AddSlot().VAlign(VAlign_Center)[Entry(ColorOf(Kind::Estimate, false), true, LOCTEXT("EstimateLine", "\u2248 Estimate, check before building"))];
 	Out->AddSlot().VAlign(VAlign_Center)[Words(LOCTEXT("ClashLine", "\u2260 Sources differ"), 14, false, ColorOf(Kind::Clash, false))];
-	Out->AddSlot().VAlign(VAlign_Center)[SNew(SBox).Visibility(When([this] { return !Board->Tool().Made().empty(); }))[Entry(BlueColor, false, LOCTEXT("OwnLine", "Measured by you in this drawing"))]];
+	Out->AddSlot().VAlign(VAlign_Center)[SNew(SBox).Visibility(ShownIf([this] { return !Board->Tool().Made().empty(); }))[Entry(BlueColor, false, LOCTEXT("OwnLine", "Measured by you in this drawing"))]];
 
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(Pad(14, 8, 14, 9))[Out]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			SNew(SBox).Visibility(When([this] { return Board->Fixes() > 0; }))
+			// Its place is always there, wide enough for its longest text, and it is no higher than the rest
+			SNew(SBox).MinDesiredWidth(Of(270)).HAlign(HAlign_Right).Visibility(ShownIf([this] { return Board->Fixes() > 0; }))
 			[
-				Press([this] { Copy(); }, SNew(SBorder).BorderImage(&Green).Padding(Pad(16, 8))
+				Press([this] { Copy(); }, SNew(SBorder).BorderImage(&Green).Padding(Pad(16, 0))
 				[
 					SNew(SBox).VAlign(VAlign_Center)
 					[

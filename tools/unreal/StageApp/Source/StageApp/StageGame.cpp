@@ -59,7 +59,7 @@ void AStageGame::BeginPlay()
 		if (Problem.IsEmpty()) Problem = Missing;
 	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
-	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show);
+	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
 	{
 		Player->SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Overlay));
