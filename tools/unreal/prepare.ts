@@ -10,7 +10,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 page.on('pageerror', (e: Error) => console.error(e.message));
 const file = '/@fs' + path.join(here, 'page.ts');
 async function open() {
-  await page.goto(address); await page.waitForFunction('window.stage?.pixels?.().leds > 0', null, { timeout: 60000 });
+  await page.goto(address); await page.waitForFunction('window.stage && !document.getElementById("wait")', null, { timeout: 120000 });
   await page.addStyleTag({ content: '#view{position:fixed!important;inset:0!important;width:1920px!important;height:1080px!important}' });
   await page.evaluate(`import(${JSON.stringify(file)}).then(m => { window.unreal = m; window.only = m.setUp(); })`);
 }
