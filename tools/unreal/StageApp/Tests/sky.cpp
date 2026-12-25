@@ -29,6 +29,7 @@ static float3 clamp(float3 V, float A, float B) { return MakeFloat3(clamp(V.x, A
 static float saturate(float V) { return clamp(V, 0, 1); }
 template <class V> static V lerp(V A, V B, float K) { return A + (B - A) * K; }
 static float frac(float V) { return V - std::floor(V); }
+#ifndef _LIBCPP_VERSION // the library of a Mac has these for float already
 static float exp(float V) { return std::exp(V); }
 static float pow(float V, float By) { return std::pow(V, By); }
 static float log2(float V) { return std::log2(V); }
@@ -37,6 +38,7 @@ static float asin(float V) { return std::asin(V); }
 static float sin(float V) { return std::sin(V); }
 static float tan(float V) { return std::tan(V); }
 static float floor(float V) { return std::floor(V); }
+#endif
 template <class T> using StructuredBuffer = std::vector<T>;
 
 static std::string Folder;
