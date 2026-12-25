@@ -13,7 +13,8 @@ export const clang = spawnSync('clang++', ['--version']).status === 0;
 export function program(t: { after(f: () => void): void }, name: string, made: Record<string, string> = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), `stage-${name}-`)), file = path.join(folder, name); t.after(() => fs.rmSync(folder, { recursive: true }));
   for (const [part, text] of Object.entries(made)) fs.writeFileSync(path.join(folder, part), text);
-  const built = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Werror', '-I', folder, path.join(import.meta.dirname, `${name}.cpp`), '-o', file], { encoding: 'utf8' }); assert.equal(built.status, 0, built.stderr);
+  // Without fp-contract=off a Mac rounds a product and a sum in one step, which the page does not, and after a while people walk elsewhere
+  const built = spawnSync('clang++', ['-std=c++20', '-ffp-contract=off', '-O2', '-Wall', '-Wextra', '-Werror', '-I', folder, path.join(import.meta.dirname, `${name}.cpp`), '-o', file], { encoding: 'utf8' }); assert.equal(built.status, 0, built.stderr);
   return {
     write: (part: string, data: Uint8Array) => fs.writeFileSync(path.join(folder, part), data),
     run(words: (string | number)[], input = '') { const { status, stdout, stderr } = spawnSync(file, [folder, ...words.map(String)], { input, maxBuffer: 1 << 28 }); assert.equal(status, 0, stderr.toString()); return stdout; },

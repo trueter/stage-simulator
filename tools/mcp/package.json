@@ -5,6 +5,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
     "@stage/core": "workspace:*",
+    "@stage/lights": "workspace:*",
     "@tools/events": "workspace:*",
     "zod": "^4.6.7"
   },

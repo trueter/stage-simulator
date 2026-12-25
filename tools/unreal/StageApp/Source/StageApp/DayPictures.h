@@ -7,6 +7,7 @@
 #include "DayPictures.generated.h"
 
 class AStageCamera;
+class AStageLaser;
 class AStageSky;
 
 UCLASS()
@@ -16,7 +17,7 @@ class ADayPictures : public AActor
 
 public:
 	ADayPictures();
-	void Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky);
+	void Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser);
 	virtual void Tick(float Seconds) override;
 
 private:
@@ -27,12 +28,14 @@ private:
 		FStageView View;
 		double Hour;
 		FString Name;
+		int32 Pattern = 0; // of the laser, or -1 for none
 	};
 	TArray<FStop> Stops;
 	TArray<float> Times;
 	FString Result;
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageSky> Sky;
+	TWeakObjectPtr<AStageLaser> Laser;
 	double Began = 0;
 	int32 At = -1;
 	bool bTaken = false;

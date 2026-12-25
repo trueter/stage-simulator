@@ -1,5 +1,6 @@
 #include "StageSparkle.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -9,6 +10,8 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -19,6 +22,9 @@
 #include "StageSky.h"
 
 static constexpr double TurnsPerSecond = .012;
+static constexpr float GlowWide = .3f; // metres
+
+static TAutoConsoleVariable<int32> BallsShown(TEXT("stage.Balls"), 1, TEXT("0 hides the mirror balls, to find out what they cost."));
 
 AStageSparkle::AStageSparkle()
 {
@@ -51,7 +57,9 @@ FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky)
 	UMaterialInterface* Mirror = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Mirror.M_Mirror"));
 	UMaterialInterface* Rope = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_String.M_String"));
 	UMaterialInterface* Flame = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Flame.M_Flame"));
-	if (!Ball || !String || !Mirror || !Rope || !Flame) return TEXT("The level is older than this app and has no mirror balls and candles yet. Make it again with app.sh");
+	UMaterialInterface* Halo = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Glow.M_Glow"));
+	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/Plain.Plain"));
+	if (!Ball || !String || !Mirror || !Rope || !Flame || !Halo || !Plane) return TEXT("The level is older than this app and has no mirror balls and candles yet. Make it again with app.sh");
 
 	FString Text;
 	TSharedPtr<FJsonObject> All;
@@ -95,6 +103,13 @@ FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky)
 	}
 	TArray<FVector> Candles;
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("candles"))) Candles.Add(Read(V->AsArray()));
+	Glow = UMaterialInstanceDynamic::Create(Halo, this);
+	Glow->SetScalarParameterValue(TEXT("Wide"), GlowWide);
+	for (const FVector& At : Candles)
+	{
+		Glowing.Add(Hang(Plane, Glow, FTransform(FRotator::ZeroRotator, At, FVector(GlowWide)))); // it is a metre wide
+		Glowing.Last()->SetCastShadow(false);
+	}
 	Pass = FSceneViewExtensions::NewExtension<FSparklePass>(GetWorld(), Candles);
 	return FString();
 }
@@ -128,6 +143,9 @@ void AStageSparkle::Tick(float Seconds)
 		Under += Its * (Fills[I] * .03f * Now.Night);
 	}
 	const float Spin = float(FMath::Fmod(Passed * TurnsPerSecond, 100.));
+	const bool bBalls = BallsShown.GetValueOnGameThread() != 0;
+	for (UStaticMeshComponent* Part : Turning)
+		if (Part->IsVisible() != bBalls) Part->SetVisibility(bBalls);
 	for (int32 I = 0; I < Turning.Num(); I++) // as fast as MirrorAt turns the mirrors. It changes nothing in the picture, but tells Unreal that they move. Otherwise it blurs the gaps between them
 		Turning[I]->SetRelativeRotation(FRotator(0, FMath::Fmod(Spin * (I % 2 ? 4 : -5) * 360, 360.), 0));
 	Mirrors->SetVectorParameterValue(TEXT("Sky"), Colour(Now.Above, Now.Ambient * .4f));
@@ -141,5 +159,9 @@ void AStageSparkle::Tick(float Seconds)
 	Thrown *= 1.5f * Now.Night * Now.Night * .55f * Sky->Candela();
 	const Stage::Light3 Candle = Stage::CandleNow(Now.Night, Passed);
 	Flames->SetScalarParameterValue(TEXT("Candela"), Sky->Candela());
-	Pass->Show({{From[0], From[1]}, FVector3f(Thrown.R, Thrown.G, Thrown.B), Spin, FVector3f(Candle.Rgb[0], Candle.Rgb[1], Candle.Rgb[2]) * Sky->Candela()});
+	Glow->SetVectorParameterValue(TEXT("Light"), FLinearColor(Candle.Rgb[0], Candle.Rgb[1], Candle.Rgb[2]) * Sky->Candela());
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
+	for (UStaticMeshComponent* Part : Glowing) Part->SetRelativeRotation(FRotationMatrix::MakeFromZ(Eye - Part->GetRelativeLocation()).Rotator());
+	Pass->Show({{From[0], From[1]}, FVector3f(Thrown.R, Thrown.G, Thrown.B), Spin, FVector3f(Candle.Rgb[0], Candle.Rgb[1], Candle.Rgb[2]) * (Now.Night > 0 ? Sky->Candela() : 0)}); // nobody sees candle light in the sun
 }

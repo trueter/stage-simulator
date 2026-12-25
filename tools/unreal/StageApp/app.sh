@@ -5,10 +5,10 @@
 #   ./app.sh full    the same, all from the beginning
 #   ./app.sh test    runs the packaged app with a moving test signal that stays on this Mac, measures the speed and takes pictures
 #   ./app.sh test run   the same without packaging
-#   ./app.sh compare    the test once for each setting in question, about seven minutes. compare run: without packaging
+#   ./app.sh compare    the test once for each setting in question, about seven minutes. compare run: without packaging. STAGE_TRY="r.One=1 r.Two=0" tries others
 #   ./app.sh shader     the test with Unreal's own lights and with one shader for all LEDs, in the colours of the plan. shader run: without packaging
 #   ./app.sh plan       uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
-#   ./app.sh day        goes through a whole day, measures the speed and takes pictures, about three and a half minutes. day run: without packaging
+#   ./app.sh day        goes through a whole day, measures the speed and takes pictures, about five minutes. day run: without packaging
 #   ./app.sh drops      what the last log of slow frames says. Control and G in the app starts and ends one
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
 # Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
@@ -53,7 +53,7 @@ content() { # the level, and what the app knows about the lights
   [ -f "$here/Config/DefaultEngine.ini" ] && [ ! "$here/Config/DefaultEngine.template.ini" -nt "$here/Config/DefaultEngine.ini" ] || cp "$here/Config/DefaultEngine.template.ini" "$here/Config/DefaultEngine.ini"
   (cd "$here" && $node app.ts)
   [ -f "$built/StageTest.umap" ] && [ -f "$built/Stage/M_LiveLight.uasset" ] || { echo "Run ../StageTest/run.sh and then ../StageTest/run.sh live first."; exit 1; }
-  changed level "$built/Stage" "$built/StageTest.umap" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/Shaders/Mirror.ush" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
+  changed level "$built/Stage" "$built/StageTest.umap" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/Shaders/Mirror.ush" "$here/Shaders/Candle.ush" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
   need_engine
   echo "Making the level…"
   rm -rf "$here/Content/Stage" "$here/Content/Live" "$here/Content/Sky" "$here/Content/StageTest.umap" "$here/Content/Show.umap" "$saved/level.json"
@@ -119,12 +119,7 @@ if [ "$mode" = plan ] && [ "$2" != run ]; then STAGE_SIGNAL=none STAGE_AS=-Stage
 
 if [ "$mode" = compare ]; then
   # First and last as it is: if those two differ, something else on the Mac changed and the rest does not count
-  for set in "" \
-    r.AntiAliasingMethod=4 \
-    r.AntiAliasingMethod=1+r.ScreenPercentage=83 \
-    r.LumenScene.SurfaceCache.CardCaptureRefreshFraction=0.125 \
-    stage.LedShader=0 \
-    ""; do
+  for set in "" ${STAGE_TRY:-r.AntiAliasingMethod=4 r.AntiAliasingMethod=1+r.ScreenPercentage=83 r.LumenScene.SurfaceCache.CardCaptureRefreshFraction=0.125 stage.LedShader=0} ""; do
     echo "== ${set:-as it is}"
     STAGE_SET=$set "$0" test $2 || echo "No result."
   done | tee "$saved/compare.txt"

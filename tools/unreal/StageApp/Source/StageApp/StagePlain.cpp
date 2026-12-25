@@ -4,7 +4,10 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "EngineUtils.h"
 #include "Grass.h"
+#include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
 #include "Misc/FileHelper.h"
@@ -16,6 +19,10 @@
 static constexpr double PlainWide = 20000; // metres from edge to edge
 static constexpr double Lower = 2;         // centimetres below the ground of the model, which stays for the bounced light: that would find such a large plane too coarse
 static constexpr float GrassShows = 50000; // centimetres. From further away a blade is much thinner than a pixel
+
+static TAutoConsoleVariable<int32> GrassShown(TEXT("stage.Grass"), 1, TEXT("0 hides the dry grass on the plain, to find out what it costs."));
+
+static TAutoConsoleVariable<int32> GroundPainted(TEXT("stage.Ground"), 1, TEXT("0 gives the ground a material without pictures, to find out what its sand, patches and streets cost. It does not look right then."));
 
 static UStaticMeshComponent* PartOf(AStagePlain* Plain, const TCHAR* Name)
 {
@@ -31,6 +38,7 @@ static UStaticMeshComponent* PartOf(AStagePlain* Plain, const TCHAR* Name)
 
 AStagePlain::AStagePlain()
 {
+	PrimaryActorTick.bCanEverTick = true;
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent->SetMobility(EComponentMobility::Movable);
 	Ground = PartOf(this, TEXT("Ground"));
@@ -40,14 +48,21 @@ AStagePlain::AStagePlain()
 FString AStagePlain::Begin()
 {
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/Plain.Plain"));
-	UMaterialInterface* Sand = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Ground.M_Ground"));
-	UMaterialInterface* Straw = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Grass.M_Grass"));
+	Sand = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Ground.M_Ground"));
+	Straw = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Grass.M_Grass"));
 	if (!Plane || !Sand || !Straw) return TEXT("The level is older than this app and has no plain yet. Make it again with app.sh");
 	Ground->SetStaticMesh(Plane); // a metre wide
 	Ground->SetMaterial(0, Sand);
 	Ground->SetRelativeTransform(FTransform(FRotator::ZeroRotator, FVector(0, 0, -Lower), FVector(PlainWide, PlainWide, 1)));
 
-	UStaticMesh* Blades = Grow(Straw);
+	Grounds.Add(Ground);
+	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) // the one round the stage has the same material, see Scripts/level.py
+	{
+		UStaticMeshComponent* Part = It->GetStaticMeshComponent();
+		if (Part->GetStaticMesh() && Part->GetStaticMesh()->GetName().StartsWith(TEXT("ground"))) Grounds.Add(Part);
+	}
+
+	UStaticMesh* Blades = Grow();
 	if (!Blades) return TEXT("Data/plain.json is missing or cannot be read");
 	Grass->SetStaticMesh(Blades);
 	Grass->SetMaterial(0, Straw);
@@ -55,7 +70,19 @@ FString AStagePlain::Begin()
 	return FString();
 }
 
-UStaticMesh* AStagePlain::Grow(UMaterialInterface* Straw)
+void AStagePlain::Tick(float Seconds)
+{
+	Super::Tick(Seconds);
+	if (const bool bShown = GrassShown.GetValueOnGameThread() != 0; Grass->IsVisible() != bShown) Grass->SetVisibility(bShown);
+	if (const bool bPaint = GroundPainted.GetValueOnGameThread() != 0; bPainted != bPaint)
+	{
+		bPainted = bPaint;
+		for (UStaticMeshComponent* Part : Grounds)
+			for (int32 i = 0; i < Part->GetNumMaterials(); i++) Part->SetMaterial(i, bPaint ? Sand : Straw); // that of the grass only takes a colour times a number
+	}
+}
+
+UStaticMesh* AStagePlain::Grow()
 {
 	FString Text;
 	TSharedPtr<FJsonObject> All;
