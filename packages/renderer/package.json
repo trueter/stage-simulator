@@ -8,7 +8,10 @@
     "./sky-shaders": "./src/sky-shaders.ts",
     "./ground-shader": "./src/ground-shader.ts",
     "./mirror-shader": "./src/mirror-shader.ts",
-    "./candles": "./src/candles.ts"
+    "./candles": "./src/candles.ts",
+    "./laser": "./src/laser.ts",
+    "./laser-beams": "./src/laser-beams.ts",
+    "./laser-shader": "./src/laser-shader.ts"
   },
   "dependencies": {
     "@stage/core": "workspace:*",
