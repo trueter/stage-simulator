@@ -16,9 +16,9 @@ export const forest: MakeExtra = scene => {
   for (let i = 0, t = 0; i < TREES && t < 5000; t++) {
     const a = r() * 2 * Math.PI, d = 21 + 42 * r() ** 1.2, x = Math.cos(a) * d + 1, z = Math.sin(a) * d + 1, k = .75 + .55 * r(); if (Math.hypot(x + 7.5, z - 16.5) < 4 || Math.hypot(x - 2.4, z - 20) < 7) continue; // a tree of the grove, and the view from above
     q.setFromAxisAngle(up, r() * 6); trunks.setMatrixAt(i, m.compose(V(x, 0, z), q, V(k, k, k))); shells.setMatrixAt(i, m); shells.setColorAt(i, c.set(LIT[i % LIT.length]).multiplyScalar(i % 2 ? .5 : 0));
-    for (let j = 0; j < TUFTS; j++) { const b = r() * 6.28, e = 2.6 * r() ** .5; crowns.setMatrixAt(i * TUFTS + j, m.compose(V(x + Math.cos(b) * e * k, (5.2 + 6 * r()) * k, z + Math.sin(b) * e * k), q.setFromAxisAngle(up, b), V(k, k, k))); }
+    for (let j = 0; j < TUFTS; j++) { const b = r() * 6.28, e = 2.6 * r() ** .5; crowns.setMatrixAt(j * TREES + i /* so that fewer of them leave every tree a thinner crown */, m.compose(V(x + Math.cos(b) * e * k, (5.2 + 6 * r()) * k, z + Math.sin(b) * e * k), q.setFromAxisAngle(up, b), V(k, k, k))); }
     i++;
   }
   group.add(trunks, crowns, shells); for (const o of group.children) o.frustumCulled = false; scene.add(group);
-  return ({ scene: page }) => ({ update() { group.visible = !page.high; glow.opacity = page.night; shells.visible = page.night > .02; } });
+  return ({ scene: page }) => ({ quality({ scenery }) { crowns.count = TREES * Math.max(3, Math.round(TUFTS * scenery)); }, update() { group.visible = !page.high; glow.opacity = page.night; shells.visible = page.night > .02; } });
 };

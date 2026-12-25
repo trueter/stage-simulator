@@ -50,3 +50,8 @@ export function marker(scene: T.Scene, label: string) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d')!; x.font = '600 62px system-ui,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#ff7a2e'; x.beginPath(); x.roundRect(66, 20, 380, 116, 58); x.fill(); x.beginPath(); x.moveTo(222, 134); x.lineTo(290, 134); x.lineTo(256, 246); x.fill(); x.fillStyle = '#250c02'; x.fillText(label, 256, 100); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace;
   const o = new T.Sprite(new T.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: false, transparent: true, fog: false, toneMapped: false })); o.center.set(.5, .04); o.scale.set(.21, .105, 1); o.renderOrder = 9; o.visible = false; scene.add(o); return o;
 }
+/** A ring that stands round one light, in front of everything and always of the same size on the screen. */
+export function ring(scene: T.Scene) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!; for (const [colour, width] of [['#1a0914', 18], ['#fff', 9]] as const) { x.strokeStyle = colour; x.lineWidth = width; x.beginPath(); x.arc(64, 64, 50, 0, 7); x.stroke(); }
+  const o = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(c), sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false })); o.scale.setScalar(.055); o.renderOrder = 8; o.visible = false; scene.add(o); return o;
+}

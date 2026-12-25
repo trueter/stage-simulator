@@ -14,8 +14,8 @@ export const playDrums: MakeExtra = () => ({ scene, $, css, box: edges }) => {
   }
   const play = (pad: number) => { const p = pads()[pad]; if (!p) return; hit(pad, p.color.map(c => .12 + .88 * c)); try { ring(pad); } catch { /* no sound on this device: the light still runs */ } };
 
-  css('#drums{display:flex;flex-wrap:wrap;gap:8px}#drums button{min-width:44px;min-height:44px}');
-  $('p-light').insertAdjacentHTML('beforeend', '<h2>Play the drums</h2><div class="chips" id="drums"></div><p>Or tap a drum in the picture, or press 1 to 6.</p>');
+  css('#drums{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:6px;align-items:center;padding-bottom:4px}#drums span{padding-right:4px}#drums button{min-height:44px;border-radius:12px;font-weight:700;border:2px solid var(--drum);background:color-mix(in srgb,var(--drum) 22%,transparent);touch-action:none}#drums button:active{background:var(--drum);color:#12060d}');
+  $('quick').insertAdjacentHTML('beforeend', '<div id="drums" role="group" aria-label="Drums" title="Or tap a drum in the picture, or press 1 to 6"><span>Drums</span></div>');
   $('drums').append(...Array.from({ length: 6 }, (_, i) => { const b = document.createElement('button'); b.textContent = String(i + 1); b.setAttribute('aria-label', `Drum ${i + 1}`); b.onpointerdown = () => play(i); b.onkeydown = e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) play(i); }; return b; }));
   addEventListener('keydown', e => { const n = +e.key - 1; if (!(n >= 0 && n < 6) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input:not([type=range]):not([type=checkbox]),textarea')) return; play(n); });
   let down = [0, 0]; const canvas = scene.gl.domElement, v = new Vector3(), side = new Vector3();
@@ -25,5 +25,5 @@ export const playDrums: MakeExtra = () => ({ scene, $, css, box: edges }) => {
     pads().forEach((p, i) => { v.copy(p.centre).project(scene.cam); if (v.z > 1) return; side.setFromMatrixColumn(scene.cam.matrixWorld, 0).multiplyScalar(p.r).add(p.centre).project(scene.cam); const wide = Math.max(9, Math.abs(side.x - v.x) / 2 * box.width), d = Math.hypot((v.x + 1) / 2 * box.width + box.left - e.clientX, (1 - v.y) / 2 * box.height + box.top - e.clientY) / wide; if (d < best) { best = d; found = i; } });
     if (found >= 0) play(found);
   });
-  return { play };
+  return { play, built() { [...$('drums').querySelectorAll('button')].forEach((b, i) => { const p = pads()[i]; b.hidden = !p; if (p) b.style.setProperty('--drum', `rgb(${p.color.map(c => Math.round(60 + 195 * c)).join()})`); }); } };
 };
