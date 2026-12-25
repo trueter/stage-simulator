@@ -20,7 +20,29 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | F, H | Full screen, help |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
+| Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
+
+## Agents
+
+AI agents such as Claude Code can use the running app through an MCP server, `tools/mcp`. For example: "Show me the booth with only the pyramids lit."
+
+1. Once: `mise install` and `pnpm install`. Claude Code finds the server through `.mcp.json` in this repo and asks before it uses it the first time. Other programs start it with `mise exec -- node tools/mcp/server.ts`.
+2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, the app says so above the views.
+
+| Tool | What it does |
+| --- | --- |
+| `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |
+| `take_picture` | A picture from a view or from any place, without the buttons |
+| `set_camera`, `play_demo`, `pause` | As with the keys |
+| `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
+| `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
+| `engine_setting` | Reads or changes a setting of Unreal, such as `stage.LedShader` |
+| `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
+
+- It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Why Not Stage`, on Windows in `%LOCALAPPDATA%\Why Not Stage`.
+- It never sends anything to real lights. Colours are refused while light data arrives, because that would take over at once.
+- `Source/StageApp/ControlDoor` takes the connections and knows nothing about Unreal, so `tools/mcp/mcp.test.ts` checks it without. `StageControl` answers the questions, `tools/mcp/tools.ts` has the tools. New features need both, see [AGENTS.md](../../../AGENTS.md#agents-and-the-app).
 
 ## Two ways to run it
 

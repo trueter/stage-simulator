@@ -19,6 +19,8 @@ public:
 
 	/** Flies to a view, or is there at once. */
 	void GoTo(const FStageView& View, bool bAtOnce = false);
+	/** Where it is now, without a name. */
+	FStageView Now() const;
 	/** All in shares of the height of the window. */
 	void Turn(const FVector2D& By);
 	void Move(const FVector2D& By);

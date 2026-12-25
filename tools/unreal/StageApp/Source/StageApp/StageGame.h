@@ -15,6 +15,7 @@ public:
 	AStageGame();
 	virtual void BeginPlay() override;
 	virtual void Tick(float Seconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
 	void Test();
@@ -23,6 +24,7 @@ private:
 
 	FStageData Data;
 	TSharedPtr<class SStageOverlay> Overlay;
+	TSharedPtr<class FStageControl> Control;
 	TArray<float> Times;
 	FString Result;
 	TArray<TPair<FString, FString>> Tried; // -StageSet: name and value

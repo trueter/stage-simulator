@@ -14,6 +14,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "StageCamera.h"
+#include "StageControl.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "UnrealClient.h"
@@ -57,6 +58,13 @@ void AStageGame::BeginPlay()
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !Data.Views.IsEmpty()) Pictures = 0;
 	Began = FPlatformTime::Seconds();
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Overlay.ToSharedRef());
+}
+
+void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
+{
+	Control.Reset(); // takes control.json away
+	Super::EndPlay(Reason);
 }
 
 void AStageGame::Tick(float Seconds)
@@ -67,6 +75,7 @@ void AStageGame::Tick(float Seconds)
 	bCovered |= !bInSight;
 	const float Most = Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 ? 0 : 30;
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
+	if (Control) Control->Tick();
 	if (Pictures >= 0) Test();
 	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more, and leaves a picture of the pause
 	if (!FParse::Value(FCommandLine::Get(), TEXT("StagePauseAt="), At) || !Overlay) return;

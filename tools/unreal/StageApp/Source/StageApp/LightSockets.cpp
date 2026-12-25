@@ -62,6 +62,11 @@ namespace Stage::Net
 		ioctlsocket(S, FIONBIO, &Yes);
 	}
 
+	static bool OnlyLater() { return WSAGetLastError() == WSAEWOULDBLOCK; }
+	using Length = int;
+	using Amount = int;
+	static constexpr int Quietly = 0;
+
 	static int Poll(std::vector<Waiting>& All, int Milliseconds) { return WSAPoll(All.data(), static_cast<unsigned long>(All.size()), Milliseconds); }
 	void Close(Socket S) { closesocket(Native(S)); }
 
@@ -96,6 +101,14 @@ namespace Stage::Net
 	static void Begin() {}
 	static std::string Why() { return std::strerror(errno); }
 	static void NeverWait(Native S) { fcntl(S, F_SETFL, O_NONBLOCK); }
+	static bool OnlyLater() { return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR; }
+	using Length = socklen_t;
+	using Amount = size_t;
+#ifdef MSG_NOSIGNAL
+	static constexpr int Quietly = MSG_NOSIGNAL; // or writing to someone who has gone would end the app
+#else
+	static constexpr int Quietly = 0;
+#endif
 	static int Poll(std::vector<Waiting>& All, int Milliseconds) { return poll(All.data(), nfds_t(All.size()), Milliseconds); }
 	void Close(Socket S) { close(Native(S)); }
 
@@ -177,5 +190,57 @@ namespace Stage::Net
 	int Receive(Socket S, std::vector<uint8_t>& Buffer)
 	{
 		return int(recv(Native(S), reinterpret_cast<char*>(Buffer.data()), int(Buffer.size()), 0));
+	}
+
+	Socket OpenDoor(int& Port, std::string& Problem)
+	{
+		Begin();
+		const Native S = socket(AF_INET, SOCK_STREAM, 0);
+		if (Socket(S) == None)
+		{
+			Problem = "No network: " + Why();
+			return None;
+		}
+#ifdef SO_EXCLUSIVEADDRUSE
+		const int Yes = 1;
+		Set(S, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, Yes); // on Windows another program could take the port over otherwise
+#endif
+		NeverWait(S);
+		sockaddr_in Here = {};
+		Here.sin_family = AF_INET;
+		Here.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+		Length Size = sizeof(Here);
+		if (bind(S, reinterpret_cast<sockaddr*>(&Here), Size) == 0 && listen(S, 8) == 0 && getsockname(S, reinterpret_cast<sockaddr*>(&Here), &Size) == 0)
+		{
+			Port = ntohs(Here.sin_port);
+			return Socket(S);
+		}
+		Problem = Why();
+		Close(Socket(S));
+		return None;
+	}
+
+	Socket Accept(Socket Door)
+	{
+		const Native S = accept(Native(Door), nullptr, nullptr);
+		if (Socket(S) == None) return None;
+		NeverWait(S);
+#ifdef SO_NOSIGPIPE
+		const int Yes = 1;
+		Set(S, SOL_SOCKET, SO_NOSIGPIPE, Yes);
+#endif
+		return Socket(S);
+	}
+
+	int Read(Socket S, char* To, int Size)
+	{
+		const int Got = int(recv(Native(S), To, Amount(Size), 0));
+		return Got > 0 ? Got : Got < 0 && OnlyLater() ? 0 : -1;
+	}
+
+	int Write(Socket S, const char* From, int Size)
+	{
+		const int Gone = int(send(Native(S), From, Amount(Size), Quietly));
+		return Gone >= 0 ? Gone : OnlyLater() ? 0 : -1;
 	}
 }

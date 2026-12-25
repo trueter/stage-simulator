@@ -68,6 +68,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `pnpm check [event] [stage]` | Finds lights without a zone, overlapping addresses, a demo flight that comes too close to something, and exports that no longer match. |
 | `pnpm bridge [event] [stage]` | Receives sACN or Art-Net for the stage page and for Unreal. A test page shows the pixel colours: http://localhost:8090. |
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
+| `node tools/mcp/server.ts` | Lets AI agents use the [Unreal app](tools/unreal/StageApp/README.md#agents). Claude Code starts it by itself. |
 | `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
 
