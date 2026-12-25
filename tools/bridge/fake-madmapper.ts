@@ -4,44 +4,13 @@
 import dgram from 'node:dgram';
 import { parseArgs } from 'node:util';
 import { lightList } from './light-list.ts';
+import { artnet, sacn } from './packets.ts';
 
 const { values: { to: target, interface: iface }, positionals: [mode = 'artnet', event, stage] } = parseArgs({ allowPositionals: true, options: { to: { type: 'string', default: '127.0.0.1' }, interface: { type: 'string' } } });
 const { patch: { fixtures } } = await lightList(event, stage);
 const UNIVERSES = Math.max(...fixtures.map((f) => f.universe + Math.floor((f.address + f.channels - 2) / 510)));
 const socket = dgram.createSocket('udp4');
 if (iface) await new Promise<void>((done) => socket.bind(0, () => { socket.setMulticastInterface(iface); done(); }));
-
-const artnet = (universe: number, sequence: number, data: Buffer) => {
-  const h = Buffer.alloc(18);
-  h.write('Art-Net\0', 'latin1');
-  h.writeUInt16LE(0x5000, 8);
-  h.writeUInt16BE(14, 10);
-  h[12] = sequence || 1;
-  h.writeUInt16LE(universe, 14);
-  h.writeUInt16BE(data.length, 16);
-  return Buffer.concat([h, data]);
-};
-
-const sacn = (universe: number, sequence: number, data: Buffer) => {
-  const h = Buffer.alloc(126);
-  h.writeUInt16BE(0x10, 0);
-  h.write('ASC-E1.17\0\0\0', 4, 'latin1');
-  h.writeUInt16BE(0x7000 | 622, 16);
-  h.writeUInt32BE(4, 18);
-  h.write('stage-simulation', 22, 'latin1');
-  h.writeUInt16BE(0x7000 | 600, 38);
-  h.writeUInt32BE(2, 40);
-  h.write('fake-madmapper', 44, 'latin1');
-  h[108] = 100;
-  h[111] = sequence;
-  h.writeUInt16BE(universe, 113);
-  h.writeUInt16BE(0x7000 | 523, 115);
-  h[117] = 2;
-  h[118] = 0xa1;
-  h.writeUInt16BE(1, 121);
-  h.writeUInt16BE(513, 123);
-  return Buffer.concat([h, data]);
-};
 
 const wave = (x: number) => Math.round(127.5 + 127.5 * Math.sin(x));
 let sequence = 0;
