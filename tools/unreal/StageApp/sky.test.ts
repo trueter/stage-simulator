@@ -11,7 +11,7 @@ import { ACROSS, FILE, FINER, HIGH, PICTURES, shaders, smaller, toByte, WIDE } f
 const clang = spawnSync('clang++', ['--version']).status === 0, here = import.meta.dirname;
 
 test('the app reads the minutes of the day in the order in which sky.ts writes them', () => {
-  const source = fs.readFileSync(path.join(here, 'Source/StageLight/SkyHours.h'), 'utf8'), [, body] = source.match(/struct Hour\n\{([\s\S]*?)\n\};/)!;
+  const source = fs.readFileSync(path.join(here, 'Source/StageLight/SkyHours.h'), 'utf8').replaceAll('\r', ''), [, body] = source.match(/struct Hour\n\{([\s\S]*?)\n\};/)!;
   const fields = [...body.matchAll(/^\t(Three|float) ([^;]+);/gm)].flatMap(([, kind, names]) => names.split(', ').map(n => [n, kind === 'Three' ? 3 : 1]));
   assert.deepEqual(fields, Object.entries(HOUR));
 });
