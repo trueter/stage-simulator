@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Styling/SlateTypes.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Widgets/SCompoundWidget.h"
 
 class AStageCamera;
@@ -18,6 +19,12 @@ public:
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, const FString& InProblem);
 
+	/** The world stands still, and only the last picture of it is there. */
+	bool IsPaused() const { return bPaused; }
+
+	void TogglePause();
+
+	virtual ~SStageOverlay();
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual void Tick(const FGeometry& Geometry, const double Now, const float Seconds) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
@@ -33,7 +40,14 @@ public:
 	virtual FCursorReply OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const override;
 
 private:
-	TSharedRef<SWidget> Button(const FText& Words, TFunction<void()> Press);
+	/** Lit: whether it is the one that is on. */
+	TSharedRef<SWidget> Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
+	/** A card with one large number: figures of the machine, not to be mistaken for something to press. */
+	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
+	void ListDemos();
+	void StepDemo(int32 By);
+	void PlayDemo(int32 Demo);
+	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
 	void Go(int32 View);
 	void Steer();
@@ -48,13 +62,18 @@ private:
 	FButtonStyle Look;
 	FSlateBrush Panel;
 	TSharedPtr<SWidget> Note, Corner, Bar;
+	TSharedPtr<class SVerticalBox> DemoList;
+	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
+	FSlateBrush StillBrush;
+	FDelegateHandle Captured;
 	TSet<FKey> Held;
 	FKey Dragging;
 	double Idle = 0, Asked = 1;
-	FText Speed;
+	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
+	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false;
 };
 
 /** Between a window and the whole screen. */

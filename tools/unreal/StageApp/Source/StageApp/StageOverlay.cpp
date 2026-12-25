@@ -9,15 +9,22 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "DynamicRHI.h"
+#include "Engine/Texture2D.h"
+#include "HAL/FileManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
 #include "LedLight.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "StageCamera.h"
 #include "StageData.h"
 #include "StageShow.h"
 #include "Styling/CoreStyle.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
@@ -50,7 +57,9 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")); // it would cover the pictures of a test
+	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
+	Card = FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, .9f), 3.f, FLinearColor(1, .73f, .01f, .8f), 1.f);
 	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f, .72f), 8.f))
 		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.18f, .18f, .2f, .85f), 8.f))
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))
@@ -63,42 +72,157 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	ChildSlot
 	[
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+		+ SOverlay::Slot()
+		[
+			SNew(SScaleBox).Stretch(EStretch::ScaleToFill).Visibility_Lambda([this] { return bPaused && Still ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				SNew(SImage).Image(&StillBrush)
+			]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).Visibility_Lambda([this] { return bPaused && Still && !bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(18, "Bold")).Text(LOCTEXT("Paused", "Scene paused to save resources"))]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 0)[SNew(STextBlock).Font(Font(13)).Text(LOCTEXT("GoOn", "Press P to go on"))]
+			]
+		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
 		[
 			SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
 			[
-				SNew(STextBlock).Font(Font(12)).AutoWrapText(true)
+				SNew(STextBlock).Font(Font(12)).WrapTextAt(1000) // wrapping by itself, it would break the lines of the message before
 				.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
 				.Text_Lambda([this] { return Line; })
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
 		[
-			SAssignNew(Corner, SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
-			+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
+			SAssignNew(Corner, SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { bDemos = !bDemos; }, [this] { return bDemos; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
+				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 10, 0, 0)
+			[
+				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
 			SAssignNew(Bar, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Views]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 68) // above the views, which can be as wide as the window
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84) // above the views, which can be as wide as the window
 		[
-			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return bSpeed ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			SNew(SVerticalBox).Visibility_Lambda([this] { return bSpeed ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text_Lambda([this] { return Speed; })
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth()[Gauge(0, LOCTEXT("Fps", "FPS"))]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)[Gauge(1, LOCTEXT("Cpu", "CPU"))]
+				+ SHorizontalBox::Slot().AutoWidth()[Gauge(2, LOCTEXT("Gpu", "GPU"))]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 2, 0)
+			[
+				SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).Text_Lambda([this] { return Drawing; })
 			]
 		]
 	];
 }
 
-TSharedRef<SWidget> SStageOverlay::Button(const FText& Words, TFunction<void()> Press)
+TSharedRef<SWidget> SStageOverlay::Gauge(int32 Figure, const FText& Name)
+{
+	return SNew(SBorder).BorderImage(&Card).Padding(FMargin(12, 7, 12, 8))
+	[
+		SNew(SBox).MinDesiredWidth(58)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(22, "Bold")).ColorAndOpacity(FLinearColor(1, .73f, .01f)).Text_Lambda([this, Figure] { return Figures[Figure]; })]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).Text(Name)]
+		]
+	];
+}
+
+SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Remove(Captured); }
+
+// ---- Light demos ----
+/** The names come a moment after the start, when the script has been read. */
+void SStageOverlay::ListDemos()
+{
+	if (DemoList->NumSlots() || !Show.IsValid()) return;
+	const TArray<FText>& Names = Show->Demos();
+	for (int32 I = 0; I < Names.Num(); I++)
+		DemoList->AddSlot().AutoHeight().Padding(0, 0, 0, 5)[Button(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; })];
+}
+
+void SStageOverlay::StepDemo(int32 By)
+{
+	const int32 Count = Show.IsValid() ? Show->Demos().Num() : 0;
+	if (Count) PlayDemo((FMath::Max(Show->Picked(), 0) + By + Count) % Count);
+}
+
+void SStageOverlay::PlayDemo(int32 Demo)
+{
+	if (bPaused) TogglePause();
+	if (Show.IsValid()) Show->Pick(Demo);
+}
+
+// ---- Pause ----
+void SStageOverlay::TogglePause()
+{
+	UGameViewportClient* View = GEngine->GameViewport;
+	if (!View) return;
+	if (bPaused)
+	{
+		bPaused = false;
+		View->bDisableWorldRendering = false;
+		if (Show.IsValid()) Show->Pause(false);
+		return;
+	}
+	if (Captured.IsValid()) return; // the picture is on its way
+	Captured = UGameViewportClient::OnScreenshotCaptured().AddSP(this, &SStageOverlay::Freeze);
+	FScreenshotRequest::RequestScreenshot(false);
+}
+
+/** Keeps the last picture in grey and stops drawing the world. */
+void SStageOverlay::Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture)
+{
+	UGameViewportClient::OnScreenshotCaptured().Remove(Captured);
+	Captured.Reset();
+	if (Picture.Num() != Width * Height || !Picture.Num()) return;
+	TArray64<uint8> Grey;
+	Grey.SetNumUninitialized(Picture.Num() * 4);
+	for (int32 I = 0; I < Picture.Num(); I++)
+	{
+		const FColor& P = Picture[I];
+		Grey[I * 4] = Grey[I * 4 + 1] = Grey[I * 4 + 2] = uint8((P.R * 54 + P.G * 183 + P.B * 19) >> 8);
+		Grey[I * 4 + 3] = 255;
+	}
+	Still.Reset(UTexture2D::CreateTransient(Width, Height, PF_B8G8R8A8, NAME_None, Grey));
+	Still->SRGB = true;
+	Still->UpdateResource();
+	StillBrush.SetResourceObject(Still.Get());
+	StillBrush.ImageSize = FVector2D(Width, Height);
+	StillBrush.DrawAs = ESlateBrushDrawType::Image;
+	bPaused = true;
+	bHelp = false; // it would cover the message
+	if (Show.IsValid()) Show->Pause(true);
+	if (Camera.IsValid()) Camera->Walk = FVector::ZeroVector;
+	GEngine->GameViewport->bDisableWorldRendering = true;
+}
+
+TSharedRef<SWidget> SStageOverlay::Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit)
 {
 	return SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
 		.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
 		[
-			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text(Words)
+			SNew(STextBlock).Font(Font(12)).Text(Words).ColorAndOpacity_Lambda([Lit = MoveTemp(Lit)] { return FSlateColor(Lit && Lit() ? FLinearColor(1, .73f, .01f) : FLinearColor::White); })
 		];
 }
 
@@ -115,6 +239,8 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Keys", "1 to 9"), LOCTEXT("KeysWhat", "Fly to a view, as with the buttons below")},
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
+		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
+		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
 		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
@@ -142,6 +268,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Asked += Seconds;
 	if (Asked < .5) return;
 	Asked = 0;
+	ListDemos();
 	if (!Problem.IsEmpty()) Line = FText::FromString(Problem);
 	else if (Show.IsValid()) Line = Show->Status(bGood);
 }
@@ -155,9 +282,16 @@ void SStageOverlay::Measure(double Now)
 	const double Spent = Used.ru_utime.tv_sec + Used.ru_stime.tv_sec + (Used.ru_utime.tv_usec + Used.ru_stime.tv_usec) / 1e6, Passed = Now - MeasuredAt;
 	const double Frames = double(GFrameCounter - FramesUntil) / Passed;
 	const double Graphics = FPlatformTime::ToSeconds(RHIGetGPUFrameCycles()) * Frames;
-	if (MeasuredAt > 0) Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}%    GPU {2}%    {3}"), FText::AsNumber(FMath::RoundToInt(Frames)),
-		FText::AsNumber(FMath::RoundToInt((Spent - Processor) / Passed / FPlatformMisc::NumberOfCoresIncludingHyperthreads() * 100)), FText::AsNumber(FMath::Clamp(FMath::RoundToInt(Graphics * 100), 0, 100)),
-		FLedLight::IsOn() ? LOCTEXT("OneShader", "one LED shader") : LOCTEXT("OwnLights", "Unreal's lights"));
+	if (MeasuredAt > 0)
+	{
+		const auto Percent = [](double Share) { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::Clamp(FMath::RoundToInt(Share * 100), 0, 100))); };
+		Figures[0] = FText::AsNumber(FMath::RoundToInt(Frames));
+		Figures[1] = Percent((Spent - Processor) / Passed / FPlatformMisc::NumberOfCoresIncludingHyperthreads());
+		Figures[2] = Percent(Graphics);
+		Drawing = FLedLight::IsOn() ? LOCTEXT("OneShader", "one LED shader") : LOCTEXT("OwnLights", "Unreal's lights");
+		Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}    GPU {2}    {3}"), Figures[0], Figures[1], Figures[2], Drawing);
+	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("StageSpeedLog"))) FFileHelper::SaveStringToFile(Speed.ToString() + TEXT("\n"), *(FPaths::ProjectSavedDir() / TEXT("speed.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 	MeasuredAt = Now;
 	Processor = Spent;
 	FramesUntil = GFrameCounter;
@@ -166,6 +300,7 @@ void SStageOverlay::Measure(double Now)
 void SStageOverlay::Go(int32 View)
 {
 	bHelp = false;
+	if (bPaused) TogglePause(); // whoever wants to see something else wants to see it
 	if (Camera.IsValid() && Data->Views.IsValidIndex(View)) Camera->GoTo(Data->Views[View]);
 }
 
@@ -196,7 +331,7 @@ void SStageOverlay::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Draggin
 FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	Awake();
-	if (!HasMouseCapture() || !Dragging.IsValid() || !Camera.IsValid()) return FReply::Unhandled();
+	if (!HasMouseCapture() || !Dragging.IsValid() || !Camera.IsValid() || bPaused) return FReply::Unhandled();
 	const FVector2D By = FVector2D(Event.GetCursorDelta()) / FMath::Max(1., double(Geometry.GetAbsoluteSize().Y));
 	if (Dragging != EKeys::LeftMouseButton || Event.IsShiftDown()) Camera->Move(By);
 	else if (Event.IsAltDown()) Camera->LookAround(By);
@@ -208,7 +343,7 @@ FReply SStageOverlay::OnMouseWheel(const FGeometry& Geometry, const FPointerEven
 {
 	Awake();
 	bHelp = false;
-	if (Camera.IsValid()) Camera->Zoom(FMath::Clamp(double(Event.GetWheelDelta()), -5., 5.));
+	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetWheelDelta()), -5., 5.));
 	return FReply::Handled();
 }
 
@@ -218,7 +353,7 @@ FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEv
 	if (Event.GetGestureType() != EGestureEvent::Magnify) return FReply::Unhandled();
 	Awake();
 	bHelp = false;
-	if (Camera.IsValid()) Camera->Zoom(FMath::Clamp(double(Event.GetGestureDelta().X) * 10, -5., 5.));
+	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetGestureDelta().X) * 10, -5., 5.));
 	return FReply::Handled();
 }
 
@@ -251,6 +386,9 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		if (Key == Numbers[I]) Go(I);
 	if (Key == EKeys::Zero || Key == EKeys::Home) Go(0);
 	if (Key == EKeys::F) ToggleFullScreen();
+	if (Key == EKeys::N) StepDemo(1);
+	if (Key == EKeys::B) StepDemo(-1);
+	if (Key == EKeys::P) TogglePause();
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)
 	{
@@ -279,7 +417,7 @@ void SStageOverlay::Steer()
 	const auto On = [this](const FKey& A, const FKey& B) { return Held.Contains(A) || Held.Contains(B) ? 1. : 0.; };
 	const FVector Way(On(EKeys::W, EKeys::Up) - On(EKeys::S, EKeys::Down), On(EKeys::D, EKeys::Right) - On(EKeys::A, EKeys::Left), On(EKeys::E, EKeys::PageUp) - On(EKeys::Q, EKeys::PageDown));
 	if (!Way.IsZero()) bHelp = false;
-	if (Camera.IsValid()) Camera->Walk = Way;
+	if (Camera.IsValid() && !bPaused) Camera->Walk = Way;
 }
 
 #undef LOCTEXT_NAMESPACE

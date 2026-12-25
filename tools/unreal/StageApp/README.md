@@ -2,7 +2,7 @@
 
 The Why Not stage at night, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
-It listens to Art-Net (port 6454) and sACN by itself. Until the first light data arrives, the LEDs show the colours of the light list. When the data stops, the last light stays and the app says so. The laser and the fourth channel of the sign's filled areas are not shown, nor are the crowd, the candles and the disco balls.
+It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the fourth channel of the sign's filled areas are not shown, nor are the crowd, the candles and the disco balls.
 
 ## Looking around
 
@@ -15,6 +15,8 @@ It listens to Art-Net (port 6454) and sACN by itself. Until the first light data
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
 | 1 to 9, or the buttons | Flies to a view |
 | 0, or a double-click | Back to the first view |
+| N and B, or Light demos | Next light demo, the one before, or a list of them |
+| P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | F, H | Full screen, help |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
@@ -39,6 +41,8 @@ On an M1 Max packaging takes about three and a half minutes the first time and o
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data and knows nothing about Unreal. `app.test.ts` checks that it gives the same frame as `tools/bridge`.
 - `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds).
+- `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in macOS's own JavaScript engine: about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
+- `WindowSight` says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
 

@@ -18,13 +18,14 @@ static float rsqrt(float V) { return 1 / std::sqrt(V); }
 static float3 normalize(float3 V) { return V * rsqrt(dot(V, V)); }
 static float3 floor(float3 V) { return MakeFloat3(std::floor(V.x), std::floor(V.y), std::floor(V.z)); }
 static float saturate(float V) { return std::fmin(std::fmax(V, 0.f), 1.f); }
-static float abs(float V) { return std::fabs(V); }
 static float min(float A, float B) { return std::fmin(A, B); }
 static float max(float A, float B) { return std::fmax(A, B); }
 template <class T> using StructuredBuffer = std::vector<T>;
 #define float3(...) MakeFloat3(__VA_ARGS__)
 #define int3(...) MakeInt3(__VA_ARGS__)
+#define abs(V) std::fabs(V) // a function of that name is there on a Mac, and not on Linux
 #include "../Shaders/LedLight.ush"
+#undef abs
 #undef float3
 #undef int3
 
