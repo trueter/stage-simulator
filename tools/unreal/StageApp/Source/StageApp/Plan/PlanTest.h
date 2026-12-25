@@ -20,7 +20,7 @@ private:
 	void Write(const FString& Text);
 	void Point(const Stage::Plan::Spot& At);
 	void Click();
-	void Say(const FString& Line) { Result += Line + TEXT("\n"); }
+	void Say(const FString& Line);
 	/** Where this is in the drawing. */
 	Stage::Plan::Spot On(const Stage::Plan::Vec& P) const;
 

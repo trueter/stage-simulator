@@ -72,7 +72,15 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode)
 	{
 		Say(FString::Printf(TEXT("Back on the stage: the world is %s, the keys go %s"), GEngine->GameViewport->bDisableWorldRendering ? TEXT("not drawn") : TEXT("drawn"), Mode.Overlay->HasKeyboardFocus() ? TEXT("there") : TEXT("nowhere")));
 	}});
+	Say(TEXT("Started"));
 	Began = FPlatformTime::Seconds();
+}
+
+/** Written at once, so that the file shows how far it came if the app ends early. */
+void FPlanTest::Say(const FString& Line)
+{
+	Result += Line + TEXT("\n");
+	FFileHelper::SaveStringToFile(Result, *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt")));
 }
 
 Stage::Plan::Spot FPlanTest::On(const Stage::Plan::Vec& P) const { return Mode.Board->Seen().ToScreen(P); }
@@ -139,7 +147,7 @@ void FPlanTest::Tick()
 	if (T < 0) return;
 	if (!Steps.IsValidIndex(Next))
 	{
-		FFileHelper::SaveStringToFile(Result, *(FPaths::ProjectSavedDir() / TEXT("Pictures/test.txt")));
+		Say(TEXT("Finished"));
 		FPlatformMisc::RequestExit(false);
 		return;
 	}
