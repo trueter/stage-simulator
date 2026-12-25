@@ -36,10 +36,15 @@ function run(program: string, words: string[], log?: string, env: NodeJS.Process
 
 function findEngine() {
   const places = [process.env.UNREAL_ENGINE ?? ''];
-  try { // the list of the Epic Games Launcher
+  try { // the list of the Epic Games Launcher until version 20
     const { InstallationList } = JSON.parse(fs.readFileSync(path.join(process.env.ProgramData || 'C:\\ProgramData', 'Epic', 'UnrealEngineLauncher', 'LauncherInstalled.dat'), 'utf8'));
     for (const { AppName, InstallLocation } of InstallationList) if (AppName === 'UE_5.9') places.push(path.join(InstallLocation, 'Engine'));
-  } catch { /* no launcher here */ }
+  } catch { /* no such launcher here */ }
+  try { // the one of its successor: a line for each installation, the last one counts
+    const lines = fs.readFileSync(path.join(process.env.LOCALAPPDATA ?? '', 'com.epicgames.eglv2', 'installations.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean);
+    const last = lines.map(line => JSON.parse(line)).findLast(({ artifactId }) => artifactId === 'UE_5.9');
+    if (last?.complete) places.push(path.join(last.dir, 'Engine')); else if (last && !process.env.UNREAL_ENGINE) stop('The Epic Games Launcher is still installing Unreal Engine 5.9.');
+  } catch { /* no such launcher here */ }
   places.push(path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Epic Games', 'UE_5.9', 'Engine'));
   const engine = places.find(place => place && fs.existsSync(path.join(place, 'Binaries', 'Win64', 'UnrealEditor.exe')));
   return engine ?? stop('Unreal Engine 5.9 not found. Install it with the Epic Games Launcher, or put the path of its folder Engine in UNREAL_ENGINE.');
@@ -82,7 +87,8 @@ function makeStage(editor: string) {
 
 /** The level of the app, and what the app knows about the lights. */
 function makeLevel(engine: string) {
-  const python = path.join(engine, 'Binaries', 'ThirdParty', 'Python3', 'Win64', 'python.exe'); // Unreal brings its own
+  const pythons = path.join(engine, 'Binaries', 'ThirdParty', 'Python3'); // Unreal brings its own, in a folder with its version, such as 3.13
+  const python = ['.', ...fs.readdirSync(pythons)].map(version => path.join(pythons, version, 'Win64', 'python.exe')).find(file => fs.existsSync(file));
   const data = spawnSync(process.execPath, [at('app.ts')], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1', PYTHON: process.env.PYTHON || python } });
   if (data.status !== 0) stop('The data about the lights was not made.');
   const now = print(path.join(built, 'Stage'), path.join(built, 'StageTest.umap'), at('Scripts', 'level.py'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'));
