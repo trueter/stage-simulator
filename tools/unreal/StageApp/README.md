@@ -74,9 +74,10 @@ Then, in a folder with a short path, because Unreal makes long ones:
     node tools/unreal/StageApp/windows.ts        # packages the folder App\Why Not Stage, which needs no Unreal
     node tools/unreal/StageApp/windows.ts full   # the same from the beginning
     node tools/unreal/StageApp/windows.ts test   # measures the speed and takes pictures
+    node tools/unreal/StageApp/windows.ts plan   # tries plan mode and takes pictures of it
     node tools/unreal/StageApp/windows.ts drops  # what the last log of slow frames says
 
-It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder and start `StageApp.exe` in it. It is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive. If nobody answers, Windows may keep a rule that blocks the app, and does not ask again: look for "Why Not Stage" under the allowed apps of the firewall.
+It builds the stage of `StageTest` by itself, so `run.sh` is not needed. To hand the app on, give away the whole folder, about 490 MB or 330 MB as a zip, and start `StageApp.exe` in it. The other PC needs no Unreal, but a graphics card for Direct3D 12 with shader model 6. Microsoft's C++ runtime is in the folder, in case it is missing there. This has not been tried on a second PC yet. The app is not signed, so Windows will warn before the first start. The Windows firewall may ask too: without "Allow", light data from other computers does not arrive. If nobody answers, Windows may keep a rule that blocks the app, and does not ask again: look for "Why Not Stage" under the allowed apps of the firewall.
 
 On that PC the first build took about three minutes with the stage and the level, and packaging 88 seconds. In a window of 1600 × 900 all nine views had 159 to 167 frames a second, with live data and with demos. The display has 164 Hz, which is probably what limits it. Right after the first start of a new package the first two views had only 67 to 82, with the processor at 88%; from the second start on that was gone.
 
