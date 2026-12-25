@@ -30,6 +30,10 @@ public:
 	void SetShare(float Value) { Wanted = FMath::Clamp(Value, 0.f, 1.f); }
 	/** How many are around the stage now, also those on their way. */
 	int32 Number() const { return IsThere() && Wanted > 0 ? Folk->Number() : 0; }
+	/** Where each of them is now: metres, as on the page. */
+	std::vector<Stage::CrowdPoint> Places() const;
+	/** Nothing without the people. */
+	const Stage::Crowd* Folks() const { return Folk.Get(); }
 
 private:
 	void Dress();

@@ -22,8 +22,6 @@
 #include "StageShow.h"
 #include "StageSky.h"
 
-static constexpr double BeatsPerSecond = 2.03;
-static constexpr double LongestStep = .1; // seconds. After a hitch nobody leaps
 static constexpr double Roams = 6500, Tall = 250; // centimetres. They come from up to 56 metres away
 
 static TAutoConsoleVariable<int32> CrowdShown(TEXT("stage.Crowd"), 1, TEXT("0 hides the people, to find out what they cost."));
@@ -113,6 +111,14 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 	return FString();
 }
 
+std::vector<Stage::CrowdPoint> AStageCrowd::Places() const
+{
+	std::vector<Stage::CrowdPoint> Out;
+	for (int32 P = 0; P < Stage::CrowdPeople && IsThere() && RootComponent->IsVisible(); P++)
+		if (Folk->IsOn(P)) Out.push_back(Folk->Place(P));
+	return Out;
+}
+
 void AStageCrowd::Dress()
 {
 	TArray<int32> Who;
@@ -145,9 +151,9 @@ void AStageCrowd::Tick(float Seconds)
 
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);
-	const double Step = FMath::Min(double(Seconds), LongestStep);
+	const double Step = FMath::Min(double(Seconds), Stage::CrowdLongestStep);
 	Passed += Step * (Show.IsValid() ? Show->Look().Pace() : 1); // they dance to it, but walk at their own speed
-	Folk->Update(Step, Passed * BeatsPerSecond, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
+	Folk->Update(Step, Passed * Stage::CrowdBeats, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
 	if (Folk->TakeChanged()) Dress();
 	const std::vector<float>& Now = Folk->Cells();
 	if (Before.size() != Now.size()) Before = Now;
