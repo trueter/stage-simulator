@@ -24,6 +24,9 @@ public:
 
 	void TogglePause();
 
+	/** Opens the measured drawing. */
+	TFunction<void()> OnPlan;
+
 	virtual ~SStageOverlay();
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual void Tick(const FGeometry& Geometry, const double Now, const float Seconds) override;

@@ -7,6 +7,8 @@ import { build } from 'vite';
 import { channelMap, pixelMap } from '@stage/lights';
 import { lightList } from '../../bridge/light-list.ts';
 import type { ListedLight } from '../../bridge/light-list.ts';
+import event from '../../../events/afrikaburn-2027/event.ts';
+import { planText } from './plan.ts';
 import type { PackedLight } from './demos.ts';
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170; // 510 channels; a pixel is never split across universes
@@ -68,5 +70,6 @@ if (import.meta.main) {
   const data = await appData(), file = path.join(here, 'Content/Data/stage.json');
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data));
   const script = await demoScript(); fs.writeFileSync(path.join(path.dirname(file), 'demos.js'), script);
+  fs.writeFileSync(path.join(path.dirname(file), 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));
   console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`);
 }

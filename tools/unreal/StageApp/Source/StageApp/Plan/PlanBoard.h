@@ -1,0 +1,92 @@
+// Plan mode without its looks: which sheet is open, what the hand does to it, what was measured, and which sizes were corrected.
+#pragma once
+
+#include "PlanMeasure.h"
+
+namespace Stage::Plan
+{
+	class Board
+	{
+	public:
+		Board() : Eye(About), Ruler(About) {}
+		Board(const Board&) = delete;
+		Board& operator=(const Board&) = delete;
+
+		/** False if the drawing cannot be read. */
+		bool Load(const std::string& Text) { return About.Load(Text); }
+		const Drawing& Get() const { return About; }
+
+		Sheet On() const { return Open; }
+		void Go(Sheet To);
+		/** Taken: where no label may be. */
+		void Resize(double Wide, double High, const std::vector<Room>& Taken);
+		void Write(Letters In);
+
+		// ---- The hand ----
+		void Down(const Spot& At, bool bMain);
+		void Move(const Spot& At, bool bAlt, bool bShift);
+		void Up(const Spot& At, bool bAlt, bool bShift);
+		void Cancel() { bDown = false; }
+		void Leave();
+		bool IsDragging() const { return bDown && Moved >= 5; }
+		void Zoom(double By, const Spot& Round);
+		void Fit();
+
+		// ---- Measuring by hand ----
+		const Measuring& Tool() const { return Ruler; }
+		void TurnOn(bool bIt);
+		void Hold(Plan::Hold K, bool bIsDown);
+		void Stick(Plan::Hold K);
+		/** Drops what has begun. False if nothing had. */
+		bool Restart();
+		/** What has begun, or else the last measurement. */
+		void Undo();
+		void Clear();
+		bool bHelp = true; // the explanation is open
+
+		// ---- One measurement, and what people found on site ----
+		const Reading* Picked() const { return About.Find(Chosen); }
+		/** Nothing to put it away. Goes to a sheet that has it. */
+		void Pick(const std::string& Code);
+		double Fixed(const std::string& Code) const; // 0: not corrected
+		/** Takes what somebody typed. */
+		void Fix(const std::string& Code, const std::string& Typed);
+		size_t Fixes() const { return Sizes.size(); }
+		/** All corrections, as a text to send. */
+		std::string Letter() const;
+
+		// ---- To keep for the next time ----
+		std::string Keep() const;
+		void Restore(const std::string& Text);
+
+		// ---- To draw ----
+		const Look& Seen();
+		const Notes& Over();
+		const Marks& AtPointer();
+		/** Goes up whenever the picture has to be painted again, and whenever there is something new to keep. */
+		int Version() const { return Changes; }
+		int KeepVersion() const { return Kept; }
+		/** Metres of the scale bar. */
+		double Bar();
+
+	private:
+		void Changed();
+
+		Drawing About;
+		View Eye;
+		Measuring Ruler;
+		Sheet Open = Sheet::Plan;
+		std::string Chosen;
+		std::map<std::string, double> Sizes;
+		std::vector<Room> Busy;
+		Letters Width;
+		Look Now;
+		Notes Labels;
+		Marks Pointer;
+		bool bFresh = false, bMarked = false; // Now and Labels, and Pointer, are as they should be
+		bool bDown = false, bMain = true;
+		Spot Last;
+		double Moved = 0, Wide = 1, High = 1;
+		int Changes = 1, Kept = 0;
+	};
+}

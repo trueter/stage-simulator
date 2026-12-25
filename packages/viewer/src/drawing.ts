@@ -5,24 +5,17 @@ import type { Vector3 } from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { buildStage, defaults, V } from '@stage/core';
-import type { DrawingRow, StageDefinition } from '@stage/core';
+import { buildStage, defaults, drawnParts, readings, SHEETS as VIEWS, V } from '@stage/core';
+import type { Reading, StageDefinition } from '@stage/core';
 import { measuring } from './measure.ts';
 import type { SnapPoint } from './measure.ts';
 import { esc } from './page.ts';
 
-const SHEETS = { plan: 'Plan', front: 'Front', side: 'Side', '3d': '3D', list: 'List' }, KIND = { given: 'From the plan', est: 'Estimate', clash: 'Sources differ' };
+const SHEETS = { ...VIEWS, list: { name: 'List', hint: '' } }, KIND = { given: 'From the plan', est: 'Estimate', clash: 'Sources differ' };
 type Sheet = keyof typeof SHEETS;
 type Spot = [x: number, y: number];
 interface Place { k: number; x: number; y: number; moved?: boolean }
-interface Dim { code: string; name: string; part: string; kind: keyof typeof KIND | 'own'; why: string; at: Partial<Record<Sheet, [Vector3, Vector3, Vector3]>>; v: number; text: string; id?: number }
-
-/** Turns a stage's list of measurements into numbers with their labels. */
-function readings(rows: DrawingRow[]) {
-  let part = ''; const D: Dim[] = [];
-  for (const [code, name, kind, why = '', at = {}, fixed, alt] of rows) { if (!kind) { part = name; continue; } const q = Object.values(at)[0], v = fixed ?? q[0].distanceTo(q[1]); D.push({ code, name, part, kind, why, at, v, text: typeof alt === 'string' ? alt : (kind === 'est' ? '≈' : '') + v.toFixed(2) + (alt ? ' ≠ ' + alt.toFixed(2) : '') }); }
-  return D;
-}
+interface Dim extends Omit<Reading, 'kind' | 'at'> { kind: Reading['kind'] | 'own'; at: Partial<Record<Sheet, [Vector3, Vector3, Vector3]>>; id?: number }
 
 /** Fills the drawing pages of one stage. */
 export function drawingPage(def: StageDefinition, title: string, key: string) {
@@ -42,13 +35,9 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     const line = (pts: ArrayLike<number>, width: number, color: number, dash?: number) => { const g = new LineSegmentsGeometry(); g.setPositions(pts as Float32Array); const o = new LineSegments2(g, new LineMaterial({ color, linewidth: width, dashed: !!dash, dashSize: dash || 1, gapSize: dash ? dash * .7 : 1, toneMapped: false })); if (dash) o.computeLineDistances(); o.frustumCulled = false; scene.add(o); return o; };
     // where a measurement by hand can snap to: the ends of every edge, and the middle of the longer ones
     const ends = (pts: ArrayLike<number>) => { const out: SnapPoint[] = []; for (let i = 0; i < pts.length; i += 6) { const a = V(pts[i], pts[i + 1], pts[i + 2]), b = V(pts[i + 3], pts[i + 4], pts[i + 5]); out.push({ p: a, kind: 'corner' }, { p: b, kind: 'corner' }); if (a.distanceTo(b) > .3) out.push({ p: a.clone().lerp(b, .5), kind: 'middle' }); } return out; };
-    const solid = (geo: T.BufferGeometry, mat: string, x: number, width = 1.3) => { const m = new T.Mesh(geo, mats[mat]); m.frustumCulled = false; scene.add(m); const edges = new T.EdgesGeometry(geo, 28).attributes.position.array; parts.push({ o: m, x }, { o: line(edges, width, 0x20262c), x, points: ends(edges) }); };
-    for (const { geo, tone, side, width } of plan.solids?.(st, S) ?? []) solid(geo, tone, side ?? 0, width);
-    for (const m of st.meshes) { const part = plan.parts.find(([name]) => name.test(m.name)); if (!part) continue; m.geo.computeBoundingBox(); const b = m.geo.boundingBox!; solid(m.geo, part[1], b.max.x < -.3 && part[2] !== 'whole' ? -1 : b.min.x > .3 ? 1 : 0); }
-    // ground grid: one square is one metre
-    const grid: number[] = [], bold: number[] = []; for (let i = -14; i <= 14; i++) (i % 5 ? grid : bold).push(i, 0, -14, i, 0, 14, -14, 0, i, 14, 0, i);
-    parts.push({ o: line(grid, .6, 0xe3e9ee), only: ['plan', '3d'] }, { o: line(bold, .9, 0xcdd7df), only: ['plan', '3d'] }, { o: line([-40, 0, 0, 40, 0, 0], 1.6, 0x20262c), only: ['front'] }, { o: line([0, 0, -40, 0, 0, 40], 1.6, 0x20262c), only: ['side'] }, { o: line([0, .01, -13, 0, .01, 12.4], .9, 0x7f8d99, .35), only: ['plan'] });
-    for (const { points, width, color, dash } of plan.lines?.(st, S) ?? []) parts.push({ o: line(points, width, color, dash), points: ends(points) });
+    const all = drawnParts(def, st, S);
+    for (const { geo, tone, side: x, width, edges } of all.solids) { const m = new T.Mesh(geo, mats[tone]); m.frustumCulled = false; scene.add(m); parts.push({ o: m, x }, { o: line(edges, width, 0x20262c), x, points: ends(edges) }); }
+    for (const { points, width, color, dash, only, snaps } of all.lines) parts.push({ o: line(points, width, color, dash), only, points: snaps ? ends(points) : undefined });
     const shown = (at: Sheet) => parts.filter(p => inSheet(p, at));
     tool = measuring({ el: $('ps'), key: KEY + '-measured', redraw: draw, solids: at => shown(at).flatMap(p => p.o instanceof T.Mesh && !(p.o instanceof LineSegments2) ? [p.o] : []), points: at => [...shown(at).flatMap(p => p.points ?? []), ...dims.flatMap(d => d.at[at]?.slice(0, 2).map((p): SnapPoint => ({ p, kind: 'mark' })) ?? [])] });
     gestures(); ready = true;
@@ -129,10 +118,10 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     const h = location.hash.slice(1), s = (h === 'plan' ? 'plan' : h.startsWith('plan-') && h.slice(5) in SHEETS ? h.slice(5) : null) as Sheet | null, was = root.classList.contains('planning'); root.classList.toggle('planning', !!s);
     if (!s) { if (was) dispatchEvent(new Event('stage-shown')); return; }
     sheet = s; root.dataset.sheet = s; for (const a of $('psheets').children) a.setAttribute('aria-current', a.dataset.s === s ? 'page' : 'false');
-    $('phint').textContent = { plan: 'From above, audience at the bottom', front: 'Seen from the audience', side: 'Cut down the middle, audience on the right', '3d': 'Drag to turn', list: '' }[s];
+    $('phint').textContent = SHEETS[s].hint;
     if (!ready) { try { make(); list(); fixed(); } catch (e) { console.error(e); $('phint').textContent = 'The drawing could not start on this device.'; return; } } if (open && !open.at[s] && s !== 'list') show(null); draw();
   }
-  $('psheets').innerHTML = Object.entries(SHEETS).map(([k, t]) => `<a href="#${name(k)}" data-s="${k}">${t}</a>`).join(''); $('pdate').textContent = plan.date;
+  $('psheets').innerHTML = Object.entries(SHEETS).map(([k, t]) => `<a href="#${name(k)}" data-s="${k}">${t.name}</a>`).join(''); $('pdate').textContent = plan.date;
   addEventListener('hashchange', route); route(); document.fonts?.ready.then(draw);
   Object.assign(window, { drawing: { paint, show, dims: () => dims, view, turn, measured: () => tool?.made } });
 }

@@ -23,6 +23,7 @@ private:
 
 	FStageData Data;
 	TSharedPtr<class SStageOverlay> Overlay;
+	TSharedPtr<class FPlanMode> Plan;
 	TArray<float> Times;
 	FString Result;
 	TArray<TPair<FString, FString>> Tried; // -StageSet: name and value

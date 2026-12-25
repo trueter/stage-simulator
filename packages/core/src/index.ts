@@ -3,6 +3,7 @@ export * from './geometry.ts';
 export * from './kit.ts';
 export * from './patch.ts';
 export * from './build.ts';
+export * from './drawing.ts';
 export * from './exports.ts';
 export * from './find.ts';
 export * from './madmapper.ts';

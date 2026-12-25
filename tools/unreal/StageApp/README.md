@@ -17,9 +17,28 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
+| G, or Plan | Opens [plan mode](#plan-mode), and goes back to the stage |
 | F, H | Full screen, help |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
+
+## Plan mode
+
+The measured drawing for the people who build the stage, as in the Plan tab of the stage page: from above, from the front, from the side and in 3D, with every measurement, where its number comes from, and which ones to check first. The numbers come from the same source as the page's.
+
+| Hand | What it does |
+| --- | --- |
+| Click two points | Measures between them. The pointer catches corners, the middles of edges, ends of lines and a grid |
+| Hold Option (Alt on Windows) | Takes any point |
+| Hold Shift | Keeps the line straight. In 3D it goes straight up from a spot |
+| Delete, or Command and Z | Removes the last measurement |
+| Escape | Starts again, then closes the card, then goes back to the stage |
+| Drag, and two fingers, pinch or mouse wheel | Moves the drawing, or turns it in 3D, and zooms |
+| 1 to 4 | Plan, Front, Side, 3D |
+| M, H | Measuring on and off, its explanation |
+| 0, + and − | Shows all, closer, further away |
+
+A click on a number or on a line of the list opens its card. The real size, typed there, becomes part of a text for a message: Copy corrections. Measurements and corrections stay in `Saved/Plan.txt` on this computer. The stage is not drawn meanwhile and its light stands still.
 
 ## Two ways to run it
 
@@ -31,6 +50,7 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
     ./app.sh test    # runs the packaged app with a test signal that stays on this Mac, measures and takes pictures
     ./app.sh compare # the test once for each engine setting in question, about seven minutes
     ./app.sh shader  # the test with Unreal's own lights and with one shader for all LEDs, and pictures of both
+    ./app.sh plan    # uses plan mode by itself, as a hand would, and takes pictures of it
     ./app.sh waits   # how long the graphics chip stands still between drawing steps, without Unreal
 
 On an M1 Max packaging takes about three and a half minutes the first time and one to one and a half after that. Packaging again does only what has changed. The app is signed for the Mac that built it. Another Mac will warn before opening it, because it is not notarised by Apple.
@@ -44,6 +64,7 @@ On an M1 Max packaging takes about three and a half minutes the first time and o
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in macOS's own JavaScript engine: about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
 - `WindowSight` says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
+- `plan.ts` writes `Content/Data/plan.txt`, the drawing for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageApp/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
 
 ## Speed
