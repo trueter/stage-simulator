@@ -5,6 +5,8 @@
   "dependencies": {
     "@stage/core": "workspace:*",
     "@stage/lights": "workspace:*",
+    "@stage/renderer": "workspace:*",
+    "@tools/events": "workspace:*",
     "three": "catalog:",
     "@types/three": "catalog:"
   }

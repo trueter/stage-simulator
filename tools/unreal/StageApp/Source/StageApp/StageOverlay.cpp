@@ -19,7 +19,9 @@
 #include "StageCamera.h"
 #include "StageData.h"
 #include "StageShow.h"
+#include "StageSky.h"
 #include "Styling/CoreStyle.h"
+#include "TimePanel.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -49,14 +51,15 @@ void ToggleFullScreen()
 
 static FSlateFontInfo Font(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
-void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, const FString& InProblem)
+void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem)
 {
 	Data = &InData;
 	Camera = InCamera;
 	Show = InShow;
+	Sky = InSky;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
-	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")); // it would cover the pictures of a test
+	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
 	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Card = FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, .9f), 3.f, FLinearColor(1, .73f, .01f, .8f), 1.f);
@@ -103,12 +106,18 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { bDemos = !bDemos; }, [this] { return bDemos; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { bTime = !bTime; bDemos = false; }, [this] { return bTime; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { bDemos = !bDemos; bTime = false; }, [this] { return bDemos; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 10, 0, 0)
+			[
+				SNew(STimePanel, InSky).Visibility_Lambda([this] { return bTime ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				.Button([this](const FText& Words, TFunction<void()> Press) { return Button(Words, MoveTemp(Press)); }).OnUse_Lambda([this] { ChangeTime(); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
 				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 			]
@@ -171,6 +180,14 @@ void SStageOverlay::PlayDemo(int32 Demo)
 {
 	if (bPaused) TogglePause();
 	if (Show.IsValid()) Show->Pick(Demo);
+}
+
+// ---- Time of day ----
+void SStageOverlay::ChangeTime(double Hours)
+{
+	Awake();
+	if (bPaused) TogglePause();
+	if (Hours != 0 && Sky.IsValid()) Sky->SetHour(Sky->Hour() + Hours);
 }
 
 // ---- Pause ----
@@ -240,6 +257,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
+		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
@@ -380,6 +398,8 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Event.IsCommandDown() || Event.IsControlDown()) return FReply::Unhandled(); // Command-Q and the like
 	Held.Add(Key);
 	Steer();
+	if (Key == EKeys::Comma) ChangeTime(-.1); // again and again while it is held
+	if (Key == EKeys::Period) ChangeTime(.1);
 	if (Event.IsRepeat()) return FReply::Handled();
 	static const FKey Numbers[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Numbers); I++)
@@ -389,6 +409,12 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::N) StepDemo(1);
 	if (Key == EKeys::B) StepDemo(-1);
 	if (Key == EKeys::P) TogglePause();
+	if (Key == EKeys::T)
+	{
+		bTime = !bTime;
+		bDemos = false;
+		Awake();
+	}
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)
 	{

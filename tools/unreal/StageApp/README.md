@@ -1,6 +1,6 @@
 # Why Not Stage, the app
 
-The Why Not stage at night, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
+The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
 It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the fourth channel of the sign's filled areas are not shown, nor are the crowd, the candles and the disco balls.
 
@@ -16,6 +16,8 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 1 to 9, or the buttons | Flies to a view |
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them |
+| T, or Time of day | Clock, clouds and haze, and buttons for the best moments from sunrise to night |
+| Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | F, H | Full screen, help |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
@@ -31,6 +33,7 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
     ./app.sh test    # runs the packaged app with a test signal that stays on this Mac, measures and takes pictures
     ./app.sh compare # the test once for each engine setting in question, about seven minutes
     ./app.sh shader  # the test with Unreal's own lights and with one shader for all LEDs, and pictures of both
+    ./app.sh day     # goes through a whole day, with the speed and a picture at every stop
     ./app.sh waits   # how long the graphics chip stands still between drawing steps, without Unreal
 
 On an M1 Max packaging takes about three and a half minutes the first time and one to one and a half after that. Packaging again does only what has changed. The app is signed for the Mac that built it. Another Mac will warn before opening it, because it is not notarised by Apple.
@@ -40,7 +43,7 @@ On an M1 Max packaging takes about three and a half minutes the first time and o
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `../StageTest/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageTest` into the one of the app.
 - `Source/StageApp/LightReceiver` receives the light data and knows nothing about Unreal. `app.test.ts` checks that it gives the same frame as `tools/bridge`.
-- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds).
+- `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds) and [the sky](#the-sky-and-the-time-of-day).
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageApp/DemoPlayer` runs that 40 times a second in macOS's own JavaScript engine: about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The laser and the projection on the tent are not part of it.
 - `WindowSight` says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
@@ -74,6 +77,19 @@ Still pictures look the same. How thin strips look while the camera moves has no
 
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
+
+## The sky and the time of day
+
+The app opens at 23:00, as before. The sky, the sun, the mountains and the light of every hour are those of the stage page, for the end of April in the Tankwa Karoo.
+
+- `sky.ts` asks the page's own code (`packages/core/src/sky.ts`) where sun, moon and stars stand and what light there is, for every minute of a day, and `app.ts` writes that to `Content/Data/sky.json`. Nothing about the sky is written down twice, and the app needs no JavaScript for it.
+- `Shaders/Sky.ush` is the page's sky shader for Unreal: clouds, sun, moon, 7,000 stars, the Milky Way and the outlines of nine mountain ranges. `Source/StageLight/SkyPass.cpp` draws it in one step wherever Unreal has drawn no surface, before light and haze. Stars are sorted into a grid, so a pixel asks only the few that are near it.
+- `Source/StageApp/StageSky.cpp` turns sun or moon, sets the light from the sky, the air and the exposure. The page dims its LEDs by day. Here they always give the same light, and by day sun and sky are 2.7 times as strong instead and the exposure is that much lower, which gives the same picture and leaves the LEDs alone (`Source/StageLight/SkyHours.h`).
+- `Scripts/ground.py` gives the ground the page's pattern of sand (`Shaders/Ground.ush`) and lays it out to the horizon, 10 km in every direction.
+
+`sky.test.ts` runs the shader on the processor and compares it with twelve pictures of the page's sky from midday to night, `Tests/sky.png`. They differ by 0 to 2.5%, most of it because clouds hide the stars here and do not on the page. If somebody changes the sky of the page, this test fails and says what to do.
+
+Not there yet: the streets and the dry grass on the plain.
 
 ## One shader for all LEDs
 

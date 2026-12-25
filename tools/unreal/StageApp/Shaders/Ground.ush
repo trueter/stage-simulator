@@ -1,0 +1,20 @@
+// The colour of the plain, as in the material "ground" of packages/renderer/src/materials.ts: sand close by, and patches that keep it from looking the same everywhere further out.
+// Scripts/ground.py puts it into a material.
+#pragma once
+
+float GroundStep(float From, float To, float V)
+{
+	const float K = saturate((V - From) / (To - From));
+	return K * K * (3 - 2 * K);
+}
+
+/** At: metres on the stage's x and z. Away: metres to the eye. */
+float3 GroundPaint(Texture2D Sand, SamplerState SandSampler, Texture2D Noise, SamplerState NoiseSampler, float2 At, float Away)
+{
+	const float Far = GroundStep(7, 34, Away);
+	const float G1 = Texture2DSample(Noise, NoiseSampler, At * .0062f).r, G2 = Texture2DSample(Noise, NoiseSampler, At * .037f + .3f).r, G3 = Texture2DSample(Noise, NoiseSampler, At * .31f).r;
+	const float F1 = Texture2DSample(Noise, NoiseSampler, float2(dot(At, float2(.8f, -.6f)), dot(At, float2(.6f, .8f))) * .0008f + .17f).r, F2 = Texture2DSample(Noise, NoiseSampler, float2(dot(At, float2(.39f, -.92f)), dot(At, float2(.92f, .39f))) * .0027f).r;
+	const float Patch = lerp(G1 * .6f + G2 * .4f, F1 * .4f + F2 * .35f + G1 * .25f, GroundStep(150, 600, Away));
+	const float3 Grain = lerp(Texture2DSample(Sand, SandSampler, At / 5).rgb, float3(.262f, .182f, .122f), Far);
+	return Grain * lerp(float3(.62f, .6f, .6f), float3(1.35f, 1.17f, .95f), GroundStep(.3f, .72f, Patch)) * ((.8f + .4f * G3) * (1 - .22f * GroundStep(300, 900, Away)));
+}

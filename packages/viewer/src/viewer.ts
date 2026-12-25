@@ -134,7 +134,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     programs: shelf({ box: $('programs'), order: () => prefs.order('programs'), starred: n => prefs.starred('programs', n), star: n => prefs.star('programs', n), pick: pickProgram, wanted: c => pictures.program(c, programs[byName(programs, c.name)]) }),
   };
   let gliding: any; const glide = (to: number) => { if (calm) return setHour(to); clearInterval(gliding); let d = ((to - scene.hour) % 24 + 24) % 24; if (d > 12) d -= 24; const a = scene.hour, t0 = performance.now(); gliding = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1600); setHour(a + d * ease(k)); if (k === 1) clearInterval(gliding); }, 16); };
-  btns('times', [[15.8, 'Afternoon'], [sky.sundown - .12, 'Sunset'], [sky.evening(-6.4), 'Dusk'], [Math.max(22, sky.evening(-12)), 'Night'], [sky.sunup - .75, 'Dawn'], [sky.sunup + .1, 'Sunrise'], [12.6, 'Midday']], h => { play(false); glide(+h); });
+  btns('times', sky.moments, h => { play(false); glide(+h); });
   $('clouds').oninput = (e: any) => { scene.setClouds(+e.target.value); };
   $('hour').oninput = (e: any) => { play(false); clearInterval(gliding); setHour(+e.target.value); };
   shelves.programs.mark(programs[0].name);

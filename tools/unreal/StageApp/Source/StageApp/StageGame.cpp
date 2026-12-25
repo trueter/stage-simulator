@@ -13,9 +13,11 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "DayPictures.h"
 #include "StageCamera.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
+#include "StageSky.h"
 #include "UnrealClient.h"
 #include "WindowSight.h"
 
@@ -48,7 +50,9 @@ void AStageGame::BeginPlay()
 		Show->Begin(Data);
 		if (Camera) Camera->GoTo(Data.Views[0], true);
 	}
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Problem);
+	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();
+	const FString NoSky = Sky->Begin(); // the stage shows without it too
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem.IsEmpty() ? NoSky : Problem);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	if (Player)
 	{
@@ -56,6 +60,8 @@ void AStageGame::BeginPlay()
 		Player->SetShowMouseCursor(true);
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !Data.Views.IsEmpty()) Pictures = 0;
+	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
+	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky);
 	Began = FPlatformTime::Seconds();
 }
 
@@ -65,7 +71,7 @@ void AStageGame::Tick(float Seconds)
 	// Nobody sees more than that. In a test it would only spoil the numbers
 	const bool bInSight = Stage::IsWindowInSight();
 	bCovered |= !bInSight;
-	const float Most = Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 ? 0 : 30;
+	const float Most = Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 || bDay ? 0 : 30;
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
 	if (Pictures >= 0) Test();
 	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more, and leaves a picture of the pause

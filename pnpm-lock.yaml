@@ -206,6 +206,12 @@ importers:
       '@stage/lights':
         specifier: workspace:*
         version: link:../../packages/lights
+      '@stage/renderer':
+        specifier: workspace:*
+        version: link:../../packages/renderer
+      '@tools/events':
+        specifier: workspace:*
+        version: link:../events
       '@types/three':
         specifier: 'catalog:'
         version: 0.180.0
