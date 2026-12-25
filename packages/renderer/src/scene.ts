@@ -13,7 +13,7 @@ import { baker } from './bake.ts';
 import { candleColour } from './candles.ts';
 import { bodyShapes, crowd, PEOPLE } from './crowd.ts';
 import { laser } from './laser.ts';
-import type { LaserSettings } from './laser.ts';
+import type { LaserSettings } from './laser-beams.ts';
 import { createMaterials, createUniforms } from './materials.ts';
 import type { Look } from './materials.ts';
 import { addMeshes } from './meshes.ts';

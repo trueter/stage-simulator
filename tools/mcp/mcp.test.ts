@@ -53,6 +53,7 @@ test('an agent can use the app through the MCP server', async t => {
   await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true });
   await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true });
   await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 });
+  await call('set_laser', { pattern: 'Cone', beams: 20, brightness: .5 }); assert.deepEqual(asked.pop(), { do: 'laser', pattern: 'Cone', beams: 20, brightness: .5 }); assert.equal((await call('set_laser', { beams: 41 })).isError, true);
   const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/);
   await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true });
   assert.deepEqual(asked.map(a => a.do), ['status', 'picture', 'demo', 'colours']); assert.equal(asked[1].view, 'Crowd'); assert.equal(asked[3].keep, false); assert.equal(asked[3].runs.length, 2);

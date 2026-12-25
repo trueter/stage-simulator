@@ -17,6 +17,7 @@
 #include "LedLight.h"
 #include "ProcessorTime.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "LaserPanel.h"
 #include "StageCamera.h"
 #include "StageData.h"
 #include "StageMarks.h"
@@ -52,7 +53,7 @@ void ToggleFullScreen()
 
 static FSlateFontInfo Font(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
-void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem)
+void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, const FString& InProblem)
 {
 	Data = &InData;
 	Camera = InCamera;
@@ -120,8 +121,9 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Plan", "Plan"), [this] { if (OnPlan) OnPlan(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { bTime = !bTime; bDemos = false; }, [this] { return bTime; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { bDemos = !bDemos; bTime = false; }, [this] { return bDemos; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { Open(bTime); }, [this] { return bTime; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
@@ -130,6 +132,11 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(STimePanel, InSky).Visibility_Lambda([this] { return bTime ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press) { return Button(Words, MoveTemp(Press)); }).OnUse_Lambda([this] { ChangeTime(); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SNew(SLaserPanel, InLaser).Visibility_Lambda([this] { return bLaser ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
@@ -194,6 +201,14 @@ TSharedRef<SWidget> SStageOverlay::Gauge(int32 Figure, const FText& Name)
 }
 
 SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Remove(Captured); }
+
+void SStageOverlay::Open(bool& bPanel)
+{
+	const bool bOpen = !bPanel;
+	bTime = bLaser = bDemos = false;
+	bPanel = bOpen;
+	Awake();
+}
 
 // ---- Light demos ----
 /** The names come a moment after the start, when the script has been read. */
@@ -292,6 +307,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
+		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{LOCTEXT("PlanKey", "G"), LOCTEXT("PlanWhat", "Plan mode: the measured drawing from where you stand, where you can measure too")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
@@ -494,12 +510,8 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::B) StepDemo(-1);
 	if (Key == EKeys::P) TogglePause();
 	if (Key == EKeys::G && OnPlan) OnPlan();
-	if (Key == EKeys::T)
-	{
-		bTime = !bTime;
-		bDemos = false;
-		Awake();
-	}
+	if (Key == EKeys::T) Open(bTime);
+	if (Key == EKeys::L) Open(bLaser);
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)
 	{

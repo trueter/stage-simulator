@@ -1,7 +1,8 @@
 // Runs inside the simulator's page, for sky-pictures.ts: without the glow and before the exposure.
 import * as T from 'three';
+import { laser } from '@stage/renderer/laser';
 import { SPOTS } from '@stage/renderer/mirror-shader';
-import type { GroundPicture, MIRROR_LIGHT, MirrorPicture, SkyPicture } from './sky-pictures.ts';
+import type { GroundPicture, LASER_BOX, LaserPicture, MIRROR_LIGHT, MirrorPicture, SkyPicture } from './sky-pictures.ts';
 
 /** One picture as red, green and blue of every pixel, from the top left. */
 function take(gl: T.WebGLRenderer, scene: T.Scene, cam: T.Camera, target: T.WebGLRenderTarget) {
@@ -49,6 +50,17 @@ export function mirrors(pictures: (MirrorPicture & { light: typeof MIRROR_LIGHT 
         vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: `varying vec3 w;uniform vec3 face;${SPOTS}\nvoid main(){gl_FragColor=vec4(dots(w,face),1.);}` });
       const plane = new T.Mesh(new T.PlaneGeometry(90, 90), white); if (p.shows === 'floor') plane.rotation.x = -Math.PI / 2; else plane.position.z = -3; scene.add(plane);
     }
+    return take(gl, scene, cam, target);
+  });
+}
+
+/** Only the laser, at night. */
+export function lasers(pictures: (LaserPicture & { from: [number, number, number]; box: typeof LASER_BOX })[], wide: number, high: number) {
+  const { stage } = window as any, gl = stage.scene.gl as T.WebGLRenderer; stage.stop(); const target = new T.WebGLRenderTarget(wide, high, { type: T.FloatType }), size = gl.getSize(new T.Vector2());
+  return pictures.map(p => {
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(p.fov, wide / high, .1, 300), its = laser(scene), { box: { m, x, y, z } } = p; cam.position.set(...p.at); cam.lookAt(...p.look); cam.updateMatrixWorld();
+    its.stage({ laser: new T.Vector3(...p.from), meshes: [], blocks: [{ m: new T.Matrix4().makeTranslation(m[0], m[1], m[2]), x0: x[0], x1: x[1], y0: y[0], y1: y[1], z0: z[0], z1: z[1] }] } as any); its.update(p.laser, p.time, 1, high, true);
+    scene.traverse(o => { if ((o as T.Points).isPoints) ((o as T.Points).material as T.PointsMaterial).size *= high / size.y / gl.getPixelRatio(); }); // three measures points against the window, not against this picture
     return take(gl, scene, cam, target);
   });
 }

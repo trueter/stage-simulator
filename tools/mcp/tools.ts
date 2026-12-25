@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { channelText, findFixtures, readings } from '@stage/core';
 import type { Fixture } from '@stage/core';
+import { LASER_RANGES } from '@stage/lights';
 import * as z from 'zod/v4';
 import { lightList } from '../bridge/light-list.ts';
 import { ask, start } from './app.ts';
@@ -26,7 +27,7 @@ export function colourRuns(st: Built, colours: Colouring[]) {
   const runs: number[][] = []; let count = 0;
   for (const { lights, colour, first_pixel = 1, last_pixel = Infinity } of colours) {
     const found = lightsFor(st, lights).filter(f => f.kind !== 'laser'), rgb = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
-    if (!found.length) throw new Error(`No light fits "${lights}". find_lights shows what there is. The laser is not shown in the app.`);
+    if (!found.length) throw new Error(`No light fits "${lights}". find_lights shows what there is. The laser has its own tool, set_laser.`);
     for (const f of found) {
       const pixels = f.kind === 'line' ? f.px : 1, last = Math.min(last_pixel, pixels); if (first_pixel > last) continue;
       runs.push([from.get(f)! + (first_pixel - 1) * 3, last - first_pixel + 1, ...rgb]); count++;
@@ -87,13 +88,14 @@ const pixel = z.array(z.number()).length(2).describe('[x, y] in the last picture
 const HELD = { shift: z.boolean().optional(), control: z.boolean().optional(), alt: z.boolean().optional().describe('Option on a Mac') };
 const spot = z.union([z.string(), z.array(z.number()).length(3)]).describe('The id of a light, or [x, y, z] in metres');
 const sheet = z.enum(['plan', 'front', 'side', '3d']).describe('From above, from the front, from the side, or in 3D');
+const laserNumber = (what: keyof typeof LASER_RANGES, about: string) => z.number().min(LASER_RANGES[what].min).max(LASER_RANGES[what].max).optional().describe(about);
 const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, pause, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'What the app shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, pause, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
   server.registerTool('take_picture', {
     description: 'A picture of the stage from the app. With a view, or with at and look, the camera goes there first and stays there, and a pause or plan mode ends. Without them it shows what the window shows now, also the drawing if plan mode is open.',
@@ -117,6 +119,14 @@ export function addTools(server: McpServer) {
       clouds: z.number().min(0).max(100).optional().describe('Percent'), haze: z.number().min(0).max(100).optional().describe('Percent. The light of the LEDs shows in it at night'),
     }), annotations: CHANGES,
   }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
+  server.registerTool('set_laser', {
+    description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives. This only changes the picture: nothing is sent to a real laser.',
+    inputSchema: z.object({
+      on: z.boolean().optional(), pattern: z.string().optional().describe('One of the patterns that get_status lists, such as "Cone"'), colour: z.string().optional().describe('One of the colours that get_status lists, such as "Rainbow"'),
+      beams: laserNumber('beams', 'How many. Liquid sky and Tunnel are one sheet of light and take no notice'), spread: laserNumber('spread', 'Degrees from the first beam to the last'), tilt: laserNumber('tilt', 'Degrees up, or down if negative'),
+      speed: laserNumber('speed', 'How fast it moves. 0 stands still'), brightness: laserNumber('bright', '1 is full'),
+    }), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('laser', input))));
   server.registerTool('set_light_colours', {
     description: 'Gives lights in the app a fixed colour, until a demo or light data takes over. Later entries go over earlier ones. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({

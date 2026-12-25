@@ -23,6 +23,7 @@
 #include "Serialization/JsonWriter.h"
 #include "StageCamera.h"
 #include "StageData.h"
+#include "StageLaser.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "StageSky.h"
@@ -44,6 +45,9 @@ static FString ControlFolder()
 #endif
 }
 
+/** What agents call the numbers of the laser, in the order of ELaserPart. */
+static const TCHAR* const LaserWords[AStageLaser::Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("speed"), TEXT("brightness")};
+
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
 {
@@ -61,8 +65,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), [this](const FJsonObject&, FJsonObject& Out) { return Status(Out); });
 	On(TEXT("camera"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -137,6 +141,36 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->ChangeTime();
 		SkyStatus(Out);
+		return FString();
+	});
+	On(TEXT("laser"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Laser.IsValid() || !Laser->IsThere()) return FString(TEXT("The app has no laser. Its window says why"));
+		FString Pattern, Colour;
+		int32 NextPattern = Laser->Pattern(), NextColour = Laser->Colour();
+		if (Ask.TryGetStringField(TEXT("pattern"), Pattern))
+		{
+			NextPattern = Laser->Patterns().IndexOfByPredicate([&Pattern](const FText& Name) { return Name.ToString().Equals(Pattern, ESearchCase::IgnoreCase); });
+			if (NextPattern == INDEX_NONE) return FString::Printf(TEXT("The laser has no pattern \"%s\". The status lists them"), *Pattern);
+		}
+		if (Ask.TryGetStringField(TEXT("colour"), Colour))
+		{
+			NextColour = Laser->Colours().IndexOfByPredicate([&Colour](const AStageLaser::FColour& One) { return One.Name.ToString().Equals(Colour, ESearchCase::IgnoreCase); });
+			if (NextColour == INDEX_NONE) return FString::Printf(TEXT("The laser has no colour \"%s\". The status lists them"), *Colour);
+		}
+		Laser->SetPattern(NextPattern);
+		Laser->SetColour(NextColour);
+		for (int32 I = 0; I < AStageLaser::Parts; I++)
+		{
+			double Value = 0;
+			if (Ask.TryGetNumberField(LaserWords[I], Value)) Laser->Set(ELaserPart(I), Value);
+		}
+		bool bOn = Laser->IsOn();
+		Ask.TryGetBoolField(TEXT("on"), bOn);
+		Laser->TurnOn(bOn);
+		ToStage();
+		Overlay->GoOn();
+		LaserStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -298,6 +332,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	Out.SetObjectField(TEXT("camera"), From);
 
 	SkyStatus(Out);
+	LaserStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -321,6 +356,23 @@ void FStageControl::SkyStatus(FJsonObject& Out) const
 	for (const AStageSky::FMoment& M : Sky->Moments()) Moments.Add(MakeShared<FJsonValueString>(M.Name.ToString()));
 	Its->SetArrayField(TEXT("moments"), Moments);
 	Out.SetObjectField(TEXT("sky"), Its);
+}
+
+void FStageControl::LaserStatus(FJsonObject& Out) const
+{
+	if (!Laser.IsValid() || !Laser->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("on"), Laser->IsOn());
+	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	Its->SetStringField(TEXT("pattern"), Laser->Patterns()[Laser->Pattern()].ToString());
+	Its->SetStringField(TEXT("colour"), Laser->Colours()[Laser->Colour()].Name.ToString());
+	for (int32 I = Laser->HasBeams() ? 0 : 1; I < AStageLaser::Parts; I++) Its->SetNumberField(LaserWords[I], FMath::RoundToDouble(Laser->Get(ELaserPart(I)) * 100) / 100); // a sheet of light has no beams
+	TArray<TSharedPtr<FJsonValue>> Patterns, Colours;
+	for (const FText& Name : Laser->Patterns()) Patterns.Add(MakeShared<FJsonValueString>(Name.ToString()));
+	for (const AStageLaser::FColour& One : Laser->Colours()) Colours.Add(MakeShared<FJsonValueString>(One.Name.ToString()));
+	Its->SetArrayField(TEXT("patterns"), Patterns);
+	Its->SetArrayField(TEXT("colours"), Colours);
+	Out.SetObjectField(TEXT("laser"), Its);
 }
 
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const

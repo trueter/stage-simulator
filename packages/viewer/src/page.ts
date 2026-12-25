@@ -1,5 +1,6 @@
 // The page's own parts, in plain HTML: the same frame for every stage. The viewer fills in the buttons and hides what a stage does not have.
 // Round the picture: title and clock at the top left, a free corner at the top right, full screen at the bottom left, play buttons at the bottom right. Extras add to the corner and the play buttons.
+import { LASER_RANGES } from '@stage/lights';
 import type { EventDefinition, StageDefinition, Words } from '@stage/core';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -11,6 +12,7 @@ export const page = ({ title, site }: EventDefinition, def: StageDefinition, pos
 const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 /** A slider with its value beside it. unit: % or ×, or nothing for a number that the viewer writes itself. by: what may take it over, the demo or live light data. */
 const slider = (label: string, id: string, max: number, step: number, value: number, { unit = '', min = 0, wrap = '', by = '' } = {}) => `<label class="sl"${wrap && ` id="${wrap}"`}${by && ` data-by="${by}"`}>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"${unit && ` data-unit="${unit}"`}${by && ' aria-describedby="over"'}><output for="${id}"></output></label>`;
+const laserSlider = (label: string, what: keyof typeof LASER_RANGES, value: number) => { const { min, max, step } = LASER_RANGES[what]; return slider(label, 'l-' + what, max, step, value, { min }); };
 const tab = (id: string, name: string, paths: string, gone = false) => `<button inert aria-controls="${id}"${gone ? ' hidden' : ''}>${icon(paths)}${name}</button>`;
 
 const frame = (title: string, def: StageDefinition, words: Words, opens: number, poster: string) => `<main id="view"><canvas id="c"></canvas><div id="poster">${poster}</div>
@@ -32,7 +34,7 @@ ${slider('Speed', 'f-speed', 3, .05, 1, { unit: '×' })}${slider('In turn', 'f-s
 ${slider('Speed', 's-speed', 3, .05, 1, { unit: '×' })}</details></div></section>
 <section id="p-laser" inert hidden><p id="over-laser" role="status" hidden></p><div class="two"><label class="sw"><input type="checkbox" id="l-on"> Laser on</label><label class="sw"><input type="checkbox" id="l-auto" checked> Let the demo run it</label></div>
 <div class="chips" id="l-pattern"></div><div class="chips" id="l-color"></div>
-${slider('Beams', 'l-beams', 40, 1, 14, { min: 1 })}${slider('Spread', 'l-spread', 150, 1, 70, { min: 5 })}${slider('Up or down', 'l-tilt', 35, 1, -4, { min: -35 })}${slider('Speed', 'l-speed', 3, .1, .5)}${slider('Brightness', 'l-bright', 1.5, .05, .8)}</section>
+${laserSlider('Beams', 'beams', 14)}${laserSlider('Spread', 'spread', 70)}${laserSlider('Up or down', 'tilt', -4)}${laserSlider('Speed', 'speed', .5)}${laserSlider('Brightness', 'bright', .8)}</section>
 <section id="p-view" inert hidden><div class="cards" id="views"></div><p>Drag to look around, pinch to zoom. Tap a light to see what it is.</p>
 </section>
 <section id="p-patch" inert hidden><div id="find"><input type="search" id="q" placeholder="Name, u12, ch 100 or 12.100" aria-label="Find a light by its name, universe or channel" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><output id="found" for="q"></output></div>
