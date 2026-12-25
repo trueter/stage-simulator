@@ -109,11 +109,15 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
   });
   await new Promise<void>((done, fail) => { server.once('error', fail); server.listen(httpPort, '127.0.0.1', done); });
 
-  const pace = setInterval(() => {
+  // Windows wakes a timer only every 15.6 ms, so an interval of 16.7 ms would take two of those and give half the frames. Waiting for the time when the next one is due evens that out
+  const apart = 1000 / 60; let due = performance.now() + apart, pace = setTimeout(beat, apart);
+  function beat() {
+    const now = performance.now(); due = Math.max(due + apart, now - apart); // after a long pause it does not catch up
+    pace = setTimeout(beat, Math.max(1, due - now));
     if (!programs.size && !(pages.size && news)) return;
     const message = wsFrame(frame(), 2);
     send(programs, message); if (news) send(pages, message); news = false;
-  }, 1000 / 60);
+  }
   let half = { artnet: 0, sacn: 0 };
   const report = setInterval(() => { // both halves of the last second
     if (pages.size) send(pages, source(half.artnet + count.artnet, half.sacn + count.sacn));
@@ -123,6 +127,6 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
     http: (server.address() as AddressInfo).port, artnet: artnetPort, sacn: sacnPort, size,
     /** Packets since the last call, and universes that have ever arrived. */
     stats() { const now = { ...whole, seen: [...used].filter((u) => universes.has(u)).length, used: used.size }; whole.artnet = whole.sacn = 0; return now; },
-    async close() { clearInterval(pace); clearInterval(report); for (const s of sockets) s.close(); for (const c of [...programs, ...pages]) c.destroy(); await new Promise((r) => server.close(r)); },
+    async close() { clearTimeout(pace); clearInterval(report); for (const s of sockets) s.close(); for (const c of [...programs, ...pages]) c.destroy(); await new Promise((r) => server.close(r)); },
   };
 }
