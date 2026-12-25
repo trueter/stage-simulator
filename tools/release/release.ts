@@ -8,8 +8,9 @@
 // It needs what the app needs to be built, see tools/unreal/StageApp/README.md, and a GitHub login that may write to the repo: GITHUB_TOKEN, gh, or the one git uses.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import fs, { openAsBlob } from 'node:fs';
+import fs from 'node:fs';
 import path from 'node:path';
+import { upload } from './upload.ts';
 import { brokenOff, FILES, isComplete, systemOf, versionOf, waitingFor } from './parts.ts';
 import type { Release } from './parts.ts';
 
@@ -31,8 +32,8 @@ function login() {
   const token = process.env.GITHUB_TOKEN || run('gh', ['auth', 'token']) || run('git', ['credential', 'fill'], { input: 'protocol=https\nhost=github.com\n\n', env: { GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } })?.match(/^password=(.+)$/m)?.[1];
   return token ?? stop('No GitHub login found. Sign in with `gh auth login`, or put a token into GITHUB_TOKEN.');
 }
-async function github<T>(where: string, token?: string, method = 'GET', body?: BodyInit, type = 'application/json'): Promise<T> {
-  const answer = await fetch(new URL(where, `https://api.github.com/repos/${REPO}/`), { method, body, headers: { accept: 'application/vnd.github+json', ...token && { authorization: `Bearer ${token}` }, ...body !== undefined && { 'content-type': type } } });
+async function github<T>(where: string, token?: string, method = 'GET', body?: string): Promise<T> {
+  const answer = await fetch(new URL(where, `https://api.github.com/repos/${REPO}/`), { method, body, headers: { accept: 'application/vnd.github+json', ...token && { authorization: `Bearer ${token}` }, ...body !== undefined && { 'content-type': 'application/json' } } });
   if (!answer.ok) stop(`GitHub says ${answer.status} to ${method} ${where}: ${(await answer.text()).slice(0, 300)}`);
   return (answer.status === 204 ? undefined : await answer.json()) as T;
 }
@@ -83,7 +84,8 @@ if (how !== 'upload') {
 if (release) {
   console.log('Uploading…');
   for (const { id } of brokenOff(await github<Release>(`releases/${release.id}`, token), system)) await github(`releases/assets/${id}`, token, 'DELETE');
-  await github(`${release.upload_url.replace(/\{.*$/, '')}?name=${FILES[system]}`, token, 'POST', await openAsBlob(zip), 'application/zip');
+  const { status, text } = await upload(`${release.upload_url.replace(/\{.*$/, '')}?name=${FILES[system]}`, zip, { authorization: `Bearer ${token}`, 'user-agent': 'stage-release', 'content-type': 'application/zip' });
+  if (status !== 201) stop(`GitHub says ${status} to the upload: ${text.slice(0, 300)}`);
   const now = await github<Release>(`releases/${release.id}`, token);
   if (isComplete(now)) await github(`releases/${release.id}`, token, 'PATCH', JSON.stringify({ prerelease: false, make_latest: 'true' }));
   console.log(`${isComplete(now) ? 'Mac and Windows are both there, so this is the newest release now' : 'Uploaded. The other system is still missing'}: ${release.html_url}`);

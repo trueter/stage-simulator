@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
 import { test } from 'node:test';
+import { upload } from './upload.ts';
 import { brokenOff, FILES, isComplete, versionOf, waitingFor } from './parts.ts';
 import type { Release } from './parts.ts';
 
@@ -27,4 +31,12 @@ test('a release is complete with both systems', () => { assert.ok(!isComplete(re
 test('the README links to the files of a release', () => {
   const text = fs.readFileSync(path.join(import.meta.dirname, '../../README.md'), 'utf8');
   for (const file of Object.values(FILES)) assert.ok(text.includes(`/releases/latest/download/${file}`), file);
+});
+test('a file arrives whole, with its length and the headers', async t => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stage-upload-')), 'its.zip'), bytes = Buffer.alloc(3_000_000, 'stage'); fs.writeFileSync(file, bytes); t.after(() => fs.rmSync(path.dirname(file), { recursive: true }));
+  let got = Buffer.alloc(0), headers: http.IncomingHttpHeaders = {};
+  const server = http.createServer(async (ask, reply) => { headers = ask.headers; const parts: Buffer[] = []; for await (const part of ask) parts.push(part); got = Buffer.concat(parts); reply.writeHead(201).end('{"ok":true}'); }).listen(0, '127.0.0.1');
+  await new Promise(r => server.once('listening', r)); t.after(() => server.close());
+  assert.deepEqual(await upload(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, file, { 'content-type': 'application/zip' }), { status: 201, text: '{"ok":true}' });
+  assert.ok(got.equals(bytes)); assert.equal(headers['content-length'], String(bytes.length)); assert.equal(headers['content-type'], 'application/zip');
 });
