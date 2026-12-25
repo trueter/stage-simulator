@@ -143,6 +143,7 @@ void AStageShow::Pause(bool bOn)
 
 void AStageShow::Show(const std::vector<uint8_t>& Frame)
 {
+	const double Began = FPlatformTime::Seconds();
 	const int32 Pitch = Data->Wide * 4;
 	uint8* Picture = static_cast<uint8*>(FMemory::MallocZeroed(Pitch * Data->Tall));
 	for (const FStageDots& D : Data->Dots)
@@ -184,6 +185,21 @@ void AStageShow::Show(const std::vector<uint8_t>& Frame)
 		if (Top > 0) Lights[I]->SetLightColor(FLinearColor(Rgb[0] / Top, Rgb[1] / Top, Rgb[2] / Top), true);
 	}
 	OneShader->Show(Candela);
+	LightMs += (FPlatformTime::Seconds() - Began) * 1000;
+}
+
+double AStageShow::TakeLightMs()
+{
+	const double Out = LightMs;
+	LightMs = 0;
+	return Out;
+}
+
+FString AStageShow::LightName()
+{
+	if (bLive) return TEXT("light data");
+	const int32 Shows = Player && Choice >= 0 ? Player->Showing() : -1;
+	return Demos().IsValidIndex(Shows) ? TEXT("demo ") + Demos()[Shows].ToString() : TEXT("still");
 }
 
 FString AStageShow::Shader() const { return OneShader ? OneShader->About() : FString(); }
