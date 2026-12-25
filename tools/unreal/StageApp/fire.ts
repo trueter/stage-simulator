@@ -145,7 +145,7 @@ export async function fireViews() {
   const { at: [x, z] } = await playa(), same = { hour: -1, high: false, hide: [] as string[] };
   const views: { name: string; at: Point3; look: Point3; fov: number; home: Point3; hour: number; high: boolean; hide: string[] }[] = [
     { name: 'Burning sky', at: [0, 1.7, 40], look: [0, 13, 0], fov: 64, home: [0, 0, 0], ...same },
-    { name: 'Burning heart', at: [x, 17, z + 26], look: [x, 16, z - 3], fov: 84, home: [x, 0, z], ...same },
+    { name: 'Burning heart', at: [x, 17, z + 33], look: [x, 19.6, z], fov: 85, home: [x, 0, z], ...same },
   ];
   return views;
 }

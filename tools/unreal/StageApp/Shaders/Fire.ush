@@ -116,19 +116,20 @@ float4 FireLook(float3 Eye, float3 Way, float Far, float Size, float High, float
 	const float2 Within = FireBox(Eye, Way, Size, High);
 	const float From = max(Within.x, 0.f), To = min(Within.y, Far);
 	if (To <= From) return float4(0, 0, 0, 0);
-	const int Steps = 44;
-	const float Long = (To - From) / float(Steps);
+	const float Long = clamp((To - From) / 64, .1f, .3f); // short enough that the steps don't show as dots in thin flames
 	float3 Light = float3(0, 0, 0);
-	float Through = 1;
-	for (int I = 0; I < Steps; I++)
+	float Through = 1, Along = From + Chance * Long;
+	for (int I = 0; I < 72 && Along < To; I++)
 	{
-		const float3 At = Eye + Way * (From + (float(I) + Chance) * Long);
-		if (FireWall(At.xz, Size) > FireAside) continue;
+		const float3 At = Eye + Way * Along;
+		const float Empty = FireWall(At.xz, Size) - FireAside;
+		Along += Long * max(floor(Empty / Long), 1.f); // over the empty air in one go, by whole steps
+		if (Empty > 0) continue;
 		const float2 Its = FireAt(At, Size, High, Time);
 		if (Its.x <= 0) continue;
-		const float Gone = 1 - exp(-Its.x * Long * .6f);
-		Light += FireColour(Its.y) * (Through * Gone);
-		Through *= 1 - Gone;
+		const float Hides = 1 - exp(-Its.x * Long * .6f);
+		Light += FireColour(Its.y) * (Through * Hides);
+		Through *= 1 - Hides;
 		if (Through < .03f) break;
 	}
 	return float4(Light * 1.15f, 1 - Through);

@@ -299,7 +299,7 @@ Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and tw
 **What is known and what is assumed**: only the height of the heart was given (by the project lead, 25 December 2026). Assumed are its length of 16 metres, the way it is built, and its exact place in the middle of the ring of the widest street, 455 metres from the stage. The size of the symbols and their place, behind the stage as the audience sees it, are assumed too. All of it is in `fire.ts`.
 
 - `fire.ts` draws the symbols from lines, writes a picture that says how far each spot is from the next line, and builds the heart from beams.
-- `Shaders/Fire.ush` lets them burn. The symbols are endlessly far away, so they are equally huge from everywhere, and mountains and stage hide them. For the flames of the heart, each pixel looks through the fire in 44 steps. `Source/StageLight/FirePass.cpp` draws both over Unreal's picture.
+- `Shaders/Fire.ush` lets them burn. The symbols are endlessly far away, so they are equally huge from everywhere, and mountains and stage hide them. For the flames of the heart, each pixel looks through the fire in up to 72 steps. `Source/StageLight/FirePass.cpp` draws both over Unreal's picture.
 - `Shaders/Wood.ush` paints the charred beams with embers in their cracks. `Source/StageApp/StageFire.cpp` builds them, with one lamp that lights the ground around and throws no shadow.
 - The heart is too far away for the camera's usual limits. In the view Burning heart they count from the heart.
 - Smoke, and heat that bends the picture, are missing. The symbols don't light the plain.
