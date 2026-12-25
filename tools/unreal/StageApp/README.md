@@ -51,6 +51,7 @@ Measured with `./app.sh test` on an M1 Max with macOS 27.2.1, Unreal 5.9.0, a wi
 | After four weeks without a restart | 4 to 8 |
 | The same app after a restart of the Mac | 50 to 67 |
 | With the two settings below | 60 to 80 |
+| And with [one shader for all LEDs](#one-shader-for-all-leds), as it is now | 96 to 123 |
 
 **If it is suddenly very slow, restart the Mac.** `./app.sh waits` shows whether that is the reason: its third line says how long 150 small drawing steps take that wait for each other. It should be about the same as the second one. Before the restart it took about 125 to 160 ms, after it 7 to 14 ms. What brings the graphics chip into that state is not known.
 
@@ -63,7 +64,7 @@ Two settings in `Config/DefaultEngine.template.ini`, averages over all views and
 
 Still pictures look the same. How thin strips look while the camera moves has not been judged by eye. Simple smoothing (FXAA) at 83% of the resolution saved nothing worth it, nor did a limit on Lumen's captures in a first, noisy comparison.
 
-`./app.sh run` had 24 to 29 before the restart and has not been measured since.
+`./app.sh run` had 24 to 29 before the restart. After it, with the two settings, it has 67 to 94, and 99 to 123 with the shader.
 
 ### Finding out more
 
@@ -72,7 +73,7 @@ Still pictures look the same. How thin strips look while the camera moves has no
 
 ## One shader for all LEDs
 
-Off unless you turn it on: Control and L in the app, or `STAGE_SET=stage.LedShader=1 ./app.sh test`. With Control and R the app says which of the two is on.
+On unless you turn it off: Control and L in the app, or `STAGE_SET=stage.LedShader=0 ./app.sh test`. With Control and R the app says which of the two is on.
 
 Unreal draws one step over the picture for each light. With the shader, the 146 lights that throw no shadow are one step together. The six that throw one stay Unreal's.
 
