@@ -17,5 +17,7 @@ void SendTable(UTexture2D* Table, const std::vector<float>& Now, const std::vect
 
 /** Nobody has it yet. The material takes every corner to where somebody is, so Unreal must not think that the shape is where it was made. Below and Above: the corners of the box in which it can be, in centimetres. */
 UInstancedStaticMeshComponent* MakeMoved(AActor* Owner, UStaticMesh* Shape, UMaterialInterface* Skin, const FVector& Below, const FVector& Above);
+/** The shadow of a shape from MakeMoved: what the sun or the moon draws of it, and nobody else. MakeMoved gives none, because then every light on the stage that throws shadows would draw all of it in all six directions, in every frame. That took a Mac 2 ms for the people. */
+UInstancedStaticMeshComponent* MakeShade(AActor* Owner, UStaticMesh* Shape, UMaterialInterface* Skin);
 /** Draws a shape once for each of these rows of the table. */
 void DrawFor(UInstancedStaticMeshComponent* Shape, const TArray<int32>& Who);

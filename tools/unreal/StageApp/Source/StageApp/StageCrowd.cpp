@@ -27,6 +27,7 @@ static constexpr double LongestStep = .1; // seconds. After a hitch nobody leaps
 static constexpr double Roams = 6500, Tall = 250; // centimetres. They come from up to 56 metres away
 
 static TAutoConsoleVariable<int32> CrowdShown(TEXT("stage.Crowd"), 1, TEXT("0 hides the people, to find out what they cost."));
+static TAutoConsoleVariable<int32> CrowdShade(TEXT("stage.CrowdShadow"), 1, TEXT("Shadows of the people. 0: none. 1: of the sun and the moon. 2: also of the stage's own lights, which costs far more."));
 
 AStageCrowd::AStageCrowd()
 {
@@ -100,13 +101,13 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 		UStaticMesh* Shape = MakeMesh(this, Skin, Corners, Order);
 		if (!Shape) return TEXT("The people could not be made");
 		Shapes.Add(MakeMoved(this, Shape, Body, Below, Above));
+		Shades.Add(MakeShade(this, Shape, Body));
 	}
 	TArray<FMadeCorner> Square;
 	for (const FVector2f& Corner : {FVector2f(-1, -1), FVector2f(-1, 1), FVector2f(1, 1), FVector2f(1, -1)}) Square.Add(FMadeCorner{FVector3f(Corner.X, Corner.Y, 0) * 100, FVector3f(0, 0, 1), {Corner, FVector2f(0, 0)}});
 	UStaticMesh* Ground = MakeMesh(this, Dark, Square, {0, 1, 2, 0, 2, 3});
 	if (!Ground) return TEXT("The people could not be made");
 	Shadows = MakeMoved(this, Ground, Feet, Below, Above);
-	Shadows->SetCastShadow(false);
 
 	Folk = MakeUnique<Stage::Crowd>(MoveTemp(Plan));
 	return FString();
@@ -121,6 +122,7 @@ void AStageCrowd::Dress()
 		for (int32 P = 0; P < Stage::CrowdPeople; P++)
 			if (Folk->IsOn(P) && (I == 0 || Folk->Wears(P, I - 1))) Who.Add(P);
 		DrawFor(Shapes[I], Who);
+		DrawFor(Shades[I], Who);
 		if (I == 0) DrawFor(Shadows, Who);
 	}
 }
@@ -131,7 +133,14 @@ void AStageCrowd::Tick(float Seconds)
 	if (!Folk || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
 	const bool bShown = Wanted > 0 && Sky->High() < 1 && CrowdShown.GetValueOnGameThread() != 0; // from high above the city nobody can be seen
-	if (RootComponent->IsVisible() != bShown) RootComponent->SetVisibility(bShown, true);
+	const int32 Shade = CrowdShade.GetValueOnGameThread();
+	if (RootComponent->IsVisible() != bShown || Shade != Shaded)
+	{
+		Shaded = Shade;
+		RootComponent->SetVisibility(bShown, true);
+		for (UInstancedStaticMeshComponent* Shape : Shapes) Shape->SetCastShadow(Shade == 2);
+		for (UInstancedStaticMeshComponent* One : Shades) One->SetVisibility(bShown && Shade == 1);
+	}
 	if (!bShown) return;
 
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
@@ -146,7 +155,7 @@ void AStageCrowd::Tick(float Seconds)
 	Before = Now;
 	// Unreal 5.9 can overlook at the start that a material moves its corners, and then smears them. Asked once more, it notices
 	if (++Frames == 30)
-		for (UInstancedStaticMeshComponent* Shape : Shapes) Shape->MarkRenderStateDirty();
+		for (UInstancedStaticMeshComponent* Shape : Shapes) Shape->MarkRenderStateDirty(); // the shades never show themselves
 
 	const float Glow = 1 + 1.7f * Sky->Night();
 	Body->SetScalarParameterValue(TEXT("Seconds"), float(FMath::Fmod(Passed, 3600.)));

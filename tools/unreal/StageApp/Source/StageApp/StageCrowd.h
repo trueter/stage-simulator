@@ -41,10 +41,12 @@ private:
 	float Wanted = 1;
 	double Passed = 0; // seconds of the music, which goes as fast as the lights
 	int32 Frames = 0;
+	int32 Shaded = -1; // what stage.CrowdShadow was in the last frame
 
 	UPROPERTY() TObjectPtr<UTexture2D> Table; // a row for each of them now, and below it a row for each as they were
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Body;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Feet;
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Shapes; // the body, then everything in the order of CrowdWear
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Shades; // the same once more, only for the shadow of the sun or the moon
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Shadows;        // soft and dark, under everybody
 };

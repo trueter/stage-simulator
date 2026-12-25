@@ -109,11 +109,12 @@ FString AStageWorms::Begin(AStageCamera* InCamera, AStageSky* InSky, AStageSpark
 		for (int32 I = Kind; I < (Kind ? Number : 1); I++) Who.Add(I);
 		for (UStaticMesh* Shape : {Worm, Cloud})
 		{
-			UInstancedStaticMeshComponent* Part = MakeMoved(this, Shape, Shape == Worm ? Hide : Sand, Below, Above);
-			Part->SetCastShadow(Shape == Worm && Kind == 0); // the others are further away than shadows reach
-			DrawFor(Part, Who);
-			Moved.Add(Part);
+			Moved.Add(MakeMoved(this, Shape, Shape == Worm ? Hide : Sand, Below, Above));
+			DrawFor(Moved.Last(), Who);
 		}
+		if (Kind) continue; // the others are further away than shadows reach
+		Moved.Add(MakeShade(this, Worm, Hide));
+		DrawFor(Moved.Last(), Who);
 	}
 
 	TArray<UStaticMesh*> Mounds; // a ring and a ridge beside the stage, and a coarser ring

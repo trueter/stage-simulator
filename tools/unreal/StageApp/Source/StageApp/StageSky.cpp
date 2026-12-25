@@ -79,6 +79,7 @@ FString AStageSky::Begin()
 	for (TActorIterator<APostProcessVolume> It(GetWorld()); It; ++It) Exposure = *It;
 	if (!Noise || !Galaxy || !Sun || !Above || !Air || !Exposure) return TEXT("The level is older than this app and has no sky yet. Make it again with app.sh");
 
+	Sun->SetLightingChannels(true, true, false); // it alone is on the second one, for the shadows from MakeShade
 	Air->FogCutoffDistance = SkyBegins;
 	float Wanted = 0; // -StageHour=15.8
 	if (FParse::Value(FCommandLine::Get(), TEXT("StageHour="), Wanted)) SetHour(Wanted);

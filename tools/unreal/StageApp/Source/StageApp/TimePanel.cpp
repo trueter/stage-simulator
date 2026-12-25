@@ -115,7 +115,7 @@ TSharedRef<SWidget> STimePanel::MoopLevel()
 		[
 			SNew(SBox).WidthOverride(RefusalWide).HAlign(HAlign_Right)
 			[
-				SNew(STextBlock).Font_Lambda([this] { return PanelFont(12, IsRefusing() ? "Bold" : "Regular"); }).ColorAndOpacity_Lambda([this] { return FSlateColor(IsRefusing() ? FLinearColor(1, .12f, .3f) : FLinearColor::White); })
+				SNew(STextBlock).Font_Lambda([this] { return PanelFont(12, IsRefusing() ? "Bold" : "Regular"); }).ColorAndOpacity_Lambda([this] { return IsRefusing() ? FSlateColor(FLinearColor(1, .12f, .3f)) : FSlateColor::UseForeground(); })
 				.Text_Lambda([this] { return IsRefusing() ? LOCTEXT("Refused", "Invalid value") : LOCTEXT("Clean", "Clean"); })
 			]
 		];

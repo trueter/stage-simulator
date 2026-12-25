@@ -64,6 +64,6 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> Table;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Hide;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Sand;
-	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Moved; // the worms and their clouds of sand: beside the stage, then far out
+	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Moved; // the worms and their clouds of sand: beside the stage, with its shadow, then far out
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Heaps;          // of all worms, in their order
 };

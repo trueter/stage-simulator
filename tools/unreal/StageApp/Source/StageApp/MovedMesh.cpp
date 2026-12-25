@@ -33,11 +33,8 @@ void SendTable(UTexture2D* Table, const std::vector<float>& Now, const std::vect
 	});
 }
 
-UInstancedStaticMeshComponent* MakeMoved(AActor* Owner, UStaticMesh* Shape, UMaterialInterface* Skin, const FVector& Below, const FVector& Above)
+static UInstancedStaticMeshComponent* AddMoved(AActor* Owner, UStaticMesh* Shape, UMaterialInterface* Skin, bool bShade)
 {
-	Shape->SetPositiveBoundsExtension(Above);
-	Shape->SetNegativeBoundsExtension(-Below);
-	Shape->CalculateExtendedBounds();
 	UInstancedStaticMeshComponent* Out = NewObject<UInstancedStaticMeshComponent>(Owner);
 	Out->SetMobility(EComponentMobility::Movable);
 	Out->SetupAttachment(Owner->GetRootComponent());
@@ -45,11 +42,28 @@ UInstancedStaticMeshComponent* MakeMoved(AActor* Owner, UStaticMesh* Shape, UMat
 	Out->SetMaterial(0, Skin);
 	Out->SetNumCustomDataFloats(1);
 	Out->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Out->SetCastShadow(bShade);
 	Out->bAffectDynamicIndirectLighting = false; // Lumen would see all of them where the shape was made, in the middle of the stage
 	Out->bAffectDistanceFieldLighting = false;
+	if (bShade)
+	{
+		Out->SetRenderInMainPass(false);
+		Out->SetRenderInDepthPass(false);
+		Out->SetLightingChannels(false, true, false); // StageSky puts the sun on it. The lights of the stage are not, so they do not see it
+	}
 	Out->RegisterComponent();
 	return Out;
 }
+
+UInstancedStaticMeshComponent* MakeMoved(AActor* Owner, UStaticMesh* Shape, UMaterialInterface* Skin, const FVector& Below, const FVector& Above)
+{
+	Shape->SetPositiveBoundsExtension(Above);
+	Shape->SetNegativeBoundsExtension(-Below);
+	Shape->CalculateExtendedBounds();
+	return AddMoved(Owner, Shape, Skin, false);
+}
+
+UInstancedStaticMeshComponent* MakeShade(AActor* Owner, UStaticMesh* Shape, UMaterialInterface* Skin) { return AddMoved(Owner, Shape, Skin, true); }
 
 void DrawFor(UInstancedStaticMeshComponent* Shape, const TArray<int32>& Who)
 {
