@@ -20,6 +20,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | G, or Plan | Opens [plan mode](#plan-mode), and goes back to the stage |
 | F, H | Full screen, help |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
+| Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
 
 ## Plan mode
@@ -51,6 +52,7 @@ Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), an
     ./app.sh compare # the test once for each engine setting in question, about seven minutes
     ./app.sh shader  # the test with Unreal's own lights and with one shader for all LEDs, and pictures of both
     ./app.sh plan    # uses plan mode by itself, as a hand would, and takes pictures of it
+    ./app.sh drops   # what the last log of slow frames says
     ./app.sh waits   # how long the graphics chip stands still between drawing steps, without Unreal
 
 On an M1 Max packaging takes about three and a half minutes the first time and one to one and a half after that. Packaging again does only what has changed. The app is signed for the Mac that built it. Another Mac will warn before opening it, because it is not notarised by Apple.
@@ -90,6 +92,21 @@ Two settings in `Config/DefaultEngine.template.ini`, averages over all views and
 Still pictures look the same. How thin strips look while the camera moves has not been judged by eye. Simple smoothing (FXAA) at 83% of the resolution saved nothing worth it, nor did a limit on Lumen's captures in a first, noisy comparison.
 
 `./app.sh run` had 24 to 29 before the restart. After it, with the two settings, it has 67 to 94, and 99 to 123 with the shader.
+
+### Frame drops
+
+Control and G starts a log, and the app says at the bottom left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, and `./app.sh drops` sums up the last one.
+
+- A frame counts as slow if it takes 1.8 times as long as usual, and at least 6 ms longer. Usual is the middle one of about the last second. The log holds each slow frame, the three before and the two after, a line every ten seconds, and when the window was covered or the scene paused.
+- For each frame: how long the parts of the app, the graphics chip, the light and Unreal's clean-up of memory took, shaders being compiled, whether the camera moved, how busy the whole computer was, and its three busiest programs. Unreal knows the times of its parts only for a frame or two earlier.
+- "The app waited" means that no part of the app took longer.
+
+Seen on 25 December 2026, on the M1 Max, with the demos:
+
+- The last minute of a recording of three minutes, with the window visible and the Mac calm: about 5,400 frames, one of them slow.
+- Slow frames came in bursts while other programs worked hard, such as builds. With ten programs at full load there were 50 to 470 in 75 seconds. Nearly all of them "waited", while the app and the graphics chip were on time. A higher priority for the app, tried on macOS, brought no clear gain in three rounds.
+- The moment another window covers the app, one frame takes about a second. Nobody sees it, and the app is back at full speed with the first frames after it is uncovered.
+- `./app.sh test` makes a slow frame of about 0.2 seconds every seven seconds, when it takes a picture. So do not judge drops by it.
 
 ### Finding out more
 

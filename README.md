@@ -2,6 +2,8 @@
 
 Virtual festival stages, for planning the build and preparing MadMapper and DMX work. There are two: Why Not at AfrikaBurn 2027, and the prayer grove, an installation of LED prayer flags, trees and a prayer tent (`pnpm dev prayer-grove`).
 
+New here, or an AI agent? Read [AGENTS.md](AGENTS.md) first. Much of the model is still assumed, and it says how to turn an assumption into a fact.
+
 ## Start
 
 [mise](https://mise.jdx.dev) installs the right Node and pnpm:
@@ -48,6 +50,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 
 - `events/<event>/`: where and when it is (`event.ts`, `site/`), its stages, and extras for its page such as the sandworms.
   - `stages/<stage>/exports/`: the files for other programs, made from the code.
+  - `stages/why-not/facts.md`: what we know about the real devices, lights and power, and what we only assume.
   - `stages/why-not/lighting-setup.md`: open items for the real controllers, power and DMX.
   - `stages/why-not/reference/`: design pictures, site photos, and the light list of the earlier MadMapper show.
 - `packages/`: the engine. Packages never import an event.

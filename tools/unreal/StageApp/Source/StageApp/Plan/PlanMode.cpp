@@ -78,6 +78,7 @@ void FPlanMode::Close()
 	bOpen = false;
 	View->RemoveViewportWidgetContent(Page.ToSharedRef());
 	Overlay->SetVisibility(EVisibility::Visible);
+	Overlay->Return();
 	FSlateApplication::Get().SetAllUserFocus(Overlay, EFocusCause::SetDirectly);
 	View->bDisableWorldRendering = Overlay->IsPaused(); // as it was left
 	if (Show.IsValid()) Show->Pause(Overlay->IsPaused());

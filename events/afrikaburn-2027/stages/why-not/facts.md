@@ -1,0 +1,92 @@
+# Why Not: facts and assumptions
+
+What we know about the devices, lights and power of the real stage, and what we only assume. [AGENTS.md](../../../../AGENTS.md) explains the states and how to record a fact. [`lighting-setup.md`](lighting-setup.md) has the plan and the reasons behind it.
+
+Sizes are not repeated here. They are in the measured drawing, `#plan-list` on the stage page, each with a code and a source.
+
+Status on 25 December 2026: **nothing in this file has been measured yet.** "The notes" are our own "Lights 2k27" notes, which are not in this repo.
+
+## Find out first
+
+The order is by how much depends on the answer.
+
+| | What | How | What it settles |
+| --- | --- | --- | --- |
+| 1 | Which controllers, strips and power supplies do we own? | Photograph every label. Fill in the table under [Devices](#devices). | What can be used, and what must be bought |
+| 2 | Watts per metre of each strip | [Measure a strip](#measure-a-strip) | Power supplies, cables, generator |
+| 3 | Heights: main pyramid (M2) and container corner posts (C6) | Tape or laser measure, from the ground to the top. If they are not built yet, ask the builder for the planned height. | The conflict in L1 and L2: the notes' 6.50 m and 8.50 m need the pyramid top about 3.6 m above the posts, and the model has 1.2 m |
+| 4 | Pyramid legs: thickness (M8), and turns of LED strip round each | Measure one leg. Wind a string round it as the strip will go, and measure the string. | Strip to buy: the model needs about 8 m for each main leg, the notes plan 5 m |
+| 5 | What power do we get on site: source, volts, amps, sockets, hours a day? | Ask whoever organises power for the camp | The upper limit for everything |
+| 6 | Diameter of the Why Not sign (W1), and does it get single LEDs that can be controlled? | Ask whoever builds the sign | 0.80 m or 1.40 m, and two circuits or 680 pixels |
+
+The other heights are assumed as well: small pyramids (S3), deck (D4) and booth (B2).
+
+## Devices
+
+Add a row for every device. "Have it" is yes only when someone has seen it.
+
+| Device | Have it | How many | What we know | State and source |
+| --- | --- | --- | --- | --- |
+| Falcon F16V5 (controller) | ? | ? | Power inputs take 5 to 13 V. 680 pixels per output at 40 frames a second. | Documented: [shop page](https://pixelcontroller.com/store/featured/88-f16v5.html) and spec sheet, see `lighting-setup.md` |
+| QuinLED Dig-Quad V3 (controller) | ? | ? | Takes 5 to 24 V. | Documented: [maker's specifications](https://quinled.info/quinled-dig-quad-pre-assembled-v3-1-specifications) |
+| SP608E (controller) | ? | ? | We found no DMX or network input, so MadMapper could not drive it. | Assumed: nothing found in a search. Check the device and its manual. |
+| Flower umbrellas of the old show | ? | ? | 120 RGB LEDs each | Documented: the old show's MadMapper project, `reference/old-show/`. Not counted on a real one. |
+| Why Not sign | ? | ? | 0.80 m, two DMX circuits, no control of single pixels | Documented: production sheet. **Conflict**: the model has 1.40 m and 680 pixels. |
+| Power supplies | ? | ? | Nothing | Open |
+| Laser | ? | ? | Nothing. The one in the model stands for no real device. | Open |
+
+For each device, write down maker and exact model, volts, highest amps or watts, inputs and outputs, and whether it was tested, with the date. For a strip also the LED chip, pixels per metre, colour order and the length you have.
+
+## Lights
+
+| What | Number | State and source |
+| --- | --- | --- |
+| Main pyramid strips | 4 of 5 m, 20 pixels per metre, 24 V | Documented: the notes |
+| Main pyramid strips in the model | 4 of 8.1 m, 12 turns round each leg | Assumed. **Conflict** with the 5 m above. |
+| Star strips | 5 pixels per metre, 24 V | Documented: the notes |
+| Star, length | 99 m needed and 100 m there, or 103.5 m | **Conflict**: the notes, and the model in straight lines without sag |
+| Containers, trees, front stage | 20 pixels per metre, 203 m together | Assumed: the density is a guess, the length comes from the model |
+| Flowers | 16, with 120 LEDs each | Number of flowers assumed. LEDs documented, see Devices. |
+| Whole stage | 7,826 pixels, 465 m of strip, 60 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
+| Brightness of a white pixel | about 18 lumens | Assumed: a guess for the Unreal picture |
+
+## Power
+
+| What | Number | State and source |
+| --- | --- | --- |
+| Pyramid strip, watts per metre at full white | ? | Open |
+| Star strip, watts per metre at full white | ? | Open |
+| Flower umbrella, watts at full white | ? | Open |
+| Why Not sign, watts | ? | Open |
+| Controllers, computer, network, watts | ? | Open |
+| Sound system, watts | ? | Open |
+| How far a strip runs before it needs power again | about 10 m for 24 V strip | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-strip/5v-vs-12v-vs-24v-pixel-tape-how-to-choose) for strips in general. Check the data sheet of ours. The notes feed at least 52 m from one end. |
+| Data wire from controller to first pixel | 3 m at most | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, not tested with our gear |
+| Power on site | ? | Open |
+| **Whole stage** | ? | Open. Do not estimate it from the 465 m above as long as the watts per metre are unknown. |
+
+### Measure a strip
+
+You need the strip, its power supply, a controller, and a DC power meter between supply and strip, rated for the volts and amps of the strip. Stay on the low-voltage side. For the mains side use a plug-in energy meter, and never open mains wiring for a measurement.
+
+1. Lay the strip out flat. On its reel it gets too hot at full power. Write down the strip's label, its length in metres and its pixels per metre.
+2. Set every pixel to full white, without a brightness limit in the controller. Many controllers have one switched on.
+3. Read volts and amps at the start of the strip. Read them again after ten minutes.
+4. Read the volts at the far end. A large drop means that this length needs power from more than one place.
+5. Do the same with all pixels black, and with one typical light program.
+6. Read the plug-in meter too. It includes what the power supply loses.
+
+Watts are volts times amps. Divide by the length for watts per metre. Copy this into the log below:
+
+    Date, who (role), strip and its label:
+    Length, pixels per metre:
+    Full white: ... V, ... A at the start, ... V at the end. After 10 minutes: ... V, ... A
+    Black: ... A. Program "...": ... A
+    Plug-in meter at full white: ... W
+    Brightness limit in the controller: off, or ...
+
+## Log of measurements
+
+The newest first. Keep the raw readings here, and use the results in the tables above.
+
+None yet.

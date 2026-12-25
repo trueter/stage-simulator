@@ -23,6 +23,8 @@ public:
 	void Turn(const FVector2D& By);
 	void Move(const FVector2D& By);
 	void LookAround(const FVector2D& By);
+	/** True while the picture still glides. */
+	bool IsMoving() const { return Flight < 1 || !Shown.Eye().Equals(Goal.Eye(), .5) || !Shown.Ahead().Equals(Goal.Ahead(), .001); }
 	/** More than 0 goes closer. 1 is one step of a mouse wheel. */
 	void Zoom(double Steps);
 	/** Ahead, to the right and up, each from -1 to 1. Holds until it is set again. */
