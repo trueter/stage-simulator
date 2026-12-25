@@ -1,6 +1,7 @@
 #include "FlightPanel.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "StageWorms.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
@@ -16,9 +17,10 @@ static FText MinutesText(double Seconds)
 	return FText::FromString(FString::Printf(TEXT("%d:%02d"), Whole / 60, Whole % 60));
 }
 
-void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight)
+void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight, AStageWorms* InWorms)
 {
 	Flight = InFlight;
+	Worms = InWorms;
 	OnUse = Args._OnUse;
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	const auto Font = [](int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); };
@@ -82,6 +84,19 @@ void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight)
 					[
 						SNew(SBox).IsEnabled_Lambda(IsOn)[Button(LOCTEXT("Follow", "Fly along"), [](AStageFlight& F) { F.Follow(!F.Clock().IsFollowing()); }, [](const Stage::FlightClock& C) { return C.IsFollowing(); })]
 					]
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						Args._Button(LOCTEXT("Dune", "Play Dune"), [this]
+						{
+							if (Worms.IsValid()) Worms->IsOn() ? Worms->Stop() : Worms->Play();
+							OnUse.ExecuteIfBound();
+						}, [this] { return Worms.IsValid() && Worms->IsOn(); })
+					]
+					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 0, 0, 0)[SNew(STextBlock).Font(Font(12)).Text(LOCTEXT("DuneWhat", "Sandworms on the plain"))]
 				]
 			]
 		]

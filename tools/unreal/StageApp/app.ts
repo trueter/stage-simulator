@@ -8,6 +8,7 @@ import { channelMap, pixelMap } from '@stage/lights';
 import { lightList } from '../../bridge/light-list.ts';
 import type { ListedLight } from '../../bridge/light-list.ts';
 import event from '../../../events/afrikaburn-2027/event.ts';
+import { crowdData } from './crowd.ts';
 import { flightData } from './flight.ts';
 import { planText } from './plan.ts';
 import type { PackedLight } from './demos.ts';
@@ -17,6 +18,7 @@ import { laserData } from './laser.ts';
 import { looksData } from './looks.ts';
 import { skyData, skyPictures } from './sky.ts';
 import { tentCloth, tentData } from './tent.ts';
+import { wormsData } from './worms.ts';
 import { mirrorCode, sparkleData, ZONES } from './sparkle.ts';
 import { appVersion } from './version.ts';
 
@@ -84,7 +86,7 @@ export async function demoScript(windows = process.platform === 'win32') {
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
   const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData();
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData() }, plain, string, flame };
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), crowd: await crowdData(), worms: await wormsData() }, plain, string, flame };
 }
 
 if (import.meta.main) {

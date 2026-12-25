@@ -23,6 +23,7 @@
 #include "Serialization/JsonWriter.h"
 #include "SControlBox.h"
 #include "StageCamera.h"
+#include "StageCrowd.h"
 #include "StageData.h"
 #include "StageFlight.h"
 #include "StageLaser.h"
@@ -30,6 +31,7 @@
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageTent.h"
+#include "StageWorms.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
 #include "WindowSight.h"
@@ -74,8 +76,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageFlight* InFlight, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Flight(InFlight), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageFlight* InFlight, AStageWorms* InWorms, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Flight(InFlight), Worms(InWorms), Overlay(InOverlay), Plan(InPlan)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -229,6 +231,17 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		LooksStatus(Out);
 		return FString();
 	});
+	On(TEXT("people"), TEXT("Changing how many people are out"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Crowd.IsValid() || !Crowd->IsThere()) return FString(TEXT("The app has no people. Its window says why"));
+		double Share = 0;
+		if (!Ask.TryGetNumberField(TEXT("share"), Share)) return FString(TEXT("Say how many people are to be out"));
+		Crowd->SetShare(float(Share));
+		ToStage();
+		Overlay->GoOn();
+		CrowdStatus(Out);
+		return FString();
+	});
 	On(TEXT("flight"), TEXT("Running the demo flight"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Flight.IsValid() || !Flight->IsThere()) return FString(TEXT("The app has no demo flight. Its window says why"));
@@ -245,6 +258,20 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("still"), bIt)) Flight->Pause(bIt);
 		if (Ask.TryGetBoolField(TEXT("follow"), bIt)) Flight->Follow(bIt);
 		FlightStatus(Out);
+		return FString();
+	});
+	On(TEXT("dune"), TEXT("Playing Dune"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Worms.IsValid() || !Worms->IsThere()) return FString(TEXT("The app has no sandworms. Its window says why"));
+		bool bPlay = false;
+		double Second = 0;
+		const bool bTo = Ask.TryGetNumberField(TEXT("second"), Second), bSays = Ask.TryGetBoolField(TEXT("play"), bPlay);
+		if (bTo && !(bSays ? bPlay : Worms->IsOn())) return FString(TEXT("The sandworms are not there. Say play as well"));
+		ToStage();
+		Overlay->ClearView();
+		if (bSays) bPlay ? Worms->Play() : Worms->Stop();
+		if (bTo) Worms->Seek(Second);
+		DuneStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -508,7 +535,9 @@ FString FStageControl::Status(FJsonObject& Out) const
 	LaserStatus(Out);
 	TentStatus(Out);
 	LooksStatus(Out);
+	CrowdStatus(Out);
 	FlightStatus(Out);
+	DuneStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -589,6 +618,15 @@ void FStageControl::LooksStatus(FJsonObject& Out) const
 	Out.SetObjectField(TEXT("lightSettings"), Its);
 }
 
+void FStageControl::CrowdStatus(FJsonObject& Out) const
+{
+	if (!Crowd.IsValid() || !Crowd->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetNumberField(TEXT("percent"), FMath::RoundToInt(Crowd->Share() * 100));
+	Its->SetNumberField(TEXT("there"), Crowd->Number());
+	Out.SetObjectField(TEXT("people"), Its);
+}
+
 void FStageControl::FlightStatus(FJsonObject& Out) const
 {
 	if (!Flight.IsValid() || !Flight->IsThere()) return;
@@ -604,6 +642,16 @@ void FStageControl::FlightStatus(FJsonObject& Out) const
 	for (int32 I = 0; I < Flight->Parts(); I++) Parts.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%d, from second %.0f: %s"), I + 1, Flight->Begins(I), *Flight->Shows(I).ToString())));
 	Its->SetArrayField(TEXT("parts"), Parts);
 	Out.SetObjectField(TEXT("demoFlight"), Its);
+}
+
+void FStageControl::DuneStatus(FJsonObject& Out) const
+{
+	if (!Worms.IsValid() || !Worms->IsThere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("on"), Worms->IsOn());
+	Its->SetBoolField(TEXT("cameraFollows"), Worms->Leads());
+	Its->SetNumberField(TEXT("second"), FMath::RoundToDouble(Worms->Seconds() * 10) / 10);
+	Out.SetObjectField(TEXT("dune"), Its);
 }
 
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const

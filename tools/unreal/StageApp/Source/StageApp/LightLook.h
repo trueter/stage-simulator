@@ -46,7 +46,7 @@ public:
 	/** Stays within the range, and on its steps. */
 	void Set(ELightPart Part, double Value);
 
-	/** How fast everything moves that goes with the lights: also the laser, the mirror balls and the video on the tent. */
+	/** How fast everything moves that goes with the lights: also the laser, the mirror balls, the video on the tent and the dancers. */
 	double Pace() const { return bLed ? 1 : Get(ELightPart::Speed); }
 	/** Tells the light demos what counts now. */
 	void Send(Stage::DemoPlayer& To) const;
