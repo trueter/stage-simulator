@@ -2,6 +2,7 @@
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "HAL/PlatformTime.h"
+#include "StageAnimals.h"
 #include "StageCrowd.h"
 #include "StageSky.h"
 #include "Styling/CoreStyle.h"
@@ -20,10 +21,11 @@ static constexpr double SliderBegins = 12; // the slider goes from noon to noon,
 
 static FSlateFontInfo PanelFont(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
-void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd)
+void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals)
 {
 	Sky = InSky;
 	Crowd = InCrowd;
+	Animals = InAnimals;
 	OnUse = Args._OnUse;
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 
@@ -72,6 +74,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Clouds", "Clouds"), [this] { return Sky.IsValid() ? Sky->Clouds() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetClouds(V); })]
 				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Haze", "Haze"), [this] { return Sky.IsValid() ? Sky->Haze() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetHaze(V); })]
 				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("People", "People"), [this] { return Crowd.IsValid() ? Crowd->Share() : 0; }, [this](float V) { if (Crowd.IsValid()) Crowd->SetShare(V); })]
+				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Animals", "Animals"), [this] { return Animals.IsValid() ? Animals->Share() : 0; }, [this](float V) { if (Animals.IsValid()) Animals->SetShare(V); })]
 				+ SVerticalBox::Slot().AutoHeight()[MoopLevel()]
 			]
 		]

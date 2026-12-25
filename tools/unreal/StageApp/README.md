@@ -183,7 +183,7 @@ Seen on 25 December 2026, on the M1 Max, with the demos:
 
 ### Finding out more
 
-- `STAGE_TRY="stage.Crowd=0 stage.CrowdShadow=2 stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the people, their shadows from the stage's own lights (2 turns them on), the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
+- `STAGE_TRY="stage.Crowd=0 stage.CrowdShadow=2 stage.Animals=0 stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the people, their shadows from the stage's own lights (2 turns them on), the animals, the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
 
@@ -278,6 +278,18 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 - Where a leg has just uncovered the ground, there can be a pattern of fine dots for a moment. It comes from Unreal's smoothing over several frames, together with the soft dark that Lumen puts into corners.
 
 `crowd.test.ts` lets the crowd of the app and that of the page dance for almost six minutes with the same dice, and nobody may be a millimetre away from where the page has them. It also bends all 3,000 corners for all 110 people with both shaders.
+
+## The animals
+
+Up to eight cats and eight bunnies run about between the people, stop, dance on the beat and run on. The page doesn't have them. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come. The bunnies wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
+
+- The slider Animals in the panel for the time of day (T) and the tool `set_animals` for agents say how many of those are out who would be at that hour: all at night, about half at midday. Only at 0 all are gone at once.
+- `animals.ts` draws them from simple shapes and writes them into `Content/Data/animals.json`. **To add another one,** write a function like `cat()` there and put it into `ANIMALS`. All have their joints in the same places, so every step and every dance works at once.
+- `Source/StageApp/Animals.h` makes them run round the people, each other, the camera and everything that is in the way, on the walking map of the people. It knows nothing about Unreal. The people take no notice of them.
+- `Shaders/Animals.ush` bends one shape for each kind into all of them, as for the people. A foot on the ground stays where it is, whatever the body does, and the rainbow lies along eight places where the cat has just been.
+- Their LEDs light their own fur, by eye as with the people. Sun and moon give them a shadow. `stage.Animals` is 0 to hide them.
+
+`animals.test.ts` lets them run between the people for 80 seconds. None may go through anything, slide with a foot or jump from one place to another, and all corners have to stay above the ground.
 
 ## The sandworms
 

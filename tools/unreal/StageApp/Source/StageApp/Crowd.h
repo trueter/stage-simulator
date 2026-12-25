@@ -16,6 +16,7 @@ namespace Stage
 {
 /** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 joints, 4 colour and pattern of their LEDs, 5 the second colour and its pace, 6 top, 7 trousers, 8 skin, 9 hair, 10 second cloth, 11 what they wear (a bit for each CrowdWear, only here and not on the page) and what is bare, 12 build, 13 place, turn and size. */
 static constexpr int CrowdPeople = 110, CrowdCells = 14;
+static constexpr double CrowdBeats = 2.03, CrowdLongestStep = .1; // a second, and seconds: after a hitch nobody leaps
 
 /** Things that somebody can wear, each a mesh of its own. */
 enum class CrowdWear
@@ -325,6 +326,18 @@ public:
 	/** Whether somebody has come or gone since the last call, so that it has to be asked again who wears what. */
 	bool TakeChanged() { return std::exchange(bChanged, false); }
 	bool IsOn(int I) const { return Folk[size_t(I)].bOn; }
+	/** Where somebody is. */
+	CrowdPoint Place(int I) const { return {Folk[size_t(I)].X, Folk[size_t(I)].Z}; }
+	/** Where nobody can walk. */
+	const CrowdMap& Ways() const { return Map; }
+	/** How many are out at an hour, from 0 to 1. */
+	double HowBusy(double Hour) const
+	{
+		size_t I = 1;
+		while (I + 1 < Plan.Busy.size() && Hour > Plan.Busy[I].first) I++;
+		const auto &A = Plan.Busy[I - 1], &B = Plan.Busy[I];
+		return A.second + (B.second - A.second) * (Hour - A.first) / (B.first - A.first);
+	}
 	bool Wears(int I, int What) const { return Folk[size_t(I)].Wearing >> What & 1; }
 
 private:
@@ -347,14 +360,6 @@ private:
 	size_t OneOf(size_t Many) { return size_t(std::floor(Chance() * double(Many))); }
 	template <class T> const T& Pick(const std::vector<T>& From) { return From[OneOf(From.size())]; }
 	float* CellsOf(int I) { return Table.data() + I * CrowdCells * 4; }
-
-	double HowBusy(double Hour) const
-	{
-		size_t I = 1;
-		while (I + 1 < Plan.Busy.size() && Hour > Plan.Busy[I].first) I++;
-		const auto &A = Plan.Busy[I - 1], &B = Plan.Busy[I];
-		return A.second + (B.second - A.second) * (Hour - A.first) / (B.first - A.first);
-	}
 
 	/** Somebody new. Nobody gets the same mix twice. */
 	void Dress(int I)

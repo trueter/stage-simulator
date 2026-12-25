@@ -9,6 +9,7 @@
 #include "UObject/WeakObjectPtr.h"
 
 class AStageCamera;
+class AStageAnimals;
 class AStageCrowd;
 class AStageFire;
 class AStageFlight;
@@ -27,7 +28,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -60,6 +61,7 @@ private:
 	void TentStatus(FJsonObject& Out) const;
 	void LooksStatus(FJsonObject& Out) const;
 	void CrowdStatus(FJsonObject& Out) const;
+	void AnimalsStatus(FJsonObject& Out) const;
 	void FlightStatus(FJsonObject& Out) const;
 	void DuneStatus(FJsonObject& Out) const;
 	void FireStatus(FJsonObject& Out) const;
@@ -89,6 +91,7 @@ private:
 	TWeakObjectPtr<AStageLaser> Laser;
 	TWeakObjectPtr<AStageTent> Tent;
 	TWeakObjectPtr<AStageCrowd> Crowd;
+	TWeakObjectPtr<AStageAnimals> Animals;
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;

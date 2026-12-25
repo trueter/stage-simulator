@@ -1,4 +1,4 @@
-"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, the people, the sandworms, and the pictures that sky and plain are made of. For level.py."""
+"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, the people, the animals, the sandworms, and the pictures that sky and plain are made of. For level.py."""
 import json
 import os
 
@@ -8,6 +8,7 @@ from rig import PROBLEMS, PROJECT, put
 
 HERE = '/Game/Sky'
 PEOPLE = 110  # CrowdPeople in Crowd.h
+ANIMALS = 16  # AnimalsMost in Animals.h
 WORMS = 10  # the one beside the stage with those of FAR in the page's worms.ts
 
 
@@ -276,6 +277,23 @@ def crowd():
         world_position_offset=sheet.code('return CrowdFeet(Table, Who, At.xy / 100).xzy * 100 - At;', output.CMOT_FLOAT3, 'Feet', 'Crowd', **person, At=at),
         emissive_color=node('ComponentMask', (('', dark),), r=True, g=True, b=True, a=False),
         opacity=node('ComponentMask', (('', dark),), r=False, g=False, b=False, a=True))
+
+
+def animals():
+    """The cats, bunnies and others of StageAnimals.cpp, which Shaders/Animals.ush bends. The shadow under them is that of the people."""
+    output = unreal.CustomMaterialOutputType
+    sheet, node, animal, at = moved('M_Animals', two_sided=True, tangent_space_normal=False)
+    first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))  # the four numbers of a part, see AnimalBody
+    body = dict(animal, At=at, Faces=node('PreSkinnedNormal'), First=first, Second=second)
+    bent = 'AnimalBody(Table, Who{}, At.xzy / 100, Faces.xzy, float4(First, Second))'  # the page's metres with y up
+    faces = between(sheet, 'Animals', f'return {bent.format("")}.Faces.xzy;', output.CMOT_FLOAT3, 'Faces', **body)
+    lamp = between(sheet, 'Animals', 'return AnimalLamp(Table, Who, float4(First, Second));', output.CMOT_FLOAT3, 'Lamp', **animal, First=first, Second=second)
+    sheet.end(
+        world_position_offset=sheet.code(f'return {bent.format(" + Then")}.At.xzy * 100 - At;', output.CMOT_FLOAT3, 'Body', 'Animals', **body, Then=before(sheet, ANIMALS)),
+        normal=sheet.code('return normalize(Faces) * Side;', output.CMOT_FLOAT3, 'Side', None, Faces=faces, Side=node('TwoSidedSign')),
+        base_color=between(sheet, 'Animals', 'return AnimalPaint(Table, Who, First.y);', output.CMOT_FLOAT3, 'Paint', **animal, First=first),
+        emissive_color=node('Multiply', (('A', lamp), ('B', node('ScalarParameter', parameter_name='Light')))),
+        roughness=node('Constant', r=.9))
 
 
 def worms(noise):
