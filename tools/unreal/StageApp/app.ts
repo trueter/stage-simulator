@@ -82,9 +82,9 @@ if (import.meta.main) {
   const sky = await skyData(); fs.writeFileSync(path.join(path.dirname(file), 'sky.json'), JSON.stringify({ ...sky, candelaPerUnit: data.candelaPerUnit }));
   const plain = await plainData(), paints = path.join(here, 'Saved/Sky'); fs.writeFileSync(path.join(path.dirname(file), 'plain.json'), JSON.stringify(plain.grass));
   fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })); // Scripts/ground.py makes textures and materials of all this
-  const { string, ...sparkle } = await sparkleData();
+  const { string, flame, ...sparkle } = await sparkleData();
   fs.writeFileSync(path.join(path.dirname(file), 'sparkle.json'), JSON.stringify(sparkle));
-  fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string }));
+  fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string, flame }));
   for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels));
   const script = await demoScript(); fs.writeFileSync(path.join(path.dirname(file), 'demos.js'), script);
   fs.writeFileSync(path.join(path.dirname(file), 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built));

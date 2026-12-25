@@ -1,4 +1,4 @@
-// The mirror balls over the booth: they show the stage lights in their small mirrors, and two of them throw moving spots of light round the stage, as on the page.
+// The mirror balls over the booth, which show the stage lights in their small mirrors and throw moving spots of light round the stage, and the candles in the lounges. As on the page.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -8,7 +8,7 @@
 
 class AStageShow;
 class AStageSky;
-class FMirrorPass;
+class FSparklePass;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMesh;
@@ -34,8 +34,9 @@ private:
 	std::vector<Stage::ZoneRun> Runs;
 	float Throws[Stage::Zones] = {}, Fills[Stage::Zones] = {}; // how much of a zone the balls throw back, and how much of it is everywhere under the tent
 	FVector From[2] = {FVector::ZeroVector, FVector::ZeroVector};
-	double Passed = 0; // seconds that the balls have turned
-	TSharedPtr<FMirrorPass, ESPMode::ThreadSafe> Spots;
+	double Passed = 0; // seconds that balls have turned and candles have burnt
+	TSharedPtr<FSparklePass, ESPMode::ThreadSafe> Pass;
 
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Mirrors;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Flames;
 };

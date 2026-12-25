@@ -2,6 +2,7 @@
 // how much of the sky each point sees, and how strongly each light zone reaches it.
 import { hitBlock } from '@stage/core';
 import type { Stage } from '@stage/core';
+import { candleLight } from './candles.ts';
 
 export type Bake = (x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Float32Array, fabric?: boolean) => void;
 export function baker(st: Stage, lights: number[][]): Bake {
@@ -19,7 +20,7 @@ export function baker(st: Stage, lights: number[][]): Bake {
       const dx = L[k] - x, dy = L[k + 1] - y, dz = L[k + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 110) continue;
       const c = dx * nx + dy * ny + dz * nz, cc = tent ? Math.abs(c) : c; if (cc <= 0) continue; const s = d2 + .035; o[L[k + 4]] += L[k + 3] * cc / (s * Math.sqrt(s));
     }
-    for (const l of st.lamps) { const dx = l.x - x, dy = l.y - y, dz = l.z - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 14) continue; const c = dx * nx + dy * ny + dz * nz; if (c > 0) { const s = d2 + .03; o[9] += .1 * c / (s * Math.sqrt(s)); } }
+    for (const l of st.lamps) o[9] += candleLight(l.x - x, l.y - y, l.z - z, nx, ny, nz);
     if (tent) { o[8] = .55; return; }
     let vis = 0, sum = 0; x += nx * .04; y += ny * .04; z += nz * .04;
     for (const [dx, dy, dz] of dirs) { const c = dx * nx + dy * ny + dz * nz; if (c <= 0) continue; sum += c; if (dy < 0) vis += c * .35; else if (!blocked(x, y, z, dx, dy, dz)) vis += c; }

@@ -1,0 +1,12 @@
+// The light of a candle, as in candles.ts of the page.
+// Knows nothing about Unreal, so Tests/candle.cpp runs it on the processor and sparkle.test.ts compares it with the page.
+#pragma once
+
+/** How much of a candle's light reaches a surface. To: the way to the candle in metres. Normal: the direction that the surface faces. */
+float CandleLight(float3 To, float3 Normal)
+{
+	const float Far2 = dot(To, To), Facing = dot(To, Normal);
+	if (Far2 > 14 || Facing <= 0) return 0;
+	const float Soft = Far2 + .03f, Fade = min(1.f, (14 - Far2) / 5); // the page works the light out at the corners of a surface, so its end never shows. Here it fades over the last 74 centimetres
+	return .1f * Facing / (Soft * sqrt(Soft)) * Fade;
+}
