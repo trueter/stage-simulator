@@ -12,6 +12,8 @@ export interface FlightPlan {
   /** From second, program, and what goes with it. Without a laser, the laser is off. */
   cues: [from: number, program: string, cue?: Cue][];
 }
+/** A part of the demo: from and to in seconds, its program and what goes with it. */
+export interface FlightPart { from: number; to: number; program: string; cue: Cue }
 export type Flight = ReturnType<typeof createFlight>;
 
 export function createFlight({ pace = 1, way, cues }: FlightPlan) {
@@ -36,8 +38,10 @@ export function createFlight({ pace = 1, way, cues }: FlightPlan) {
   return {
     /** How many seconds it takes. */
     long: S[n - 1] / pace,
+    /** Its parts, in seconds as it plays. */
+    parts: cues.map(([from, program, cue], i): FlightPart => ({ from: from / pace, to: (cues[i + 1]?.[0] ?? S[n - 1]) / pace, program, cue: cue ?? {} })),
     at(sec: number) {
-      const t = Math.min(S[n - 1], Math.max(0, sec * pace)), p: Point3 = [px(t), py(t), pz(t)], a = pan(t), e = tilt(t), i = cues.findLastIndex(s => t >= s[0]), c = cues[i], soft = Math.min(t - c[0], (cues[i + 1]?.[0] ?? S[n - 1]) - t) / pace / 1.5;
+      const t = Math.min(S[n - 1], Math.max(0, sec * pace)), p: Point3 = [px(t), py(t), pz(t)], a = pan(t), e = tilt(t), i = Math.max(0, cues.findLastIndex(s => t >= s[0] - 1e-6)) /* the start of a part belongs to it, also after rounding */, c = cues[i], soft = Math.min(Math.max(0, t - c[0]), (cues[i + 1]?.[0] ?? S[n - 1]) - t) / pace / 1.5;
       return { hour: clock(t), part: i, program: c[1], cue: c[2] ?? {}, laserLevel: Math.max(0, Math.min(1, soft)), /* the laser comes and goes softly between two cues */ p, look: [p[0] + 9 * Math.sin(a) * Math.cos(e), p[1] + 9 * Math.sin(e), p[2] + 9 * Math.cos(a) * Math.cos(e)] as Point3, a, e, fov: lens(t) };
     },
   };

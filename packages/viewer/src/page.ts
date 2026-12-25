@@ -8,33 +8,51 @@ export const wordsOf = (def: StageDefinition): Words => ({ spirals: 'Spirals', p
 
 /** The parts as they are while the stage loads. index.html has them already, so that they show before any script arrives. poster: a picture of the stage to look at until then. */
 export const page = ({ title, site }: EventDefinition, def: StageDefinition, poster = '') => frame(title, def, wordsOf(def), site.opens ?? 18.55, poster);
+const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+/** A slider with its value beside it. unit: % or ×, or nothing for a number that the viewer writes itself. by: what may take it over, the demo or live light data. */
+const slider = (label: string, id: string, max: number, step: number, value: number, { unit = '', min = 0, wrap = '', by = '' } = {}) => `<label class="sl"${wrap && ` id="${wrap}"`}${by && ` data-by="${by}"`}>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"${unit && ` data-unit="${unit}"`}${by && ' aria-describedby="over"'}><output for="${id}"></output></label>`;
+const tab = (id: string, name: string, paths: string, gone = false) => `<button inert aria-controls="${id}"${gone ? ' hidden' : ''}>${icon(paths)}${name}</button>`;
+
 const frame = (title: string, def: StageDefinition, words: Words, opens: number, poster: string) => `<main id="view"><canvas id="c"></canvas><div id="poster">${poster}</div>
-<header><h1>${esc(title)}</h1><nav id="stages" aria-label="Stages"></nav><div id="now"><span id="clock"></span> <span id="part"></span> <span id="scene"></span></div></header>
+<header><h1>${esc(title)}</h1><nav id="stages" aria-label="Stages"></nav><div id="now"><span id="clock"></span> <span id="part"></span> <span id="scene"></span></div><div id="pills"></div></header>
 <div id="corner"></div>
 <div id="wait" role="status"><span id="doing">Loading the stage…</span><div id="bar"><i></i></div></div>
-<div id="low"><div id="tag" hidden></div><button id="full" inert aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button><div id="seekwrap" hidden><input type="range" id="seek" min="0" step=".1" value="0" aria-label="Place in the demo"></div><div id="plays"></div></div></main>
-<section id="p-time" inert><div><input type="range" id="hour" min="12" max="36" step=".05" value="${opens < 12 ? opens + 24 : opens}" aria-label="Time of day"><div id="scale"><span>12:00</span><span>18:00</span><span>0:00</span><span>6:00</span><span>12:00</span></div></div><div class="chips" id="times"></div><label class="sl">Clouds <input type="range" id="clouds" min="0" max="1" step=".01" value=".55"></label><label class="sl">Haze <input type="range" id="haze" min="0" max="1" step=".05" value=".4"></label><label class="sl" id="l-folk">People <input type="range" id="folk" min="0" max="1" step=".05" value="1"></label></section>
-<section id="p-light" inert hidden><div class="chips" id="programs"></div>
-<div id="wire"><h2>Patterns along the wire</h2><div class="chips" id="target" style="margin-bottom:10px"></div><div class="chips" id="flowers"></div>
-<label class="sl">Speed <input type="range" id="f-speed" min="0" max="3" step=".05" value="1"></label><label class="sl">In turn <input type="range" id="f-spread" min="0" max="1" step=".05" value=".5"></label></div>
-<div id="sign"><h2>${esc(words.sign)}</h2><div class="chips" id="s-part" style="margin-bottom:10px"></div><div class="chips" id="s-fx" style="margin-bottom:10px"></div><div class="chips" id="s-dir"></div>
-<label class="sl">Speed <input type="range" id="s-speed" min="0" max="3" step=".05" value="1"></label></div>
-<h2>All lights</h2><label class="sl">Speed <input type="range" id="speed" min="0" max="2" step=".05" value="1"></label><label class="sl">Brightness <input type="range" id="master" min="0" max="1" step=".01" value="1"></label><label class="sl" id="l-proj">Tent video <input type="range" id="proj" min="0" max="1.5" step=".05" value="1"></label></section>
-<section id="p-laser" inert hidden><div class="two"><label class="sw"><input type="checkbox" id="l-on"> Laser on</label><label class="sw"><input type="checkbox" id="l-auto" checked> Let the demo run it</label></div>
-<div class="chips" id="l-pattern"></div><div class="chips" id="l-color" style="margin-top:10px"></div>
-<label class="sl">Beams <input type="range" id="l-beams" min="1" max="40" step="1"><output id="o-beams"></output></label><label class="sl">Spread <input type="range" id="l-spread" min="5" max="150" step="1"><output id="o-spread"></output></label><label class="sl">Up or down <input type="range" id="l-tilt" min="-35" max="35" step="1"><output id="o-tilt"></output></label><label class="sl">Speed <input type="range" id="l-speed" min="0" max="3" step=".1"><output id="o-speed"></output></label><label class="sl">Brightness <input type="range" id="l-bright" min="0" max="1.5" step=".05"><output id="o-bright"></output></label></section>
-<section id="p-view" inert hidden><div class="chips" id="views"></div><p>Drag to look around, pinch to zoom. Tap a light to see what it is.</p>
+<button id="fold" inert aria-expanded="true" aria-label="Hide the panel">${icon('<path d="m9 5 7 7-7 7"/>')}</button>
+<div id="low"><div id="tag" hidden></div><button id="full" inert aria-label="Full screen" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+<div id="transport" role="group" aria-label="Demo" hidden><button id="d-prev" aria-label="Previous part" title="Previous part">${icon('<path d="M7 6v12M18 6l-8 6 8 6z"/>')}</button><button id="d-pause" aria-label="Pause" title="Pause">${icon('<path class="out" d="M9 6v12M15 6v12"/><path class="in" d="M8 5.500 18 12 8 18.500z"/>')}</button><button id="d-next" aria-label="Next part" title="Next part">${icon('<path d="M17 6v12M6 6l8 6-8 6z"/>')}</button></div>
+<div id="seekwrap" hidden><input type="range" id="seek" min="0" step=".1" value="0" aria-label="Place in the demo"></div>
+<button id="follow" aria-pressed="true" title="Follow camera" hidden>${icon('<path d="M3 8h9v8H3zM12 11l5-3v8l-5-3M20 9v6"/>')}<span>Follow camera</span></button><div id="plays"></div></div></main>
+<div id="grab" inert><button id="more" aria-expanded="false" aria-label="Show more of the panel"><i></i></button><button id="shut" aria-label="Close the panel">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
+<section id="p-time" inert><div><input type="range" id="hour" min="12" max="36" step=".05" value="${opens < 12 ? opens + 24 : opens}" aria-label="Time of day"><div id="scale"><span>12:00</span><span>18:00</span><span>0:00</span><span>6:00</span><span>12:00</span></div></div><div class="chips" id="times"></div>${slider('Clouds', 'clouds', 1, .01, .55, { unit: '%' })}${slider('Haze', 'haze', 1, .05, .4, { unit: '%' })}${slider('People', 'folk', 1, .05, 1, { unit: '%', wrap: 'l-folk' })}</section>
+<section id="p-light" inert hidden><div id="main">${slider('Brightness', 'master', 1, .01, 1, { unit: '%', by: 'live' })}${slider('Speed', 'speed', 2, .05, 1, { unit: '×', by: 'demo live' })}<div id="quick"></div></div>
+<h2>Programs</h2><p id="over" role="status" hidden></p><div class="cards three" id="programs" data-by="demo live"></div>${slider('Tent video', 'proj', 1.5, .05, 1, { unit: '%', wrap: 'l-proj', by: 'live' })}
+<div id="parts"><details id="wire" data-by="demo live"><summary>Patterns along the wire<small id="wire-is"></small></summary><div class="chips" id="target"></div><div class="chips" id="flowers"></div>
+${slider('Speed', 'f-speed', 3, .05, 1, { unit: '×' })}${slider('In turn', 'f-spread', 1, .05, .5, { unit: '%' })}</details>
+<details id="sign" data-by="demo live"><summary>${esc(words.sign)}<small id="sign-is"></small></summary><div class="chips" id="s-part"></div><div class="chips" id="s-fx"></div><div class="chips" id="s-dir"></div>
+${slider('Speed', 's-speed', 3, .05, 1, { unit: '×' })}</details></div></section>
+<section id="p-laser" inert hidden><p id="over-laser" role="status" hidden></p><div class="two"><label class="sw"><input type="checkbox" id="l-on"> Laser on</label><label class="sw"><input type="checkbox" id="l-auto" checked> Let the demo run it</label></div>
+<div class="chips" id="l-pattern"></div><div class="chips" id="l-color"></div>
+${slider('Beams', 'l-beams', 40, 1, 14, { min: 1 })}${slider('Spread', 'l-spread', 150, 1, 70, { min: 5 })}${slider('Up or down', 'l-tilt', 35, 1, -4, { min: -35 })}${slider('Speed', 'l-speed', 3, .1, .5)}${slider('Brightness', 'l-bright', 1.5, .05, .8)}</section>
+<section id="p-view" inert hidden><div class="cards" id="views"></div><p>Drag to look around, pinch to zoom. Tap a light to see what it is.</p>
 </section>
+<section id="p-patch" inert hidden><div id="find"><input type="search" id="q" placeholder="Name, u12, ch 100 or 12.100" aria-label="Find a light by its name, universe or channel" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><output id="found" for="q"></output></div>
+<div id="pick" hidden><div id="pk-top"><b id="pk-name"></b><button id="pk-prev" aria-label="Light before">${icon('<path d="m15 5-7 7 7 7"/>')}</button><button id="pk-next" aria-label="Light after">${icon('<path d="m9 5 7 7-7 7"/>')}</button><button id="pk-x" aria-label="Clear the selection">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div><dl id="pk-facts"></dl>
+<div class="chips" id="pk-do"><button id="pk-one" aria-pressed="false">Only this light</button><button id="pk-group" aria-pressed="false"></button><button id="pk-chase" aria-pressed="false">Pixel chase</button><button id="pk-look">Look at it</button></div>
+<div id="pk-run" hidden>${slider('Pixels', 'pk-pace', 60, 1, 8, { min: 1, unit: ' a s' })}<p id="pk-at"></p></div></div>
+<details id="livebox"><summary>Live light data<small id="live-is" role="status"></small></summary><label class="sw"><input type="checkbox" id="live-on"> Show what the bridge receives</label><p id="live-text"></p><label class="sl" id="live-where">Port <input type="number" id="live-port" min="1" max="65535" step="1" inputmode="numeric"></label><p>For Art-Net and sACN from MadMapper or a lighting desk. The page only listens. The laser and the tent video are not part of the light data and stay off meanwhile.</p></details>
+<div id="rows"></div><p>What you check here changes only this page. Nothing is sent to a light.</p></section>
 <section id="p-setup" inert hidden><div class="chips" id="setup"></div>
 <div id="s-size"><div class="sizes" id="sizes"></div><button class="act" id="reset">Back to the original sizes</button></div>
 <div id="s-show" hidden><div class="checks" id="groups"></div></div>
+<div id="s-gfx" hidden><div class="chips" id="gfx"></div><p id="gfx-is"></p><p id="gfx-now"></p></div>
 <div id="s-file" hidden><button class="act" id="save">Save all files (.zip)</button><p id="filenote">A 3D model, ${def.atlas ? 'the surfaces for projection with a texture guide, ' : ''}the light lines, a light list with suggested DMX addresses, and the position of every pixel. All use the sizes set on this page.</p></div></section>
 <nav id="tabs">
-<button inert aria-controls="p-time"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg>Time</button>
-<button inert aria-controls="p-light"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.8-1 1.500-1 2H9c0-.5-.2-1.200-1-2z"/></svg>Lights</button>
-<button inert aria-controls="p-laser"${def.laser ? '' : ' hidden'}><svg viewBox="0 0 24 24"><circle cx="4.500" cy="12" r="1.800"/><path d="M8 11 21 5M8.500 12H21M8 13l13 6"/></svg>Laser</button>
-<button inert aria-controls="p-view"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg>Views</button>
-<button inert aria-controls="p-setup"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Setup</button>
+${tab('p-time', 'Time', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>')}
+${tab('p-light', 'Lights', '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.8-1 1.500-1 2H9c0-.5-.2-1.200-1-2z"/>')}
+${tab('p-laser', 'Laser', '<circle cx="4.500" cy="12" r="1.800"/><path d="M8 11 21 5M8.500 12H21M8 13l13 6"/>', !def.laser)}
+${tab('p-view', 'Views', '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>')}
+${tab('p-patch', 'Fixtures', '<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7.500 12h.01M12 12h.01M16.500 12h.01M6 5h4M14 19h4"/>')}
+${tab('p-setup', 'Setup', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')}
 <a href="#plan"${def.drawing ? '' : ' hidden'}><svg viewBox="0 0 24 24"><path d="M3 21V3l18 18zM8 16v-3l3 3z"/></svg>Plan</a></nav>
 <div id="plan"><div id="phead"><a href="#stage">‹ Show</a><nav id="psheets" aria-label="Drawings"></nav></div>
 <div id="pdraw"><canvas id="pc"></canvas><svg id="ps" role="img" aria-label="Drawing of the stage with its measurements. Every number is also in the list."></svg><svg id="pml" aria-hidden="true"></svg><div id="ptip" hidden></div><div id="phint"></div><div id="pmore" hidden></div><div id="pscale"><div id="pbar"></div></div><div id="pzoom"><button id="pin" aria-label="Zoom in">+</button><button id="pout" aria-label="Zoom out">−</button><button id="pfit">Fit</button></div>

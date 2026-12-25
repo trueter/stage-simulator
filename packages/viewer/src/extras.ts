@@ -1,6 +1,6 @@
 // What an event can add to the page: something that moves in the scene, a button, a joke.
 import type { Cue, Sky, Stage, View } from '@stage/core';
-import type { StageScene } from '@stage/renderer';
+import type { Quality, StageScene } from '@stage/renderer';
 import type { Scene, Texture } from 'three';
 
 export interface Page {
@@ -20,6 +20,8 @@ export interface Page {
   stopDemo(): void;
   /** On a small screen, closes the panel so that the picture is free. */
   closePanel(): void;
+  /** Adds a part to the Lights panel that opens and closes. by: "demo", "live" or both, if one of them may take it over. Gives back the place for its controls, and a function that says beside the title how it is set. The element `quick` of that panel is always in sight; it is for things to play. */
+  group(id: string, title: string, by?: string): { box: HTMLElement; say(text: string): void };
   /** Someone asked their device for less motion. */
   calm: boolean;
 }
@@ -28,7 +30,7 @@ export interface Extra {
   [name: string]: unknown;
   /** The stage has been built, or built again with other sizes. */
   built?(stage: Stage): void;
-  /** Before each frame. */
+  /** Before each frame. While the demo is paused, no time passes: dt is 0. */
   update?(dt: number): void;
   /** Moves the camera and returns true, or leaves it alone. */
   camera?(dt: number): boolean;
@@ -38,8 +40,12 @@ export interface Extra {
   /** The demo comes to its next part. Gives back a few words about what it adds to the program, if anything. */
   demoCue?(cue: Cue): string | undefined;
   demoEnds?(): void;
-  /** Someone took over the camera or chose a view. */
+  /** Someone took over the camera or chose a view. A tap on the picture does not count. */
   cameraTaken?(): void;
+  /** Live light data has taken over the LEDs, or has ended. Only what the data describes should shine meanwhile. */
+  live?(on: boolean): void;
+  /** Another setting under Setup, Graphics: how much there may be to draw. */
+  quality?(quality: Quality): void;
 }
 /** Called twice: first add things to the scene, then join the page. */
 export type MakeExtra = (scene: Scene, noise: { value: Texture }) => (page: Page) => Extra;

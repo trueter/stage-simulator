@@ -11,17 +11,20 @@ import traceback
 
 import unreal
 
-PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
-from live_data import PER_METRE, PIECE, SINGLE
+sys.path.insert(0, os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), 'Scripts'))
+from rig import PATCH, PROBLEMS, PROJECT, arrange, bounced_light, console, full_speed, put, spawn
+from live_data import Stage
+from tuning import Tuning, choose, plan_frame, read
 
-STAGE = os.path.join(PROJECT, '..', '..', '..', 'events', 'afrikaburn-2027', 'stages', 'why-not', 'exports', 'pixel-positions.json')
+SCENE = json.load(open(os.path.join(PROJECT, 'Scene', 'scene.json')))
 OUT = os.path.join(PROJECT, 'Saved', 'StageTest', 'speed')
 os.makedirs(OUT, exist_ok=True)
-REPORT = {'engine': unreal.SystemLibrary.get_engine_version(), 'steps': [], 'problems': []}
+REPORT = {'engine': unreal.SystemLibrary.get_engine_version(), 'power': os.environ.get('STAGE_POWER', ''), 'date': time.strftime('%Y-%m-%d'), 'steps': [], 'problems': PROBLEMS}
+# The lights of each kind of step. A kind that is not here is a line of settings for choose() in tuning.py, with the reach, the shadows and the speed of bounced light that these settings have.
+KINDS = {'whole': Tuning(longer=1, reach=1, shadows=0), 'merged': Tuning(reach=1, shadows=0)}
 
 # On the M1 Max, 50 percent of the resolution took as long as 67: the editor does not seem to go that low.
-# name, lights, how many of them throw shadows, Lumen, quality of light (engine levels: 3 = epic, 2 = high), share of the resolution, haze, Lumen detail, console variables (and 'lights': how many at most, 'reach': times the normal distance)
+# name, lights, how many of them throw shadows (the strongest), Lumen, quality of light (engine levels: 3 = epic, 2 = high), share of the resolution, haze, Lumen detail, console variables (and 'lights': how many at most, 'reach': times the normal distance)
 STEPS = [
     ('0 as in the first test', 'first', 110, True, 3, 100, True, 2.0),
     ('1 whole stage, no LED shadows', 'whole', 0, True, 3, 100, True, 1.0),
@@ -48,48 +51,16 @@ STEPS = [
     ('22 as 19, resolution 50 percent', 'merged', 0, True, 2, 50, True, 1.0, {'reach': .6}),
     ('23 as 21, resolution 50 percent', 'merged', 12, True, 2, 50, True, 1.0, {'reach': .6}),
     ('24 as 19, resolution 100 percent', 'merged', 0, True, 2, 100, True, 1.0, {'reach': .6}),
+    ('25 the settings of run.sh live before 25 December 2026', 'before', None, True, 2, 67, True, 1.0),
+    ('26 the settings of run.sh live now', 'now', None, True, 2, 67, True, 1.0),
 ]
 if os.environ.get('STAGE_STEPS'):  # for example STAGE_STEPS=7,14 to measure only those
     STEPS = [s for s in STEPS if s[0].split(' ')[0] in os.environ['STAGE_STEPS'].split(',')]
 EXTRA = ('r.UseClusteredDeferredShading', 'r.TranslucencyLightingVolume', 'r.AntiAliasingMethod')
 
 
-def console(command):
-    unreal.SystemLibrary.execute_console_command(None, command)
-
-
-def put(thing, **values):
-    for name, value in values.items():
-        try:
-            thing.set_editor_property(name, value)
-        except Exception as e:
-            REPORT['problems'].append(f'{type(thing).__name__}.{name}: {str(e)[:160]}')
-
-
 def linear(colour):
     return [(int(colour[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)]
-
-
-def whole_stage(longer=1):
-    """Lights for every LED on the stage: name, place in metres, colour, candela, metres of size."""
-    out = []
-    for f in json.load(open(STAGE))['fixtures']:
-        group, rgb = f['group'], linear(f['colour'])
-        if f['kind'] == 'laser':
-            continue
-        if f['kind'] != 'pixels':
-            at = list(f['position'])
-            if group == 'Clouds':
-                at[1] -= .4  # below the cloud, or the cloud would hide its own light
-            out.append((f['id'], at, rgb, 12.5 * SINGLE.get(group, .3), .15))
-            continue
-        pixels, length = f['pixels'], f['length']
-        parts = max(1, round(length / PIECE.get(group, 1.2) / longer))
-        for k in range(parts):
-            some = pixels[k * len(pixels) // parts:(k + 1) * len(pixels) // parts]
-            if some:
-                out.append((f"{f['id']}_{k}", [sum(p[i] for p in some) / len(some) for i in range(3)], rgb, 12.5 * PER_METRE.get(group, .5) * length / parts, .03))
-    return out
 
 
 def glowing_strips(actors):
@@ -105,7 +76,7 @@ def glowing_strips(actors):
         put(base, shading_model=unreal.MaterialShadingModel.MSM_UNLIT)
         library.recompile_material(base)
     colours = {}
-    for f in json.load(open(STAGE))['fixtures']:
+    for f in read(PATCH):
         colours.setdefault(''.join(c if c.isalnum() else '_' for c in f['group']).lower(), linear(f['colour']))
     parts = []
     for actor in actors:
@@ -129,28 +100,23 @@ def run():
     fog = next(a for a in there if isinstance(a, unreal.ExponentialHeightFog)).component
     camera = next(a for a in there if a.get_actor_label() == 'camera_front')
     strips = glowing_strips(there)
-    sets = {'first': [(part, part.get_editor_property('attenuation_radius')) for part in first]}
-    for kind, longer in (('whole', 1), ('merged', 3)):
-        lights = sorted(whole_stage(longer), key=lambda light: -light[3])
-        sets[kind] = []
-        for name, at, rgb, candela, size in lights:
-            actor = actors.spawn_actor_from_class(unreal.PointLight, unreal.Vector(at[0] * 100, at[2] * 100, at[1] * 100))
-            actor.set_actor_label(f'{kind}_{name}')
-            part = actor.point_light_component
-            # A small light reaches less far. That is most of what makes many lights cheap.
-            reach = min(1000.0, max(150.0, 320 * candela ** .5))
-            put(part, mobility=unreal.ComponentMobility.MOVABLE, intensity_units=unreal.LightUnits.CANDELAS, source_radius=size * 100, cast_shadows=False, attenuation_radius=reach)
-            part.set_intensity(candela)
+    sets, live = {'first': [(part, part.get_editor_property('attenuation_radius')) for part in first]}, SCENE['live']
+    tunings = {**KINDS, **{s[1]: choose(s[1]) for s in STEPS if s[1] not in KINDS and s[1] != 'first'}}
+    for kind, tuning in tunings.items():
+        stage = Stage(PATCH, live['places'], *live['picture'], tuning)
+        parts = spawn(stage.lights, kind)
+        arrange(parts, stage.lights)
+        for part, light, (top, rgb) in zip(parts, stage.lights, stage.colours(plan_frame(stage.fixtures))):
+            part.set_intensity(light['candela'] * top)
             part.set_light_color(unreal.LinearColor(*rgb, 1), True)
-            sets[kind].append((part, reach))
+        sets[kind] = [(part, light['reach']) for part, light in zip(parts, stage.lights)]
     REPORT['lights'] = {kind: len(parts) for kind, parts in sets.items()}
     levels.pilot_level_actor(camera)
     levels.editor_set_game_view(True)
     levels.editor_set_viewport_realtime(True)
-    # In the background the editor runs at 3 frames a second, unless this is off
-    put(unreal.load_object(None, '/Script/UnrealEd.Default__EditorPerformanceSettings'), bThrottleCPUWhenNotForeground=False)
+    full_speed()
     normal = {v: unreal.SystemLibrary.get_console_variable_string_value(v) for v in EXTRA}
-    for c in ('r.GPUCsvStatsEnabled 1', 't.MaxFPS 0', 'r.VSync 0', 't.IdleWhenNotForeground 0', 'r.Editor.Viewport.ScreenPercentageMode.RealTime 0'):
+    for c in ('r.GPUCsvStatsEnabled 1', 't.MaxFPS 0'):
         console(c)
     console('HighResShot 1')  # one picture as large as the window, to know its size
     for _ in range(30):
@@ -165,16 +131,11 @@ def run():
             for i, (part, reach) in enumerate(parts):
                 part.set_attenuation_radius(reach * extra.get('reach', 1))
                 part.set_visibility(on and i < extra.get('lights', 9999))
-                part.set_cast_shadows(on and i < shadows)
+                if shadows is not None:
+                    part.set_cast_shadows(on and i < shadows)
         for part, off, glow in strips:
             part.set_material(0, off if lights == 'first' else glow)
-        settings = volume.get_editor_property('settings')
-        gi = unreal.DynamicGlobalIlluminationMethod
-        wanted = dict(dynamic_global_illumination_method=gi.LUMEN if lumen else gi.NONE, reflection_method=unreal.ReflectionMethod.LUMEN if lumen else unreal.ReflectionMethod.NONE,
-                      lumen_final_gather_quality=detail, lumen_scene_detail=detail, lumen_scene_lighting_quality=detail)
-        for key, value in wanted.items():
-            put(settings, **{'override_' + key: True, key: value})
-        volume.set_editor_property('settings', settings)
+        bounced_light(volume, tunings[lights].update if shadows is None else 1.0, detail, lumen)
         put(fog, enable_volumetric_fog=haze)
         for group in ('GlobalIllumination', 'Reflection', 'Shadow', 'Effects', 'PostProcess'):
             console(f'sg.{group}Quality {quality}')

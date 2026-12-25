@@ -6,5 +6,6 @@ export interface ListedLight { id: string; universe: number; address: number; ch
 
 export async function lightList(event?: string, stage?: string) {
   const found = await findStage(event, stage);
-  return { name: `${found.event.id} / ${found.placement.stage.id}`, patch: JSON.parse(layout(buildStage(found.placement.stage))) as { fixtures: ListedLight[] } };
+  const built = buildStage(found.placement.stage);
+  return { name: `${found.event.id} / ${found.placement.stage.id}`, event: found.event.id, stage: found.placement.stage.id, built, patch: JSON.parse(layout(built)) as { fixtures: ListedLight[] } };
 }

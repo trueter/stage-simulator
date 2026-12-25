@@ -15,20 +15,21 @@ export const flagLights: MakeExtra = world => {
   LAMPS.forEach(([x, z], i) => { for (const o of [body, lens, beam]) { o.setMatrixAt(i, new T.Matrix4().makeTranslation(x, 0, z)); if (o !== body) o.setColorAt(i, new T.Color(0, 0, 0)); } });
   for (const o of [body, lens, beam]) { o.frustumCulled = false; group.add(o); } group.visible = false; world.add(group);
 
-  return ({ scene, $, chips, css, calm }) => {
-    let flags = 0; const colour = new T.Color(), name = (n: number) => n.toLocaleString('en'), NOTE: Record<string, () => string> = {
+  return ({ scene, $, chips, css, group: part, calm }) => {
+    let flags = 0, live = false; const colour = new T.Color(), name = (n: number) => n.toLocaleString('en'), NOTE: Record<string, () => string> = {
       'LED garland': () => 'As planned: one pixel every 20 cm shines down into the cloth.',
       'A light in every flag': () => `A try-out: one pixel behind each flag, ${name(flags)} in all. The whole flag glows.`,
       Floodlights: () => `A try-out: ${LAMPS.length} colour lamps on the ground. Neighbouring flags share a lamp, so they cannot have colours of their own.`,
       'Black light': () => `A try-out: ${LAMPS.length} black lights on the ground. The cloth stays dark and the Om glows, if it is printed in ink that answers to black light.`,
     };
-    css('#flaglight .chips{margin-bottom:10px}#flaglight .chips+small{margin-top:2px}#flaglight small{margin-bottom:4px}#flaglight .sl input[type=color]{width:64px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}#flaglight p{margin:0 16px 10px}#flaglight :is(h2,small,.sl){margin-inline:16px}');
-    $('programs').insertAdjacentHTML('afterend', `<div id="flaglight" style="margin-inline:0"><h2>Prayer flags</h2><small>Lit by</small><div class="chips" id="fl-source"></div><p id="fl-note"></p><small>Pattern</small><div class="chips" id="fl-pattern"></div><small>Colours</small><div class="chips" id="fl-palette"></div>
-<label class="sl" id="fl-pick" hidden>Colour <input type="color" id="fl-one" value="#ff59b3"></label><label class="sl">Speed <input type="range" id="fl-speed" min="0" max="3" step=".05" value="${calm ? 0 : 1}"></label><label class="sl">Brightness <input type="range" id="fl-level" min="0" max="1.5" step=".05" value="1"></label></div>`);
+    css('#flaglight .sl input[type=color]{width:64px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}');
+    const { box, say } = part('flaglight', 'Prayer flags', 'live');
+    box.insertAdjacentHTML('beforeend', `<small>Lit by</small><div class="chips" id="fl-source"></div><p id="fl-note"></p><small>Pattern</small><div class="chips" id="fl-pattern"></div><small>Colours</small><div class="chips" id="fl-palette"></div>
+<label class="sl" id="fl-pick" hidden>Colour <input type="color" id="fl-one" value="#ff59b3"></label><label class="sl">Speed <input type="range" id="fl-speed" min="0" max="3" step=".05" value="${calm ? 0 : 1}" data-unit="×"><output></output></label><label class="sl">Brightness <input type="range" id="fl-level" min="0" max="1.5" step=".05" value="1" data-unit="%"><output></output></label>`);
     // the demo chooses for the flags while it plays, until somebody picks something; when it ends, their own choice is back
-    let mine: FlagLook = { ...PLANNED }, led = false;
-    const mark = ({ source, pattern, palette }: FlagLook) => { marks.source(source); marks.pattern(pattern); marks.palette(palette); $('fl-pick').hidden = palette !== ONE_COLOUR; $('fl-note').textContent = NOTE[source](); };
-    const pick = (part: Partial<FlagLook>) => { mine = { ...(led ? flagLight.look : mine), ...part }; led = false; chooseFlags(mine); mark(mine); };
+    let mine: FlagLook = { ...PLANNED }, cued: FlagLook = PLANNED, led = false;
+    const mark = ({ source, pattern, palette }: FlagLook) => { marks.source(source); marks.pattern(pattern); marks.palette(palette); $('fl-pick').hidden = palette !== ONE_COLOUR; $('fl-note').textContent = NOTE[source](); say(source); };
+    const pick = (part: Partial<FlagLook>) => { mine = { ...(led ? flagLight.look : mine), ...part }; led = false; if (!live) chooseFlags(mine); mark(mine); };
     const marks = { source: chips('fl-source', Object.keys(SOURCES), source => pick({ source })), pattern: chips('fl-pattern', PATTERNS, pattern => pick({ pattern })), palette: chips('fl-palette', PALETTES, palette => pick({ palette })) };
     const rgb = (hex: string) => { const v = parseInt(hex.slice(1), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255].map(c => c / 255); }; mine.one = rgb($('fl-one').value);
     $('fl-one').oninput = (e: any) => pick({ one: rgb(e.target.value) }); $('fl-speed').oninput = (e: any) => { flagLight.speed = +e.target.value; }; flagLight.speed = +$('fl-speed').value; $('fl-level').oninput = (e: any) => { flagLight.level = +e.target.value; };
@@ -36,10 +37,11 @@ export const flagLights: MakeExtra = world => {
       built(stage) { flags = (stage.plan as Plan).flags; placeLamps(scene.pixels); mark(flagLight.look); },
       demoStarts() { led = true; },
       demoCue({ flags: look }) {
-        if (!led) return; const next: FlagLook = { ...PLANNED, one: mine.one, ...look }; chooseFlags(next); mark(next);
+        if (!led) return; const next = cued = { ...PLANNED, one: mine.one, ...look } as FlagLook; if (live) return; chooseFlags(next); mark(next);
         const words = [next.source !== PLANNED.source && next.source, next.pattern !== AS_PROGRAM && next.pattern].filter(Boolean); return words.length ? `Flags: ${words.join(', ')}` : undefined;
       },
-      demoEnds() { if (led) { led = false; chooseFlags(mine); mark(mine); } },
+      demoEnds() { if (led) { led = false; if (!live) chooseFlags(mine); mark(mine); } },
+      live(on) { live = on; if (on) chooseFlags({ ...PLANNED }); else { const next = led ? cued : mine; chooseFlags(next); mark(next); } }, // the light data describes the garland, so nothing else may light the flags
       update(dt) {
         stepFlags(dt, led ? 1 : undefined); scene.cloth.set(...cloth()); const shown = LAMPS.map((_, i) => lampColour(i)); group.visible = !!shown[0]; if (!group.visible) return; const k = .35 + .65 * scene.night;
         shown.forEach((c, i) => { const [r, g, b] = c!; lens.setColorAt(i, colour.setRGB(r * 3 + .05, g * 3 + .05, b * 3 + .05)); beam.setColorAt(i, colour.setRGB(r * k, g * k, b * k)); }); lens.instanceColor!.needsUpdate = beam.instanceColor!.needsUpdate = true;
