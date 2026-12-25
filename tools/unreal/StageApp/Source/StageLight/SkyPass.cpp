@@ -97,7 +97,7 @@ void FSkyPass::PostRenderBasePassDeferred_RenderThread(FRDGBuilder& GraphBuilder
 	if (!bShown) return;
 
 	const FIntRect Rect = UE::FXRenderingUtils::GetRawViewRectUnsafe(View);
-	const float Steep = float(View.ViewMatrices.GetProjectionMatrix().M[1][1]); // 1 / the tangent of half the angle from top to bottom
+	const float Steep = float(View.ViewMatrices.GetViewToClip().M[1][1]); // 1 / the tangent of half the angle from top to bottom
 	const Stage::Hour& H = Now.Hour;
 
 	FSkyPS::FParameters* Parameters = GraphBuilder.AllocParameters<FSkyPS::FParameters>();
