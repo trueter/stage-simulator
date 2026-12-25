@@ -102,7 +102,7 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, demo flight, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, demo flight, sandworms, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))));
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
@@ -150,6 +150,10 @@ export function addTools(server: McpServer) {
       second: z.number().min(0).optional().describe('Is there at once'), still: z.boolean().optional().describe('Flight, day, light demo and laser stand still. The camera can still move'), follow: z.boolean().optional().describe('Whether the camera flies along'),
     }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('flight', input))));
+  server.registerTool('play_dune', {
+    description: 'Brings sandworms to the plain around the stage, a joke from the stage page, or sends them away. One is beside the stage: it stands up between second 5 and 11, leaps between 17 and 22, and begins again after 26. A herd is further out. The camera flies there and drifts past them until somebody moves it. Ends the demo flight, and a pause or plan mode; the demo flight sends the worms away. For a picture of one moment: play, second, then set the camera or take_picture with a view or a place.',
+    inputSchema: z.object({ play: z.boolean().optional().describe('true lets them come, false sends them away'), second: z.number().min(0).optional().describe('Is there at once, and goes on from there') }), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('dune', input))));
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({
