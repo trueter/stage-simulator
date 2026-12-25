@@ -51,11 +51,24 @@ FString FStageData::Load()
 			Light.Parts.Add({int32(P[0]->AsNumber()), int32(P[1]->AsNumber()), float(P[2]->AsNumber())});
 		}
 	}
-	for (const auto& V : All->GetArrayField(TEXT("views")))
+	const auto Read = [&All](const TCHAR* Name, TArray<FStageView>& Out)
 	{
-		const TSharedPtr<FJsonObject> O = V->AsObject();
-		Views.Add({O->GetStringField(TEXT("name")), Place(O->GetArrayField(TEXT("at"))), Place(O->GetArrayField(TEXT("look"))), O->GetNumberField(TEXT("fov"))});
-	}
+		for (const auto& V : All->GetArrayField(Name))
+		{
+			const TSharedPtr<FJsonObject> O = V->AsObject();
+			FStageView& View = Out.AddDefaulted_GetRef();
+			View.Name = O->GetStringField(TEXT("name"));
+			View.At = Place(O->GetArrayField(TEXT("at")));
+			View.Look = Place(O->GetArrayField(TEXT("look")));
+			View.Fov = O->GetNumberField(TEXT("fov"));
+			View.Hour = O->GetNumberField(TEXT("hour"));
+			View.bHigh = O->GetBoolField(TEXT("high"));
+			for (const auto& Part : O->GetArrayField(TEXT("hide"))) View.Hide.Add(Part->AsString());
+		}
+	};
+	Read(TEXT("views"), Views);
+	Read(TEXT("moreViews"), MoreViews);
+	Marker = All->GetStringField(TEXT("marker"));
 	TArray<uint8> Bytes;
 	FBase64::Decode(All->GetStringField(TEXT("plan")), Bytes);
 	Plan.assign(Bytes.GetData(), Bytes.GetData() + Bytes.Num());

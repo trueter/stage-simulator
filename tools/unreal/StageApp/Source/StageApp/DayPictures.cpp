@@ -16,7 +16,12 @@ ADayPictures::ADayPictures() { PrimaryActorTick.bCanEverTick = true; }
 /** Metres with y up, as in the views of the stage page. */
 static FStageView ViewOf(const TCHAR* Name, const FVector& At, const FVector& Look, double Fov)
 {
-	return {Name, FVector(At.X, At.Z, At.Y) * 100, FVector(Look.X, Look.Z, Look.Y) * 100, Fov};
+	FStageView View;
+	View.Name = Name;
+	View.At = FVector(At.X, At.Z, At.Y) * 100;
+	View.Look = FVector(Look.X, Look.Z, Look.Y) * 100;
+	View.Fov = Fov;
+	return View;
 }
 
 void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky)
@@ -34,6 +39,12 @@ void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageS
 	Add(ViewOf(TEXT("East"), FVector(0, 2, 22), FVector(4, 5, 60), 50), {TEXT("Dawn"), TEXT("Sunrise"), TEXT("Afternoon"), TEXT("Night")});
 	Add(ViewOf(TEXT("West"), FVector(4, 2, -16), FVector(-10, 5, -56), 50), {TEXT("Midday"), TEXT("Sunset"), TEXT("Dusk")});
 	Add(ViewOf(TEXT("Up"), FVector(0, 2, 16), FVector(-8, 14, 26), 60), {TEXT("Midday"), TEXT("Night")});
+	const TPair<const TCHAR*, TArray<FString>> Others[] = {
+		{TEXT("Streets"), {TEXT("Midday"), TEXT("Dusk"), TEXT("Night")}}, {TEXT("From above"), {TEXT("Midday")}}, {TEXT("Open plain"), {TEXT("Afternoon")}}, {TEXT("Sunrise"), {TEXT("Sunrise")}},
+		{TEXT("Sunset"), {TEXT("Sunset")}}, {TEXT("Runners' mountain"), {TEXT("Afternoon")}}, {TEXT("Lounge"), {TEXT("Dusk")}}, {TEXT("Night sky"), {TEXT("Night")}}};
+	for (const auto& Other : Others)
+		for (const FStageView& From : Data.MoreViews)
+			if (From.Name == Other.Key) Add(From, Other.Value);
 }
 
 void ADayPictures::Tick(float Seconds)

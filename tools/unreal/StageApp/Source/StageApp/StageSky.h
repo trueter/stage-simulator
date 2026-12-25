@@ -45,6 +45,13 @@ public:
 	FText PartOfDay() const;
 	const TArray<FMoment>& Moments() const { return Buttons; }
 
+	/** 0 by day, 1 at night. */
+	float Night() const { return Now.Night; }
+	/** How high up the camera is: 0 anywhere near the stage, 1 where the whole city lies below. */
+	float High() const { return Up; }
+	/** The compass direction of an arrow over the plain, in radians: 0 is north, a quarter turn is east. */
+	double Compass(const FVector& Ahead) const { return FMath::Atan2(Ahead.X * East.X + Ahead.Y * East.Y, Ahead.X * North.X + Ahead.Y * North.Y); }
+
 	float Clouds() const { return CloudShare; }
 	float Haze() const { return HazeShare; }
 	void SetClouds(float Share);
@@ -60,7 +67,8 @@ private:
 	Stage::Balance Balance{};
 	double Clock = 23, From = 0, Way = 0, Glide = 1; // Glide: from 0 to 1 on the way
 	double Passed = 0; // seconds that the clouds have moved
-	float CandelaPerUnit = 10, CloudShare = .55f, HazeShare = .4f;
+	float CandelaPerUnit = 10, CloudShare = .55f, HazeShare = .4f, Up = 0;
+	FVector2f North = FVector2f(1, 0), East = FVector2f(0, 1);
 	bool bChanged = true;
 	TSharedPtr<FSkyPass, ESPMode::ThreadSafe> Pass;
 

@@ -12,6 +12,7 @@ class AStageCamera;
 class AStageShow;
 class AStageSky;
 struct FStageData;
+struct FStageView;
 
 class SStageOverlay : public SCompoundWidget
 {
@@ -25,6 +26,10 @@ public:
 	bool IsPaused() const { return bPaused; }
 
 	void TogglePause();
+	/** Ends a pause. */
+	void GoOn() { if (bPaused) TogglePause(); }
+	/** Flies to a view, or is there at once. Ends a pause: whoever wants to see something else wants to see it. */
+	void LookFrom(const FStageView& View, bool bAtOnce = false);
 
 	/** Opens the measured drawing. */
 	TFunction<void()> OnPlan;
@@ -85,11 +90,12 @@ private:
 	FString ViewName;
 	double LogShown = 0; // seconds that the place of a finished log still shows
 	double Idle = 0, Asked = 1;
+	float Clear = 1; // how much of the buttons shows
 	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bMore = false;
 };
 
 /** Between a window and the whole screen. */

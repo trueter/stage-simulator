@@ -13,7 +13,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | Shift and drag, or drag with the right button | Moves sideways, up and down |
 | Option and drag, on Windows Alt and drag | Looks around from where you stand |
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
-| 1 to 9, or the buttons | Flies to a view |
+| 1 to 9, or the buttons | Flies to a view. More views has the other eight of the stage page, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city |
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them |
 | T, or Time of day | Clock, clouds and haze, and buttons for the best moments from sunrise to night |
@@ -153,13 +153,19 @@ The app opens at 23:00, as before. The sky, the sun, the mountains and the light
 - `sky.ts` asks the page's own code (`packages/core/src/sky.ts`) where sun, moon and stars stand and what light there is, for every minute of a day, and `app.ts` writes that to `Content/Data/sky.json`. Nothing about the sky is written down twice, and the app needs no JavaScript for it.
 - `Shaders/Sky.ush` is the page's sky shader for Unreal: clouds, sun, moon, 7,000 stars, the Milky Way and the outlines of nine mountain ranges. `Source/StageLight/SkyPass.cpp` draws it in one step wherever Unreal has drawn no surface, before light and haze. Stars are sorted into a grid, so a pixel asks only the few that are near it.
 - `Source/StageApp/StageSky.cpp` turns sun or moon, sets the light from the sky, the air and the exposure. The page dims its LEDs by day. Here they always give the same light, and by day sun and sky are 2.7 times as strong instead and the exposure is that much lower, which gives the same picture and leaves the LEDs alone (`Source/StageLight/SkyHours.h`).
-- `Scripts/ground.py` gives the ground the page's pattern of sand (`Shaders/Ground.ush`) and lays it out to the horizon, 10 km in every direction.
-
 `sky.test.ts` runs the shader on the processor and compares it with twelve pictures of the page's sky from midday to night, `Tests/sky.png`. They differ by 0 to 2.5%, most of it because clouds hide the stars here and do not on the page. If somebody changes the sky of the page, this test fails and says what to do.
 
 On the M1 Max `./app.sh day` had 100 to 125 frames a second at all 23 stops, on 25 December 2026. At night the app had 98 to 114 over the nine views with the sky and 100 to 119 without, one run each.
 
-Not there yet: the streets and the dry grass on the plain.
+## The plain, its streets and the way back
+
+- `packages/core/src/plain.ts` knows where the streets run on the stage and where every tuft of dry grass stands. The page draws with it, and `plain.ts` writes the same for the app: two pictures that say how much of a spot is street, one sharp for 340 metres round the stage and one for the whole city, and one tuft with the places of all 1,500.
+- `Shaders/Ground.ush` paints sand and streets as the page does. `Scripts/ground.py` puts it into a material. `StagePlain` lays the plain out to the horizon, 10 km in every direction, and builds the grass as one mesh.
+- More than 100 metres up, `StageSky` thins the haze, and at night it lets in more light, as the page does. A sign shows where the stage is.
+- The compass at the lower left turns with the camera: its top is where you look. `StageMarks` draws it and the sign.
+- The view From above takes the tent away until the next view.
+
+`sky.test.ts` compares the paint of the plain with four pictures of the page's (`Tests/ground.png`), from the ground to 1,500 metres up: 0 to 2.4% apart, without light and with an even colour in place of the painted sand. It also checks that every corner of the 24,000 blades is where the page has it.
 
 ## One shader for all LEDs
 

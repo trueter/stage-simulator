@@ -5,7 +5,7 @@
 //   node tools/unreal/StageApp/windows.ts test    runs the packaged app with a moving test signal that stays on this PC, measures the speed and takes pictures
 //   node tools/unreal/StageApp/windows.ts test run   the same without packaging
 //   node tools/unreal/StageApp/windows.ts plan    uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
-//   node tools/unreal/StageApp/windows.ts day     goes through a whole day, measures the speed and takes pictures, about two and a half minutes. day run: without packaging
+//   node tools/unreal/StageApp/windows.ts day     goes through a whole day, measures the speed and takes pictures, about three and a half minutes. day run: without packaging
 //   node tools/unreal/StageApp/windows.ts drops   what the last log of slow frames says. Control and G in the app starts and ends one
 // The first time it also builds the stage itself (StageTest), and again when that has changed.
 // UNREAL_ENGINE=<path to the folder Engine> if the Epic Games Launcher does not know the engine.
@@ -139,7 +139,7 @@ const resultSince = (began: number) => kept.map(place => path.join(place, 'Pictu
 const TRIES = {
   test: { as: '-StageTest', light: 'sacn', says: 'Measuring, a bit more than a minute' },
   plan: { as: '-StagePlanTest', light: 'none', says: 'Trying plan mode, less than a minute' },
-  day: { as: '-StageDay', light: 'none', says: 'Going through a day, about two and a half minutes' },
+  day: { as: '-StageDay', light: 'none', says: 'Going through a day, about three and a half minutes' },
 };
 function test(packaged: boolean, what: keyof typeof TRIES) {
   const program = packaged ? path.join(app, 'StageApp.exe') : path.join(findEngine(), 'Binaries', 'Win64', 'UnrealEditor.exe');
