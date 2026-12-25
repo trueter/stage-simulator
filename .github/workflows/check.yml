@@ -25,7 +25,7 @@ jobs:
       matrix:
         include:
           - { name: Linux, on: ubuntu-24.04 }
-          - { name: Mac, on: macos-26 }
+          - { name: Mac, on: macos-26-intel } # GitHub had too few machines with an Apple chip in December 2026, and gave up after 15 minutes
           - { name: Windows, on: windows-2025 }
     defaults:
       run:

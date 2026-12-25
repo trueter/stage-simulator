@@ -1,0 +1,14 @@
+Why Not Stage uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
+
+
+Agreement for using the app
+
+You may use this app free of charge. By using it you agree to the following.
+
+1. The app is provided "as is". Its makers and Epic Games, Inc. give no representations, warranties or conditions of any kind, express or implied, about the app or the Unreal Engine code in it. That includes warranties of merchantability, fitness for a particular purpose and non-infringement.
+2. As far as the law allows, its makers and Epic Games, Inc. are not liable for any damage or loss that comes from the app or from the Unreal Engine code in it, or from using them or not being able to use them.
+3. You may use the Unreal Engine code only as a part of this app. You may not take it out, or take it apart, except where the law allows that in spite of this agreement.
+
+Many sizes in the model are assumed, not measured. Do not build, rig or wire anything after the app alone.

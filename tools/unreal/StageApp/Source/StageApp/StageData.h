@@ -48,4 +48,6 @@ struct FStageData
 
 	/** Empty if it worked, otherwise what went wrong. */
 	FString Load();
+	/** Of the app, such as 0.1.0. version.ts says what else it can be. */
+	static const FString& Version();
 };
