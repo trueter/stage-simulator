@@ -29,8 +29,8 @@ export function shelf({ box, order, starred, star, pick, wanted }: ShelfOptions)
     sort,
     /** Marks the one that is on now, or none. */
     mark(name: string) { chosen = name; for (const c of cards.values()) c.button.setAttribute('aria-pressed', String(c.name === name)); },
-    /** Brings the marked card into sight, without moving the page. */
-    reveal() { const c = cards.get(chosen)?.card; if (!c || !box.clientWidth) return; if (box.scrollWidth > box.clientWidth + 1) box.scrollLeft = c.offsetLeft - (box.clientWidth - c.offsetWidth) / 2; },
+    /** Brings the marked card into sight. */
+    reveal() { cards.get(chosen)?.card.scrollIntoView({ block: 'nearest', inline: 'center' }); },
     /** The pictures no longer show what is there. */
     stale() { for (const c of cards.values()) { c.fresh = false; ask(c); } },
   };

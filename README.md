@@ -26,11 +26,19 @@ Both copy the smallest working stage, one box with one LED strip, from `events/s
 
 The prayer grove was built from a single picture. Its sizes are measured in that picture, except the flags, which follow the drawing for the factory. Its place and month are not known yet: `events/prayer-grove/site/site.ts` uses Berlin in June. Its six drums can be played on the page, and every beat runs through the lights. Under Lights, the part "Prayer flags" compares ways to light the flags: the planned LED garland, a light in every flag, floodlights and black light, each with its own patterns and colours. Only the garland is in the plan and in the exported files.
 
-Every page has the same frame: title and clock at the top left, full screen at the bottom left, play buttons at the bottom right, panels below or beside the picture. An event adds its own things to it through `extras` in its `main.ts`. For example, Why Not has a compass (`compass` from `@stage/viewer`) and Play Dune (`playButton` in `extras/dune.ts`). On a phone held upright, full screen turns the picture on its side.
+Every page has the same frame: title and clock at the top left, full screen at the bottom left, play buttons at the bottom right, panels below or beside the picture. An event adds its own things to it through `extras` in its `main.ts`. For example, Why Not has a compass (`compass` from `@stage/viewer`) and Play Dune (`playButton` in `extras/dune.ts`), and the grove adds a part to the Lights panel (`group` in `extras/flag-lights.ts`) and its drums to the place that is always in sight there (`quick`, in `extras/play-drums.ts`). On a phone held upright, full screen turns the picture on its side.
 
 While a stage loads, its page already shows the frame, a picture of the stage and how far it is. `tools/shell` puts them into `index.html`. The picture is `poster-wide.webp` and `poster-tall.webp` in the event's folder; take it again with `pnpm poster <event>` when the opening view has changed. An event without these files loads the same way, without a picture.
 
 In the measured drawing (`#plan`), anyone can measure by hand: click two points. They snap to corners, middles of edges, ends of measurements and a grid. Alt takes any point, and Shift keeps the line straight, or goes straight up from a spot in the 3D drawing. These measurements stay in the browser they were made in.
+
+### The page
+
+- **Panels.** The tab that is open closes with a second tap, and on a wide screen also with the handle between picture and panel. Without a panel the picture has all the room. On an upright phone the panel is a sheet: pull its handle up for more, down for less.
+- **Views and programs** are cards with a picture. The star makes a favourite, which comes first the next time the panel opens. The browser remembers the last camera and program that someone picked, for each stage; a demo does not change them.
+- **The demo** has pause, previous, next and Follow camera. A drag, a pinch or a turn of the wheel lets go of the camera, a tap on a light does not. Whoever has let go stays where they are, also when they jump in the demo, until they press Follow camera. For people who asked their device for less motion the camera does not fly: Follow camera then shows one picture for each part.
+- **Fixtures** is for whoever patches the lights. Search by name, `u12` for a universe, `ch 100` for a channel or `12.100` for both; strips that run on into the next universe are found in each of them. A light can be shown alone, or its whole group, and a white pixel can run along it while the page says which channel it is on. It shows [live light data](#live-light-data) too. None of this changes the show or sends anything to a light.
+- **Graphics**, under Setup. Auto draws everything and makes the picture less sharp while frames are slow, and sharp again after some seconds of fast ones. Battery saver, Balanced and Ultra stay as they are. Edges, glow, shadows, people and plants differ as well (`packages/renderer/src/quality.ts`).
 
 Two stages of one event share its place, sun and streets. A stage somewhere else is a new event.
 
@@ -55,7 +63,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | --- | --- |
 | `pnpm export [event] [stage]` | Writes `stage.glb`, the mapping files, the light list, the pixel positions and the lights for MadMapper. For Unity, flip x. |
 | `pnpm check [event] [stage]` | Finds lights without a zone, overlapping addresses, a demo flight that comes too close to something, and exports that no longer match. |
-| `pnpm bridge [event] [stage]` | Receives sACN or Art-Net and shows the pixel colours on a test page, http://localhost:8090. |
+| `pnpm bridge [event] [stage]` | Receives sACN or Art-Net for the stage page and for Unreal. A test page shows the pixel colours: http://localhost:8090. |
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
 | `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
@@ -64,7 +72,20 @@ Without names, commands use AfrikaBurn and its first stage; `check` looks at eve
 
 Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. Nothing runs on GitHub.
 
-MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac. The stage page is not connected to the bridge yet.
+MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac.
+
+### Live light data
+
+The stage page shows what MadMapper or a lighting desk sends as Art-Net or sACN:
+
+    pnpm bridge afrikaburn-2027 why-not
+    pnpm dev afrikaburn-2027
+
+Then switch on Fixtures > Live light data > Show what the bridge receives. The LEDs and the light round them come from the same data. The laser and the tent video are not part of it, so they stay off meanwhile. When the source stops, the last light stays and the page says so; when the bridge stops, the page plays its own program again and keeps trying to reach the bridge. Tested on 25 December 2026 with `pnpm fake-madmapper` over both protocols, not yet with MadMapper itself.
+
+- The bridge and the page must have the same stage with the same addresses. After a change of sizes under Setup that moves an address, the page shows no live light until the original sizes are back.
+- The bridge can be reached only from the computer it runs on, and only by pages from that computer. For a stage page on the web, name its address: `pnpm bridge afrikaburn-2027 why-not --allow https://stage.example.com`. Some browsers still refuse, or ask first.
+- To try it without MadMapper, on this computer only: `pnpm bridge afrikaburn-2027 why-not --interface 127.0.0.1` and `pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1`. Never run `fake-madmapper sacn` without `--interface 127.0.0.1` on a network with real lights: it would light them.
 
 ### MadMapper
 

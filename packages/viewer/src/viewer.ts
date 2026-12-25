@@ -83,7 +83,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function play(on: boolean) {
     if (!playback || on === playback.on) return;
     if (on) {
-      for (const x of extras) x.demoStarts?.(); if (scene.high) go(first); playback.start(!calm); told = -1; const at = flight!.at(playback.t), long = MathUtils.clamp(cam.position.distanceTo(new Vector3(...at.p)) / 4, 2.5, 5);
+      clearInterval(gliding); for (const x of extras) x.demoStarts?.(); if (scene.high) go(first); playback.start(!calm); told = -1; const at = flight!.at(playback.t), long = MathUtils.clamp(cam.position.distanceTo(new Vector3(...at.p)) / 4, 2.5, 5);
       join(long); turning = { from: playback.t, long, by: (scene.hour - at.hour % 24 + 36) % 24 - 12 }; if (!roomy.matches) tab(null); scene.reveal(); groups(); shelves.views.mark('');
     } else { playback.stop(); demoLaser = {}; joining = turning = null; for (const x of extras) x.demoEnds?.(); cam.userData.fov ||= 56; laserUi(); }
     playing(on); playUi();
@@ -171,9 +171,9 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   $('reset').onclick = () => { sizes = { ...original }; sizeInputs(); rebuild(); };
   /** Every slider says its value beside it. */
   function values() { for (const i of document.querySelectorAll<HTMLInputElement>('input[type=range][data-unit]')) { const o = i.parentElement!.querySelector('output')!, say = () => { const { unit } = i.dataset; o.textContent = unit === '%' ? Math.round(+i.value * 100) + '%' : unit === '×' ? (+i.value).toFixed(2).replace(/0$/, '') + '×' : i.value + unit; }; i.addEventListener('input', say); say(); } }
-  /** Hides the controls for things this stage does not have. */
   /** Adds a part to the Lights panel that opens and closes, such as the prayer flags. Gives back the place for its controls and a function that says in a few words how it is set. */
   function group(id: string, title: string, by = '') { const d = document.createElement('details'), top = document.createElement('summary'), now = document.createElement('small'); d.id = id; if (by) d.dataset.by = by; top.append(title, now); d.append(top); $('parts').prepend(d); return { box: d, say: (text: string) => { now.textContent = text; } }; }
+  /** Hides the controls for things this stage does not have. */
   function fit() {
     const { fixtures, meshes, laser } = scene.stage, spirals = fixtures.some(f => f.spiral), poles = fixtures.some(f => f.role === 'pole'), hide = (id: string, gone: boolean) => { $(id).hidden = gone; };
     hide('play', !flight); hide('l-folk', !def.crowd); hide('l-proj', !meshes.some(m => m.mat === 'tent')); hide('wire', !spirals && !poles); hide('target', !spirals || !poles); hide('sign', !fixtures.some(f => f.sign)); tabs.find(b => b.getAttribute('aria-controls') === 'p-laser')!.hidden = !def.laser || !laser;
