@@ -12,6 +12,7 @@
 #include "StageLaser.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageWorms.h"
 #include "UnrealClient.h"
 
 ADayPictures::ADayPictures() { PrimaryActorTick.bCanEverTick = true; }
@@ -27,13 +28,14 @@ static FStageView ViewOf(const TCHAR* Name, const FVector& At, const FVector& Lo
 	return View;
 }
 
-void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser, AStageShow* InShow, AStageFlight* InFlight)
+void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageSky* InSky, AStageLaser* InLaser, AStageShow* InShow, AStageFlight* InFlight, AStageWorms* InWorms)
 {
 	Camera = InCamera;
 	Sky = InSky;
 	Laser = InLaser;
 	Show = InShow;
 	Flight = InFlight;
+	Worms = InWorms;
 	Began = FPlatformTime::Seconds();
 	const auto Add = [&](const FStageView& From, const TArray<FString>& Only)
 	{
@@ -62,6 +64,8 @@ void ADayPictures::Begin(const FStageData& Data, AStageCamera* InCamera, AStageS
 	Stops.Add({Roof, 23, TEXT("Tent without a video"), -1});
 	for (int32 I = 1; I <= 3; I++) Stops.Add({Roof, 23, FString::Printf(TEXT("Tent, light demo %d"), I), -1, I});
 	for (const double Second : {15., 45., 68., 100., 112., 140., 170., 195.}) Stops.Add({FStageView(), 0, FString::Printf(TEXT("Demo flight, %.0f s"), Second), 0, -1, Second});
+	const struct { const TCHAR* Name; double Hour, Second; } Dunes[] = {{TEXT("Dune, midday"), 12.5, 8}, {TEXT("Dune, sunset"), 18.3, 19.6}, {TEXT("Dune, night"), 23, 22.2}, {TEXT("Dune, afternoon"), 16, 21.9}}; // it looks round, leaps, and lands twice
+	for (const auto& Dune : Dunes) Stops.Add({InWorms->View(), Dune.Hour, Dune.Name, -1, 1, -1, Dune.Second});
 }
 
 void ADayPictures::Tick(float Seconds)
@@ -85,12 +89,17 @@ void ADayPictures::Tick(float Seconds)
 		if (Stops[At].Second < 0) Sky->SetHour(Stops[At].Hour);
 		Laser->TurnOn(Stops[At].Pattern >= 0);
 		Laser->SetPattern(Stops[At].Pattern);
-		if (Show.IsValid() && Stops[At].Demo >= 0) Show->Pick(Stops[At].Demo); // nothing puts it back: after these stops come only those of the flight
+		if (Show.IsValid() && Stops[At].Demo >= 0) Show->Pick(Stops[At].Demo); // nothing puts it back: after these stops come only those that pick a demo of their own
 		if (Flight.IsValid() && Stops[At].Second >= 0) // it flies on, and is there when the picture is taken
 		{
 			Flight->Stop();
 			Flight->Play();
 			Flight->Seek(Stops[At].Second - Settle - Measure);
+		}
+		if (Worms.IsValid() && Stops[At].Dune >= 0)
+		{
+			Worms->Play();
+			Worms->Seek(Stops[At].Dune - Settle - Measure);
 		}
 	}
 	if (At < 0) return;

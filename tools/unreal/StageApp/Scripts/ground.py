@@ -1,4 +1,4 @@
-"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, and the pictures that sky and plain are made of. For level.py."""
+"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, the sandworms, and the pictures that sky and plain are made of. For level.py."""
 import json
 import os
 
@@ -7,6 +7,7 @@ import unreal
 from rig import PROBLEMS, PROJECT, put
 
 HERE = '/Game/Sky'
+WORMS = 10  # the one beside the stage with those of FAR in the page's worms.ts
 
 
 def texture_of(part, kind):
@@ -78,9 +79,10 @@ class Sheet:
         self.material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, HERE, unreal.Material, unreal.MaterialFactoryNew())
         put(self.material, **values)
 
-    def wire(self, source, target, socket):
-        if not unreal.MaterialEditingLibrary.connect_material_expressions(source, '', target, socket):
-            PROBLEMS.append(f'{self.name}: could not connect {source.get_name()} to {target.get_name()} {socket}')
+    def wire(self, source, target, *sockets):
+        """sockets: the names that the socket may have."""
+        if not any(unreal.MaterialEditingLibrary.connect_material_expressions(source, '', target, socket) for socket in sockets):
+            PROBLEMS.append(f'{self.name}: could not connect {source.get_name()} to {target.get_name()} {sockets[0]}')
 
     def node(self, kind, wires=(), **values):
         self.count += 1
@@ -212,3 +214,66 @@ def tent(cloth):
     shows = sheet.code(text, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 'Video', None, At=node('TruncateLWC', (('', node('WorldPosition')),)), Normal=node('VertexNormalWS'), Side=node('TwoSidedSign'), Paint=paint,
                        Flowed=node('ScalarParameter', parameter_name='Flowed'), Strength=node('ScalarParameter', parameter_name='Strength'), Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **colours)
     return sheet.end(base_color=paint, roughness=node('Constant', r=.95), emissive_color=shows)
+
+
+def moved(name, **values):
+    """A material that bends one shape for each of those who have a row in Table, see MovedMesh.h. Gives back the sheet, what its code needs to find a row, and where a corner was made."""
+    numbers = dict(parameter_name='Table', texture=unreal.load_asset(f'{HERE}/StreetsNear'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)  # any picture of numbers. The app puts in its own
+    sheet = Sheet(name, used_with_instanced_static_meshes=True, **values)
+    return sheet, sheet.node, dict(Table=sheet.node('TextureObjectParameter', **numbers), Who=sheet.node('PerInstanceCustomData')), sheet.node('PreSkinnedPosition')
+
+
+def before(sheet, rows):
+    """How many rows further down everybody was in the last frame: 0 for now. From both, Unreal knows how a corner has moved."""
+    then = sheet.node('PreviousFrameSwitch')
+    sheet.wire(sheet.node('Constant', r=0), then, 'CurrentFrame', 'Current Frame')
+    sheet.wire(sheet.node('Constant', r=rows), then, 'PreviousFrame', 'Previous Frame')
+    return then
+
+
+def between(sheet, file, text, kind, about, **inputs):
+    """Worked out for every corner, and blended from one to the next."""
+    return sheet.node('VertexInterpolator', (('', sheet.code(text, kind, about, file, **inputs)),))
+
+
+def worms(noise):
+    """The sandworms of StageWorms.cpp and the sand that they throw up. Shaders/Worm.ush bends their skin, and puts every cloud of sand in its place as a square that faces the camera. noise: the texture."""
+    output, colour = unreal.CustomMaterialOutputType, dict(sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE, texture=noise)
+
+    def light(sheet, *names):
+        return {name: sheet.node('VectorParameter', parameter_name=name) for name in names}
+
+    sheet, node, worm, made = moved('M_Worm', two_sided=True, tangent_space_normal=False)
+    first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))  # the four numbers of a corner, see WormBody
+    skin, bent = dict(worm, First=first, Second=second), 'WormBody(Table, Who{}, float4(First, Second))'
+    faces = between(sheet, 'Worm', f'return {bent.format("")}.Faces;', output.CMOT_FLOAT3, 'Faces', **skin)
+    about = between(sheet, 'Worm', f'return {bent.format("")}.About;', output.CMOT_FLOAT4, 'About', **skin)
+    coarse, finer = (node('TextureSample', (('UVs', sheet.code(f'return About.yx * float2({u}f, {v}f);', output.CMOT_FLOAT2, 'Grain', None, About=about)),), **colour) for u, v in ((.32, .11), (1.27, .6)))
+    here, eye = (node('TruncateLWC', (('', node(kind)),)) for kind in ('WorldPosition', 'CameraPositionWS'))
+    facing = sheet.code('\n'.join((
+        'const float3 Flat = normalize(cross(ddx(At), ddy(At)) + 1e-9f);',
+        'return WormFacing(About, Finer.r, normalize(Faces + 1e-5f), dot(Flat, Eye - At) < 0 ? -Flat.xzy : Flat.xzy).xzy;')), output.CMOT_FLOAT3, 'Facing', 'Worm', About=about, Finer=finer, Faces=faces, At=here, Eye=eye)
+    paint = sheet.code('return WormHide(About, Coarse.r, Finer.r, normalize(Faces + 1e-5f).y);', output.CMOT_FLOAT3, 'Hide', 'Worm', About=about, Coarse=coarse, Finer=finer, Faces=faces)
+    sheet.end(
+        world_position_offset=sheet.code(f'return {bent.format(" + Then")}.At.xzy * 100 - Made;', output.CMOT_FLOAT3, 'Body', 'Worm', **skin, Made=made, Then=before(sheet, WORMS)),
+        normal=facing,
+        base_color=paint,
+        emissive_color=sheet.code('return Paint * WormGlow(At.xzy / 100, Facing.xzy, Moon, Lamps) * (Candela / 3.14159265f);', output.CMOT_FLOAT3, 'Glow', 'Worm', Paint=paint, At=here, Facing=facing, Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **light(sheet, 'Moon', 'Lamps')),
+        roughness=node('Constant', r=1),
+        specular=node('Constant', r=0))
+
+    sheet, node, worm, made = moved('M_Sand', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True)
+    first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))
+    cloud = dict(worm, First=first, Second=second, Made=made)  # Made: half a metre to each side, and one metre up for the clods of a landing
+    found = 'const FWormSand Its = WormSand(Table, Who, float4(First, Second), Made.z / 100);'
+    eye = node('TruncateLWC', (('', node('CameraPositionWS')),))
+    seen = between(sheet, 'Worm', f'{found} return float4(Made.xy / 50, Its.Dense, Made.z / 100);', output.CMOT_FLOAT4, 'Seen', **cloud)
+    lit = between(sheet, 'Worm', f'{found} return WormSandLight(Its.At, Key, Above, Moon, Lamps);', output.CMOT_FLOAT3, 'Light', **cloud, **light(sheet, 'Key', 'Above', 'Moon', 'Lamps'))
+    sheet.end(
+        world_position_offset=sheet.code('\n'.join((
+            found,
+            'const float3 Middle = Its.At.xzy * 100;',
+            'const float Wide = WormSandWide(Its, max(dot(Middle - Eye, ResolvedView.ViewForward), 50) / 100, ResolvedView.ViewToClip[1][1]);',
+            'return Middle + (ResolvedView.ViewRight * Made.x + ResolvedView.ViewUp * Made.y) * Wide - Made;')), output.CMOT_FLOAT3, 'Sand', 'Worm', **cloud, Eye=eye),
+        emissive_color=sheet.code('return WormSandPaint(Seen.w) * Light * (1.15f * Candela / 3.14159265f);', output.CMOT_FLOAT3, 'Paint', 'Worm', Seen=seen, Light=lit, Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0)),
+        opacity=sheet.code('return Seen.z * WormStep(1, .1f, length(Seen.xy)) * Fade;', output.CMOT_FLOAT1, 'Dense', 'Worm', Seen=seen, Fade=node('DepthFade', fade_distance_default=40.0)))  # it does not end in a line where it meets the ground
