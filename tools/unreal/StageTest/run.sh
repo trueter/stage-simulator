@@ -3,6 +3,7 @@
 # After that:
 #   ./run.sh speed       measures the speed at several quality levels
 #   ./run.sh live        shows live light data (Art-Net or sACN) and stays open
+#   ./run.sh material    only makes the material for live light, which the app needs, and closes
 #   ./run.sh live-test   measures the speed with a moving test signal
 # UNREAL=<path to UnrealEditor> if the engine is not in the usual place, nor in ~/dev/unreal.
 # STAGE_TUNING=update=4 ./run.sh live   other lights and settings, see choose() in Scripts/tuning.py
@@ -11,7 +12,7 @@ mode=${1:-simple}
 script=build result=report
 case $mode in
   speed) script=speed result=speed ;;
-  live | live-test) script=live result=live ;;
+  live | live-test | material) script=live result=live ;;
 esac
 editor=$UNREAL
 for place in "/Users/Shared/Epic Games" "$HOME/dev/unreal"; do
@@ -23,7 +24,7 @@ out="$here/Saved/StageTest/$mode"
 report="$out/$result.json"
 rm -f "$report" # so that only a report of this run counts
 cp "$here/Config/DefaultEngine.template.ini" "$here/Config/DefaultEngine.ini" # Unreal writes a security token into the copy, which git ignores
-if [ "$script" = live ]; then # the helper that receives the light data, and for the test one that sends some
+if [ "$script" = live ] && [ "$mode" != material ]; then # the helper that receives the light data, and for the test one that sends some
   mkdir -p "$out"
   bridge="$here/../../bridge" node=node
   command -v mise >/dev/null && node="mise exec -- node"

@@ -100,7 +100,7 @@ MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through t
 2. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`.
 3. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
 
-Only code on `main` is built. The folder is made once with `git worktree add --detach ../stage-release origin/main`. On a Mac, the stage has to be built in it first, as the app's README says.
+Only code on `main` is built. The folder is made once with `git worktree add --detach ../stage-release origin/main`.
 
 ### Live light data
 

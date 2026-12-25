@@ -58,7 +58,10 @@ if (how !== 'upload') {
   console.log(`Building ${version} for ${system}…`);
   const env = { STAGE_VERSION: version };
   show('pnpm', ['install', '--frozen-lockfile'], { shell: system === 'Windows' });
-  if (system === 'Mac') show('sh', [path.join(app, 'app.sh')], { env }); else show(process.execPath, [path.join(app, 'windows.ts')], { env });
+  if (system === 'Mac') {
+    for (const mode of ['simple', 'material']) show('sh', [path.join(app, '../StageTest/run.sh'), mode]); // app.sh does not notice when the stage has changed, windows.ts does
+    show('sh', [path.join(app, 'app.sh')], { env });
+  } else show(process.execPath, [path.join(app, 'windows.ts')], { env });
 
   fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(inside, { recursive: true });
   fs.copyFileSync(path.join(here, 'licence.txt'), path.join(inside, 'Licence.txt'));
