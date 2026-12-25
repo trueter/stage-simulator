@@ -9,62 +9,30 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "PipelineStateCache.h"
+#include "ProcessorTime.h"
 #include "RenderTimer.h"
 #include "UObject/UObjectGlobals.h"
 
-#if PLATFORM_MAC
-#include <libproc.h>
-#include <mach/mach.h>
-#include <mach/mach_time.h>
-#include <unistd.h>
-#endif
-
 static constexpr int32 Lead = 3, Trail = 2; // frames before and after a drop that are written too
-
-/** Ticks of all processors since the start of the computer: busy ones, and all. */
-static void ComputerTicks(uint64& Busy, uint64& All)
-{
-#if PLATFORM_MAC
-	host_cpu_load_info Load;
-	mach_msg_type_number_t Size = HOST_CPU_LOAD_INFO_COUNT;
-	if (host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, reinterpret_cast<host_info_t>(&Load), &Size) != KERN_SUCCESS) return;
-	Busy = uint64(Load.cpu_ticks[CPU_STATE_USER]) + Load.cpu_ticks[CPU_STATE_SYSTEM] + Load.cpu_ticks[CPU_STATE_NICE];
-	All = Busy + Load.cpu_ticks[CPU_STATE_IDLE];
-#endif
-}
 
 /** The three programs that took most of the processors since the call before, such as "Xcode 210%; Notion 35%". Looks at every program, so not for the thread that draws. */
 static FString BusiestPrograms()
 {
-	FString Out;
-#if PLATFORM_MAC
-	static TMap<int32, uint64> Before;
+	static TMap<uint32, double> Before;
 	static double At = 0;
-	static mach_timebase_info_data_t Base = [] { mach_timebase_info_data_t B; mach_timebase_info(&B); return B; }();
-	TArray<int32> All;
-	All.SetNumZeroed(4096);
-	All.SetNum(FMath::Clamp(proc_listallpids(All.GetData(), All.Num() * sizeof(int32)), 0, All.Num()));
 	const double Now = FPlatformTime::Seconds();
-	TMap<int32, uint64> After;
-	TArray<TPair<double, int32>> Most;
-	for (const int32 Program : All)
+	TMap<uint32, double> After;
+	TArray<TPair<double, FString>> Most;
+	for (const Stage::FProgram& Program : Stage::OtherPrograms())
 	{
-		rusage_info_v2 Used;
-		if (Program == getpid() || proc_pid_rusage(Program, RUSAGE_INFO_V2, reinterpret_cast<rusage_info_t*>(&Used)) != 0) continue; // programs of the system may stay unknown
-		const uint64 Spent = Used.ri_user_time + Used.ri_system_time;
-		After.Add(Program, Spent);
-		if (const uint64* Known = Before.Find(Program)) Most.Emplace(double(Spent - *Known) * Base.numer / Base.denom / 1e9 / (Now - At) * 100, Program);
+		After.Add(Program.Id, Program.Seconds);
+		if (const double* Known = Before.Find(Program.Id)) Most.Emplace((Program.Seconds - *Known) / (Now - At) * 100, UTF8_TO_TCHAR(Program.Name.c_str()));
 	}
-	Algo::Sort(Most, [](const TPair<double, int32>& A, const TPair<double, int32>& B) { return A.Key > B.Key; });
-	for (int32 I = 0; I < FMath::Min(3, Most.Num()); I++)
-	{
-		char Name[128] = {};
-		proc_name(Most[I].Value, Name, sizeof(Name));
-		Out += FString::Printf(TEXT("%s%s %.0f%%"), I ? TEXT("; ") : TEXT(""), *FString(UTF8_TO_TCHAR(Name)).Replace(TEXT(","), TEXT(" ")), Most[I].Key);
-	}
+	Algo::Sort(Most, [](const TPair<double, FString>& A, const TPair<double, FString>& B) { return A.Key > B.Key; });
+	FString Out;
+	for (int32 I = 0; I < FMath::Min(3, Most.Num()); I++) Out += FString::Printf(TEXT("%s%s %.0f%%"), I ? TEXT("; ") : TEXT(""), *Most[I].Value.Replace(TEXT(","), TEXT(" ")), Most[I].Key);
 	Before = MoveTemp(After);
 	At = Now;
-#endif
 	return Out;
 }
 
@@ -74,7 +42,7 @@ void FFrameLog::Start()
 #if PLATFORM_MAC
 	const FString Folder = FString(FPlatformProcess::UserHomeDir()) / TEXT("Library/Logs/Why Not Stage");
 #else
-	const FString Folder = FPaths::ProjectSavedDir() / TEXT("Logs");
+	const FString Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()) / TEXT("Logs");
 #endif
 	IFileManager::Get().MakeDirectory(*Folder, true);
 	Path = Folder / FString::Printf(TEXT("frames %s.csv"), *FDateTime::Now().ToString(TEXT("%Y-%m-%d %H.%M.%S")));
@@ -88,7 +56,7 @@ void FFrameLog::Start()
 	Last = 0;
 	CleanStart = FCoreUObjectDelegates::GetPreGarbageCollectDelegate().AddLambda([this] { CleanBegan = FPlatformTime::Seconds(); });
 	CleanEnd = FCoreUObjectDelegates::GetPostGarbageCollect().AddLambda([this] { CleanMs += (FPlatformTime::Seconds() - CleanBegan) * 1000; });
-	ComputerTicks(Busy, Ticks);
+	Stage::ComputerTicks(Busy, Ticks);
 	bOn = true;
 }
 
@@ -195,7 +163,7 @@ void FFrameLog::Frame(const FFrameFacts& Facts)
 	if (T.At - Written > 1)
 	{
 		uint64 NowBusy = 0, NowTicks = 0;
-		ComputerTicks(NowBusy, NowTicks);
+		Stage::ComputerTicks(NowBusy, NowTicks);
 		if (NowTicks > Ticks) Computer = 100.f * float(NowBusy - Busy) / float(NowTicks - Ticks);
 		Busy = NowBusy;
 		Ticks = NowTicks;

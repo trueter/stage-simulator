@@ -22,7 +22,7 @@ private:
 	void Point(const Stage::Plan::Spot& At);
 	void Click();
 	void Say(const FString& Line);
-	/** While somebody uses the Mac, only what the test itself does may count. */
+	/** While somebody uses the computer, only what the test itself does may count. */
 	void Listen(bool bToTest);
 	/** Where this is in the drawing. */
 	Stage::Plan::Spot On(const Stage::Plan::Vec& P) const;
