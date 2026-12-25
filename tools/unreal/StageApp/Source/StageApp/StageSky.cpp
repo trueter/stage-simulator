@@ -15,11 +15,11 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
-#include "Misc/Base64.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SkyPass.h"
@@ -35,17 +35,6 @@ static constexpr float HighFrom = 10000, HighTo = 60000, HighHaze = 180000, High
 static FLinearColor ColourOf(const Stage::Three& C, float Times = 1) { return FLinearColor(C.X * Times, C.Y * Times, C.Z * Times); }
 
 AStageSky::AStageSky() { PrimaryActorTick.bCanEverTick = true; }
-
-/** Numbers that sky.ts has packed into a line of text. */
-template <class T>
-static bool Unpack(const TSharedPtr<FJsonObject>& All, const TCHAR* Name, TArray<T>& Out)
-{
-	TArray<uint8> Bytes;
-	if (!FBase64::Decode(All->GetStringField(Name), Bytes) || Bytes.IsEmpty() || Bytes.Num() % sizeof(T)) return false;
-	Out.SetNumUninitialized(Bytes.Num() / sizeof(T));
-	FMemory::Memcpy(Out.GetData(), Bytes.GetData(), Bytes.Num());
-	return true;
-}
 
 FString AStageSky::Load()
 {

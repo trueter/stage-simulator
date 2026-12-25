@@ -1,4 +1,4 @@
-"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, and the pictures that sky and plain are made of. For level.py."""
+"""The plain out to the horizon with its streets, mirror balls and flames, the cloth of the tent, the people, and the pictures that sky and plain are made of. For level.py."""
 import json
 import os
 
@@ -7,6 +7,7 @@ import unreal
 from rig import PROBLEMS, PROJECT, put
 
 HERE = '/Game/Sky'
+PEOPLE = 110  # CrowdPeople in Crowd.h
 
 
 def texture_of(part, kind):
@@ -78,9 +79,10 @@ class Sheet:
         self.material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, HERE, unreal.Material, unreal.MaterialFactoryNew())
         put(self.material, **values)
 
-    def wire(self, source, target, socket):
-        if not unreal.MaterialEditingLibrary.connect_material_expressions(source, '', target, socket):
-            PROBLEMS.append(f'{self.name}: could not connect {source.get_name()} to {target.get_name()} {socket}')
+    def wire(self, source, target, *sockets):
+        """sockets: the names that the socket may have."""
+        if not any(unreal.MaterialEditingLibrary.connect_material_expressions(source, '', target, socket) for socket in sockets):
+            PROBLEMS.append(f'{self.name}: could not connect {source.get_name()} to {target.get_name()} {sockets[0]}')
 
     def node(self, kind, wires=(), **values):
         self.count += 1
@@ -212,3 +214,41 @@ def tent(cloth):
     shows = sheet.code(text, unreal.CustomMaterialOutputType.CMOT_FLOAT3, 'Video', None, At=node('TruncateLWC', (('', node('WorldPosition')),)), Normal=node('VertexNormalWS'), Side=node('TwoSidedSign'), Paint=paint,
                        Flowed=node('ScalarParameter', parameter_name='Flowed'), Strength=node('ScalarParameter', parameter_name='Strength'), Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **colours)
     return sheet.end(base_color=paint, roughness=node('Constant', r=.95), emissive_color=shows)
+
+
+def crowd():
+    """The people of StageCrowd.cpp, and the soft shadow under each of them. There is one body for all: Shaders/Crowd.ush bends it by the numbers in Table, where everybody has a row. Below those of now are the rows of the last frame: from both, Unreal knows how a corner has moved."""
+    output, some = unreal.CustomMaterialOutputType, unreal.load_asset(f'{HERE}/StreetsNear')
+    numbers = dict(parameter_name='Table', texture=some, sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)  # any picture of numbers. The app puts in its own
+
+    def begin(name, **values):
+        sheet = Sheet(name, used_with_instanced_static_meshes=True, **values)
+        return sheet, sheet.node, dict(Table=sheet.node('TextureObjectParameter', **numbers), Who=sheet.node('PerInstanceCustomData')), sheet.node('PreSkinnedPosition')
+
+    def between(sheet, text, kind, about, **inputs):
+        """Worked out for every corner, and blended from one to the next."""
+        return sheet.node('VertexInterpolator', (('', sheet.code(text, kind, about, 'Crowd', **inputs)),))
+
+    sheet, node, person, at = begin('M_Crowd', two_sided=True, tangent_space_normal=False)
+    first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))  # the bone and what it is made of, then what is worn and how far along a pattern this is
+    then = node('PreviousFrameSwitch')
+    sheet.wire(node('Constant', r=0), then, 'CurrentFrame', 'Current Frame')
+    sheet.wire(node('Constant', r=PEOPLE), then, 'PreviousFrame', 'Previous Frame')
+    body = dict(person, At=at, Faces=node('PreSkinnedNormal'), First=first, Second=second)
+    bent = 'CrowdBody(Table, Who{}, At.xzy / 100, Faces.xzy, float3(First, Second.x))'  # the page's metres with y up
+    faces = between(sheet, f'return {bent.format("")}.Faces.xzy;', output.CMOT_FLOAT3, 'Faces', **body)
+    lamp = between(sheet, 'return CrowdLamp(Table, Who, First.y, Second.y, Seconds);', output.CMOT_FLOAT3, 'Lamp', **person, First=first, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds'))
+    sheet.end(
+        world_position_offset=sheet.code(f'return {bent.format(" + Then")}.At.xzy * 100 - At;', output.CMOT_FLOAT3, 'Body', 'Crowd', **body, Then=then),
+        normal=sheet.code('return normalize(Faces) * Side;', output.CMOT_FLOAT3, 'Side', None, Faces=faces, Side=node('TwoSidedSign')),
+        base_color=between(sheet, 'return CrowdPaint(Table, Who, First.y);', output.CMOT_FLOAT3, 'Paint', **person, First=first),
+        emissive_color=node('Multiply', (('A', lamp), ('B', node('ScalarParameter', parameter_name='Light')))),
+        roughness=node('Constant', r=.9))
+
+    sheet, node, person, at = begin('M_Feet', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE)
+    lamp = between(sheet, 'return CrowdCell(Table, Who, 4).xyz * CrowdCell(Table, Who, 13).w;', output.CMOT_FLOAT3, 'Lamp', **person)
+    dark = sheet.code('return CrowdShadow(Off, Lamp, Light);', output.CMOT_FLOAT4, 'Shadow', 'Crowd', Off=node('TextureCoordinate'), Lamp=lamp, Light=node('ScalarParameter', parameter_name='Light'))
+    sheet.end(
+        world_position_offset=sheet.code('return CrowdFeet(Table, Who, At.xy / 100).xzy * 100 - At;', output.CMOT_FLOAT3, 'Feet', 'Crowd', **person, At=at),
+        emissive_color=node('ComponentMask', (('', dark),), r=True, g=True, b=True, a=False),
+        opacity=node('ComponentMask', (('', dark),), r=False, g=False, b=False, a=True))

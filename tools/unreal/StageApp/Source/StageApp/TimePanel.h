@@ -1,10 +1,11 @@
-// The panel for the time of day: clock, slider, a button for each moment worth seeing, clouds and haze.
+// The panel for the time of day: clock, slider, a button for each moment worth seeing, clouds, haze and people.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Styling/SlateBrush.h"
 #include "Widgets/SCompoundWidget.h"
 
+class AStageCrowd;
 class AStageSky;
 
 class STimePanel : public SCompoundWidget
@@ -19,12 +20,13 @@ public:
 		SLATE_EVENT(FSimpleDelegate, OnUse)
 	SLATE_END_ARGS()
 
-	void Construct(const FArguments& Args, AStageSky* InSky);
+	void Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd);
 
 private:
 	TSharedRef<SWidget> Share(const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set);
 
 	TWeakObjectPtr<AStageSky> Sky;
+	TWeakObjectPtr<AStageCrowd> Crowd;
 	FSimpleDelegate OnUse;
 	FSlateBrush Panel;
 };

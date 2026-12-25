@@ -6,13 +6,12 @@
 #include "Engine/StaticMesh.h"
 #include "Grass.h"
 #include "HAL/IConsoleManager.h"
+#include "MadeMesh.h"
 #include "Materials/MaterialInterface.h"
-#include "MeshDescription.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
-#include "StaticMeshAttributes.h"
 
 static constexpr double PlainWide = 20000; // metres from edge to edge
 static constexpr double Lower = 2;         // centimetres below the ground of the model, which stays for the bounced light: that would find such a large plane too coarse
@@ -77,48 +76,15 @@ UStaticMesh* AStagePlain::Grow(UMaterialInterface* Straw)
 		return Out;
 	};
 	const std::vector<Stage::GrassCorner> Corners = Stage::GrassOf(Numbers(TEXT("at")), Numbers(TEXT("facing")), Numbers(TEXT("shade")), Numbers(TEXT("tufts")));
-	if (Corners.empty()) return nullptr;
-
-	const FName Slot(TEXT("Grass"));
-	FMeshDescription Shape;
-	FStaticMeshAttributes About(Shape);
-	About.Register();
-	Shape.ReserveNewVertices(int32(Corners.size()));
-	Shape.ReserveNewVertexInstances(int32(Corners.size()));
-	Shape.ReserveNewTriangles(int32(Corners.size() / 3));
-	const FPolygonGroupID Group = Shape.CreatePolygonGroup();
-	About.GetPolygonGroupMaterialSlotNames()[Group] = Slot;
-	const auto Places = About.GetVertexPositions();
-	const auto Facing = About.GetVertexInstanceNormals();
-	const auto Along = About.GetVertexInstanceTangents();
-	const auto Signs = About.GetVertexInstanceBinormalSigns();
-	const auto Shades = About.GetVertexInstanceUVs();
-	TArray<FVertexInstanceID> Blade;
+	TArray<FMadeCorner> Blades;
+	TArray<int32> Order;
 	for (const Stage::GrassCorner& C : Corners)
 	{
-		const FVertexID Point = Shape.CreateVertex();
-		Places[Point] = FVector3f(C.X, C.Y, C.Z);
-		const FVertexInstanceID Corner = Shape.CreateVertexInstance(Point);
-		const FVector3f Face(C.FaceX, C.FaceY, C.FaceZ);
-		Facing[Corner] = Face;
-		Along[Corner] = FVector3f::CrossProduct(FVector3f(0, 1, 0), Face).GetSafeNormal(); // any direction across it. Nothing here has bumps
-		Signs[Corner] = 1;
-		Shades.Set(Corner, 0, FVector2f(C.Shade, 0)); // M_Grass reads it there. As the colour of a corner it would be rounded, and be taken for one of a picture
-		Blade.Add(Corner);
-		if (Blade.Num() < 3) continue;
-		Shape.CreateTriangle(Group, Blade);
-		Blade.Reset();
+		Order.Add(Blades.Num());
+		FMadeCorner& One = Blades.AddDefaulted_GetRef();
+		One.At = FVector3f(C.X, C.Y, C.Z);
+		One.Face = FVector3f(C.FaceX, C.FaceY, C.FaceZ);
+		One.More[0] = FVector2f(C.Shade, 0); // M_Grass reads it there
 	}
-
-	UStaticMesh* Mesh = NewObject<UStaticMesh>(this);
-	FStaticMaterial Skin;
-	Skin.MaterialInterface = Straw;
-	Skin.MaterialSlotName = Slot;
-	Mesh->GetStaticMaterials().Add(Skin);
-	UStaticMesh::FBuildMeshDescriptionsParams How;
-	How.bFastBuild = true; // the only way outside the editor
-	How.bMarkPackageDirty = false;
-	How.bCommitMeshDescription = false;
-	How.bBuildSimpleCollision = false;
-	return Mesh->BuildFromMeshDescriptions({&Shape}, How) ? Mesh : nullptr;
+	return MakeMesh(this, Straw, Blades, Order);
 }

@@ -148,6 +148,10 @@ export function addTools(server: McpServer) {
       clouds: z.number().min(0).max(100).optional().describe('Percent'), haze: z.number().min(0).max(100).optional().describe('Percent. The light of the LEDs shows in it at night'),
     }), annotations: CHANGES,
   }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
+  server.registerTool('set_people', {
+    description: 'Changes how many people are around the stage in the app. By itself there are as many as the time of day brings, most at night. They come from the plain and leave the same way, so it takes a while until as many are there; get_status says how many. Only with 0 all are gone at once. Ends a pause or plan mode.',
+    inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those who would be out at this time of day') }), annotations: CHANGES,
+  }, ({ percent }) => answer(async () => say(await ask('people', { share: percent / 100 }))));
   server.registerTool('set_laser', {
     description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives. This only changes the picture: nothing is sent to a real laser.',
     inputSchema: z.object({

@@ -9,6 +9,7 @@
 #include "UObject/WeakObjectPtr.h"
 
 class AStageCamera;
+class AStageCrowd;
 class AStageFlight;
 class AStageLaser;
 class AStageTent;
@@ -24,7 +25,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageFlight* InFlight, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageFlight* InFlight, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -55,6 +56,7 @@ private:
 	void SkyStatus(FJsonObject& Out) const;
 	void LaserStatus(FJsonObject& Out) const;
 	void TentStatus(FJsonObject& Out) const;
+	void CrowdStatus(FJsonObject& Out) const;
 	void FlightStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
 	bool IsPlanOpen() const;
@@ -81,6 +83,7 @@ private:
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageLaser> Laser;
 	TWeakObjectPtr<AStageTent> Tent;
+	TWeakObjectPtr<AStageCrowd> Crowd;
 	TWeakObjectPtr<AStageFlight> Flight;
 	TSharedRef<SStageOverlay> Overlay;
 	TSharedPtr<FPlanMode> Plan;
