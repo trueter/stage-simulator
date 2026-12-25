@@ -79,9 +79,16 @@ Unreal draws one step over the picture for each light. With the shader, the 146 
 - `LedGrid.cpp` notes once which lights reach which cubic metre of the stage, because the lights never move. So the shader asks about 26 lights for a point on a surface instead of 146 (counted in the front view, where 19 of them reach it).
 - `LedLight.cpp` starts the shader through Unreal's official hook right after all surfaces are drawn, and sends it the colours of every frame. The engine is not changed.
 - `Shaders/LedLight.ush` has the light itself: reach and falloff are those of Unreal's own point lights, as in the shaders of 5.9.0, and the reflection is close to theirs.
-- `HideLights.cpp` keeps Unreal from drawing the same 146 lights again. Unreal still knows them, so bounced light and haze should stay. This is the only part that needs the inside of Unreal's renderer, so look here first if a new version of Unreal breaks something. If the lights are left on, the stage is twice as bright.
+- `HideLights.cpp` keeps Unreal from drawing the same 146 lights again. Unreal still knows them, so bounced light and haze stay. This is the only part that needs the inside of Unreal's renderer, so look here first if a new version of Unreal breaks something. If the lights are ever left on, the stage is twice as bright.
 - If Unreal keeps its surfaces in another way than expected (Substrate's adaptive GBuffer), the shader does nothing and Unreal's lights stay. `./app.sh test` says so in its result.
 
 `app.test.ts` runs the shader on the processor, without Unreal: a lamp gives as much light as it should, a surface never gives back more than it gets, and the grid gives the same light as asking all 146 lights.
 
-Written on 25 December 2026 without a build: **not yet compiled in Unreal, and neither its speed nor its look are measured.** `./app.sh shader` does both. On the same day the packaged app became about ten times faster by a restart of the Mac, so what the shader still gains there is open. More certain is that further lights cost it less than they cost Unreal, because they add no steps.
+Measured on 25 December 2026 like the numbers under Speed, over the nine views:
+
+| Frames a second | Unreal's own lights | One shader |
+| --- | --- | --- |
+| Packaged app | 52 to 84 | 96 to 123 |
+| `./app.sh run` | 67 to 94 | 99 to 123 |
+
+Two runs of each in turn for the packaged app, one for `./app.sh run`. The view Logo fell to 65 in one of the two runs with the shader and had 105 in the other. The display has 120 Hz, which may be what limits the fastest views. In still pictures the brightness of each view differs by less than 1%, and bounced light and haze are still there. Unreal left out 62 to 146 of its steps, depending on how many lights a view sees. Not checked yet: flicker while the camera moves, and a show from MadMapper itself. Further lights should cost the shader less than they cost Unreal, because they add no steps; that is not measured.
