@@ -43,6 +43,11 @@ namespace PlanPage
 	{
 		return TAttribute<EVisibility>::CreateLambda([Is = MoveTemp(Is), There] { return Is() ? There : EVisibility::Collapsed; });
 	}
+	/** The same, but it keeps its place while it is not there. */
+	static TAttribute<EVisibility> ShownIf(TFunction<bool()> Is)
+	{
+		return TAttribute<EVisibility>::CreateLambda([Is = MoveTemp(Is)] { return Is() ? EVisibility::SelfHitTestInvisible : EVisibility::Hidden; });
+	}
 	static const FSlateBrush* Either(bool bFirst, const FSlateBrush& A, const FSlateBrush& B) { return bFirst ? &A : &B; }
 	/** Black, or white on something blue. */
 	static TAttribute<FSlateColor> BlackOr(TFunction<bool()> IsWhite)
@@ -456,13 +461,23 @@ TSharedRef<SWidget> SPlanPage::Row(const Stage::Plan::Reading& R, bool bWithPart
 				+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(FontOf(16)).ColorAndOpacity(FSlateColor(ColorOf(InkColor))).AutoWrapText(true).Text(Name)]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(Pad(8, 0, 0, 0))
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Words(FText::FromString(ToText(R.Text)), 17, true, ColorOf(R.What, false))]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+					// A correction takes the place of the number, so that nothing in the list moves
+					SNew(SBox).MinDesiredWidth(Of(60))
 					[
-						SNew(SBox).Visibility(When([this, Code] { return Board->Fixed(Code) > 0; }))
+						SNew(SOverlay)
+						+ SOverlay::Slot().HAlign(HAlign_Right)
 						[
-							Words(Live([this, Code] { return FText::FromString(ToText("\xE2\x86\x92 " + Metres(Board->Fixed(Code)))); }), 17, true, GreenColor)
+							SNew(SBox).Visibility(ShownIf([this, Code] { return Board->Fixed(Code) <= 0; }))
+							[
+								Words(FText::FromString(ToText(R.Text)), 17, true, ColorOf(R.What, false))
+							]
+						]
+						+ SOverlay::Slot().HAlign(HAlign_Right)
+						[
+							SNew(SBox).Visibility(ShownIf([this, Code] { return Board->Fixed(Code) > 0; }))
+							[
+								Words(Live([this, Code] { return FText::FromString(ToText("\xE2\x86\x92 " + Metres(Board->Fixed(Code)))); }), 17, true, GreenColor)
+							]
 						]
 					]
 				]
@@ -491,15 +506,16 @@ TSharedRef<SWidget> SPlanPage::Foot()
 	Out->AddSlot().VAlign(VAlign_Center)[Entry(InkColor, false, LOCTEXT("GivenLine", "From the plan"))];
 	Out->AddSlot().VAlign(VAlign_Center)[Entry(ColorOf(Kind::Estimate, false), true, LOCTEXT("EstimateLine", "\u2248 Estimate, check before building"))];
 	Out->AddSlot().VAlign(VAlign_Center)[Words(LOCTEXT("ClashLine", "\u2260 Sources differ"), 14, false, ColorOf(Kind::Clash, false))];
-	Out->AddSlot().VAlign(VAlign_Center)[SNew(SBox).Visibility(When([this] { return !Board->Tool().Made().empty(); }))[Entry(BlueColor, false, LOCTEXT("OwnLine", "Measured by you in this drawing"))]];
+	Out->AddSlot().VAlign(VAlign_Center)[SNew(SBox).Visibility(ShownIf([this] { return !Board->Tool().Made().empty(); }))[Entry(BlueColor, false, LOCTEXT("OwnLine", "Measured by you in this drawing"))]];
 
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(Pad(14, 8, 14, 9))[Out]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			SNew(SBox).Visibility(When([this] { return Board->Fixes() > 0; }))
+			// Its place is always there, wide enough for its longest text, and it is no higher than the rest
+			SNew(SBox).MinDesiredWidth(Of(270)).HAlign(HAlign_Right).Visibility(ShownIf([this] { return Board->Fixes() > 0; }))
 			[
-				Press([this] { Copy(); }, SNew(SBorder).BorderImage(&Green).Padding(Pad(16, 8))
+				Press([this] { Copy(); }, SNew(SBorder).BorderImage(&Green).Padding(Pad(16, 0))
 				[
 					SNew(SBox).VAlign(VAlign_Center)
 					[

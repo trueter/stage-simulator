@@ -103,7 +103,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   }
   function fixed() { const n = Object.keys(fixes).length; $('pcopy').hidden = !n; $('pcopy').textContent = n === 1 ? 'Copy 1 correction' : `Copy ${n} corrections`; for (const e of $('plist').querySelectorAll('[data-f]')) { const v = fixes[e.dataset.f]; e.textContent = v ? '→ ' + (+v).toFixed(2) : ''; } draw(); }
   function list() {
-    const row = (d: Dim, first?: unknown) => `<li><button data-c="${d.code}"><b>${d.code}</b><span>${esc(first === true ? `${d.part}: ${d.name.toLowerCase()}` : d.name)}</span><span class="v ${d.kind}">${d.text}<i data-f="${d.code}"></i></span></button></li>`, parts = [...new Set(dims.map(d => d.part))];
+    const row = (d: Dim, first?: unknown) => `<li><button data-c="${d.code}"><b>${d.code}</b><span>${esc(first === true ? `${d.part}: ${d.name.toLowerCase()}` : d.name)}</span><span class="v ${d.kind}"><span>${d.text}</span><i data-f="${d.code}"></i></span></button></li>`, parts = [...new Set(dims.map(d => d.part))];
     $('plist').innerHTML = `<h2>Please check these first</h2><p>They are estimates that decide the most, or sources that differ.</p><ul>${plan.first.map(c => row(dims.find(d => d.code === c)!, true)).join('')}</ul>` + parts.map(p => `<h2>${esc(p)}</h2><ul>${dims.filter(d => d.part === p).map(row).join('')}</ul>`).join('');
     $('plist').onclick = (e: any) => { const b = e.target.closest('button[data-c]'); if (!b) return; const d = dims.find(q => q.code === b.dataset.c)!, other = Object.keys(d.at)[0] as Sheet | undefined; if (innerWidth >= 900 && !d.at[sheet] && other) location.hash = name(other); show(b.dataset.c); };
   }
