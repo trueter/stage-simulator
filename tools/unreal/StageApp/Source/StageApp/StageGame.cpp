@@ -59,7 +59,7 @@ void AStageGame::BeginPlay()
 	AStageLaser* Laser = GetWorld()->SpawnActor<AStageLaser>();
 	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), GetWorld()->SpawnActor<AStageSparkle>()->Begin(Show, Sky), Laser->Begin(Show, Sky)}) // the stage shows without them too
 		if (Problem.IsEmpty()) Problem = Missing;
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Laser, Problem);
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)

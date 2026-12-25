@@ -18,10 +18,11 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr) {}
+		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 	SLATE_END_ARGS()
 
-	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, const FString& InProblem);
+	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
 
 	/** The world stands still, and only the last picture of it is there. */
 	bool IsPaused() const { return bPaused; }
