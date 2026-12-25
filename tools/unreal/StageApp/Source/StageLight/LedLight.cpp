@@ -10,7 +10,7 @@
 #include "SceneView.h"
 #include "ShaderParameterStruct.h"
 
-static TAutoConsoleVariable<int32> LedShader(TEXT("stage.LedShader"), 0, TEXT("1: one shader gives the light of all LEDs that throw no shadow. 0: each of them is one of Unreal's own lights."), ECVF_RenderThreadSafe);
+static TAutoConsoleVariable<int32> LedShader(TEXT("stage.LedShader"), 1, TEXT("1: one shader gives the light of all LEDs that throw no shadow. 0: each of them is one of Unreal's own lights."), ECVF_RenderThreadSafe);
 
 static constexpr double CellSize = 100; // centimetres
 
