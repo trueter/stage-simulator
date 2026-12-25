@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./textures": "./src/textures.ts",
     "./sky-shaders": "./src/sky-shaders.ts",
-    "./ground-shader": "./src/ground-shader.ts"
+    "./ground-shader": "./src/ground-shader.ts",
+    "./mirror-shader": "./src/mirror-shader.ts"
   },
   "dependencies": {
     "@stage/core": "workspace:*",
