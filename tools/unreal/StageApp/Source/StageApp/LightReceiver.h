@@ -1,0 +1,95 @@
+// Receives Art-Net and sACN light data on a thread of its own. Does the same as tools/bridge, inside the app.
+// Knows nothing about Unreal, so Tests/receiver.cpp can check it without. macOS only.
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
+namespace Stage
+{
+	struct Packet
+	{
+		enum class Kind { ArtNet, Sacn } Protocol;
+		int Universe;
+		int Sequence;
+		const uint8_t* Data;
+		size_t Size;
+	};
+
+	bool ParseArtNet(const uint8_t* P, size_t Size, Packet& Out);
+	bool ParseSacn(const uint8_t* P, size_t Size, Packet& Out);
+
+	/** Channels that lie next to each other both in a universe and in a frame. */
+	struct Run
+	{
+		int Universe;
+		int At;    // first channel in the universe, from 0
+		int Size;
+		int Out;   // first channel in the frame
+	};
+
+	struct Status
+	{
+		int ArtNet = 0;    // packets in the last second, only for universes of this stage
+		int Sacn = 0;
+		int Arriving = 0;  // universes that came within the last two seconds
+		int Used = 0;      // universes of this stage
+		double Quiet = -1; // seconds since the last packet, or -1 if there was none
+		std::string Problem;
+	};
+
+	struct Options
+	{
+		int ArtNetPort = 6454;
+		int SacnPort = 5568;
+		std::string Interface; // address of one network interface for sACN. Empty: all of them
+	};
+
+	class Receiver
+	{
+	public:
+		Receiver(std::vector<Run> InRuns, int InSize, Options InOptions = {});
+		~Receiver();
+		Receiver(const Receiver&) = delete;
+		Receiver& operator=(const Receiver&) = delete;
+
+		/** Fills Frame with all channels of the stage and returns true, if something has arrived since the call before. */
+		bool Newest(std::vector<uint8_t>& Frame);
+		Status Now();
+
+	private:
+		struct Universe
+		{
+			uint8_t Data[512] = {};
+			double At = -1e9;
+			int Sequence = -1;
+			Packet::Kind Protocol = Packet::Kind::ArtNet;
+		};
+
+		void Listen();
+		void Open(const std::vector<std::string>& Addresses);
+		void Close();
+		int Bind(int Port);
+		void Store(const Packet& P);
+
+		const std::vector<Run> Runs;
+		const int Size;
+		const Options Settings;
+		std::vector<int> Groups;                  // the universes of this stage, in order
+		std::vector<std::pair<int, bool>> Sockets; // and whether it is one for sACN
+		std::mutex Lock;                          // guards everything below
+		std::unordered_map<int, Universe> Universes;
+		std::string Problem;
+		double Last = -1e9;
+		double Second = 0;
+		int Count[2] = {}, Before[2] = {};
+		bool News = false;
+		std::atomic<bool> Stop{false};
+		std::thread Thread;                       // last, so that it starts when all else is ready
+	};
+}

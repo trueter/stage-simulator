@@ -1,0 +1,276 @@
+#include "StageOverlay.h"
+
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "GameFramework/GameUserSettings.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
+#include "InputCoreTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "DynamicRHI.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "StageCamera.h"
+#include "StageData.h"
+#include "StageShow.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
+
+#include <sys/resource.h>
+
+#define LOCTEXT_NAMESPACE "StageOverlay"
+
+static constexpr double HideAfter = 4; // seconds without a hand on the mouse
+
+void ToggleFullScreen()
+{
+	UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr;
+	if (!Settings) return;
+	const bool bWindow = Settings->GetFullscreenMode() == EWindowMode::Windowed;
+	Settings->SetFullscreenMode(bWindow ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
+	Settings->SetScreenResolution(bWindow ? Settings->GetDesktopResolution() : FIntPoint(1600, 900));
+	Settings->ApplyResolutionSettings(false);
+	Settings->SaveSettings();
+}
+
+static FSlateFontInfo Font(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
+
+void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, const FString& InProblem)
+{
+	Data = &InData;
+	Camera = InCamera;
+	Show = InShow;
+	Problem = InProblem;
+	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
+	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
+	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f, .72f), 8.f))
+		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.18f, .18f, .2f, .85f), 8.f))
+		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))
+		.SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+
+	const TSharedRef<SWrapBox> Views = SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
+	for (int32 I = 0; I < Data->Views.Num(); I++)
+		Views->AddSlot()[Button(FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), FText::FromString(Data->Views[I].Name)), [this, I] { Go(I); })];
+
+	ChildSlot
+	[
+		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
+		[
+			SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
+			[
+				SNew(STextBlock).Font(Font(12)).AutoWrapText(true)
+				.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
+				.Text_Lambda([this] { return Line; })
+			]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
+		[
+			SAssignNew(Corner, SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
+			+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
+		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
+		[
+			SAssignNew(Bar, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Views]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 68) // above the views, which can be as wide as the window
+		[
+			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return bSpeed ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text_Lambda([this] { return Speed; })
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SStageOverlay::Button(const FText& Words, TFunction<void()> Press)
+{
+	return SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
+		.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
+		[
+			SNew(STextBlock).Font(Font(12)).ColorAndOpacity(FLinearColor::White).Text(Words)
+		];
+}
+
+TSharedRef<SWidget> SStageOverlay::Help()
+{
+	const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
+	Lines->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[SNew(STextBlock).Font(Font(18, "Bold")).Text(LOCTEXT("Title", "Look around the stage"))];
+	const TPair<FText, FText> Rows[] = {
+		{LOCTEXT("Turn", "Drag"), LOCTEXT("TurnWhat", "Turn round the stage")},
+		{LOCTEXT("Zoom", "Two fingers up or down, pinch, or the mouse wheel"), LOCTEXT("ZoomWhat", "Closer or further away")},
+		{LOCTEXT("Move", "Shift and drag, or drag with the right button"), LOCTEXT("MoveWhat", "Move sideways, up and down")},
+		{LOCTEXT("Around", "Option and drag"), LOCTEXT("AroundWhat", "Look around from where you stand")},
+		{LOCTEXT("Walk", "Arrow keys or W A S D, and Q E"), LOCTEXT("WalkWhat", "Walk, and go down or up")},
+		{LOCTEXT("Keys", "1 to 9"), LOCTEXT("KeysWhat", "Fly to a view, as with the buttons below")},
+		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
+		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
+		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
+		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
+	};
+	for (const auto& Row : Rows)
+		Lines->AddSlot().AutoHeight().Padding(0, 4)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(400)[SNew(STextBlock).Font(Font(13, "Bold")).Text(Row.Key)]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(Font(13)).Text(Row.Value)]
+		];
+	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(FLinearColor::White)
+		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage
+}
+
+void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const float Seconds)
+{
+	SCompoundWidget::Tick(Geometry, Now, Seconds);
+	Idle = bHelp ? 0 : Idle + Seconds;
+	const float Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
+	Corner->SetRenderOpacity(Clear);
+	Bar->SetRenderOpacity(Clear);
+	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
+	Measure(Now);
+	Asked += Seconds;
+	if (Asked < .5) return;
+	Asked = 0;
+	if (!Problem.IsEmpty()) Line = FText::FromString(Problem);
+	else if (Show.IsValid()) Line = Show->Status(bGood);
+}
+
+/** Frames a second, how much of the whole processor this app takes, and how much of a frame's time the graphics chip needs for it. Once a second. */
+void SStageOverlay::Measure(double Now)
+{
+	if (Now - MeasuredAt < 1) return;
+	rusage Used;
+	getrusage(RUSAGE_SELF, &Used);
+	const double Spent = Used.ru_utime.tv_sec + Used.ru_stime.tv_sec + (Used.ru_utime.tv_usec + Used.ru_stime.tv_usec) / 1e6, Passed = Now - MeasuredAt;
+	const double Frames = double(GFrameCounter - FramesUntil) / Passed;
+	const double Graphics = FPlatformTime::ToSeconds(RHIGetGPUFrameCycles()) * Frames;
+	if (MeasuredAt > 0) Speed = FText::Format(LOCTEXT("Speed", "{0} fps    CPU {1}%    GPU {2}%"), FText::AsNumber(FMath::RoundToInt(Frames)),
+		FText::AsNumber(FMath::RoundToInt((Spent - Processor) / Passed / FPlatformMisc::NumberOfCoresIncludingHyperthreads() * 100)), FText::AsNumber(FMath::Clamp(FMath::RoundToInt(Graphics * 100), 0, 100)));
+	MeasuredAt = Now;
+	Processor = Spent;
+	FramesUntil = GFrameCounter;
+}
+
+void SStageOverlay::Go(int32 View)
+{
+	bHelp = false;
+	if (Camera.IsValid() && Data->Views.IsValidIndex(View)) Camera->GoTo(Data->Views[View]);
+}
+
+// ---- Mouse and trackpad ----
+FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	Awake();
+	bHelp = false;
+	Dragging = Event.GetEffectingButton();
+	return FReply::Handled().CaptureMouse(AsShared()).SetUserFocus(AsShared());
+}
+
+FReply SStageOverlay::OnMouseButtonDoubleClick(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (Event.GetEffectingButton() == EKeys::LeftMouseButton) Go(0);
+	return FReply::Handled();
+}
+
+FReply SStageOverlay::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (Event.GetEffectingButton() != Dragging) return FReply::Handled();
+	Dragging = FKey();
+	return FReply::Handled().ReleaseMouseCapture();
+}
+
+void SStageOverlay::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Dragging = FKey(); }
+
+FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	Awake();
+	if (!HasMouseCapture() || !Dragging.IsValid() || !Camera.IsValid()) return FReply::Unhandled();
+	const FVector2D By = FVector2D(Event.GetCursorDelta()) / FMath::Max(1., double(Geometry.GetAbsoluteSize().Y));
+	if (Dragging != EKeys::LeftMouseButton || Event.IsShiftDown()) Camera->Move(By);
+	else if (Event.IsAltDown()) Camera->LookAround(By);
+	else Camera->Turn(By);
+	return FReply::Handled();
+}
+
+FReply SStageOverlay::OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	Awake();
+	bHelp = false;
+	if (Camera.IsValid()) Camera->Zoom(FMath::Clamp(double(Event.GetWheelDelta()), -5., 5.));
+	return FReply::Handled();
+}
+
+FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	// Two fingers that scroll come as a wheel, because this leaves them alone
+	if (Event.GetGestureType() != EGestureEvent::Magnify) return FReply::Unhandled();
+	Awake();
+	bHelp = false;
+	if (Camera.IsValid()) Camera->Zoom(FMath::Clamp(double(Event.GetGestureDelta().X) * 10, -5., 5.));
+	return FReply::Handled();
+}
+
+FCursorReply SStageOverlay::OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const
+{
+	if (Dragging.IsValid()) return FCursorReply::Cursor(EMouseCursor::GrabHandClosed);
+	return FCursorReply::Cursor(Idle > HideAfter ? EMouseCursor::None : EMouseCursor::Default);
+}
+
+// ---- Keys ----
+FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+	const FKey Key = Event.GetKey();
+	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::R) // on a Mac, Unreal swaps Control and Command: both work
+	{
+		if (!Event.IsRepeat()) bSpeed = !bSpeed;
+		return FReply::Handled();
+	}
+	if (Event.IsCommandDown() || Event.IsControlDown()) return FReply::Unhandled(); // Command-Q and the like
+	Held.Add(Key);
+	Steer();
+	if (Event.IsRepeat()) return FReply::Handled();
+	static const FKey Numbers[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Numbers); I++)
+		if (Key == Numbers[I]) Go(I);
+	if (Key == EKeys::Zero || Key == EKeys::Home) Go(0);
+	if (Key == EKeys::F) ToggleFullScreen();
+	if (Key == EKeys::H) bHelp = !bHelp;
+	if (Key == EKeys::Escape)
+	{
+		const UGameUserSettings* Settings = GEngine->GetGameUserSettings();
+		if (bHelp) bHelp = false;
+		else if (Settings && Settings->GetFullscreenMode() != EWindowMode::Windowed) ToggleFullScreen();
+	}
+	return FReply::Handled();
+}
+
+FReply SStageOverlay::OnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event)
+{
+	Held.Remove(Event.GetKey());
+	Steer();
+	return FReply::Handled();
+}
+
+void SStageOverlay::OnFocusLost(const FFocusEvent& Event)
+{
+	Held.Empty(); // or a key that is let go in another window would walk on forever
+	Steer();
+}
+
+void SStageOverlay::Steer()
+{
+	const auto On = [this](const FKey& A, const FKey& B) { return Held.Contains(A) || Held.Contains(B) ? 1. : 0.; };
+	const FVector Way(On(EKeys::W, EKeys::Up) - On(EKeys::S, EKeys::Down), On(EKeys::D, EKeys::Right) - On(EKeys::A, EKeys::Left), On(EKeys::E, EKeys::PageUp) - On(EKeys::Q, EKeys::PageDown));
+	if (!Way.IsZero()) bHelp = false;
+	if (Camera.IsValid()) Camera->Walk = Way;
+}
+
+#undef LOCTEXT_NAMESPACE

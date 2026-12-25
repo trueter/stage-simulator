@@ -1,0 +1,11 @@
+Binaries/
+Content/
+DerivedDataCache/
+Intermediate/
+Saved/
+App/
+__pycache__/
+# app.sh makes it from DefaultEngine.template.ini, because Unreal writes a security token into it
+Config/DefaultEngine.ini
+Build/Mac/FileOpenOrder/
+Build/Mac/*.PackageVersionCounter

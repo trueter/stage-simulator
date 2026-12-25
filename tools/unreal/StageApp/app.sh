@@ -1,0 +1,98 @@
+#!/bin/sh
+# The Why Not stage with live light data, without the Unreal editor.
+#   ./app.sh run     builds what has changed and starts the stage at once, for daily work. Needs Unreal on this Mac.
+#   ./app.sh         packages App/Why Not Stage.app, which needs no Unreal. Later runs do only what has changed.
+#   ./app.sh full    the same, all from the beginning
+#   ./app.sh test    runs the packaged app with a moving test signal that stays on this Mac, measures the speed and takes pictures
+#   ./app.sh test run   the same without packaging
+# Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
+# UNREAL_ENGINE=<path to the folder Engine> if the engine is not in the usual place, nor in ~/dev/unreal.
+# STAGE_TUNING=... other lights, see choose() in ../StageTest/Scripts/tuning.py
+set -e
+here=$(cd "$(dirname "$0")" && pwd)
+app="$here/App/Why Not Stage.app" project="$here/StageApp.uproject" saved="$here/Saved" built="$here/../StageTest/Content"
+node=node
+command -v mise >/dev/null && node="mise exec -- node"
+case ${1:-package} in
+  run | package | full | test) mode=${1:-package} ;;
+  *) sed -n '2,8p' "$0"; exit 1 ;;
+esac
+mkdir -p "$saved"
+
+engine=$UNREAL_ENGINE
+for place in "/Users/Shared/Epic Games" "$HOME/dev/unreal"; do
+  [ -n "$engine" ] || { [ -d "$place/UE_5.9/Engine" ] && engine="$place/UE_5.9/Engine"; }
+done
+editor="$engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
+need_engine() { [ -x "$editor" ] || { echo "Unreal Engine not found${engine:+: $engine}. Put the path of its folder Engine in UNREAL_ENGINE."; exit 1; }; }
+
+# changed <name> <what it is made from>...   says whether that is different from the last time done <name> was called
+changed() { name=$1; shift; now=$(find "$@" -type f ! -name .DS_Store -exec shasum {} + | sort | shasum; echo "$STAGE_TUNING"); [ "$now" != "$(cat "$saved/$name.made" 2>/dev/null)" ]; }
+done_with() { printf '%s\n' "$now" >"$saved/$1.made"; }
+
+build() { # <target>. Unreal finds out by itself which files have changed
+  need_engine
+  echo "Building $1…"
+  # Without -NoUBA the build accelerator of Unreal 5.9.0 crashes on macOS 27
+  "$engine/Build/BatchFiles/Mac/Build.sh" "$1" Mac "$2" -project="$project" -waitmutex -NoUBA >"$saved/build.log" 2>&1 </dev/null || true
+  # Its exit status can be 0 even after a crash, so only its own last word counts
+  grep -q "Result: Succeeded" "$saved/build.log" || { grep -iE "error" "$saved/build.log" | head -20; echo "The code did not build, see $saved/build.log"; exit 1; }
+}
+
+content() { # the level, and what the app knows about the lights
+  [ -f "$here/Config/DefaultEngine.ini" ] && [ ! "$here/Config/DefaultEngine.template.ini" -nt "$here/Config/DefaultEngine.ini" ] || cp "$here/Config/DefaultEngine.template.ini" "$here/Config/DefaultEngine.ini"
+  (cd "$here" && $node app.ts)
+  [ -f "$built/StageTest.umap" ] && [ -f "$built/Stage/M_LiveLight.uasset" ] || { echo "Run ../StageTest/run.sh and then ../StageTest/run.sh live first."; exit 1; }
+  changed level "$built/Stage" "$built/StageTest.umap" "$here/Scripts/level.py" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
+  need_engine
+  echo "Making the level…"
+  rm -rf "$here/Content/Stage" "$here/Content/Live" "$here/Content/StageTest.umap" "$here/Content/Show.umap" "$saved/level.json"
+  cp -R "$built/Stage" "$built/StageTest.umap" "$here/Content/"
+  "$engine/Binaries/Mac/UnrealEditor-Cmd" "$project" -run=pythonscript -script="$here/Scripts/level.py" -unattended -nosplash -nullrhi >"$saved/level.log" 2>&1 </dev/null || true
+  [ -f "$saved/level.json" ] || { echo "The level was not made, see $saved/level.log"; exit 1; }
+  cat "$saved/level.json"; echo
+  ! grep -q '"error"' "$saved/level.json" || exit 1
+  done_with level
+}
+
+package() {
+  code=-build
+  changed "code-${STAGE_CONFIG:-Shipping}" "$here/Source" "$here/Config" "$here/Build" "$project" || code=-skipbuild
+  [ -d "$here/Binaries/Mac" ] || code=-build
+  codestate=$now
+  echo "Packaging…"
+  rm -rf "$here/App"
+  "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$project" -platform=Mac -clientconfig="${STAGE_CONFIG:-Shipping}" $code -ubtargs=-NoUBA -cook $1 -stage -pak -iostore -compressed -package -archive -archivedirectory="$here/App" -map=/Game/Show -nop4 -utf8output -unattended >"$saved/package.log" 2>&1 </dev/null || { grep -iE "error" "$saved/package.log" | head -20; echo "Packaging failed, see $saved/package.log"; exit 1; }
+  made=$(find "$here/App" -maxdepth 3 -name '*.app' -prune | head -1)
+  [ -n "$made" ] || { echo "Unreal made no app, see $saved/package.log"; exit 1; }
+  [ "$made" = "$app" ] || mv "$made" "$app"
+  now=$codestate; done_with "code-${STAGE_CONFIG:-Shipping}"
+  echo "Done: $app"
+}
+
+if [ "$mode" = test ]; then
+  if [ "$2" = run ]; then need_engine; set -- "$editor" "$project" -game -log; else
+    [ -d "$app" ] || { echo "Run ./app.sh first."; exit 1; }
+    set -- open -W -n "$app" --args # opened like this it is in front. A covered window draws several times slower
+  fi
+  cd "$here/../../bridge"
+  $node fake-madmapper.ts "${STAGE_SIGNAL:-sacn}" afrikaburn-2027 why-not --interface 127.0.0.1 >"$saved/signal.log" 2>&1 &
+  signal=$!
+  trap 'kill $signal 2>/dev/null' EXIT
+  touch "$saved/began"
+  "$@" -StageTest -StageSpeed -StageInterface=127.0.0.1 >"$saved/output.log" 2>&1 || echo "It ended with status $?."
+  # A finished app keeps its files in the Library
+  result=$(find "$saved" "$HOME/Library/Application Support/Epic" "$HOME/Library/Containers/org.stagesimulator.whynot" "$app" -path '*Pictures/test.txt' -newer "$saved/began" 2>/dev/null | head -1)
+  [ -n "$result" ] || { echo "The app wrote no result, see $saved/output.log"; exit 1; }
+  cat "$result"; echo "Pictures: $(dirname "$result")"
+  exit
+fi
+need_engine
+[ "$mode" != full ] || rm -rf "$here/Content" "$here/Intermediate" "$here/Binaries" "$saved/Cooked" "$saved/StagedBuilds" "$saved"/*.made
+mkdir -p "$here/Content"
+# The editor needs the code too: it makes the level, and cooks it
+changed editor "$here/Source" "$project" && again=1 || again=
+if [ -n "$again" ] || [ ! -d "$here/Binaries/Mac" ]; then state=$now; build StageAppEditor Development; now=$state; done_with editor; fi
+content
+if [ "$mode" = run ]; then exec "$editor" "$project" -game; fi
+if [ -d "$saved/Cooked/Mac" ]; then package -cookincremental; else package; fi

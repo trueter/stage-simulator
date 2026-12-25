@@ -1,0 +1,50 @@
+// Writes what the app has to know about the stage, once, when it is built: node tools/unreal/StageApp/app.ts   (app.sh does it)
+// STAGE_TUNING chooses other lights, as for run.sh live.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { lightList } from '../../bridge/light-list.ts';
+import type { ListedLight } from '../../bridge/light-list.ts';
+
+const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170; // 510 channels; a pixel is never split across universes
+/** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. */
+const VIEWS = ['Crowd', 'Under the star', 'Logo', 'DJ view', 'Flowers', 'Left container', 'Right container', 'Through the front', 'Outside'];
+
+/** Channels that lie next to each other in a universe and in a frame: [universe, first channel there from 0, how many, first channel in the frame]. A frame has every light's channels in light-list order, as from tools/bridge. */
+export function runsOf(fixtures: ListedLight[]) {
+  const runs: [number, number, number, number][] = []; let out = 0;
+  for (const f of fixtures) for (let i = 0; i < (f.pixels?.length ?? 1); i++) {
+    const slot = (f.address - 1) / 3 + i, size = f.pixels ? 3 : f.channels;
+    const [universe, at] = f.pixels ? [f.universe + Math.floor(slot / PIXELS_PER_UNIVERSE), slot % PIXELS_PER_UNIVERSE * 3] : [f.universe, f.address - 1];
+    const last = runs.at(-1);
+    if (last && last[0] === universe && last[1] + last[2] === at) last[2] += size; else runs.push([universe, at, size, out]);
+    out += size;
+  }
+  return { runs, size: out };
+}
+
+export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
+  const { built, patch } = await lightList('afrikaburn-2027', 'why-not'), fixtures = patch.fixtures as (ListedLight & { kind: string })[];
+  const { live, exposure, candelaPerUnit } = JSON.parse(fs.readFileSync(path.join(here, '../StageTest/Scene/scene.json'), 'utf8'));
+  const list = path.join(here, '../../../events/afrikaburn-2027/stages/why-not/exports/pixel-positions.json');
+  const python = spawnSync('python3', ['-B', path.join(here, 'Scripts/lights.py'), list, tuning], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (python.status !== 0) throw new Error(`lights.py: ${python.stderr || python.error}`);
+  const { runs, size } = runsOf(fixtures), { settings, lights, plan } = JSON.parse(python.stdout);
+  if (Buffer.from(plan, 'base64').length !== size) throw new Error('exports/pixel-positions.json is not up to date. Run pnpm export.');
+  // Where the LEDs are in the small picture that the shining surfaces look at
+  const dots: [number, number, number, number][] = []; let out = 0;
+  for (const f of fixtures) {
+    const place = live.places[f.id], count = f.pixels?.length ?? 1;
+    if (!place || place[2] !== count) throw new Error(`${f.id} is not as in StageTest/Scene/scene.json. Run prepare.ts again.`);
+    if (f.kind !== 'laser') dots.push([out, place[0], place[1], count]);
+    out += f.channels;
+  }
+  const views = VIEWS.map(name => { const v = built.def.views?.[name]; if (!v) throw new Error(`The stage has no view "${name}".`); return { name, at: v.at, look: v.look, fov: v.fov }; });
+  return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, exposure, candelaPerUnit };
+}
+
+if (import.meta.main) {
+  const data = await appData(), file = path.join(here, 'Content/Data/stage.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data));
+  console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length} views. ${data.settings}`);
+}
