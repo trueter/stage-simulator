@@ -103,7 +103,7 @@ if [ "$mode" = compare ]; then
     r.AntiAliasingMethod=4 \
     r.AntiAliasingMethod=1+r.ScreenPercentage=83 \
     r.LumenScene.SurfaceCache.CardCaptureRefreshFraction=0.125 \
-    stage.LedShader=1 \
+    stage.LedShader=0 \
     ""; do
     echo "== ${set:-as it is}"
     STAGE_SET=$set "$0" test $2 || echo "No result."
