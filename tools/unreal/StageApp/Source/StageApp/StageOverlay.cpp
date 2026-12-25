@@ -20,6 +20,7 @@
 #include "StageData.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "WindowSight.h"
 #include "Styling/CoreStyle.h"
 #include "TimePanel.h"
 #include "Widgets/Images/SImage.h"
@@ -60,6 +61,8 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
+	ViewName = Data->Views.IsEmpty() ? FString() : Data->Views[0].Name;
+	if (FParse::Param(FCommandLine::Get(), TEXT("StageLog"))) DropLog.Start();
 	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Card = FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, .9f), 3.f, FLinearColor(1, .73f, .01f, .8f), 1.f);
@@ -126,6 +129,18 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
 			SAssignNew(Bar, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Views]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84)
+		[
+			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				SNew(STextBlock).Font(Font(12)).WrapTextAt(1000).ColorAndOpacity_Lambda([this] { return FSlateColor(DropLog.IsOn() ? FLinearColor(1, .3f, .3f) : FLinearColor::White); })
+				.Text_Lambda([this]
+				{
+					return DropLog.IsOn() ? FText::Format(LOCTEXT("Logging", "Logging slow frames: {0} so far"), FText::AsNumber(DropLog.Drops()))
+						: FText::Format(LOCTEXT("Logged", "{0} slow frames are in {1}"), FText::AsNumber(DropLog.Drops()), FText::FromString(DropLog.File()));
+				})
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84) // above the views, which can be as wide as the window
 		[
@@ -260,6 +275,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
+		{LOCTEXT("LogKeys", "Control and G"), LOCTEXT("LogWhat", "Start or end a log of slow frames")},
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
 		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
 	};
@@ -283,6 +299,8 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Bar->SetRenderOpacity(Clear);
 	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
 	Measure(Now);
+	LogShown = FMath::Max(0., LogShown - Seconds);
+	Log();
 	Asked += Seconds;
 	if (Asked < .5) return;
 	Asked = 0;
@@ -315,11 +333,29 @@ void SStageOverlay::Measure(double Now)
 	FramesUntil = GFrameCounter;
 }
 
-void SStageOverlay::Go(int32 View)
+void SStageOverlay::Log()
+{
+	if (!DropLog.IsOn()) return;
+	FFrameFacts Facts;
+	Facts.View = ViewName;
+	Facts.bMoving = Camera.IsValid() && Camera->IsMoving();
+	Facts.bInSight = Stage::IsWindowInSight();
+	Facts.bPaused = bPaused;
+	if (Show.IsValid())
+	{
+		Facts.Light = Show->LightName();
+		Facts.LightMs = Show->TakeLightMs();
+	}
+	DropLog.Frame(Facts);
+}
+
+void SStageOverlay::Go(int32 Number)
 {
 	bHelp = false;
 	if (bPaused) TogglePause(); // whoever wants to see something else wants to see it
-	if (Camera.IsValid() && Data->Views.IsValidIndex(View)) Camera->GoTo(Data->Views[View]);
+	if (!Camera.IsValid() || !Data->Views.IsValidIndex(Number)) return;
+	Camera->GoTo(Data->Views[Number]);
+	ViewName = Data->Views[Number].Name;
 }
 
 // ---- Mouse and trackpad ----
@@ -388,6 +424,17 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::R) // on a Mac, Unreal swaps Control and Command: both work
 	{
 		if (!Event.IsRepeat()) bSpeed = !bSpeed;
+		return FReply::Handled();
+	}
+	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::G)
+	{
+		if (Event.IsRepeat()) return FReply::Handled();
+		if (DropLog.IsOn())
+		{
+			DropLog.Stop();
+			LogShown = 12;
+		}
+		else DropLog.Start();
 		return FReply::Handled();
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::L)
