@@ -36,7 +36,7 @@ private:
 	TArray<FStep> Steps;
 	FString Result;
 	FVector2D Hand = FVector2D::ZeroVector;
-	double Began = 0;
+	double Began = 0, High = 0;
 	int32 Next = 0, Frames = 0;
 	bool bPictured = true;
 	TSet<FKey> Down, Buttons;

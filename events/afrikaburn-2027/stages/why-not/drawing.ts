@@ -6,7 +6,7 @@ import type { Drawing, DrawingLine, DrawingRow as Row, DrawingSolid, Sizes, Stag
 
 function measure(st: Stage, S: Sizes): Row[] {
   const p = st.plan, fx = S.gapF / 2, bx = S.gapB / 2, dz = p.dz, a = S.aW / 2, top: Vector3 = p.apex, h = S.postH, out = 1.22, yF = .02, st0 = V(p.sx0, S.sH, p.sz), deckF = p.deck1, inner = p.sx0 - p.sB / 2;
-  const n = V(Math.cos(p.th), 0, Math.sin(p.th)), w = 2.44, rf = V(fx, 0, 0), rb = V(bx, 0, -dz), off = (v: Vector3, k: number) => v.clone().multiplyScalar(k), PLAN = 'Written on the SketchUp plan', NOTES = 'Lights 2k27 notes';
+  const n = V(Math.cos(p.th), 0, -Math.sin(p.th)), w = 2.44, rf = V(fx, 0, 0), rb = V(bx, 0, -dz), off = (v: Vector3, k: number) => v.clone().multiplyScalar(k), PLAN = 'Written on the SketchUp plan', NOTES = 'Lights 2k27 notes';
   return [
     ['C', 'Containers'],
     ['C1', 'Apart at the audience end', 'given', PLAN + '.', { plan: [V(-fx, 0, 0), V(fx, 0, 0), V(0, 0, 3.4)] }],
@@ -58,9 +58,9 @@ function measure(st: Stage, S: Sizes): Row[] {
   ];
 }
 
-// The two containers as plain boxes
+// The two containers as plain boxes, square to their walls as in the 3D model
 const solids = ({ plan: G }: Stage, S: Sizes): DrawingSolid[] => [-1, 1].map(sx => {
-  const a = V(sx * S.gapF / 2, 0, 0), b = V(sx * S.gapB / 2, 0, -G.dz), n = V(sx * Math.cos(G.th), 0, Math.sin(G.th)), shape = new T.Shape([a, b, b.clone().addScaledVector(n, 2.44), a.clone().addScaledVector(n, 2.44)].map(p => new T.Vector2(p.x, -p.z)));
+  const a = V(sx * S.gapF / 2, 0, 0), b = V(sx * S.gapB / 2, 0, -G.dz), n = V(sx * Math.cos(G.th), 0, -Math.sin(G.th)), shape = new T.Shape([a, b, b.clone().addScaledVector(n, 2.44), a.clone().addScaledVector(n, 2.44)].map(p => new T.Vector2(p.x, -p.z)));
   return { geo: new T.ExtrudeGeometry(shape, { depth: S.cH, bevelEnabled: false }).rotateX(-Math.PI / 2), tone: 'box', side: sx, width: 1.6 };
 });
 
@@ -71,7 +71,7 @@ function lines({ plan }: Stage): DrawingLine[] {
 }
 
 export const drawing: Drawing = {
-  date: '22 Dec 2026', measure, solids, lines,
+  date: '25 Dec 2026', measure, solids, lines,
   first: ['M2', 'C6', 'S3', 'D4', 'B2', 'W1'],
   tones: { wood: 0xf3e6d2, box: 0xe6edf3, deck: 0xf8efe0, gear: 0xe4e2e6, sign: 0xffe3b3 },
   parts: [[/^container_.*_post/, 'wood'], [/^main_pyramid.*(pole|cap)/, 'wood', 'whole'], [/^small_pyramid.*(pole|cap)/, 'wood'], [/^front_deck|^deck_edge|^deck_leg/, 'deck'], [/^booth_body/, 'wood'], [/^speaker_(sub|top)_/, 'gear'], [/^why_not_(back|fills)/, 'sign']],
