@@ -316,12 +316,13 @@ FText AStageShow::CheckSays() const
 void AStageShow::Show(const std::vector<uint8_t>& Plain)
 {
 	const double Began = FPlatformTime::Seconds();
-	if (Checks.IsOn())
+	bChecked = Checks.IsOn();
+	if (bChecked)
 	{
 		Checked = Plain;
 		Checks.Apply(Checked);
 	}
-	const std::vector<uint8_t>& Frame = Checks.IsOn() ? Checked : Plain;
+	const std::vector<uint8_t>& Frame = bChecked ? Checked : Plain;
 	const int32 Pitch = Data->Wide * 4;
 	uint8* Picture = static_cast<uint8*>(FMemory::MallocZeroed(Pitch * Data->Tall));
 	for (const FStageDots& D : Data->Dots)

@@ -6,6 +6,7 @@ import { debugView, webColour } from './hears.ts'
 import type { Chapter } from './hears.ts'
 import { ACCENTS } from './keys.ts'
 import { hearLink } from './link.ts'
+import { askRekordbox } from './rekordbox.ts'
 import { listen, SoundProblem } from './sound.ts'
 import type { Listening, SoundKind } from './sound.ts'
 
@@ -33,7 +34,15 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
   // ---- Listening ----
   const debug = debugView($('hears')), listener = createListener(plan, live, n => debug.note(n), () => debug.kick()); let sound: Listening | null = null, asked: SoundKind | null = null, problem = '', begun = 0
   /** Ends listening. */
-  function hush() { begun++; sound?.stop(); sound = asked = null; listener.end() }
+  function hush() { begun++; sound?.stop(); sound = asked = null; listener.end(); $('v-song').hidden = true }
+  /** The whole song with its chapters, to jump to one: two bars before it, so that one sees how it comes. */
+  function chapters() {
+    const all = listener.planned, long = all[all.length - 1].until; $('v-song').hidden = false
+    $('v-song').replaceChildren(...all.map(c => {
+      const b = document.createElement('button'), m = plan.moods[0], name = listener.called(c); b.style.flexGrow = String((c.until - c.at) / long); b.style.setProperty('--c', webColour((c.chapter === 'Rest' || c.chapter === 'Break' ? m.rest : c.chapter === 'Peak' ? m.peak : m.play)[0])); b.dataset.at = String(c.at); b.dataset.until = String(c.until)
+      b.textContent = name; b.title = `${name}, ${Math.floor(c.at / 60)}:${String(Math.floor(c.at % 60)).padStart(2, '0')}. Goes there, two bars earlier`; b.onclick = () => sound?.seek(c.at < 1 ? 0 : c.at - 480 / live.now.bpm); return b
+    }))
+  }
   // ---- Ableton Link: only the tempo and the beat, beside any sound ----
   let link: ReturnType<typeof hearLink> | null = null, linkProblem = ''
   function joinLink(want: boolean) {
@@ -42,10 +51,11 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
   }
   async function hear(kind: SoundKind, file?: File) {
     const again = asked === kind && kind !== 'file'; hush(); problem = ''; if (again) { say(); return } // a second press ends it
-    asked = kind; const mine = begun; say()
+    asked = kind; const mine = begun; say(); const asks = file ? askRekordbox(file.name) : null
     try {
       const got = await listen({ kind, file, ended() { if (mine !== begun) return; hush(); problem = 'The sound has ended. Pick a source to go on.'; say() }, heard(samples, rate, at) { if (mine === begun) listener.feed(samples, rate, at) } })
       if (mine !== begun) { got.stop(); return } sound = got; set(true, 'level'); listener.begin({ computer: 'this computer', mic: 'the microphone', file: got.name, test: 'the test beat' }[kind], seconds(), kind === 'mic')
+      const song = await asks; if (song && mine === begun && listener.know(song, 'rekordbox')) chapters()
     } catch (e) { if (mine !== begun) return; hush(); problem = e instanceof SoundProblem ? e.message : `That did not work: ${(e as Error).message}` } say()
   }
   /** What the person should know about the sound, in words. */
@@ -96,7 +106,7 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
     story.push({ at: now, name, mood: n.mood, colours: n.colours.map(webColour), build: false }); if (story.length > 60) story.shift()
   }
   /** Draws the debug view, if it is open. */
-  function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, linked: listener.linked, heard: listener.heard, story, mood: plan.moods[live.now.mood].name }) }
-  return { live, set, press, hear, toggleDebug() { $('v-debug').checked = !$('v-debug').checked; $('v-debug').onchange() }, get heard() { return listener.heard }, get on() { return on }, step(now: number) { if (on) { live.step(now); remember(now); say() } show(now) } }
+  function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, linked: listener.linked, known: listener.planned.length > 0, heard: listener.heard, story, next: listener.next, mood: plan.moods[live.now.mood].name }) }
+  return { live, set, press, hear, toggleDebug() { $('v-debug').checked = !$('v-debug').checked; $('v-debug').onchange() }, get heard() { return listener.heard }, get on() { return on }, step(now: number) { if (on) { const at = sound?.position ?? null; if (at !== null) { listener.play(at, now); for (const b of $('v-song').children) b.style.setProperty('--p', String(Math.max(0, Math.min(1, (at - b.dataset.at) / (b.dataset.until - b.dataset.at))))) } live.step(now); remember(now); say() } show(now) } }
 }
 export type PlayLive = ReturnType<typeof playLive>

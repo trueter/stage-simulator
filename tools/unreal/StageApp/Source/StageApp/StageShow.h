@@ -37,8 +37,10 @@ public:
 	void Pick(int32 Demo);
 	/** Shows one frame for good, colours that somebody chose. Light data that arrives takes over again. */
 	void Paint(const std::vector<uint8_t>& Frame);
-	/** The frame that shows now. */
-	const std::vector<uint8_t>& Shown() const { return Newest; }
+	/** The frame that shows now, with what somebody checks on top. */
+	const std::vector<uint8_t>& Shown() const { return bChecked ? Checked : Newest; }
+	/** The same without the check. */
+	const std::vector<uint8_t>& Unchecked() const { return Newest; }
 	/** What the light demo projects on the tent, or null if none plays. Light data has nothing for it. */
 	const Stage::Tent* OnTent() const { return bLive || Choice < 0 || Checks.HidesTent() ? nullptr : &Video; }
 	/** What was picked last, or -1. */
@@ -143,7 +145,7 @@ private:
 	uint32 Picking = 0;
 	double LightMs = 0;
 	bool bLive = false, bPaused = false, bPainted = false; // bLive: light data from outside
-	bool bPlayed = false;
+	bool bPlayed = false, bChecked = false; // bChecked: Checked is what shows
 	uint32 PatternPicks = 0;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
 

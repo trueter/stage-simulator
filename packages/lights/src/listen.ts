@@ -5,6 +5,8 @@ import type { Chapters } from './chapters.ts'
 import { createEar, SURE } from './ear.ts'
 import type { Ear, Heard, HeardWhat } from './ear.ts'
 import type { createLivePlay, Press, Signal } from './live-play.ts'
+import { beatAt, planSong } from './known-song.ts'
+import type { PlannedChapter, SongParts } from './known-song.ts'
 import { createSpectrum } from './spectrum.ts'
 import { TEMPO } from './tempo.ts'
 
@@ -23,24 +25,50 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
   /** What the stage calls a chapter. */
   const nameOf = (s: Signal) => s.moment === undefined ? plan.levels[Math.min(s.level ?? 0, plan.levels.length - 1)].name : plan.moments[s.moment].name
   /** The level, build and drop of the ear are only its first thoughts: the chapters say what comes of them. */
-  function tell(what: HeardWhat, words: string) { if (what === 'kick') kick(); else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
+  function tell(what: HeardWhat, words: string) { if (song && what === 'tempo') return; if (what === 'kick') kick(); else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
   const own = (words: string) => `${words}${!live.now.follows || live.now.safe ? '. Not followed, a hand has picked' : ''}`
   let wants = false, link: LinkSays | null = null, linkAt = 0, wantedAt = 0, noted = 0, notedAt = -Infinity, bar = 0 /* beats that somebody has moved the beginning of the bar by */
   /** Where the bar of Link is at this second, as far as Link knows. */
   const linkBeat = (at: number) => link && link.beat !== null ? link.beat + (at - linkAt) * link.bpm / 60 : null
   const tempoOf = (bpm: number) => bpm.toFixed(1).replace('.0', ''), many = (n: number) => `${n} program${n === 1 ? '' : 's'}`
+  // ---- A song that is known beforehand ----
+  let song: SongParts | null = null, planned: PlannedChapter[] = [], place = -1, second = 0, knows = ''
+  /** What tells the lights to be where the song is. */
+  const signalIn = (c: PlannedChapter): Signal => ({ ...signalOf(c.chapter), look: c.look, build: c.build !== undefined && second >= c.build })
+  const barsOf = (n: number) => `${n} bar${n === 1 ? '' : 's'}`
   return {
     /** Sound will come from here now. The music picks the level from now on, and the look changes by itself. name: where the sound comes from, in words. microphone: whether it can be moved closer. */
-    begin(name: string, at: number, microphone = false) { on = true; mic = microphone; ear = spectrum = heard = null; chapters = createChapters(); building = false; live.follow(true, at, signalOf('Rest')); if (!live.now.auto) live.press('auto', 1, at); note({ who: 'music', what: `Listening to ${name}`, sign: '' }) },
+    begin(name: string, at: number, microphone = false) { on = true; mic = microphone; ear = spectrum = heard = song = null; planned = []; chapters = createChapters(); building = false; live.follow(true, at, signalOf('Rest')); if (!live.now.auto) live.press('auto', 1, at); note({ who: 'music', what: `Listening to ${name}`, sign: '' }) },
     /** No sound comes any more. The lights go on with the beat as it was. */
-    end() { on = false; ear = spectrum = heard = null },
+    end() { on = false; ear = spectrum = heard = song = null; planned = [] },
+    /** The song that plays now is known, beats and parts. Call it after begin(), and then play() again and again. by: who knows it. Says whether that leads the lights from now on. */
+    know(its: SongParts, by: string) { const plan = planSong(its); if (!on || !plan.length || its.beats.length < 2) return false; song = its; knows = by; planned = plan; place = -1; building = false; note({ who: 'music', what: `${by} knows this song: ${plan.length} chapters`, sign: '' }); return true },
+    /** Where the known song is: its second `now` sounds at second `at`. */
+    play(now: number, at: number) {
+      if (!song) return; second = now; const { beat, bpm } = beatAt(song, now), was = place; live.hear({ bpm, beat }, at)
+      place = 0; for (let i = 1; i < planned.length; i++) if (now >= planned[i].at) place = i
+      const c = planned[place], builds = c.build !== undefined && now >= c.build && now < c.until
+      if (place !== was) {
+        const reached = was >= 0 && place === was + 1 && now - c.at < 1, drop = reached && c.drop, s = signalIn(c), name = nameOf(s); building = builds // a jump into the middle of a chapter is no drop
+        note({ who: 'music', what: own(`${name}${drop ? ' with a drop' : ''}: ${knows} calls it ${c.of}`), sign: drop ? 'Drop' : name }); live.hear(drop ? { drop, look: c.look } : { ...s, build: builds, fresh: reached && c.fresh }, at)
+      } else if (builds !== building) {
+        building = builds; if (builds) note({ who: 'music', what: own(`Build: the drop comes in ${Math.max(1, Math.round((c.until - now) * bpm / 60))} beats`), sign: 'Build' }); live.hear({ build: builds }, at)
+      }
+    },
+    /** The chapters of the known song, or none. */
+    get planned(): readonly PlannedChapter[] { return planned },
+    /** What the stage calls a chapter. */
+    called(c: PlannedChapter) { return nameOf(signalOf(c.chapter)) },
+    /** What comes next in the known song, and in how many bars, or nothing. */
+    get next() { const c = planned[place + 1] as PlannedChapter | undefined; return song && place >= 0 && c ? { name: nameOf(signalOf(c.chapter)), bars: Math.max(1, Math.ceil((c.at - second) * song.bpm / 240)), drop: c.drop } : null },
     /** The next samples, one channel. rate: samples a second. at: the second at which the last one was heard, by the clock of live.step(). */
     feed(samples: ArrayLike<number>, rate: number, at: number) {
       if (!on) return; if (!spectrum || rate !== rateNow) { spectrum = createSpectrum(rate); rateNow = rate; since = at; nothing = true; ear = createEar(spectrum.pace, (what, words) => { happened.push([what, words]) }) }
       for (let i = 0; nothing && i < samples.length; i++) if (Math.abs(samples[i]) > NOTHING) nothing = false
       spectrum.feed(samples, at, look => {
         const h = ear!.hear(look), { bpm, beat, phase, sound, drop } = h.signal, all = happened; happened = []; heard = h.heard; for (const [what, words] of all) tell(what, words)
-        live.hear(link ? { sound } : { bpm, beat, phase, sound }, look.at) // Link knows the beat, the ear only guesses it
+        live.hear(link || song ? { sound } : { bpm, beat, phase, sound }, look.at) // Link and a known song know the beat, the ear only guesses it
+        if (song) return // its parts are known too
         const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); live.hear(next.drop ? { drop: true } : { ...s, build: false }, look.at) }
         const builds = heard.building && chapters.now === 'Break'; if (builds !== building) { building = builds; note({ who: 'music', what: own(builds ? 'Build: the rest rises without the bass' : 'Build called off: it falls again'), sign: builds ? 'Build' : '' }); live.hear({ build: builds }, look.at) }
       })
@@ -50,7 +78,7 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
     /** What Link says at second `at`. Tell it now and then, also when nothing is new. */
     link(says: LinkSays, at: number) {
       if (!wants) return; if (!(says.programs > 0 && says.bpm > 0)) { if (link) { link = null; wantedAt = at; noted = 0; note({ who: 'music', what: 'Link is gone. The beat goes on as it was', sign: '' }) } return }
-      const first = !link; link = says; linkAt = at; live.hear(says.beat === null ? { bpm: says.bpm } : { bpm: says.bpm, beat: says.beat + bar }, at)
+      const first = !link; link = says; linkAt = at; if (!song) live.hear(says.beat === null ? { bpm: says.bpm } : { bpm: says.bpm, beat: says.beat + bar }, at)
       if (first || (Math.abs(says.bpm - noted) > .05 && at - notedAt >= 1)) { noted = says.bpm; notedAt = at; ear?.expect(live.now.bpm); note({ who: 'music', what: first ? `Link: ${tempoOf(says.bpm)} beats a minute from ${many(says.programs)}` : `Link: tempo ${tempoOf(says.bpm)}`, sign: '' }) }
     },
     /** What people should know about Link, in words. */
@@ -64,8 +92,9 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
     /** What a button does, as live.press(), and the ear and the list hear of it. */
     press(what: Press, value: number, at: number) {
       if (link && (what === 'bpm' || what === 'times')) return note({ who: 'hand', what: 'Link has the tempo. Change it in the music program', sign: '' })
+      if (song && (what === 'bpm' || what === 'times' || what === 'tap')) return note({ who: 'hand', what: 'The beat of this song is known already', sign: '' })
       const beat = linkBeat(at); if (link && what === 'tap' && beat !== null) { bar = (-Math.round(beat) % TEMPO.bar + TEMPO.bar) % TEMPO.bar; live.hear({ bpm: link.bpm, beat: beat + bar }, at); return note({ who: 'hand', what: 'Tap, the bar begins here', sign: '' }) }
-      if (what === 'follow') live.follow(value > 0, at, on && heard ? { ...signalOf(chapters.now), build: building } : undefined); else live.press(what, value, at)
+      if (what === 'follow') live.follow(value > 0, at, on && song && place >= 0 ? signalIn(planned[place]) : on && heard ? { ...signalOf(chapters.now), build: building } : undefined); else live.press(what, value, at)
       const { bpm, program } = live.now, tempo = `Tempo ${bpm.toFixed(1)}`; if (what === 'bpm' || what === 'times') ear?.expect(bpm)
       const words: Record<Press, string> = { level: `Level ${plan.levels[value]?.name}`, look: `Look ${program}`, moment: `${plan.moments[value]?.name}`, accent: `Accent ${plan.accents[value]?.name}`, build: value ? 'Build' : 'Build called off', drop: 'Drop', safe: value ? 'Safe light' : 'Safe light off', tap: `Tap, ${bpm.toFixed(1)} beats a minute`, bpm: tempo, times: tempo, auto: value ? 'Changes the look by itself' : 'Keeps the look', follow: value ? 'The music picks the level' : 'The level stays', mood: `Colours ${plan.moods[value]?.name}` }
       note({ who: 'hand', what: words[what], sign: what === 'level' ? plan.levels[value]?.name ?? '' : what === 'drop' ? 'Drop' : what === 'build' && value ? 'Build' : '' })
@@ -77,7 +106,8 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
       if (!heard) return ['Waiting for the sound.', false]
       const long = now - since; if (nothing && long > 3) return [`Only silence arrives. Is the song playing?${help && ` ${help}`}`, true]
       if (heard.silent) return [long < 2 ? 'Listening.' : `Very quiet. Turn the music up${mic ? ', or go closer with the microphone' : ''}.`, long > 2]
-      return [heard.follows ? `I hear music with ${heard.follows.toFixed(0)} beats a minute, ${Math.round(heard.sure * 100)} % sure.${heard.sure < SURE ? ' The lights keep the last beat.' : ''} ${nameOf(signalOf(chapters.now))} for ${chapters.bars} bar${chapters.bars === 1 ? '' : 's'}.` : 'I hear sound and look for the beat. That takes about ten seconds.', false]
+      if (song && place >= 0) { const n = this.next; return [`${knows} knows this song. ${nameOf(signalOf(planned[place].chapter))} now${n ? `, ${n.name}${n.drop ? ' with a drop' : ''} in ${barsOf(n.bars)}` : ''}.`, false] }
+      return [heard.follows ? `I hear music with ${heard.follows.toFixed(0)} beats a minute, ${Math.round(heard.sure * 100)} % sure.${heard.sure < SURE ? ' The lights keep the last beat.' : ''} ${nameOf(signalOf(chapters.now))} for ${barsOf(chapters.bars)}.` : 'I hear sound and look for the beat. That takes about ten seconds.', false]
     },
     get heard() { return heard },
   }

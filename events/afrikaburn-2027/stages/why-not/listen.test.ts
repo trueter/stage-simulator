@@ -27,3 +27,14 @@ test('silence is silence, also when Windows fills it with tiny numbers', () => {
 test('whoever begins to listen sees the rest at once, not the light program from before', () => {
   const { live, listener } = setUp(); listener.begin('the test beat', 0); live.step(.1); assert.equal(live.now.program, show.live!.levels[0].looks[0].name); assert.deepEqual(live.now.colours, show.live!.moods[0].rest)
 })
+
+test('a song that is known beforehand leads the lights: beat, chapters, drops, and what comes next', () => {
+  const { live, notes, listener } = setUp(), names: string[] = [], colours = new Set<number>(), beats = Array.from({ length: 480 }, (_, i) => i / 2), part = (from: number, to: number, name: string, loud: number) => ({ at: from / 2, until: to / 2, name, loud })
+  const song = { name: 'Made up.wav', mood: 'high' as const, bpm: 120, beats, bar: beats.map((_, i) => i % 4 + 1), parts: [part(0, 64, 'intro', .1), part(64, 128, 'up', .7), part(128, 224, 'chorus', 1), part(224, 288, 'down', .1), part(288, 384, 'chorus', 1), part(384, 480, 'outro', .6)] }
+  assert.equal(listener.know(song, 'rekordbox'), false, 'nobody listens yet'); listener.begin('the file', 100); assert.equal(listener.know({ ...song, parts: [] }, 'rekordbox'), false); assert.equal(listener.know(song, 'rekordbox'), true)
+  const go = (from: number, to: number) => { for (let t = from; t < to; t += .05) { listener.play(t, 100 + t); live.step(100 + t); if (names[names.length - 1] !== live.now.program) names.push(live.now.program); colours.add(live.now.mood); if (t - from > 6) assert.ok(off(live.now.beat, t * 2 % 4) < .05, `${t}: ${live.now.beat}`) } }
+  go(0, 200); const { levels, moments } = show.live!; assert.deepEqual(names, [levels[0].looks[0].name, levels[1].looks[0].name, levels[3].looks[0].name, moments[0].look.name, levels[3].looks[1].name, levels[1].looks[1].name], 'the second drop has another picture'); assert.equal(colours.size, 2, 'new colours came once, in the break')
+  assert.deepEqual(notes.map(n => n.sign).filter(Boolean), ['Rest', 'Groove', 'Drop', moments[0].name, 'Build', 'Drop', 'Groove']); assert.equal(listener.next, null)
+  listener.press('bpm', 90, 300); assert.equal(live.now.bpm, 120); go(200.01, 200.05); listener.play(66, 301); assert.equal(notes.at(-1)!.sign, 'Peak', 'a jump into a chapter is no drop'); assert.deepEqual(listener.next, { name: moments[0].name, bars: 23, drop: false })
+  listener.press('level', 0, 302); listener.play(113, 303); live.step(303); assert.equal(live.now.level, 0, 'what a hand picks stays'); listener.press('follow', 1, 304); assert.equal(live.now.moment, 0)
+})

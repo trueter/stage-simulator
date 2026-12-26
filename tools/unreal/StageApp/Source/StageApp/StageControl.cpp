@@ -124,7 +124,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Size != Data.Size) return FString::Printf(TEXT("The app has %d light channels and the light list %d, so one of them is older. Build the app again"), Data.Size, Size);
 		if (Show->IsDataArriving()) return FString(TEXT("Light data is arriving and would take over at once. Stop it first"));
 		Ask.TryGetBoolField(TEXT("keep"), bKeep);
-		std::vector<uint8_t> Frame = bKeep ? Show->Shown() : std::vector<uint8_t>();
+		std::vector<uint8_t> Frame = bKeep ? Show->Unchecked() : std::vector<uint8_t>();
 		Frame.resize(size_t(Size), 0);
 		for (const TSharedPtr<FJsonValue>& One : *Runs) // [first channel, how many pixels, red, green, blue]
 		{
