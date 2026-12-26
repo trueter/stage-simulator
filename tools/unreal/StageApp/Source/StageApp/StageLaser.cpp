@@ -100,9 +100,24 @@ void AStageLaser::Cue(const Stage::LaserSettings& Wanted, double Bright)
 	CuedBright = Bright;
 }
 
-void AStageLaser::SetPattern(int32 Number)
+void AStageLaser::Take()
 {
 	bLed = false;
+	bTaken = true;
+}
+
+bool AStageLaser::IsPlayed() const { return !bLed && !bTaken && Show.IsValid() && Show->IsPlayedLive(); }
+
+int32 AStageLaser::PatternNow() const
+{
+	if (!Its.bOn || IsHeldBack()) return -1;
+	if (IsPlayed()) return int32(Show->PlayNow().LaserPattern);
+	return bLed && !Cued.bOn ? -1 : int32((bLed ? Cued : Its).Pattern);
+}
+
+void AStageLaser::SetPattern(int32 Number)
+{
+	Take();
 	if (!PatternNames.IsValidIndex(Number)) return;
 	Its.Pattern = Stage::LaserPattern(Number);
 	if (!bOwnRotation) Its.Rotation = Usual[Number];
@@ -110,7 +125,7 @@ void AStageLaser::SetPattern(int32 Number)
 
 void AStageLaser::SetColour(int32 Number)
 {
-	bLed = false;
+	Take();
 	if (!Known.IsValidIndex(Number)) return;
 	Picked = Number;
 	const FColour& Wanted = Known[Number];
@@ -125,7 +140,7 @@ double AStageLaser::Get(ELaserPart Part) const { return Its.*LaserNumbers[int32(
 void AStageLaser::Set(ELaserPart Part, double Value)
 {
 	const FRange& Limits = Range(Part);
-	if (Part != ELaserPart::Speed && Part != ELaserPart::Bright) bLed = false;
+	if (Part != ELaserPart::Bright && (Part != ELaserPart::Speed || IsPlayed())) Take(); // the flight goes on with another speed, but the live show has its own
 	if (Part == ELaserPart::Rotation) bOwnRotation = true;
 	Its.*LaserNumbers[int32(Part)] = FMath::Clamp(Limits.Least + FMath::RoundToDouble((Value - Limits.Least) / Limits.Step) * Limits.Step, Limits.Least, Limits.Most);
 }
@@ -147,7 +162,25 @@ void AStageLaser::Tick(float Seconds)
 		L.Speed = Its.Speed;
 		L.Bright = Its.Bright * CuedBright;
 	}
-	Moved += Step * L.Speed;
+	if (!Show.IsValid() || !Show->IsPlayedLive()) bTaken = false; // the next live show has it again
+	if (IsPlayed())
+	{
+		const Stage::LiveNow& Played = Show->PlayNow();
+		L.bOn = Its.bOn && Played.LaserPattern >= 0;
+		if (L.bOn) L.Pattern = Stage::LaserPattern(int32(Played.LaserPattern));
+		L.bRainbow = false;
+		for (int32 I = 0; I < 3; I++) L.Colour[I] = Played.LaserColour[I];
+		L.Beams = Played.LaserBeams;
+		L.Spread = Played.LaserSpread;
+		L.Tilt = Played.LaserTilt;
+		L.Rotation = Played.LaserTurn;
+		L.Bright = Its.Bright * Played.LaserBright;
+		// the show says 40 times a second where the pattern is. In between it goes on here, so that it moves in every frame
+		Moved += Seconds * Played.LaserRate;
+		const double Off = Played.LaserMoved - Moved;
+		Moved += FMath::Abs(Off) > .3 ? Off : Off * (1 - FMath::Exp(-4. * Seconds));
+	}
+	else Moved += Step * L.Speed;
 	Turned = Stage::TurnFurther(L.Pattern == Last ? Turned : 0, L.Rotation, Step); // a new pattern begins level
 	Last = L.Pattern;
 	L.Speed = 1; // it is in Moved

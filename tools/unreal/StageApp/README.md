@@ -248,7 +248,7 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 - `Shaders/Laser.ush` is the light of a beam in drifting dust, brightest when it comes towards you. `Source/StageLight/LaserPass.cpp` draws everything in one step after Unreal's haze. Before it, the haze would dim a beam by whatever is far behind it.
 - By day it hardly shows, as on the page.
 - **Rotation** turns the whole pattern round its middle. The slider is off in the middle. To the right the pattern turns clockwise as the audience sees it, to the left the other way, up to half a turn a second. Off brings it back to level, and a new pattern begins level. Until somebody moves the slider, Cone and Cross turn and the others do not. After that, all patterns turn as it says. The speed does not change it, the speed in the light settings does. A Tunnel is round, so only its rainbow shows the turning.
-- Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) does.
+- Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) and [playing live](#playing-live) do.
 
 `laser.test.ts` runs both on the processor: every beam of all seven patterns ends within a tenth of a millimetre of where the page has it, and four pictures are 0.1 to 0.7% away from the page's (`Tests/laser.png`).
 
@@ -276,22 +276,23 @@ What the page has in its Lights panel, for all light demos: brightness and speed
 
 ## Playing live
 
-The Live panel of the page, with the same levels, looks, accents and moments, for whoever stands at the app while music plays. Everything that moves with the lights then goes at the speed of the music: also the laser, the mirror balls and the dancers. The dancers do not hit the beat itself. The safe light also turns the laser off.
+The Live panel of the page, with the same levels, looks, colours, accents and moments, for whoever stands at the app while music plays. Everything that moves with the lights then goes at the speed of the music: also the laser, the mirror balls and the dancers. The dancers do not hit the beat itself. The safe light also turns the laser off.
 
 - The first button that changes the light begins it. It ends [the demo flight](#the-demo-flight). A light demo, a pattern, the flight or light data from outside end it, and the demo from before comes back.
 - The page and the app run the same code, `packages/lights/src/live-play.ts`. [How it works](../../../README.md#playing-live).
+- The show runs the laser as well, in its own colours and dark in calm parts. Whoever picks a pattern, a colour, a direction, a speed or a rotation for the laser has it until playing live ends. On and off and the brightness always count.
 - `LivePanel` has the buttons, and `looks.ts` writes their names into `Content/Data/looks.json`. `DemoPlayer` hands on one press with each frame and says how long ago it was, so a tap counts at its own moment and not at that of the frame. `demos.ts` writes back how things stand, behind the video on the tent.
 
 `live.test.ts` compares the app with the page after every button, also without what the JavaScript engine of Windows does not know.
 
 ### Listening to music
 
-The Live panel can also listen, as on the page: it finds the tempo, picks the level, builds and drops by itself, and bass, middle and treble each move their own lights. A level, look or moment that somebody picks holds until "The music picks the level" is pressed again.
+The Live panel can also listen, as on the page: it finds the tempo and the chapters of a song (rest, groove, lift, peak and break), builds up and drops by itself, and bass, middle and treble each move their own lights. A level, look or moment that somebody picks holds until "The music picks the level" is pressed again.
 
 - **This computer** is what all its programs play: Spotify, a browser, a DJ program. On a Mac this needs macOS 14.2 or later, and macOS asks once.
 - **Microphone** is the one that the computer uses now. Both systems let people forbid it, and the panel then says where to change that.
 - **Test beat** is a made-up song that nobody hears, to try it out without any sound.
-- **The debug view** (X) shows what arrives, what the app makes of it, what each part of the stage does, how much light the flash limit takes away, and the last things that happened and why.
+- **The debug view** (X) shows what arrives, what the app makes of it, the chapters of the last four minutes with their colours, what the laser does, what each part of the stage does, how much light the flash limit takes away, and the last things that happened and why.
 - Nothing is saved, and nothing leaves the computer. Playing a music file is only on the page.
 - With `./app.sh run` on a Mac only the test beat works: macOS lets a program listen only if its Info.plist says what for, and there that is the one of the editor.
 

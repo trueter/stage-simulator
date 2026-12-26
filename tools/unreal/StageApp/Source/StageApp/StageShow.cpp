@@ -125,7 +125,11 @@ void AStageShow::Tick(float Seconds)
 		bPainted = false;
 		Show(Newest);
 	}
-	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing, Hears)) Show(Newest);
+	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing, Hears))
+	{
+		Show(Newest);
+		Remember();
+	}
 	for (const Stage::DemoPlayer::Event& One : Player->Events())
 	{
 		if (Happened.Num() >= 7) Happened.RemoveAt(0);
@@ -139,6 +143,25 @@ void AStageShow::Tick(float Seconds)
 	}
 }
 
+void AStageShow::Remember()
+{
+	if (!bPlayed || Playing.On <= 0) return;
+	const FLivePlan& Plan = Looks.Live();
+	const int32 Level = int32(Playing.Level), Moment = int32(Playing.Moment), Mood = int32(Playing.Mood);
+	const FString Name = Playing.Safe > 0 ? FString(TEXT("Safe light")) : Plan.Moments.IsValidIndex(Moment) ? Plan.Moments[Moment].Name.ToString() : Plan.Levels.IsValidIndex(Level) ? Plan.Levels[Level].Name.ToString() : FString();
+	if (Story.IsEmpty() || Story.Last().Name != Name || Story.Last().Mood != Mood)
+	{
+		if (Story.Num() >= 60) Story.RemoveAt(0);
+		FChapter Next;
+		Next.At = FPlatformTime::Seconds();
+		Next.Name = Name;
+		Next.Mood = Mood;
+		for (int32 I = 0; I < 3; I++) Next.Colours[I] = FLinearColor::FromSRGBColor(FLinearColor(Playing.Colours[I][0], Playing.Colours[I][1], Playing.Colours[I][2]).ToFColor(false));
+		Story.Add(MoveTemp(Next));
+	}
+	if (Playing.Building > 0) Story.Last().bBuild = true;
+}
+
 const TArray<FText>& AStageShow::Demos()
 {
 	if (DemoNames.IsEmpty() && Player)
@@ -150,6 +173,8 @@ void AStageShow::PlayLive(bool bOn)
 {
 	if (bOn == bPlayed || !Player) return;
 	bPlayed = bOn;
+	Playing.On = 0; // until the first frame of it arrives
+	Story.Reset();
 	Player->PlayLive(bOn);
 	if (!bOn)
 	{

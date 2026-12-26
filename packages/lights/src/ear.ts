@@ -24,6 +24,8 @@ const SILENT = -70, SILENT_BELOW = 40
 const KNOWS = 6, MORE = 6
 /** dB that the bass must be missing, and seconds, before its return is a drop. */
 const GAP = 11, GAP_LASTS = 2.5
+/** Something builds up when, without bass, the treble or everything together has risen by this many dB since the quietest moment of the break. It is called off when both have fallen by half of that again. The first seconds of a break don't count, while the sound of before dies away, and what lies this many dB (FAINT) below the loudest is as good as nothing. */
+const RISEN = { treble: 5, all: 3.5 }, SETTLES = 3, FAINT = 20
 /** The attack shows in a look before its sound is in the middle of it. Seconds from the attack to the end of the look that shows it most, measured with clicks. */
 const LATE = .018
 
@@ -44,6 +46,9 @@ class Range {
     const span = Math.max(this.least, this.high - this.low); return between(v, this.high - span, this.high)
   }
 }
+
+/** The quietest and the loudest in a break, in dB. */
+interface Swing { least: number; most: number }
 
 export type HeardWhat = 'kick' | 'tempo' | 'level' | 'build' | 'drop' | 'quiet' | 'music'
 /** What the ear thinks, for a debug view. */
@@ -66,7 +71,7 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
   let was: Float32Array[] = [], hardest = 6, kicks = 0, lastKick = -Infinity, sinceSearch = 0, first = -Infinity
   let silent = true, quietFor = 0, loudest = SILENT, bpm = 0, sure = 0, follows = 0, others: Heard['others'] = [], rival = 0, rivalFor = 0, beatAt = 0, middle = 122, width = .7
   // how strong it is
-  let level = 0, levelAt = -Infinity, strength = 0, slowAll = -90, slowBass = -90, slowHigh = -90, fastBass = -90, bestAll = -14, bestBass = -14, bestHigh = -42, knows = false, heardFor = 0, gap = 0, building = false, before = -90, beforeHigh = -90, usual = 0, risen = -Infinity, lastDrop = -Infinity
+  let level = 0, levelAt = -Infinity, strength = 0, slowAll = -90, slowBass = -90, slowHigh = -90, fastBass = -90, bestAll = -14, bestBass = -14, bestHigh = -42, knows = false, heardFor = 0, gap = 0, building = false, calmAll = -90, calmHigh = -90, dips: Swing = { least: 0, most: 0 }, dipsHigh: Swing = { least: 0, most: 0 }, usual = 0, risen = -Infinity, lastDrop = -Infinity
   let parts = { loudness: 0, bass: 0, treble: 0 }
 
   /** The tempo at which the attacks repeat best, from the sums of attacks that lie a beat, two and four beats apart. */
@@ -128,7 +133,7 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
         const forget = heardFor < 25 ? 1 : .04; bestAll = Math.max(slowAll, bestAll - forget * dt); bestBass = Math.max(slowBass, bestBass - forget * dt); bestHigh = Math.max(slowHigh, bestHigh - forget * dt)
         if (!knows && follows > 0 && kicks >= KNOWS) { knows = true; bestAll = Math.min(bestAll, slowAll + MORE); bestBass = Math.min(bestBass, slowBass + MORE); bestHigh = Math.min(bestHigh, slowHigh + MORE) } // or quiet music would stay weak, and its bass seem to be missing
         parts = { loudness: between(slowAll, bestAll - 16, bestAll - 1), bass: between(slowBass, bestBass - 20, bestBass - 2), treble: between(slowHigh, bestHigh - 20, bestHigh - 2) }
-        strength = .45 * parts.loudness + .35 * parts.bass + .2 * parts.treble; before = ease(before, slowAll, 3); beforeHigh = ease(beforeHigh, slowHigh, 3)
+        strength = .45 * parts.loudness + .35 * parts.bass + .2 * parts.treble
       } else { strength = Math.max(0, strength - dt * .5); heardFor = 0; slowAll = slowBass = slowHigh = -90; if (quietFor > 4) { follows = bpm = 0; bestAll = bestBass = -14; bestHigh = -42; knows = false; others = []; kicks = 0 } } // the next song begins anew
 
       // the bass goes away, something builds up, and it comes back
@@ -136,7 +141,9 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
         if (gap >= GAP_LASTS && at - lastDrop > 6 && slowAll > bestAll - 9) { signal.drop = true; lastDrop = risen = at; level = 3; levelAt = at; told('drop', `The bass is back after ${gap.toFixed(1)} s`, at) }
         gap = 0
       }
-      const rises = missing && gap > 1.5 && (slowHigh > beforeHigh + 1 || slowAll > before + .7), builds = building ? missing : rises
+      const heardHigh = Math.max(slowHigh, bestHigh - FAINT), heardAll = Math.max(slowAll, bestAll - FAINT) /* what is hardly there may rise as it likes */, anew = () => { dips = { least: calmAll, most: calmAll }; dipsHigh = { least: calmHigh, most: calmHigh } }
+      if (!missing || gap < SETTLES) { calmAll = heardAll; calmHigh = heardHigh; anew() } else { calmAll = ease(calmAll, heardAll, 1.5); calmHigh = ease(calmHigh, heardHigh, 1.5); for (const [s, v] of [[dips, calmAll], [dipsHigh, calmHigh]] as const) { s.least = Math.min(s.least, v); s.most = Math.max(s.most, v) } }
+      let builds = missing && (building || calmHigh > dipsHigh.least + RISEN.treble || calmAll > dips.least + RISEN.all); if (building && builds && calmHigh < dipsHigh.most - RISEN.treble / 2 && calmAll < dips.most - RISEN.all / 2) { builds = false; anew() }
       if (builds !== building) { building = builds; if (!signal.drop) signal.build = building; told('build', building ? 'The bass is gone and the rest rises' : signal.drop ? 'Over with the drop' : 'Called off', at) }
 
       // the level, never two changes in a short time, except when the music stops

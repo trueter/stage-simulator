@@ -5,12 +5,14 @@
 #include "Styling/SlateBrush.h"
 #include "Widgets/SLeafWidget.h"
 
+class AStageLaser;
 class AStageShow;
 
 class SHearsView : public SLeafWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SHearsView) {}
+	SLATE_BEGIN_ARGS(SHearsView) : _Laser(nullptr) {}
+		SLATE_ARGUMENT(AStageLaser*, Laser)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, AStageShow* InShow);
@@ -28,6 +30,7 @@ private:
 	};
 
 	TWeakObjectPtr<AStageShow> Show;
+	TWeakObjectPtr<AStageLaser> Laser;
 	FSlateBrush White;
 	TArray<FMoment> Past; // the oldest first
 	double Time = 0;

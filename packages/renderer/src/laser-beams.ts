@@ -5,7 +5,7 @@ import { LASER_TURNS } from '@stage/lights'
 import type { Stage } from '@stage/core'
 
 /** turn: degrees a second, clockwise as the audience sees it. Without it, a pattern turns as it usually does. */
-export interface LaserSettings { on: boolean; pattern: string; color: string; beams: number; spread: number; tilt: number; turn?: number; speed: number; bright: number; auto: boolean }
+export interface LaserSettings { on: boolean; pattern: string; color: string; beams: number; spread: number; tilt: number; turn?: number; speed: number; /** How far the pattern has gone on, in place of seconds times speed, for who keeps count of it. */ moved?: number; bright: number; auto: boolean }
 export const laserDefaults = (): LaserSettings => ({ on: true, pattern: 'Fan', color: '#30ff60', beams: 14, spread: 70, tilt: -4, speed: .5, bright: .8, auto: true })
 export const turnOf = (L: LaserSettings) => L.turn ?? LASER_TURNS[L.pattern] ?? 0
 /** How far a pattern has turned after some seconds, in radians. Without a rotation it goes back to level, the shorter way. */
@@ -38,7 +38,7 @@ function land(room: LaserRoom, d: T.Vector3) {
 const dir = (a: number, e: number) => new T.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e))
 /** The directions of all beams. turned: how far the pattern has turned, in radians. */
 function shape(L: LaserSettings, t: number, turned: number) {
-  const n = Math.round(L.beams), S = L.spread * R, e0 = L.tilt * R, s = t * L.speed, out: T.Vector3[] = [], q = (i: number, m: number) => m > 1 ? i / (m - 1) - .5 : 0, c = Math.cos(turned), d = Math.sin(turned)
+  const n = Math.round(L.beams), S = L.spread * R, e0 = L.tilt * R, s = L.moved ?? t * L.speed, out: T.Vector3[] = [], q = (i: number, m: number) => m > 1 ? i / (m - 1) - .5 : 0, c = Math.cos(turned), d = Math.sin(turned)
   const add = (x: number, y: number, high = 1) => { const v = y / high; out.push(dir(x * c + v * d, e0 + (v * c - x * d) * high)) } // high: a pattern that is less high than wide keeps its outline
   switch (L.pattern) {
     case 'Wave': for (let i = 0; i < n; i++) add(q(i, n) * S, .13 * Math.sin(i * .7 + s * 3)); break

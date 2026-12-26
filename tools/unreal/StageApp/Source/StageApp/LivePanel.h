@@ -36,6 +36,7 @@ private:
 
 	TWeakObjectPtr<AStageShow> Show;
 	TSharedPtr<class SEditableTextBox> Typed;
+	FString Entered; // what Enter has just taken, because the field gives it once more when it loses the keys
 	FSlateBrush Panel, Dot;
 	FEditableTextBoxStyle Field;
 };

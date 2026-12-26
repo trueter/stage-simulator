@@ -36,7 +36,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	const auto Never = [] { return false; };
 	const FLivePlan& Plan = InShow->Look().Live();
 
-	TArray<TSharedRef<SWidget>> Sources, Hearing, Tempo, Levels, Moves, Accents, Moments;
+	TArray<TSharedRef<SWidget>> Sources, Hearing, Tempo, Levels, Moods, Moves, Accents, Moments;
 	const TPair<FText, Stage::SoundFrom> Places[] = {{LOCTEXT("Computer", "This computer"), Stage::SoundFrom::Computer}, {LOCTEXT("Microphone", "Microphone"), Stage::SoundFrom::Microphone}, {LOCTEXT("TestBeat", "Test beat, silent"), Stage::SoundFrom::TestBeat}};
 	for (const TPair<FText, Stage::SoundFrom>& Place : Places)
 		Sources.Add(Args._Button(Place.Key, [this, From = Place.Value, Use = Args._OnUse]
@@ -59,7 +59,9 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 			.OnTextCommitted_Lambda([this, Use = Args._OnUse, Done = Args._OnTyped](const FText& Text, ETextCommit::Type How)
 			{
 				const double Beats = FCString::Atod(*Text.ToString().Replace(TEXT(","), TEXT(".")));
-				if (How != ETextCommit::OnCleared && Beats > 0 && FMath::Abs(Beats - Now().Bpm) > .06 && Show.IsValid()) Show->Press(Stage::Press::Bpm, Beats);
+				const bool bAgain = How == ETextCommit::OnUserMovedFocus && Text.ToString() == Entered;
+				Entered = How == ETextCommit::OnEnter ? Text.ToString() : FString();
+				if (!bAgain && How != ETextCommit::OnCleared && Beats > 0 && FMath::Abs(Beats - Now().Bpm) > .06 && Show.IsValid()) Show->Press(Stage::Press::Bpm, Beats);
 				if (How == ETextCommit::OnUserMovedFocus) return;
 				Use.ExecuteIfBound();
 				Done.ExecuteIfBound();
@@ -88,6 +90,20 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 			Its.Add(Button(Plan.Levels[L].Looks[I], Stage::Press::Look, Same(I), [this, L, I] { return Shines(L, -1) && int32(Now().Look) == I; }));
 		Looks->AddSlot().AutoHeight()[SNew(SBox).Visibility_Lambda([this, L] { return int32(Now().Level) == L ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Row(Its)]];
 	}
+	for (int32 I = 0; I < Plan.Moods.Num(); I++) Moods.Add(Button(Plan.Moods[I].Name, Stage::Press::Mood, Same(I), [this, I] { return Now().On > 0 && Now().Safe <= 0 && int32(Now().Mood) == I; }));
+	const TSharedRef<SHorizontalBox> Shown = SNew(SHorizontalBox); // the three colours of the stage now
+	for (int32 I = 0; I < 3; I++)
+		Shown->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(I ? 4 : 10, 0, 0, 0)
+		[
+			SNew(SBox).WidthOverride(14).HeightOverride(14)
+			[
+				SNew(SImage).Image(&Dot).Visibility_Lambda([this] { return Now().On > 0 ? EVisibility::HitTestInvisible : EVisibility::Hidden; }).ColorAndOpacity_Lambda([this, I]
+				{
+					const Stage::LiveNow Its = Now();
+					return FSlateColor(FLinearColor::FromSRGBColor(FLinearColor(Its.Colours[I][0], Its.Colours[I][1], Its.Colours[I][2]).ToFColor(false)));
+				})
+			]
+		];
 	Moves.Add(Button(LOCTEXT("Build", "Build (U)"), Stage::Press::Build, [this] { return Now().Building > 0 ? 0. : 1.; }, [this] { return Now().Building > 0; }));
 	Moves.Add(Button(LOCTEXT("Drop", "Drop (I)"), Stage::Press::Drop, Same(1), Never));
 	Moves.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34)[SNew(STextBlock).Font(LiveFont(12)).ColorAndOpacity(FLinearColor(1, .8f, .4f)).Text_Lambda([this]
@@ -177,6 +193,13 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Row(Levels)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Looks]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Button(LOCTEXT("Auto", "Change the look by itself"), Stage::Press::Auto, [this] { return Now().Auto > 0 ? 0. : 1.; }, [this] { return Now().Auto > 0; })]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth()[LiveTitle(LOCTEXT("Colours", "Colours"))]
+					+ SHorizontalBox::Slot().AutoWidth()[Shown]
+				]
+				+ SVerticalBox::Slot().AutoHeight()[Row(Moods)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[Row(Moves)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)[LiveTitle(LOCTEXT("Accents", "Accents"))]
 				+ SVerticalBox::Slot().AutoHeight()[Row(Accents)]

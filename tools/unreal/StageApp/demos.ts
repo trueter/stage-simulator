@@ -1,5 +1,5 @@
 // The light programs of the stage page, for the app: app.ts packs this file and everything it needs into Content/Data/demos.js, and Source/StageApp/DemoPlayer runs it in the JavaScript engine of macOS or Windows.
-import { BANDS, byName, createLimiter, createListener, createLivePlay, createTestBeat, PATTERN_MODES, PRESSES, run, SIGN_MODES, tentVideo } from '@stage/lights'
+import { asLight, BANDS, createLimiter, createListener, createLivePlay, createTestBeat, LASER_PATTERNS, PATTERN_MODES, PRESSES, run, SIGN_MODES, tentVideo } from '@stage/lights'
 import type { Note, Pixel } from '@stage/lights'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 
@@ -15,7 +15,7 @@ export const names = ['All in turn', ...programs.map(p => p.name)]
 let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to = 0, since = -Infinity, last = -Infinity
 const spill = new Float32Array(24)
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer) // what Tent in DemoScript.h holds
-const now = new Float32Array(13), nowBytes = new Uint8Array(now.buffer) // LiveNow
+const now = new Float32Array(35), nowBytes = new Uint8Array(now.buffer) // LiveNow
 const heard = new Float32Array(17 + BANDS + 8 + 4), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 3 * LONGEST + SIGN // Heard: numbers, then words
 const look = new Float64Array(16), lookBytes = new Uint8Array(look.buffer) // and what Choices holds, in the same order
 const lot = new Float64Array(9), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
@@ -65,13 +65,13 @@ export function draw(choice: number, t: number, frame: Uint8Array): number {
   if (playing > 0) hear(frame, frame.length - LOT, clock); else if (wasLive) { listener.end(); listener.takeLink(false, clock); song = null; source = 0 }
   if (pressed > 0) listener.press(PRESSES[pressed - 1], value, clock - ago)
   const next = choice > 0 ? choice - 1 : inTurn[Math.floor(clock / LONG) % inTurn.length]; let video
-  if (playing > 0) { live.step(clock); video = live.draw(px, level, buf, spill); from = to = Math.max(0, byName(programs, live.now.program)); since = clock - FADE } else {
+  if (playing > 0) { live.step(clock); video = live.draw(px, level, buf, spill); from = to; since = clock - FADE } else {
     if (since === -Infinity) { from = to = next; since = clock - FADE } else if (next !== to) { from = to; to = next; since = clock === last ? clock - FADE : clock } // no time to fade while it stands still
     const k = Math.min(1, (clock - since) / FADE), m = k * k * (3 - 2 * k); video = tentVideo(programs[from], programs[to], m, t)
     run(px, programs[from], programs[to], m, t, level, buf, spill, { spirals: PATTERN_MODES[spirals], poles: PATTERN_MODES[poles], t: wires, spread, sign: [{ mode: SIGN_MODES[logo], dir: logoWay }, { mode: SIGN_MODES[edge], dir: edgeWay }], signT: sign })
   }
   last = clock; wasLive = playing > 0; video.strength *= limiter.apply(px, buf, spill, clock, flashes)
-  const n = live.now; now.set([playing, n.level, n.look, n.moment, n.build, +n.building, +n.safe, +n.auto, n.bpm, +n.known, n.taps, n.beat, limiter.held]); frame.set(nowBytes, end - nowBytes.length)
+  const n = live.now; now.set([playing, n.level, n.look, n.moment, n.build, +n.building, +n.safe, +n.auto, n.bpm, +n.known, n.taps, n.beat, limiter.held, n.mood, n.since]); n.colours.forEach((c, i) => now.set(c, 15 + i * 3)); const L = playing > 0 ? live.laser(flashes) : null; now.set(L ? [LASER_PATTERNS.indexOf(L.pattern), L.beams, L.spread, L.tilt, L.turn, L.moved, L.rate, L.bright, ...L.colour.map(asLight)] : [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 24); frame.set(nowBytes, end - nowBytes.length)
   tent.set(video.colours); tent[9] = video.strength; tent[10] = video.speed; frame.set(tentBytes, end - nowBytes.length - tentBytes.length); tell(frame, end, clock)
   for (let i = 0; i < px.length; i++) { const a = at[i]; if (a >= 0) { frame[a] = buf[i * 4]; frame[a + 1] = buf[i * 4 + 1]; frame[a + 2] = buf[i * 4 + 2] } }
   return to + 1

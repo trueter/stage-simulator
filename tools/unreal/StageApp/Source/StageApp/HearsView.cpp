@@ -5,18 +5,21 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
+#include "StageLaser.h"
 #include "StageShow.h"
 #include "Styling/CoreStyle.h"
 
 // Seconds that the curves go back, and how often they are written down
+static constexpr double HearsSong = 240; // the same for the chapters
 static constexpr double HearsBack = 10, HearsEvery = 1. / 30;
-static constexpr float HearsWide = 500, HearsCurves = 92, HearsList = 306, HearsLine = 18, HearsSure = .3f; // units of the window. Sure: as in packages/lights/src/ear.ts
+static constexpr float HearsWide = 500, HearsCurves = 92, HearsList = 370, HearsLine = 18, HearsSure = .3f; // units of the window. Sure: as in packages/lights/src/ear.ts
 // The colours of the stage page
 static FLinearColor HearsColour(uint8 R, uint8 G, uint8 B, float Opacity = 1) { return FLinearColor::FromSRGBColor(FColor(R, G, B)).CopyWithNewOpacity(Opacity); }
 
 void SHearsView::Construct(const FArguments& Args, AStageShow* InShow)
 {
 	Show = InShow;
+	Laser = Args._Laser;
 	White = FSlateColorBrush(FLinearColor::White);
 	ForceVolatile(true); // it is another one in every frame
 }
@@ -107,7 +110,8 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	if (bHears && !bLinked) Word(FString::Printf(TEXT("%d %% sure"), Percent(Hears.Sure)), HearsWide, 16, Hears.Sure >= HearsSure ? Good : Soft, 1);
 	for (int32 I = 0; I < 4; I++) Box(Right + I * Rest / 4, 34, Rest / 4 - 3, 6, bOn && int32(Live.Beat) == I ? Low : Empty);
 	Word(FString::Printf(TEXT("Strength %d %%"), Percent(Hears.Strength)), Right, 43, Ink);
-	Word(!bOn ? FString(TEXT("not playing")) : Live.Safe > 0 ? FString(TEXT("Safe light")) : Plan.Levels.IsValidIndex(int32(Live.Level)) ? Plan.Levels[int32(Live.Level)].Name.ToString() : FString(), HearsWide, 43, Ink, 1, true);
+	const TArray<AStageShow::FChapter>& Story = Show->Chapters();
+	Word(!bOn ? FString(TEXT("not playing")) : Story.IsEmpty() ? FString() : Story.Last().Name, HearsWide, 43, Ink, 1, true);
 	Bar(Right, 60, Rest, 7, Hears.Strength, Low);
 	for (const float Step : Plan.Steps) Box(Right + Step * Rest - .5f, 58, 1.5f, 11, Ink, 2);
 	if (bHears) Word(FString::Printf(TEXT("loud %d  bass %d  treble %d"), Percent(Hears.Loudness), Percent(Hears.Low), Percent(Hears.High)), Right, 69, Soft);
@@ -134,13 +138,40 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	Word(TEXT("Treble"), 2, HearsCurves + 62, Ink);
 	Word(TEXT("Light on the stage"), 2, HearsCurves + 84, Ink);
 
+	// The chapters of the last minutes, with their colours
+	Word(TEXT("The song so far"), 0, 226, Ink, 0, true);
+	const double Clock = FPlatformTime::Seconds();
+	const int32 Bars = int32(Live.Since / 4);
+	if (bOn && !Story.IsEmpty()) Word(FString::Printf(TEXT("%s for %d bar%s%s"), *Story.Last().Name, Bars, Bars == 1 ? TEXT("") : TEXT("s"), Live.Building > 0 ? TEXT(", building up") : TEXT("")), HearsWide, 226, Soft, 1);
+	for (int32 I = 0; I < Story.Num(); I++)
+	{
+		const double Until = I + 1 < Story.Num() ? Story[I + 1].At : Clock;
+		const float X = FMath::Max(0.f, HearsWide - float((Clock - Story[I].At) / HearsSong) * HearsWide), W = HearsWide - float((Clock - Until) / HearsSong) * HearsWide - X;
+		if (W <= 0) continue;
+		Box(X, 245, FMath::Max(1.f, W - 1), 12, Story[I].Colours[0], 1);
+		Box(X, 257, FMath::Max(1.f, W - 1), 6, Story[I].Colours[1], 1);
+		Box(X, 263, FMath::Max(1.f, W - 1), 4, Story[I].Colours[2], 1);
+		if (Story[I].bBuild) Box(X + W - 4, 245, 2, 22, Ink, 2);
+		const float Wide = float(Measure->Measure(Story[I].Name, Bold).X);
+		if (W < Wide + 10) continue;
+		Box(X + 2, 246, Wide + 4, 13, FLinearColor(0, 0, 0, .55f), 2);
+		Word(Story[I].Name, X + 4, 244, Ink, 0, true);
+	}
+	if (bOn)
+	{
+		const int32 Mood = int32(Live.Mood), Level = int32(Live.Level), Look = int32(Live.Look), Pattern = Laser.IsValid() ? Laser->PatternNow() : -1;
+		if (Live.Safe <= 0 && Live.Moment < 0 && Plan.Levels.IsValidIndex(Level) && Plan.Levels[Level].Looks.IsValidIndex(Look) && Plan.Moods.IsValidIndex(Mood)) Word(FString::Printf(TEXT("%s, colours %s"), *Plan.Levels[Level].Looks[Look].ToString(), *Plan.Moods[Mood].Name.ToString()), 0, 270, Soft);
+		const bool bBeams = Pattern >= 0 && !Stage::IsSheet(Stage::LaserPattern(Pattern));
+		if (Laser.IsValid() && Laser->IsPlayed()) Word(Pattern < 0 ? FString(TEXT("Laser dark")) : FString::Printf(TEXT("Laser: %s, %s%d %%"), *Laser->Patterns()[Pattern].ToString(), bBeams ? *FString::Printf(TEXT("%d beams, "), int32(Live.LaserBeams)) : TEXT(""), Percent(Live.LaserBright)), HearsWide, 270, Soft, 1);
+	}
+
 	// What the lights do
 	const int32 Flashes = Show->Look().Flashes();
-	Word(TEXT("What the lights do"), 0, 226, Ink, 0, true);
-	Word(Hears.Lost > .02f ? FString::Printf(TEXT("The flash limit of %d a second takes %d %% away"), Flashes, Percent(Hears.Lost)) : FString::Printf(TEXT("Within the flash limit of %d a second"), Flashes), HearsWide, 226, Hears.Lost > .02f ? Bad : Soft, 1);
+	Word(TEXT("What the lights do"), 0, 290, Ink, 0, true);
+	Word(Hears.Lost > .02f ? FString::Printf(TEXT("The flash limit of %d a second takes %d %% away"), Flashes, Percent(Hears.Lost)) : FString::Printf(TEXT("Within the flash limit of %d a second"), Flashes), HearsWide, 290, Hears.Lost > .02f ? Bad : Soft, 1);
 	for (int32 Z = 0; Z < FMath::Min(Plan.Zones.Num(), Stage::Heard::ZoneCount); Z++)
 	{
-		const float X = float(Z % 4) * HearsWide / 4, Y = 243 + float(Z / 4) * 27;
+		const float X = float(Z % 4) * HearsWide / 4, Y = 307 + float(Z / 4) * 27;
 		Word(Plan.Zones[Z], X, Y, Soft);
 		Bar(X, Y + 16, HearsWide / 4 - 8, 6, FMath::Sqrt(Hears.Zones[Z] / 3), Light);
 	}

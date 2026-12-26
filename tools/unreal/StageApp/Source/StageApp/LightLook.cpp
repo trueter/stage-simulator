@@ -54,6 +54,7 @@ FString FLightLook::Begin()
 	Read(TEXT("levels"), Plan.Levels);
 	Read(TEXT("moments"), Plan.Moments);
 	Read(TEXT("accents"), Plan.Accents);
+	Read(TEXT("moods"), Plan.Moods);
 	for (const TSharedPtr<FJsonValue>& V : Buttons->GetArrayField(TEXT("steps"))) Plan.Steps.Add(float(V->AsNumber()));
 	for (const TSharedPtr<FJsonValue>& V : Buttons->GetArrayField(TEXT("zones"))) Plan.Zones.Add(V->AsString());
 	return FString();

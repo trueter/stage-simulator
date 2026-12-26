@@ -40,6 +40,8 @@ public:
 	/** The demo flight runs it, until somebody picks a pattern, a colour or a direction. On and off, speed and brightness stay as they are set here. */
 	void Lead(bool bIt);
 	bool IsLed() const { return bLed; }
+	/** Somebody plays the lights live, and the laser goes with the picture and its colours, until somebody changes it here. On and off and the brightness stay as they are set here. */
+	bool IsPlayed() const;
 	/** What the flight wants, off for none. Bright: from 0 to 1, of the brightness that is set here. */
 	void Cue(const Stage::LaserSettings& Wanted, double Bright);
 
@@ -54,7 +56,7 @@ public:
 	int32 Pattern() const { return int32(Its.Pattern); }
 	void SetPattern(int32 Number);
 	/** What the picture shows now: that of the demo flight while it runs the laser. -1 for none. */
-	int32 PatternNow() const { return !Its.bOn || (bLed && !Cued.bOn) || IsHeldBack() ? -1 : int32((bLed ? Cued : Its).Pattern); }
+	int32 PatternNow() const;
 	/** Some patterns are one sheet of light. Those have no number of beams. */
 	bool HasBeams() const { return !Stage::IsSheet(Its.Pattern); }
 
@@ -68,11 +70,15 @@ public:
 	void Set(ELaserPart Part, double Value);
 
 private:
+	/** Somebody has changed it here, so the demo flight and the live show leave it alone. */
+	void Take();
+
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	Stage::LaserSettings Its, Cued;
 	double CuedBright = 0;
 	bool bLed = false, bOwnRotation = false;
+	bool bTaken = false; // from the live show, until it ends
 	Stage::LaserRoom Room;
 	TArray<FText> PatternNames;
 	TArray<double> Usual; // how each pattern turns, unless somebody has set the rotation

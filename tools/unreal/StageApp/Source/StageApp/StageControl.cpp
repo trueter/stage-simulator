@@ -252,7 +252,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			return Found;
 		};
 		int32 Level = Find(TEXT("level"), Buttons.Levels), Look = INDEX_NONE;
-		const int32 Moment = Find(TEXT("moment"), Buttons.Moments), Accent = Find(TEXT("accent"), Buttons.Accents);
+		const int32 Moment = Find(TEXT("moment"), Buttons.Moments), Accent = Find(TEXT("accent"), Buttons.Accents), Mood = Find(TEXT("colours"), Buttons.Moods);
 		if (FString Wanted; Missing.IsEmpty() && Ask.TryGetStringField(TEXT("look"), Wanted))
 		{
 			for (int32 L = 0; L < Buttons.Levels.Num() && Look == INDEX_NONE; L++)
@@ -287,6 +287,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("changeLooks"), bIt)) Show->Press(Press::Auto, bIt);
 		if (Level != INDEX_NONE) Show->Press(Press::Level, Level);
 		if (Look != INDEX_NONE) Show->Press(Press::Look, Look);
+		if (Mood != INDEX_NONE) Show->Press(Press::Mood, Mood);
 		if (Moment != INDEX_NONE) Show->Press(Press::Moment, Moment);
 		if (Ask.TryGetBoolField(TEXT("safe"), bIt)) Show->Press(Press::Safe, bIt);
 		if (Ask.TryGetBoolField(TEXT("build"), bIt)) Show->Press(Press::Build, bIt);
@@ -679,6 +680,7 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
 	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	else if (Laser->IsPlayed()) Its->SetStringField(TEXT("note"), TEXT("The live show picks pattern, colour, beams, spread, tilt, speed and rotation now, and the laser is dark in calm parts. Those here come back when it ends, or when somebody changes one"));
 	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread, tilt and rotation now. Those here come back when it ends, or when somebody changes one"));
 	const int32 Shown = Laser->PatternNow();
 	Its->SetStringField(TEXT("shows"), Shown < 0 ? FString(TEXT("nothing")) : Laser->Patterns()[Shown].ToString());
@@ -748,6 +750,12 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 		if (Now.Safe > 0) Its->SetStringField(TEXT("shows"), TEXT("the safe light"));
 		else if (Buttons.Moments.IsValidIndex(Moment)) Its->SetStringField(TEXT("shows"), Buttons.Moments[Moment].Name.ToString());
 		else if (Buttons.Levels[Level].Looks.IsValidIndex(Look)) Its->SetStringField(TEXT("shows"), Buttons.Levels[Level].Looks[Look].ToString());
+		if (const int32 Mood = int32(Now.Mood); Buttons.Moods.IsValidIndex(Mood)) Its->SetStringField(TEXT("colours"), Buttons.Moods[Mood].Name.ToString());
+		Its->SetNumberField(TEXT("barsOfThis"), int32(Now.Since / 4));
+		TArray<TSharedPtr<FJsonValue>> Chapters;
+		const TArray<AStageShow::FChapter>& Story = Show->Chapters();
+		for (int32 I = FMath::Max(0, Story.Num() - 12); I < Story.Num(); I++) Chapters.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s, %d seconds"), *Story[I].Name, FMath::RoundToInt((I + 1 < Story.Num() ? Story[I + 1].At : FPlatformTime::Seconds()) - Story[I].At))));
+		Its->SetArrayField(TEXT("chaptersSoFar"), Chapters);
 		Its->SetBoolField(TEXT("building"), Now.Building > 0);
 		Its->SetNumberField(TEXT("buildPercent"), FMath::RoundToInt(Now.Build * 100));
 	}
@@ -802,6 +810,7 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 	List(TEXT("levels"), Buttons.Levels);
 	List(TEXT("moments"), Buttons.Moments);
 	List(TEXT("accents"), Buttons.Accents);
+	List(TEXT("setsOfColours"), Buttons.Moods);
 	Out.SetObjectField(TEXT("playLive"), Its);
 }
 

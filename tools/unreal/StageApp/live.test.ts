@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { channelMap, createLivePlay, createTestBeat, lightPoints, pixelMap, PRESSES, STEPS, SURE } from '@stage/lights'
+import { asLight, channelMap, createLivePlay, createTestBeat, LASER_PATTERNS, lightPoints, pixelMap, PRESSES, STEPS, SURE } from '@stage/lights'
 import type { Press } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
 import { mostFlashes } from '../../../packages/lights/test/flashes.ts'
@@ -17,12 +17,14 @@ const press = (what: Press, value = 1, ago = 0) => ({ pressed: PRESSES.indexOf(w
 test('playing live in the app shows what it shows on the page, also in the old engine of Windows', async () => {
   for (const windows of [false, true]) {
     const draw = await demoPlayer(size, windows, windows ? OLD : ''), page = createLivePlay(show.live!, show.programs), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24); let t = 10
-    draw(1, t); page.begin(show.programs[0].name); const presses: [Press, number, number][] = [['level', 1, 0], ['bpm', 128, 0], ['look', 2, 0], ['level', 2, 0], ['accent', 1, 0], ['build', 1, 0], ['drop', 1, 0], ['tap', 1, .01], ['tap', 1, .01], ['tap', 1, .01], ['moment', 0, 0], ['safe', 1, 0], ['safe', 0, 0]]
+    draw(1, t); page.begin(show.programs[0].name); const presses: [Press, number, number][] = [['level', 1, 0], ['bpm', 128, 0], ['look', 1, 0], ['mood', 2, 0], ['level', 2, 0], ['accent', 1, 0], ['build', 1, 0], ['drop', 1, 0], ['tap', 1, .01], ['tap', 1, .01], ['tap', 1, .01], ['moment', 0, 0], ['safe', 1, 0], ['safe', 0, 0]]
     presses.forEach(([what, value, ago], i) => {
       t += .025; const first = draw(1, t, { live: 1, ...press(what, value, ago) }); page.press(what, value, t - ago); page.step(t); page.draw(px, 1, buf, spill); assert.equal(first.live.on, 1)
       for (let k = 0; k < 18 + i; k++) { t += .025; page.step(t); if (k < 17 + i) { draw(1, t, { live: 1 }); page.draw(px, 1, buf, spill) } }
       const got = draw(1, t, { live: 1 }), n = page.now; page.draw(px, 1, buf, spill); let other = 0; for (let p = 0; p < px.length; p++) if (at[p] >= 0 && [0, 1, 2].some(c => Math.abs(got.lights[at[p] + c] - buf[p * 4 + c]) > 3)) other++
       assert.ok(other < px.length * .015, `${what}: ${other} pixels have another colour`); assert.deepEqual([got.live.level, got.live.look, got.live.moment, !!got.live.safe, !!got.live.building], [n.level, n.look, n.moment, n.safe, n.building]); assert.ok(Math.abs(got.live.bpm - n.bpm) < .01 && Math.abs(got.live.build - n.build) < 1e-5)
+      const l = got.live, near = (a: number[], b: number[]) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 1e-3), `${what}: ${a} instead of ${b}`), beam = page.laser(3); assert.equal(l.mood, n.mood); near([l.since, l.red, l.green, l.blue, l.red2, l.green2, l.blue2, l.red3, l.green3, l.blue3], [n.since, ...n.colours.flat()]); assert.equal(l.pattern, beam ? LASER_PATTERNS.indexOf(beam.pattern) : -1)
+      if (beam) near([l.beams, l.spread, l.tilt, l.turn, l.moved, l.rate, l.bright, l.laserRed, l.laserGreen, l.laserBlue], [beam.beams, beam.spread, beam.tilt, beam.turn, beam.moved, beam.rate, beam.bright, ...beam.colour.map(asLight)])
     })
     assert.equal(draw(1, t + .025).live.on, 0); t += 4; draw(1, t); assert.equal(names[draw(1, t).shows], show.programs[0].name, 'afterwards the demo from before comes back')
   }
@@ -37,7 +39,7 @@ test('the app limits flashes too, in every light demo', async () => {
 test('the app has the buttons of the page for playing live', async () => {
   const { live, flashes } = await looksData(), code = fs.readFileSync(new URL('Source/StageApp/DemoScript.h', import.meta.url), 'utf8')
   const words = /enum class Press : uint8_t \{ (.*) \}/.exec(code)![1].split(', ').map(w => w.toLowerCase()); assert.deepEqual(words, ['nothing', ...PRESSES])
-  assert.equal(Number(/HearsSure = ([.\d]+)f/.exec(fs.readFileSync(new URL('Source/StageApp/HearsView.cpp', import.meta.url), 'utf8'))![1]), SURE); assert.deepEqual([live.steps, live.zones.length], [STEPS, 8]); assert.deepEqual(live.levels.map(l => l.looks), show.live!.levels.map(l => l.looks)); assert.equal(Number(/Flashes = (\d)/.exec(code)![1]), flashes.opens); assert.equal(Number(/Bpm = (\d+)/.exec(code)![1]), live.tempo.opens)
+  assert.equal(Number(/HearsSure = ([.\d]+)f/.exec(fs.readFileSync(new URL('Source/StageApp/HearsView.cpp', import.meta.url), 'utf8'))![1]), SURE); assert.deepEqual([live.steps, live.zones.length], [STEPS, 8]); assert.deepEqual(live.levels.map(l => l.looks), show.live!.levels.map(l => l.looks.map(k => k.name))); assert.deepEqual(live.moods.map(m => m.name), show.live!.moods.map(m => m.name)); assert.equal(Number(/Flashes = (\d)/.exec(code)![1]), flashes.opens); assert.equal(Number(/Bpm = (\d+)/.exec(code)![1]), live.tempo.opens)
 })
 
 test('nothing that is pressed gets lost, and the light knows when it was', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {
@@ -53,7 +55,7 @@ test('the app hears the music as the page does, also in the old engine of Window
     for (let i = 0; i < 34 / .025; i++) { t += LOT / 44_100; last = draw(1, t, { live: 1, ...i === 4 ? press('level', 0) : i === 8 ? press('follow') : {} }, { from: 2, rate: 44_100, samples: song.next(LOT), ago: .005 }); const h = last.heard; bass = Math.max(bass, h.bass); levels.add(last.live.level); if (h.told !== told) { told = h.told; said.push(`${h.byHand ? 'hand' : 'music'}: ${h.what}`); if (h.sign) signs.add(h.sign); signed.add(h.byHand) } }
     const { heard } = last; assert.ok(Math.abs(heard.bpm - 128) < 1.3 && heard.sure > .3, `${heard.bpm}, ${heard.sure} sure`); assert.ok(Math.abs(last.live.bpm - heard.bpm) < .5); assert.match(heard.words, /^I hear music with 12[789] beats a minute/)
     assert.deepEqual([heard.arrives, heard.silent, heard.trouble, heard.follows, heard.moves], [1, 0, 0, 1, 1]); assert.equal(bass, 1); assert.ok(heard.kicks > 20); assert.ok(levels.has(3) && levels.size > 2); assert.ok(heard.bands.some(v => v > -40)); assert.ok(heard.zones.some(v => v > .1))
-    assert.equal(said[0], 'music: Listening to the microphone'); assert.ok(said.includes('hand: Level Rest') && said.includes('hand: The music picks the level')); assert.ok(said.some(s => /^music: Drop: The bass is back after \d/.test(s)), said.join('\n')); assert.ok(signs.has('Drop')); assert.equal(signed.size, 2)
+    assert.equal(said[0], 'music: Listening to the microphone'); assert.ok(said.includes('hand: Level Rest') && said.includes('hand: The music picks the level')); assert.ok(said.some(s => /^music: Peak: the bass is back after \d/.test(s)), said.join('\n')); assert.ok(signs.has('Peak') && signs.has('Break')); assert.equal(signed.size, 2)
     for (let i = 0; i < 160; i++) { t += .025; last = draw(1, t, { live: 1 }) } assert.deepEqual([last.heard.arrives, last.heard.moves, last.heard.words, last.live.on], [0, 0, '', 1], 'without a source the lights go on with the beat')
   }
 })
