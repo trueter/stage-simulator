@@ -77,7 +77,7 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
       if (!heard) return ['Waiting for the sound.', false]
       const long = now - since; if (nothing && long > 3) return [`Only silence arrives. Is the song playing?${help && ` ${help}`}`, true]
       if (heard.silent) return [long < 2 ? 'Listening.' : `Very quiet. Turn the music up${mic ? ', or go closer with the microphone' : ''}.`, long > 2]
-      return [heard.follows ? `I hear music with ${heard.follows.toFixed(0)} beats a minute, ${Math.round(heard.sure * 100)} % sure.${heard.sure < SURE ? ' The lights keep the last beat.' : ''} ${nameOf(signalOf(chapters.now))} for ${chapters.bars} bars.` : 'I hear sound and look for the beat. That takes about ten seconds.', false]
+      return [heard.follows ? `I hear music with ${heard.follows.toFixed(0)} beats a minute, ${Math.round(heard.sure * 100)} % sure.${heard.sure < SURE ? ' The lights keep the last beat.' : ''} ${nameOf(signalOf(chapters.now))} for ${chapters.bars} bar${chapters.bars === 1 ? '' : 's'}.` : 'I hear sound and look for the beat. That takes about ten seconds.', false]
     },
     get heard() { return heard },
   }

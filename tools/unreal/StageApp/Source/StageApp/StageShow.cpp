@@ -156,9 +156,9 @@ void AStageShow::Remember()
 		Next.At = FPlatformTime::Seconds();
 		Next.Name = Name;
 		Next.Mood = Mood;
-		for (int32 I = 0; I < 3; I++) Next.Colours[I] = FLinearColor::FromSRGBColor(FLinearColor(Playing.Colours[I][0], Playing.Colours[I][1], Playing.Colours[I][2]).ToFColor(false));
 		Story.Add(MoveTemp(Next));
 	}
+	for (int32 I = 0; I < 3; I++) Story.Last().Colours[I] = FLinearColor::FromSRGBColor(FLinearColor(Playing.Colours[I][0], Playing.Colours[I][1], Playing.Colours[I][2]).ToFColor(false)); // the first frame may not have them yet
 	if (Playing.Building > 0) Story.Last().bBuild = true;
 }
 

@@ -104,7 +104,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
       if (safe) { if (s.level !== undefined && inside(s.level, plan.levels)) { level = s.level; look = 0; moment = -1 } if (s.moment !== undefined && inside(s.moment, plan.moments)) { moment = s.moment; level = plan.moments[moment].level; look = 0 } return }
       if (s.accent !== undefined) act('accent', s.accent, at); if (!follows) return
       if ((s.level === 0 || s.moment !== undefined) && auto && level > 0 && tempo.to(at) - moodAt >= BEATS.mood) { mood = (mood + 1) % plan.moods.length; moodAt = tempo.to(at) } // the colours change while it is quiet
-      if (s.level !== undefined && (s.level !== level || moment >= 0)) act('level', s.level, at, BEATS.chapter); if (s.moment !== undefined && s.moment !== moment) act('moment', s.moment, at, BEATS.pause)
+      if (s.level !== undefined && (s.level !== level || moment >= 0 || to.colours === null /* the program from before still shows */)) act('level', s.level, at, BEATS.chapter); if (s.moment !== undefined && s.moment !== moment) act('moment', s.moment, at, BEATS.pause)
       if (s.build !== undefined && s.build !== building) act('build', +s.build, at); if (s.drop) act('drop', 1, at)
     },
     /** The music picks level, build and drop again, or no longer. now: what a source hears now. */

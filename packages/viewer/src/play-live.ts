@@ -99,7 +99,7 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
   for (let i = 0; i < TEMPO.bar; i++) $('v-dots').append(document.createElement('i')); say()
   /** Which chapters came one after the other, for the debug view. */
   function remember(now: number) {
-    const n = live.now, name = n.safe ? 'Safe light' : n.moment >= 0 ? plan.moments[n.moment].name : plan.levels[n.level].name, last = story.at(-1); if (last && last.name === name && last.mood === n.mood) { last.build ||= n.building; return }
+    const n = live.now, name = n.safe ? 'Safe light' : n.moment >= 0 ? plan.moments[n.moment].name : plan.levels[n.level].name, last = story.at(-1); if (last && last.name === name && last.mood === n.mood) { last.colours = n.colours.map(webColour); last.build ||= n.building; return }
     story.push({ at: now, name, mood: n.mood, colours: n.colours.map(webColour), build: false }); if (story.length > 60) story.shift()
   }
   /** Draws the debug view, if it is open. */
