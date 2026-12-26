@@ -35,7 +35,7 @@ public:
 	double LastPaint() const { return Took; }
 	/** A button that the hand holds down already, because it came from the stage like that. The drag goes on here with the next move. */
 	void Expect(const FKey& Its) { Expected = Its; }
-	/** Takes that drag over, wherever on the page the pointer is. Unhandled if there is none, or if the button has come up since. */
+	/** For a move without the capture, wherever on the page the pointer is: takes that drag over, or goes on with one, and asks for the capture (again). Unhandled if there is none, or if the button has come up since. */
 	FReply Join(const FPointerEvent& Event);
 	/** Gives away the button that moves the drawing just now, if one is down. */
 	FKey LetGo();
@@ -57,6 +57,8 @@ public:
 
 private:
 	void Repaint(int32 Wide, int32 High, double Scale);
+	/** Ends a drag that no click may come of. */
+	void Drop();
 
 	Stage::Plan::Board* Board = nullptr;
 	TArray<TWeakPtr<SWidget>> Above;

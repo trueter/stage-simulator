@@ -493,21 +493,29 @@ void SStageOverlay::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Draggin
 
 FKey SStageOverlay::LetGo()
 {
-	const FKey Its = Dragging.IsValid() ? Dragging : Expected;
-	Expected = FKey();
-	if (Dragging.IsValid()) FSlateApplication::Get().ReleaseAllPointerCapture(); // OnMouseCaptureLost does the rest
+	const bool bHeld = Dragging.IsValid();
+	const FKey Its = bHeld ? Dragging : Expected;
+	Dragging = Expected = FKey();
+	if (bHeld) FSlateApplication::Get().ReleaseAllPointerCapture();
 	return Its;
 }
 
 FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	Awake();
-	const bool bJoins = Expected.IsValid() && Event.IsMouseButtonDown(Expected);
-	if (bJoins) Dragging = Expected;
+	if (!Dragging.IsValid()) Dragging = Expected;
 	Expected = FKey();
+	if (!Dragging.IsValid()) return FReply::Unhandled();
 	FReply Out = FReply::Handled();
-	if (bJoins) Out.CaptureMouse(AsShared());
-	else if (!HasMouseCapture() || !Dragging.IsValid()) return FReply::Unhandled();
+	if (!HasMouseCapture()) // while another app is active, Slate gives it to nobody and does not say so. The drag goes on without it, and asks again with every move
+	{
+		if (!Event.IsMouseButtonDown(Dragging)) // it came up where this did not hear of it
+		{
+			Dragging = FKey();
+			return FReply::Unhandled();
+		}
+		Out.CaptureMouse(AsShared());
+	}
 	if (!Camera.IsValid() || bPaused) return Out;
 	const FVector2D By = FVector2D(Event.GetCursorDelta()) / FMath::Max(1., double(Geometry.GetAbsoluteSize().Y));
 	if (Dragging != EKeys::LeftMouseButton || Event.IsShiftDown()) Camera->Move(By);
