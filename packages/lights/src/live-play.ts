@@ -77,9 +77,10 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
     plan, press,
     /** Begins with a program that shows already, so that the first change starts from there. */
     begin(name: string) { const program = programs[byName(programs, name)]; if (!program) return; from = to = { program, level: -1, pace: .5 }; begun = -Infinity; frozen = tentFrom = null; safe = building = false; built = 0; moment = -1; playing = [] },
-    /** Takes over what a source knows about the music at second `at`. */
+    /** Takes over what a source knows about the music at second `at`. The safe light stays until a person turns it off: meanwhile only the tempo and the level are noted, for afterwards. */
     hear(s: Signal, at: number) {
       if (s.bpm !== undefined) tempo.hear(s.bpm, s.beat, at)
+      if (safe) { if (s.level !== undefined && s.level !== level && inside(s.level, plan.levels)) { level = s.level; look = 0; moment = -1 } return }
       for (const k of ['level', 'moment', 'accent'] as const) if (s[k] !== undefined) press(k, s[k], at)
       if (s.build !== undefined && s.build !== building) press('build', +s.build, at); if (s.drop) press('drop', 1, at)
     },

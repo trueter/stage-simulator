@@ -53,6 +53,12 @@ test('a source may know only a part: a beat without a level, or a level without 
   const p = player(); p.press('level', 1); p.live.hear({ bpm: 126, beat: 0 }, p.t); p.step(4); assert.equal(p.live.now.bpm, 126); assert.equal(p.live.now.level, 1); p.live.hear({ level: 2 }, p.t); p.step(1); assert.deepEqual([p.live.now.level, p.live.now.bpm], [2, 126]); p.live.hear({ drop: true, level: 99 }, p.t); assert.equal(p.live.now.level, 3)
 })
 
+test('a source never ends the safe light, but its level counts afterwards', () => {
+  const p = player(); p.press('level', 1); p.step(3); p.press('safe'); p.step(1); const first = buf.slice()
+  p.live.hear({ bpm: 130, level: 3, moment: 0, accent: 0, build: true, drop: true }, p.t); p.step(3, () => assert.deepEqual(buf, first)); assert.deepEqual([p.live.now.safe, p.live.now.building, p.live.now.moment, p.live.now.bpm], [true, false, -1, 130])
+  p.press('safe', 0); p.step(2); assert.equal(p.live.now.level, 3); assert.equal(p.live.now.program, plan.levels[3].looks[0])
+})
+
 test('while time stands still a change shows at once', () => { const live = createLivePlay(plan, show.programs); live.press('level', 1, 5); live.step(5); live.step(5); live.draw(px, 1, buf, spill); const first = buf.slice(); live.step(5); live.draw(px, 1, buf, spill); assert.deepEqual(buf, first); assert.ok(whole() > .3) })
 
 /** The most flashes in a second of any zone and of the whole stage, and for which share of the time the limiter held something back. */
