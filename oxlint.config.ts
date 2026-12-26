@@ -1,14 +1,18 @@
 // The linter's rules: Cloudflare's preset, without what doesn't fit this repo.
 // What each rule says: https://oxc.rs/docs/guide/usage/linter/rules.html
-import cloudflare from '@cloudflare/oxlint-config';
-import { defineConfig } from 'oxlint';
+import cloudflare from '@cloudflare/oxlint-config'
+import { defineConfig } from 'oxlint'
 
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   ignorePatterns: [...cloudflare.ignorePatterns, '**/dist'],
   options: { typeCheck: false }, // `pnpm typecheck` does that
+  jsPlugins: ['@stylistic/eslint-plugin'],
   rules: {
+    // No semicolon at the end of a line. Between two statements on one line it stays, and so it does where a line would read on without it
+    '@stylistic/semi': ['error', 'never'],
+
     // Another way to write the same thing. The code here is short on purpose
     curly: 'off',
     'typescript/array-type': 'off',
@@ -54,4 +58,4 @@ export default defineConfig({
       'typescript/no-misused-promises': 'off',
     },
   }],
-});
+})

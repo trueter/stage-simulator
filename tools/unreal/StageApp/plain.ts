@@ -1,35 +1,35 @@
 // The plain round the stage for the app: its streets as two pictures, and its dry grass. app.ts writes them to Saved/Sky and Content/Data/plain.json.
-import { awayFrom, GRASS, grass, GRASS_WIDE, STREET_EDGE, STREET_LEAST, STREET_NEAR, STREET_RIDGE, STREET_WIDE, STREET_WIDER, STREET_WORN, streetPoints, streetsOf } from '@stage/core';
-import type { Streets } from '@stage/core';
-import { findStage } from '@tools/events';
+import { awayFrom, GRASS, grass, GRASS_WIDE, STREET_EDGE, STREET_LEAST, STREET_NEAR, STREET_RIDGE, STREET_WIDE, STREET_WIDER, STREET_WORN, streetPoints, streetsOf } from '@stage/core'
+import type { Streets } from '@stage/core'
+import { findStage } from '@tools/events'
 
 /** Paints the streets as packages/renderer/src/roads.ts does it in a browser. Red: how much of a spot is street. Green, only in the sharp picture: how worn it is. */
 function paint({ lines, middle }: Streets, wide: boolean) {
-  const { size, pixels } = wide ? STREET_WIDE : STREET_NEAR, k = pixels / size, [cx, cz] = wide ? middle : [0, 0], red = new Float32Array(pixels * pixels), green = new Float32Array(pixels * pixels);
+  const { size, pixels } = wide ? STREET_WIDE : STREET_NEAR, k = pixels / size, [cx, cz] = wide ? middle : [0, 0], red = new Float32Array(pixels * pixels), green = new Float32Array(pixels * pixels)
   // How far the pixels beside each street are from its middle, in pixels
   const beside = lines.map(({ width, curves }) => {
-    const reach = Math.max(STREET_LEAST, width * STREET_EDGE[0][0] * k * (wide ? STREET_WIDER : 1)) / 2 + 1, away = new Map<number, number>();
+    const reach = Math.max(STREET_LEAST, width * STREET_EDGE[0][0] * k * (wide ? STREET_WIDER : 1)) / 2 + 1, away = new Map<number, number>()
     for (const piece of streetPoints(curves)) {
-      const [ax, ay, bx, by] = piece.map((v, i) => (v - [cx, cz][i % 2]) * k + pixels / 2), x0 = Math.max(0, Math.floor(Math.min(ax, bx) - reach)), x1 = Math.min(pixels - 1, Math.ceil(Math.max(ax, bx) + reach)), y0 = Math.max(0, Math.floor(Math.min(ay, by) - reach)), y1 = Math.min(pixels - 1, Math.ceil(Math.max(ay, by) + reach));
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = awayFrom([ax, ay, bx, by], x + .5, y + .5), i = y * pixels + x; if (d < reach && d < (away.get(i) ?? Infinity)) away.set(i, d); }
+      const [ax, ay, bx, by] = piece.map((v, i) => (v - [cx, cz][i % 2]) * k + pixels / 2), x0 = Math.max(0, Math.floor(Math.min(ax, bx) - reach)), x1 = Math.min(pixels - 1, Math.ceil(Math.max(ax, bx) + reach)), y0 = Math.max(0, Math.floor(Math.min(ay, by) - reach)), y1 = Math.min(pixels - 1, Math.ceil(Math.max(ay, by) + reach))
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = awayFrom([ax, ay, bx, by], x + .5, y + .5), i = y * pixels + x; if (d < reach && d < (away.get(i) ?? Infinity)) away.set(i, d) }
     }
-    return { width: width * k, away };
-  });
-  const pass = (width: (pixels: number) => number, put: (i: number, covered: number) => void) => { for (const s of beside) { const half = width(s.width) / 2; for (const [i, d] of s.away) { const covered = Math.min(1, half - d + .5); if (covered > 0) put(i, covered); } } };
-  for (const [f, much] of STREET_EDGE) pass(w => Math.max(STREET_LEAST, w * f * (wide ? STREET_WIDER : 1)), (i, c) => { red[i] += (Math.max(red[i], much) - red[i]) * c; });
-  if (!wide) { pass(w => w * STREET_WORN, (i, c) => { green[i] = Math.min(255, green[i] + 255 * c); }); pass(w => w * STREET_RIDGE, (i, c) => { green[i] *= 1 - c; }); }
-  const out = new Uint8Array(pixels * pixels * (wide ? 1 : 3)); for (let i = 0; i < red.length; i++) if (wide) out[i] = Math.round(red[i]); else { out[i * 3] = Math.round(red[i]); out[i * 3 + 1] = Math.round(green[i]); }
-  return { wide: pixels, high: pixels, channels: wide ? 1 as const : 3 as const, pixels: out };
+    return { width: width * k, away }
+  })
+  const pass = (width: (pixels: number) => number, put: (i: number, covered: number) => void) => { for (const s of beside) { const half = width(s.width) / 2; for (const [i, d] of s.away) { const covered = Math.min(1, half - d + .5); if (covered > 0) put(i, covered) } } }
+  for (const [f, much] of STREET_EDGE) pass(w => Math.max(STREET_LEAST, w * f * (wide ? STREET_WIDER : 1)), (i, c) => { red[i] += (Math.max(red[i], much) - red[i]) * c })
+  if (!wide) { pass(w => w * STREET_WORN, (i, c) => { green[i] = Math.min(255, green[i] + 255 * c) }); pass(w => w * STREET_RIDGE, (i, c) => { green[i] *= 1 - c }) }
+  const out = new Uint8Array(pixels * pixels * (wide ? 1 : 3)); for (let i = 0; i < red.length; i++) if (wide) out[i] = Math.round(red[i]); else { out[i * 3] = Math.round(red[i]); out[i * 3 + 1] = Math.round(green[i]) }
+  return { wide: pixels, high: pixels, channels: wide ? 1 as const : 3 as const, pixels: out }
 }
 
 export async function plainData() {
-  const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), streets = streetsOf(event.site, placement); if (!streets || !event.site.grass) throw new Error('This site has no streets or no grass.');
-  const { at, facing, shade, tufts } = grass(streets), short = (v: number[]) => v.map(n => +n.toFixed(4));
+  const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), streets = streetsOf(event.site, placement); if (!streets || !event.site.grass) throw new Error('This site has no streets or no grass.')
+  const { at, facing, shade, tufts } = grass(streets), short = (v: number[]) => v.map(n => +n.toFixed(4))
   return {
     pictures: { StreetsNear: paint(streets, false), StreetsWide: paint(streets, true) },
     /** near and wide: how many metres a picture shows. middle: of the wide one, x and z. */
     streets: { near: STREET_NEAR.size, wide: STREET_WIDE.size, middle: streets.middle },
     /** One tuft: corners, the direction they face and their shade. Then where every tuft stands: x, z, how far it is turned, its width and its height. */
     grass: { colour: GRASS, at: short(at), facing: short(facing), shade: short(shade), tufts: tufts.flatMap(([x, z, turn, size]) => short([x, z, turn, size * GRASS_WIDE, size])) },
-  };
+  }
 }

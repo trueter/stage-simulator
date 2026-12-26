@@ -1,19 +1,19 @@
 // The page's own parts, in plain HTML: the same frame for every stage. The viewer fills in the buttons and hides what a stage does not have.
 // Round the picture: title and clock at the top left, a free corner at the top right, full screen at the bottom left, play buttons at the bottom right. Extras add to the corner and the play buttons.
-import { wordsOf } from '@stage/core';
-import { LASER_RANGES, LIGHT_RANGES, TENT_RANGE } from '@stage/lights';
-import type { EventDefinition, StageDefinition, Words } from '@stage/core';
+import { wordsOf } from '@stage/core'
+import { LASER_RANGES, LIGHT_RANGES, TENT_RANGE } from '@stage/lights'
+import type { EventDefinition, StageDefinition, Words } from '@stage/core'
 
-export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
 
 /** The parts as they are while the stage loads. index.html has them already, so that they show before any script arrives. poster: a picture of the stage to look at until then. */
-export const page = ({ title, site }: EventDefinition, def: StageDefinition, poster = '') => frame(title, def, wordsOf(def), site.opens ?? 18.55, poster);
-const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+export const page = ({ title, site }: EventDefinition, def: StageDefinition, poster = '') => frame(title, def, wordsOf(def), site.opens ?? 18.55, poster)
+const icon = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`
 /** A slider with its value beside it. unit: % or ×, or nothing for a number that the viewer writes itself. by: what may take it over, the demo or live light data. */
-const slider = (label: string, id: string, max: number, step: number, value: number, { unit = '', min = 0, wrap = '', by = '' } = {}) => `<label class="sl"${wrap && ` id="${wrap}"`}${by && ` data-by="${by}"`}>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"${unit && ` data-unit="${unit}"`}${by && ' aria-describedby="over"'}><output for="${id}"></output></label>`;
-const lightSlider = (label: string, id: string, what: keyof typeof LIGHT_RANGES, more: { unit: string; by?: string }) => { const { min, max, step, opens } = LIGHT_RANGES[what]; return slider(label, id, max, step, opens, { min, ...more }); };
-const laserSlider = (label: string, what: keyof typeof LASER_RANGES, value: number) => { const { min, max, step } = LASER_RANGES[what]; return slider(label, 'l-' + what, max, step, value, { min }); };
-const tab = (id: string, name: string, paths: string, gone = false) => `<button inert aria-controls="${id}"${gone ? ' hidden' : ''}>${icon(paths)}${name}</button>`;
+const slider = (label: string, id: string, max: number, step: number, value: number, { unit = '', min = 0, wrap = '', by = '' } = {}) => `<label class="sl"${wrap && ` id="${wrap}"`}${by && ` data-by="${by}"`}>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"${unit && ` data-unit="${unit}"`}${by && ' aria-describedby="over"'}><output for="${id}"></output></label>`
+const lightSlider = (label: string, id: string, what: keyof typeof LIGHT_RANGES, more: { unit: string; by?: string }) => { const { min, max, step, opens } = LIGHT_RANGES[what]; return slider(label, id, max, step, opens, { min, ...more }) }
+const laserSlider = (label: string, what: keyof typeof LASER_RANGES, value: number) => { const { min, max, step } = LASER_RANGES[what]; return slider(label, 'l-' + what, max, step, value, { min }) }
+const tab = (id: string, name: string, paths: string, gone = false) => `<button inert aria-controls="${id}"${gone ? ' hidden' : ''}>${icon(paths)}${name}</button>`
 
 const frame = (title: string, def: StageDefinition, words: Words, opens: number, poster: string) => `<main id="view"><canvas id="c"></canvas><div id="poster">${poster}</div>
 <header><h1>${esc(title)}</h1><nav id="stages" aria-label="Stages"></nav><div id="now"><span id="clock"></span> <span id="part"></span> <span id="scene"></span></div><div id="pills"></div></header>
@@ -64,4 +64,4 @@ ${tab('p-setup', 'Setup', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="1
 <dl><dt><kbd>Esc</kbd></dt><dd>Start again</dd><dt><kbd>⌫</kbd></dt><dd>Remove the last one</dd><dt><kbd>Drag</kbd></dt><dd id="pm-drag">Move the drawing</dd></dl><button id="pm-clear" hidden></button></div></div>
 <div id="pcard" hidden><div id="pc-t"></div><button id="pc-x">Close</button><div id="pc-v"></div><span id="pc-k" class="tagk"></span><p id="pc-w"></p><label>Real size <input id="pc-i" inputmode="decimal" autocomplete="off" placeholder="0.00"> m</label></div></div>
 <div id="plist"></div>
-<div id="pfoot"><b>${esc(title)}, stage</b><span>Metres, <span id="pdate"></span></span><span><svg><line x2="26" y1="5" y2="5" stroke="#1b2026"/></svg>From the plan</span><span class="est"><svg><line x2="26" y1="5" y2="5" stroke="#b23c0a" stroke-dasharray="5 3"/></svg>≈ Estimate, check before building</span><span class="clash">≠ Sources differ</span><span class="own" id="pm-own" hidden><svg><line x2="26" y1="5" y2="5" stroke="#0a55c4"/></svg>Measured by you in this drawing</span><textarea id="ptext" hidden aria-label="Your corrections"></textarea><button id="pcopy" hidden></button></div></div>`;
+<div id="pfoot"><b>${esc(title)}, stage</b><span>Metres, <span id="pdate"></span></span><span><svg><line x2="26" y1="5" y2="5" stroke="#1b2026"/></svg>From the plan</span><span class="est"><svg><line x2="26" y1="5" y2="5" stroke="#b23c0a" stroke-dasharray="5 3"/></svg>≈ Estimate, check before building</span><span class="clash">≠ Sources differ</span><span class="own" id="pm-own" hidden><svg><line x2="26" y1="5" y2="5" stroke="#0a55c4"/></svg>Measured by you in this drawing</span><textarea id="ptext" hidden aria-label="Your corrections"></textarea><button id="pcopy" hidden></button></div></div>`

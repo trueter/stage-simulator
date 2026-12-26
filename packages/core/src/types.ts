@@ -1,13 +1,13 @@
-import type { BufferGeometry, Matrix4, Vector3 } from 'three';
-import type { Kit } from './kit.ts';
-import type { FlightPlan } from './flight.ts';
-import type { Sky } from './sky.ts';
+import type { BufferGeometry, Matrix4, Vector3 } from 'three'
+import type { Kit } from './kit.ts'
+import type { FlightPlan } from './flight.ts'
+import type { Sky } from './sky.ts'
 
 /** A number that can be changed on the page: key, label, value, lowest, highest, step, where the value comes from. */
-export type Size = [key: string, label: string, value: number, min: number, max: number, step: number, source: string];
-export type Sizes = Record<string, number>;
-export type Point2 = [number, number];
-export type Point3 = [number, number, number];
+export type Size = [key: string, label: string, value: number, min: number, max: number, step: number, source: string]
+export type Sizes = Record<string, number>
+export type Point2 = [number, number]
+export type Point3 = [number, number, number]
 
 /**
  * A light zone: the light of all its fixtures reaches the stage as one colour. A stage has at most eight,
@@ -32,7 +32,7 @@ export type Role =
   | 'garland' | 'pole' | 'edge' | 'figure' | 'tree' | 'flower' | 'cloud' | 'ornament' | 'umbrella' | 'neon'
   | 'uplight' | 'under' | 'fill' | 'outline' | 'laser'
   /** Flags on a line, a black light, a moving head, a drum. */
-  | 'flag' | 'uv' | 'head' | 'drum' | (string & {});
+  | 'flag' | 'uv' | 'head' | 'drum' | (string & {})
 
 export interface Fixture {
   id: string;
@@ -192,9 +192,9 @@ export interface Built {
 export interface Words { spirals: string; poles: string; both: string; sign: string; signParts: string[] }
 
 // ---- The measured drawing for the builder ----
-export type DrawingSheet = 'plan' | 'front' | 'side' | '3d';
+export type DrawingSheet = 'plan' | 'front' | 'side' | '3d'
 /** A heading, [letter, part], or a measurement: code, name, how sure we are, why, and per sheet from where to where and how far to move the line aside. Then a number to show in place of the measured one, and one that another source gives. */
-export type DrawingRow = [code: string, name: string, kind?: 'given' | 'est' | 'clash', why?: string, at?: Partial<Record<DrawingSheet, [from: Vector3, to: Vector3, aside: Vector3]>>, fixed?: number, other?: number | string];
+export type DrawingRow = [code: string, name: string, kind?: 'given' | 'est' | 'clash', why?: string, at?: Partial<Record<DrawingSheet, [from: Vector3, to: Vector3, aside: Vector3]>>, fixed?: number, other?: number | string]
 /** Side: -1 left, 1 right, 0 both. The side view leaves out the left. */
 export interface DrawingSolid { geo: BufferGeometry; tone: string; side?: number; width?: number }
 export interface DrawingLine { points: number[]; width: number; color: number; dash?: number }
@@ -261,7 +261,7 @@ export interface Stage<P = any> {
 }
 
 /** A line of the skyline: how hazy it is (0 to 1), and its outline as [compass degrees, degrees above the horizon]. */
-export type Range = [haze: number, outline: Point2[]];
+export type Range = [haze: number, outline: Point2[]]
 
 export interface Site {
   latitude: number;
@@ -303,5 +303,5 @@ export interface EventDefinition {
   stages: Placement[];
 }
 
-export const defineStage = <P = any>(stage: StageDefinition<P>) => stage;
-export const defineEvent = (event: EventDefinition) => event;
+export const defineStage = <P = any>(stage: StageDefinition<P>) => stage
+export const defineEvent = (event: EventDefinition) => event
