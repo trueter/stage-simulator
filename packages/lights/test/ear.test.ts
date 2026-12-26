@@ -56,3 +56,15 @@ test('silence is silence, and noise has no beat', () => {
 test('when the music stops the level goes to rest, and the next song begins anew', () => {
   const song = testBeat(RATE).subarray(0, RATE * 20), both = new Float32Array(RATE * 28); both.set(song); const { last, said } = hear(both); assert.equal(last.level, 0); assert.equal(last.follows, 0); assert.ok(said.some(s => s.what === 'quiet' && s.at < 22))
 })
+
+test('the same music does the same at any volume', () => {
+  const song = testBeat(RATE, 124).subarray(0, RATE * 45), steady = drums(126, 30, { kick: [0, 1, 2, 3], snare: [1, 3], hats: 2 })
+  for (const gain of [1, .1, .03, .01]) {
+    const levels: number[] = [], { last, said } = hear(song.map(v => v * gain), h => { if (h.at > 14 && h.at < 22) levels.push(h.level) }); assert.equal(said.filter(s => s.what === 'drop').length, 1, `one drop at ${gain}`); assert.equal(last.level, 3, `the highest level after it at ${gain}`); assert.ok(levels.every(l => l >= 1), `the groove is no rest at ${gain}`)
+    const even = hear(steady.map(v => v * gain)); assert.ok(!even.said.some(s => s.what === 'build' || s.what === 'drop'), `steady drums don't build up at ${gain}`); assert.ok(even.last.level >= 2); assert.ok(even.said.find(s => s.what === 'level')!.at < 7, `not long at rest at ${gain}`)
+  }
+})
+
+test('quiet noise, as from a microphone in a still room, stays at rest', () => {
+  for (const much of [.003, .0008] /* -55 and -67 dB */) { const random = noiseFrom(7), { last, said } = hear(Float32Array.from({ length: RATE * 40 }, () => random() * much)); assert.equal(last.follows, 0); assert.ok(!said.some(s => s.what === 'level' || s.what === 'build' || s.what === 'drop'), `${much}: ${said.map(s => s.words).join(', ')}`) }
+})
