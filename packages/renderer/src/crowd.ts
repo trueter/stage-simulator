@@ -60,13 +60,36 @@ export function bodyShapes() { // [what it is, its shape]: first the body, then 
   return [HIDE, ...Object.values(WEAR)].map(w => [w, merge(list.filter(o => o.wear === w))])
 }
 
-// Row of texels per person: 0-3 joints, 4 LED colour and pattern, 5 second LED colour and pace, 6 top, 7 legs, 8 skin, 9 hair, 10 second cloth, 11 what is bare, 12 build, then place (x, z, turn, size) and how the lights reach them (13 and 14; the last numbers of 8, 9 sky and candles)
+// Row of texels per person: 0-3 joints, 4 LED colour and pattern, 5 second LED colour and pace, 6 top, 7 legs, 8 skin, 9 hair, 10 second cloth, 11 what they wear (one bit for each) and what is bare, 12 build, then place (x, z, turn, size) and how the lights reach them (13 and 14; the last numbers of 8, 9 sky and candles)
 export const BODY_GLSL = `attribute vec4 part;attribute float me;vec4 aE0,aE1;vec2 aSky;float aPx=-1.;uniform sampler2D uFolk;uniform float uShow;varying vec3 vCol,vLamp;
 vec4 folk(int k){return texelFetch(uFolk,ivec2(k,int(me+.5)),0);}
 void rx(inout vec3 p,float a){float c=cos(a),s=sin(a);p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c);}
 void rz(inout vec3 p,float a){float c=cos(a),s=sin(a);p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
 void ry(inout vec3 p,float a){float c=cos(a),s=sin(a);p.xz=vec2(p.x*c+p.z*s,p.z*c-p.x*s);}
 void bend(inout vec3 p,inout vec3 n,vec3 o,float x,float z){p-=o;rx(p,x);rx(n,x);rz(p,z);rz(n,z);p+=o;}
+bool on(int k){return ((int(folk(11).y+.5)>>k)&1)==1;}
+float near(float a,float b){return 1./(1.+30.*(a*a+b*b));}
+/* What the LEDs that somebody wears throw on their own clothes and skin. The app has the same in Crowd.ush, and a test compares the two. p: where a corner was made. */
+vec3 worn(vec3 p,int bone){
+  float r=length(p.xz),b=abs(p.x),k=0.;
+  if(bone<6){
+    if(on(12))k+=near(r-.095,p.y-1.455);
+    if(on(16))k+=near(r-.101,p.y-1.732);
+    if(on(18))k+=near(r-.17,p.y-1.83);
+    if(on(19))k+=near(p.y-1.665,p.z+.1);
+    if(on(4)||on(5))k+=near(r,p.y-1.8);
+    if(on(11))k+=near(length(vec2(p.x,p.y-1.27))-.085,p.z-.24);
+    if(on(21))k+=near(length(vec2(p.x,p.y-clamp(p.y,1.,1.38))),p.z-.128);
+  }
+  if(bone<2||bone>=6){
+    if(on(13))k+=near(r-.16,p.y-.955);
+    if(on(17))k+=near(r-.27,p.y-.5);
+    if(on(22))k+=near(r-.268,p.y-.742);
+  }
+  if((bone==3||bone==5)&&on(14))k+=near(length(vec2(b-.195,p.z))-.043,p.y-.9);
+  if((bone==7||bone==9)&&on(15))k+=near(length(vec2(b-.09,p.z))-.066,p.y-.13);
+  vec4 l=folk(4);return (l.w<.01?l.rgb:(l.rgb+folk(5).rgb)*.39)*(k/(1.+.4*k))*(vCol*.07+.0085);
+}
 void person(vec3 p0,vec3 n0,out vec3 p,out vec3 n){
   p=p0;n=n0;vCol=vec3(0.);vLamp=vec3(0.);int bone=int(part.x+.5),mat=int(part.y+.5),wear=int(floor(part.z+.5));vec4 w=folk(11),b=folk(12);
   vec4 body=folk(0),aL=folk(1),aR=folk(2),leg=folk(3);
@@ -86,6 +109,7 @@ void person(vec3 p0,vec3 n0,out vec3 p,out vec3 n){
   vec4 l1=folk(4),l2=folk(5);
   if(mat==5){float t=part.w*l2.w+uShow*l1.w,k=.5+.5*sin(6.2832*t);vLamp=l1.w<.01?l1.rgb:mix(l1.rgb,l2.rgb,k)*(.55+.45*k);vCol=vec3(.1);}
   else vCol=mat==1?folk(6).rgb:mat==2?folk(7).rgb:mat==3?folk(9).rgb:mat==4?vec3(.035,.028,.025):mat==6?folk(10).rgb:mat==7?vec3(.018):mat==8?(w.z>.5?folk(8).rgb:folk(6).rgb):mat==9?(w.w>.5?folk(8).rgb:folk(7).rgb):folk(8).rgb;
+  if(mat!=5)vLamp=worn(p0,bone);
 }`
 
 // ---- Who they are ----
@@ -134,7 +158,7 @@ export function crowd(route: Point2[]) {
     let n = 0; for (const [k, p] of [['neck', .34], ['belt', .24], ['wrists', .4], ['ankles', .3], ['halo', .1], ['spine', outfit === 'coat' ? 0 : .16]] as [string, number][]) if (chance(p) && n < 3) { wear(k); n++ } if (!n && !mask.some(k => ['band', 'ears', 'hems', 'mohawk', 'tutu', 'pack'].includes(k)) && chance(.85)) wear(pick(['neck', 'wrists', 'ankles', 'belt'])); if (chance(.05)) wear('staff')
     const fat = r(), build = [.88 + .26 * r(), .88 + .3 * r() + .14 * fat, .92 + .5 * fat * r(), .86 + .3 * r()], o = i * ROW * 4, put = (k: number, v: number[]) => data.set(v, o + k * 4), dim = (c: number[], v: number) => c.map(x => x * v), mode = r()
     const pace = mode < .4 ? 0 : mode < .7 ? .25 + .3 * r() : .6 + .5 * r(), shade = .7 + .5 * r()
-    put(4, [...glow, pace]); put(5, [...other, pick([1, 1, 2, 3])]); put(6, dim(pick(TOPS), shade)); put(7, dim(pick(PANTS), .7 + .5 * r())); put(8, pick(SKINS)); put(9, pick(HAIRS)); put(10, dim(pick(COATS), shade)); put(11, [0, 0, bare ? 1 : 0, legs ? 1 : 0]); changed = true; put(12, build)
+    put(4, [...glow, pace]); put(5, [...other, pick([1, 1, 2, 3])]); put(6, dim(pick(TOPS), shade)); put(7, dim(pick(PANTS), .7 + .5 * r())); put(8, pick(SKINS)); put(9, pick(HAIRS)); put(10, dim(pick(COATS), shade)); put(11, [0, mask.reduce((bits, k) => bits | 1 << WEAR[k as keyof typeof WEAR], 0), bare ? 1 : 0, legs ? 1 : 0]); changed = true; put(12, build)
     return { wears: mask.map(k => (WEAR as Record<string, number>)[k]), size: .89 + .2 * r(), glow, k: r(), q: r(), lag: (r() - .5) * .22, half: chance(.38) ? .5 : 1, energy: .55 + .6 * r(), pace: 1.05 + .55 * r(), staff: mask.includes('staff'), moves: [pick(names), pick(names), pick(names)] }
   }
 

@@ -230,7 +230,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			if (Ask.TryGetNumberField(LookWords[I], Value)) Look.Set(ELightPart(I), Value);
 		}
 		int32 Flashes = 0;
-		if (Ask.TryGetNumberField(TEXT("flashes"), Flashes)) Look.SetFlashes(Flashes);
+		if (Ask.TryGetNumberField(TEXT("flashes"), Flashes)) Look.PickFlashes(Flashes);
 		ToStage();
 		Overlay->GoOn();
 		LooksStatus(Out);

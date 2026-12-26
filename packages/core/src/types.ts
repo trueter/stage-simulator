@@ -327,7 +327,7 @@ export interface Site {
     /** Middle of the wide picture, metres north and east. */
     centre: Point2;
   };
-  /** Clock time at which the page opens. Default: dusk at Why Not, 18.55. */
+  /** Clock time at which the page and the app open. Default: OPENS in sky.ts, dusk at Why Not. */
   opens?: number;
   /** Dry grass on the plain. */
   grass?: boolean;

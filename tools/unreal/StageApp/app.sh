@@ -141,7 +141,7 @@ if [ "$mode" = test ] || [ "$mode" = day ]; then
     trap 'kill $signal 2>/dev/null' EXIT
   fi
   touch "$saved/began"
-  "$@" ${STAGE_AS:-$what} -StageSpeed -StageInterface=127.0.0.1 ${STAGE_SET:+"-StageSet=$STAGE_SET"} ${STAGE_HOUR:+"-StageHour=$STAGE_HOUR"} >"$saved/output.log" 2>&1 || echo "It ended with status $?."
+  "$@" ${STAGE_AS:-$what} -StageSpeed -StageInterface=127.0.0.1 ${STAGE_SET:+"-StageSet=$STAGE_SET"} "-StageHour=${STAGE_HOUR:-23}" >"$saved/output.log" 2>&1 || echo "It ended with status $?."
   # A finished app keeps its files in the Library
   result=$(find "$saved" "$HOME/Library/Application Support/Epic" "$HOME/Library/Containers/org.stagesimulator.whynot" "$app" -path '*Pictures/test.txt' -newer "$saved/began" 2>/dev/null | head -1)
   [ -n "$result" ] || { echo "The app wrote no result, see $saved/output.log"; exit 1; }

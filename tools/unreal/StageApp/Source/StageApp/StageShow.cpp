@@ -97,7 +97,8 @@ void AStageShow::Begin(const FStageData& InData)
 	FFileHelper::LoadFileToString(Script, *(FPaths::ProjectContentDir() / TEXT("Data/demos.js")));
 	Player = MakeUnique<Stage::DemoPlayer>(TCHAR_TO_UTF8(*Script), Data->Size);
 	const bool bGiven = FParse::Value(FCommandLine::Get(), TEXT("StageDemo="), Demo); // a number, or "off" for the planned colours
-	Pick(!bGiven ? 0 : Demo.IsNumeric() ? FCString::Atoi(*Demo) : -1);
+	Pick(!bGiven ? 1 : // the first program, as on the page, until the overlay knows what was picked last
+		 Demo.IsNumeric() ? FCString::Atoi(*Demo) : -1);
 }
 
 void AStageShow::EndPlay(const EEndPlayReason::Type Reason)

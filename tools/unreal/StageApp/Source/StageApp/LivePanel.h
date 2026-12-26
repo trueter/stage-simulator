@@ -33,9 +33,12 @@ private:
 	/** Whether a level or a moment shows, and not the safe light. */
 	bool Shines(int32 Level, int32 Moment) const;
 	Stage::SoundFrom Source() const;
+	/** How loud the sound is that arrives, from 0 to 1 over 60 dB, as the meter on the page. */
+	float Arriving() const;
 
 	TWeakObjectPtr<AStageShow> Show;
 	TSharedPtr<class SEditableTextBox> Typed;
 	FSlateBrush Panel, Dot;
 	FEditableTextBoxStyle Field;
+	FProgressBarStyle Meter;
 };

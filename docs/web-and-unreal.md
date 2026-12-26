@@ -38,29 +38,22 @@ Each of the two has its own job.
 | Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
 | Playing a music file | Yes | No | The app hears whatever player runs |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
+| What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
 | Debug view in a small window | Leaves out the list of events | Shows everything | A phone has no room for it |
 
-## It differs today, and nobody has decided that it should
+## It differs today, and will be the same
 
-Each has a proposal, written on 27 December 2026. **None of them is decided.** The work is a guess: small is a few lines, medium is a pull request of its own, large is several.
+The project lead agreed to these proposals on 27 December 2026. The work is a guess: medium is a pull request of its own, large is several. When one is done its line goes, or what is left of the difference moves to a list above with its reason. The numbers are those of the first list. What is missing there is done.
 
-Once a proposal is accepted, whoever takes it up brings it to the other side and removes the line, or moves it to a list above with a reason.
-
-| | What | Web page | Unreal app | Proposal | Work |
+| | What | Web page | Unreal app | Agreed | Work |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Cats and bunnies | No | Yes, with a slider under Time of day | **Bring to the page**, with the same slider. Fewer of them on weak devices. Their shapes are TypeScript already, their movement has to be translated from C++ | Large |
 | 2 | Burning symbols in the sky, burning heart, their two views | No | Yes, with the button Fire | **Bring to the page**, with the same button and views. The shapes are TypeScript already, the flames need a lighter version for phones | Large |
-| 3 | Light on people's clothes from their own LEDs | No | Yes | **Bring to the page.** People away from the stage are black there at night | Small |
 | 4 | Fixtures: search a light, tap it, show it alone, run a pixel along it | Yes | Only for agents, in part (`find_lights`, `set_light_colours`) | **Bring to the app.** It helps most where MadMapper is connected: which light is this, and does its data arrive? | Large |
 | 5 | Setup: change sizes, show and hide parts | Yes | No | **Split it.** Show and hide parts comes to the app. Changing sizes stays on the page, because the app's stage is built beforehand | Medium |
 | 6 | Favourites, pictures on the views and light programs | Yes | Names only | **Split it.** Favourites come to the app. Pictures stay on the page, where people choose without knowing the names | Medium |
-| 7 | What is remembered | Last view and program, sizes, graphics, flash limit, plan corrections, measurements | Window or full screen, plan corrections, measurements | **Bring to the app**: last view, program and flash limit. The rest belongs to one side only | Small |
-| 8 | Hour when it opens | 18:33 | 23:00 | **18:33 in both.** The stage and its lights can both be seen then. Night is one click away | Small |
-| 9 | Light programs at the start | One, until somebody picks another | All in turn, every 24 seconds | **One in both**, the last one used. "All in turn" becomes a choice on the page too | Small |
 | 10 | Less motion, if the computer asks for it | The camera does not fly, lights stand still at first, one flash a second at most | No difference | **Bring to the app**, except that light data from MadMapper always plays as it arrives | Medium |
-| 11 | Clouds | Go at the speed of the light programs | Go at their own speed | **As in the app.** Faster lights should not mean faster weather | Small |
 | 12 | Glow round the laser in the haze | Yes | No | **Bring to the app**, if it costs no more than 2 frames a second on the Mac. If it does, list it as meant to be different | Medium |
 | 13 | Opening the plan (G) | From above | In 3D, from where you stand, and back to where you have turned it | **As in the app.** You keep your bearings, and the keys 1 to 4 still lead to every drawing | Medium |
-| 14 | Meter for the sound that arrives | Under the sources | Only in the debug view | **Bring to the app**, in the same place. It shows at once whether sound arrives | Small |
 
-**Order proposed:** first the small ones (3, 7, 8, 9, 11, 14) in one pull request, then what visitors of the page see (2, 1), then what helps with the light show (4, 5), then the rest (13, 6, 10, 12).
+**Order:** first what visitors of the page see (2, 1), then what helps with the light show (4, 5), then the rest (13, 6, 10, 12).

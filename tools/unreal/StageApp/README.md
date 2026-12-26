@@ -2,7 +2,7 @@
 
 The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
-It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, all in turn or one of your choice. The list also has Pixel test and Lights off, which are not among those that come in turn. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown.
+It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, one of your choice or all in turn. It remembers the last one, the last view and the flash limit until the next time, also what an agent has picked. A test neither reads nor changes that. The list also has Pixel test and Lights off, which are not among those that come in turn. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown.
 
 The app and the stage page work the same, except for [what this list says](../../../docs/web-and-unreal.md).
 
@@ -210,7 +210,7 @@ Seen on 25 December 2026, on the M1 Max, with the demos:
 
 ## The sky and the time of day
 
-The app opens at 23:00, as before. The sky, the sun, the mountains and the light of every hour are those of the stage page, for the end of April in the Tankwa Karoo.
+The app opens at 18:33, at dusk, as the page does. Tests run at 23:00, as they always have, so that their numbers can be compared. The sky, the sun, the mountains and the light of every hour are those of the stage page, for the end of April in the Tankwa Karoo.
 
 - `sky.ts` asks the page's own code (`packages/core/src/sky.ts`) where sun, moon and stars stand and what light there is, for every minute of a day, and `app.ts` writes that to `Content/Data/sky.json`. Nothing about the sky is written down twice, and the app needs no JavaScript for it.
 - `Shaders/Sky.ush` is the page's sky shader for Unreal: clouds, sun, moon, 7,000 stars, the Milky Way and the outlines of nine mountain ranges. `Source/StageLight/SkyPass.cpp` draws it in one step wherever Unreal has drawn no surface, before light and haze. Stars are sorted into a grid, so a pixel asks only the few that are near it.
@@ -269,7 +269,7 @@ When it gets dark, every light demo projects three colours on the inner side of 
 What the page has in its Lights panel, for all light demos: brightness and speed, one of 14 patterns along the wire for the flowers and the legs of the pyramids, and one of nine patterns and a direction for each of the two parts of the Why Not sign. In turn says how far one flower is behind the one before. The button Light settings and the tool `set_light_settings` for agents change the same things. They say nothing to live light data.
 
 - Brightness is for the LEDs of the stage. The laser, the video on the tent and what people wear stay as they are, as on the page.
-- Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles, the video on the tent and the beat that people dance to. All demos still come in turn every 24 seconds. Unlike on the page, the clouds go on at their own speed.
+- Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles, the video on the tent and the beat that people dance to. All demos still come in turn every 24 seconds. The clouds go on at their own speed, as on the page.
 - During [the demo flight](#the-demo-flight) every program has its own patterns at the usual speed, and only the brightness counts. Whoever picks a pattern or a direction ends the flight.
 - Flashes a second, at most: no part of the stage flashes more often, whatever a demo does. One, two or three, and it cannot be turned off. The laser, the fires and live light data are not limited. [How it counts](../../../README.md#playing-live).
 - `looks.ts` writes the names and limits of the page into `Content/Data/looks.json`. `LightLook` knows what is chosen, and `LooksPanel` has the buttons. `DemoPlayer` keeps the clocks and hands everything to `demos.ts` in the frame itself, behind the video on the tent.

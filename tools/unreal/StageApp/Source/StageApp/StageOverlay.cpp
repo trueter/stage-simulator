@@ -21,6 +21,7 @@
 #include "FlightPanel.h"
 #include "HearsView.h"
 #include "LaserPanel.h"
+#include "LastPicked.h"
 #include "LivePanel.h"
 #include "LooksPanel.h"
 #include "StageCamera.h"
@@ -78,6 +79,16 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
 	ViewName = Data->Views.IsEmpty() ? FString() : Data->Views[0].Name;
+	const FString Before = FLastPicked::Read(FLastPicked::View);
+	for (const TArray<FStageView>* Some : {&Data->Views, &Data->MoreViews})
+		for (const FStageView& View : *Some)
+			if (View.Name == Before && Camera.IsValid())
+			{
+				Camera->GoTo(View, true);
+				ViewName = View.Name;
+				if (FString Hour; !FParse::Value(FCommandLine::Get(), TEXT("StageHour="), Hour)) TakeHour(View, true);
+			}
+	PicksAtStart = Show.IsValid() ? Show->Picks() : 0;
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageLog"))) DropLog.Start();
 	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
@@ -278,6 +289,11 @@ void SStageOverlay::ListDemos()
 {
 	if (DemoList->NumSlots() || !Show.IsValid()) return;
 	const TArray<FText>& Names = Show->Demos();
+	if (Names.IsEmpty()) return;
+	FString Given;
+	const FString Before = FParse::Value(FCommandLine::Get(), TEXT("StageDemo="), Given) ? FString() : FLastPicked::Read(FLastPicked::Demo); // here, because the names were not there before
+	const int32 Last = Names.IndexOfByPredicate([&Before](const FText& Name) { return Name.ToString() == Before; });
+	if (Last >= 0 && Show->Picks() == PicksAtStart) Show->Pick(Last);
 	for (int32 I = 0; I < Names.Num(); I++)
 		DemoList->AddSlot().AutoHeight().Padding(0, 0, 0, 5)[Button(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; })];
 }
@@ -291,7 +307,9 @@ void SStageOverlay::StepDemo(int32 By)
 void SStageOverlay::PlayDemo(int32 Demo)
 {
 	GoOn();
-	if (Show.IsValid()) Show->Pick(Demo);
+	if (!Show.IsValid()) return;
+	Show->Pick(Demo);
+	if (Show->Demos().IsValidIndex(Demo)) FLastPicked::Keep(FLastPicked::Demo, Show->Demos()[Demo].ToString());
 }
 
 // ---- Time of day ----
@@ -492,6 +510,12 @@ void SStageOverlay::LookFrom(const FStageView& View, bool bAtOnce)
 	if (!Camera.IsValid()) return;
 	Camera->GoTo(View, bAtOnce);
 	ViewName = View.Name;
+	FLastPicked::Keep(FLastPicked::View, ViewName);
+	TakeHour(View, bAtOnce);
+}
+
+void SStageOverlay::TakeHour(const FStageView& View, bool bAtOnce)
+{
 	if (View.Hour < 0 || !Sky.IsValid() || Sky->Night() >= .98f || (Flight.IsValid() && Flight->Clock().IsOn())) return; // some belong to an hour of the night. The demo flight has its own clock
 	if (bAtOnce) Sky->SetHour(View.Hour);
 	else Sky->GlideTo(View.Hour);

@@ -1,5 +1,7 @@
 #include "LightLook.h"
 
+#include "LastPicked.h"
+
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -35,7 +37,8 @@ FString FLightLook::Begin()
 	const TSharedPtr<FJsonObject> Limit = All->GetObjectField(TEXT("flashes")), Buttons = All->GetObjectField(TEXT("live")), Tempo = Buttons->GetObjectField(TEXT("tempo"));
 	FewestAllowed = int32(Limit->GetNumberField(TEXT("min")));
 	MostAllowed = int32(Limit->GetNumberField(TEXT("max")));
-	SetFlashes(int32(Limit->GetNumberField(TEXT("opens"))));
+	const FString Before = FLastPicked::Read(FLastPicked::Flashes);
+	MostFlashes = FMath::Clamp(Before.IsEmpty() ? int32(Limit->GetNumberField(TEXT("opens"))) : FCString::Atoi(*Before), FewestAllowed, MostAllowed);
 	Plan.Slowest = Tempo->GetNumberField(TEXT("min"));
 	Plan.Fastest = Tempo->GetNumberField(TEXT("max"));
 	const auto Read = [&Buttons](const TCHAR* Kind, TArray<FLivePlan::FEntry>& Into)
@@ -77,6 +80,12 @@ void FLightLook::Set(ELightPart Part, double Value)
 {
 	const FRange& Limits = Range(Part);
 	Values[int32(Part)] = FMath::Clamp(Limits.Least + FMath::RoundToDouble((Value - Limits.Least) / Limits.Step) * Limits.Step, Limits.Least, Limits.Most);
+}
+
+void FLightLook::PickFlashes(int32 Number)
+{
+	MostFlashes = FMath::Clamp(Number, FewestAllowed, MostAllowed);
+	FLastPicked::Keep(FLastPicked::Flashes, FString::FromInt(MostFlashes));
 }
 
 void FLightLook::Send(Stage::DemoPlayer& To) const

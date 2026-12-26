@@ -109,6 +109,8 @@ private:
 	/** Says that there is a newer version, with a way to get it. */
 	TSharedRef<SWidget> News();
 	void Go(int32 Number);
+	/** Some views belong to an hour of the night. */
+	void TakeHour(const FStageView& View, bool bAtOnce);
 	void Steer();
 	bool PlayWithShift(const FKey& Key, bool bRepeat);
 	void Measure(double Now);
@@ -136,6 +138,7 @@ private:
 	FKey Dragging, Expected; // the button that moves the camera, and the one that will, because the hand came from plan mode with it down
 	FFrameLog DropLog;
 	FString ViewName;
+	uint32 PicksAtStart = 0; // of light demos: if it is still the same, nobody has picked one yet
 	double LogShown = 0; // seconds that the place of a finished log still shows
 	double Idle = 0, Asked = 1;
 	float Clear = 1; // how much of the buttons shows
