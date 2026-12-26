@@ -4,7 +4,7 @@ import * as T from 'three'
 import type { CrowdPlan, Point2, Stage } from '@stage/core'
 import type { Bake } from './bake.ts'
 
-export const PEOPLE = 110, ROW = 15 // ROW: how many texels describe one person
+export const PEOPLE = 110, ROW = 15, BEATS = 2.03 // ROW: how many texels describe one person. BEATS: so many a second they dance to
 /** Things that somebody can wear, by their number. HIDE is the body itself. */
 export const HIDE = -1, WEAR = { brim: 0, beanie: 1, hair: 2, afro: 3, mohawk: 4, ears: 5, skirt: 6, coat: 7, scarf: 8, beard: 9, shades: 10, pack: 11, neck: 12, belt: 13, wrists: 14, ankles: 15, band: 16, hems: 17, halo: 18, specs: 19, staff: 20, spine: 21, tutu: 22, bun: 23 }
 const SKIN = 0, TOP = 1, LEGS = 2, HAIR = 3, SHOE = 4, LED = 5, SECOND = 6, DARK = 7, ARM = 8, SHIN = 9
@@ -139,7 +139,7 @@ const walk = (j: Joints, ph: number, v: number, k: number) => { const s = sin(ph
 
 // How many of them are out at each hour
 export const BUSY = [[0, 1], [3, .95], [5.5, .72], [7.8, .8], [9.5, .45], [12.5, .2], [15, .3], [17.5, .6], [19, .72], [21.5, .95], [24, 1]]
-const busy = (h: number) => { let i = 1; while (h > BUSY[i][0]) i++; const [a, b] = [BUSY[i - 1], BUSY[i]]; return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]) }
+export const busy = (h: number) => { let i = 1; while (h > BUSY[i][0]) i++; const [a, b] = [BUSY[i - 1], BUSY[i]]; return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]) }
 
 const CELL = .3, G = 420, HALF = CELL * G / 2, MIDZ = 6 // the walking map: 126 m square
 /** route: points [x, z] of the demo flight at head height, kept free of standing people. */
@@ -178,12 +178,13 @@ export function crowd(route: Point2[]) {
     for (let k = 0; k < W * W; k++) if (light.v[k * 10 + 8] < 0) { o.fill(0); let n = 0; for (const d of [-W - 1, -W, 1 - W, -1, 1, W - 1, W, W + 1]) { const c = k + d; if (c < 0 || c >= W * W || light.v[c * 10 + 8] < 0) continue; for (let q = 0; q < 10; q++) o[q] += light.v[c * 10 + q]; n++ } for (let q = 0; q < 10; q++) o[q] = n ? o[q] / n : q === 8 ? .3 : 0; light.v.set(o.map(v => max(0, v)), k * 10) } // spots inside a speaker or a table take the light from around them
     for (const p of folk) { p.spot = null; p.path = null }
   }
+  /** How the lights reach a place: ten numbers, those of the eight zones, then sky and candles. */
   const lit = (x: number, z: number, out: any) => { const L = light, u = max(0, min(L.W - 1.001, x - L.x0)), v = max(0, min(L.W - 1.001, z - L.z0)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = (j * L.W + i) * 10, w = L.W * 10; for (let k = 0; k < 10; k++) out[k] = (L.v[p + k] * (1 - a) + L.v[p + 10 + k] * a) * (1 - b) + (L.v[p + w + k] * (1 - a) + L.v[p + w + 10 + k] * a) * b }
 
   // Shortest way round the obstacles, then straightened
   const cost = new Float32Array(G * G), came = new Int32Array(G * G)
   const sees = (ax: number, az: number, bx: number, bz: number) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .15); for (let i = 0; i <= n; i++) { const c = at(ax + (bx - ax) * i / n, az + (bz - az) * i / n); if (c < 0 || wide[c]) return false } return true }
-  function way(ax: number, az: number, bx: number, bz: number) {
+  function way(ax: number, az: number, bx: number, bz: number): Spot[] {
     if (sees(ax, az, bx, bz)) return [[bx, bz]]; const from = at(ax, az), to = at(bx, bz); if (from < 0 || to < 0) return [[bx, bz]]; cost.fill(1e9); cost[from] = 0; came[from] = -1; const heap = [[0, from]], tx = to % G, tz = Math.floor(to / G), h = (c: number) => 1.5 * Math.hypot(c % G - tx, Math.floor(c / G) - tz)
     const push = (e: number[]) => { let i = heap.length; heap.push(e); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= e[0]) break; heap[i] = heap[p]; i = p } heap[i] = e }, pop = () => { const t = heap[0], e = heap.pop()!; if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= e[0]) break; heap[i] = heap[c]; i = c } heap[i] = e } return t }
     // oxlint-disable-next-line oxc/approx-constant -- Crowd.h uses the same 1.414, and a test compares the two
@@ -242,5 +243,5 @@ export function crowd(route: Point2[]) {
   }
   /** What stage() has worked out: 1 on the walking map where nobody can walk, the spots to stand on, what people face, how many there can be, and where the dice stand. For the Unreal app. */
   const map = () => ({ solid, spots, focus, most, seed: s })
-  return { tex, stage, update, folk, map, spots: () => spots, fill, blocked: (x: number, z: number) => !!solid[at(x, z)] }
+  return { tex, stage, update, folk, map, way, lit, spots: () => spots, fill, blocked: (x: number, z: number) => !!solid[at(x, z)] }
 }

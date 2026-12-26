@@ -11,7 +11,7 @@ import { applyCheck, channelMap, createLimiter, lightPoints, pixelMap, receive, 
 import type { ChannelMap, Check, PatternLook, Pixel, TentVideo } from '@stage/lights'
 import { baker } from './bake.ts'
 import { candleColour } from './candles.ts'
-import { bodyShapes, crowd, PEOPLE } from './crowd.ts'
+import { BEATS, bodyShapes, crowd, PEOPLE } from './crowd.ts'
 import { laser } from './laser.ts'
 import type { LaserSettings } from './laser-beams.ts'
 import { createMaterials, createUniforms } from './materials.ts'
@@ -216,7 +216,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     const L = f.laser, laserOn = !!st.laser && !hidden.has(st.fixtures.find(f => f.kind === 'laser')!.group)
     F.uWT.value = time % 5000; F.uHz.value = high ? 0 : .0026 * f.haze * night * night; hazeOf.forEach((c, i) => F.uHc.value[i].copy(C[c.zone]).multiplyScalar(c.w))
     if (L.on && laserOn) { if (L.color === 'rainbow') tc.setHSL(time * .1 % 1, 1, .5); else tc.set(L.color); F.uHc.value[7].set(tc.r, tc.g, tc.b).multiplyScalar(1.1 * L.bright) } else F.uHc.value[7].set(0, 0, 0)
-    if (folk) { folk.group.visible = !high && !hidden.has('Crowd') && f.people > 0; if (folk.group.visible) { U.uShow.value = time % 3600; folk.people.update(calm ? 0 : dt, time * 2.03, hour, f.people * quality.crowd, cam.position, folk.shapes, folk.feet.geometry.attributes.spot) } }
+    beat = time * BEATS
+    if (folk) { folk.group.visible = !high && !hidden.has('Crowd') && f.people > 0; if (folk.group.visible) { U.uShow.value = time % 3600; folk.people.update(calm ? 0 : dt, beat, hour, f.people * quality.crowd, cam.position, folk.shapes, folk.feet.geometry.attributes.spot) } }
     laserFx!.update(L, time, night, view.clientHeight, laserOn)
   }
   /** Draws the frame. raw: seconds since the last one, to keep an eye on the speed. */
@@ -246,10 +247,12 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   }
   /** Gives back what the small pictures needed. */
   function snapshotsDone() { small?.full.dispose(); small?.flat.dispose(); small = undefined }
-  let slow = 0, frames = 0, pace = 0
+  let slow = 0, frames = 0, pace = 0, beat = 0
 
   return {
-    gl, scene, cam, ctl, hidden, key, hemi, spill, ground: () => materials.get('floor'), people: folk?.people,
+    gl, scene, cam, ctl, hidden, key, hemi, spill, ground: () => materials.get('floor'), people: folk?.people, moved: materials.moved,
+    /** The time that people dance to, in beats. It stands still while the demo is paused. */
+    get beat() { return beat },
     rebuild, open, compile, show, setHour, lookFrom, lens, light, draw, size, govern, setQuality, snapshot, snapshotsDone, mark,
     /** Shows again what the view had hidden. */
     reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show() },

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PEOPLE } from '@stage/renderer/crowd'
+import { CELLS, herd } from '../../../events/afrikaburn-2027/extras/animal-moves.ts'
 import { animalsData } from './animals.ts'
 import { crowdData, thePeople } from './crowd.ts'
 import { clang, numbers, program } from './Tests/processor.ts'
@@ -28,6 +29,9 @@ test('bunnies run between the people without sliding, and cats fly', { skip: !cl
   const all = numbers(crowd.run([], beats.map((b, i) => `${wait(i) ? 0 : DT} ${b} 23 1 0 60 0 1`).join('\n'))), size = 1 + PEOPLE * 56
   const people = beats.map((_, i) => { const list: [number, number][] = []; for (let p = 0; p < PEOPLE; p++) { const at = i * size + 1 + p * 56; if (all[at + 55]) list.push([all[at + 52], all[at + 53]]) } return list })
   const out = numbers(run([], beats.map((b, i) => `${wait(i) ? 0 : DT} ${b} ${i < TURNS ? 1 : .33} 0 60 0 1 ${people[i].length} ${people[i].flat().join(' ')}`).join('\n'))); assert.equal(out.length, STEPS * MOST * ROW)
+  // The page moves them in the same way
+  const page = herd(Array.from({ length: d.spots.length / 2 }, (_, i) => ({ x: d.spots[i * 2], z: d.spots[i * 2 + 1] })), d.focus, await thePeople(), covered); let off = 0
+  beats.forEach((b, i) => { page.update(wait(i) ? 0 : DT, b, i < TURNS ? 1 : .33, people[i], { x: 0, y: 60, z: 0 }); for (let a = 0; a < MOST; a++) if (out[(i * MOST + a) * ROW + 55]) for (let k = 0; k < ROW; k++) { const by = Math.abs(out[(i * MOST + a) * ROW + k] - page.table[a * CELLS * 4 + k]); off = Math.max(off, by); assert.ok(by < 1e-3, `picture ${i}, animal ${a}, number ${k}: ${page.table[a * CELLS * 4 + k]} on the page instead of ${out[(i * MOST + a) * ROW + k]}`) } })
   const row = (i: number, a: number) => out.subarray((i * MOST + a) * ROW, (i * MOST + a + 1) * ROW), cell = (x: number, z: number) => Math.floor((z - 6 + 63) / .3) * 420 + Math.floor((x + 63) / .3)
   let touching = 0, seen = 0, runs = 0, still = 0, high = 0, low = 0; const slides: number[] = [], rainbows = { runs: [] as number[], stays: [] as number[] }
   for (let i = 1; i < STEPS; i++) for (let a = 0; a < MOST; a++) {
@@ -58,5 +62,5 @@ test('bunnies run between the people without sliding, and cats fly', { skip: !cl
     if (kinds[a % kinds.length].step === FLIES) { flown = Math.max(flown, tall); assert.ok(low > .2 && tall - low < 1.9, `${name}: from ${low} to ${tall} m`); if (covered[cell(here[52], here[53])]) assert.ok(tall < 2.1, `${name}: ${tall} m high below the tent`) } else { highest = Math.max(highest, tall); assert.ok(low > -.03 && low < .32, `${name}: its lowest place is at ${low} m`) }
   } }
   assert.ok(highest > .6 && highest < 1.2, `${highest} m high`); assert.ok(flown > 2.5 && flown < 4.6, `cats up to ${flown} m`)
-  t.diagnostic(`${(runs / seen * 100).toFixed(0)}% of the time they run and ${(still / seen * 100).toFixed(0)}% they stand, ${(touching / seen * 100).toFixed(2)}% they touch somebody, feet slide with ${(middle(slides) * 100).toFixed(1)}% of the speed, the rainbow is ${middle(rainbows.stays).toFixed(2)} to ${middle(rainbows.runs).toFixed(2)} m long, bunnies are at most ${highest.toFixed(2)} m high and cats ${flown.toFixed(2)}, over the heads in ${(high / (high + low) * 100).toFixed(0)}% of the time`)
+  t.diagnostic(`page and app are at most ${off.toExponential(1)} apart; ${(runs / seen * 100).toFixed(0)}% of the time they run and ${(still / seen * 100).toFixed(0)}% they stand, ${(touching / seen * 100).toFixed(2)}% they touch somebody, feet slide with ${(middle(slides) * 100).toFixed(1)}% of the speed, the rainbow is ${middle(rainbows.stays).toFixed(2)} to ${middle(rainbows.runs).toFixed(2)} m long, bunnies are at most ${highest.toFixed(2)} m high and cats ${flown.toFixed(2)}, over the heads in ${(high / (high + low) * 100).toFixed(0)}% of the time`)
 })
