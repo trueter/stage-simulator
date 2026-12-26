@@ -33,7 +33,11 @@ function sheet() {
   return { parts, add };
 }
 const ball = (x: number, y: number, z: number, wide: number, high = wide, deep = wide, fine = 14) => new T.SphereGeometry(1, fine, Math.ceil(fine * .7)).scale(wide, high, deep).translate(x, y, z);
-const rod = (top: number, bottom: number, from: number, to: number, x: number, z: number) => new T.CylinderGeometry(top, bottom, to - from, 10, 3, true).translate(x, (from + to) / 2, z);
+const rod = (top: number, bottom: number, from: number, to: number, x: number, z: number) => new T.CylinderGeometry(top, bottom, to - from, 14, 1, true).translate(x, (from + to) / 2, z);
+/** Upright and round, with its corners where those of a rod are, so that the edge between the two is clean. points: how far out, and how high. */
+const post = (points: [number, number][], x: number, z: number) => new T.LatheGeometry(points.map(p => new T.Vector2(...p)), 14).translate(x, 0, z);
+/** The round top of a leg, for post(). */
+const dome = (r: number, y: number) => Array.from({ length: 6 }, (_, i): [number, number] => [r * Math.cos(i * Math.PI / 10), y + r * Math.sin(i * Math.PI / 10)]);
 const tube = (points: Rgb[], thick: number, fine = 14, closed = false) => new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => new T.Vector3(...p)), closed), fine, thick, 6, closed);
 /** Turned round the line from nose to tail. points: how far out, and where along it. */
 const turned = (points: [number, number][], y: number, fine = 22) => new T.LatheGeometry(points.map(p => new T.Vector2(...p)), fine).rotateX(Math.PI / 2).translate(0, y, 0);
@@ -60,10 +64,12 @@ function cat(): AnimalKind {
     add(new T.ConeGeometry(.036, .08, 4).rotateY(Math.PI / 4).scale(1, 1, .4).rotateZ(-side * .3).translate(side * .099, .617, -.306), 'ear', 'detail', { side });
     for (const up of [-1, 1]) add(new T.BoxGeometry(.085, .0045, .0045).rotateZ(side * up * .15).translate(side * .165, y - .02 + up * .013, out(side * .11, y - .02) - .004), 'head', 'dark');
     for (const [bone, from] of [['front', LEG.front], ['back', LEG.back]] as const) {
-      const x = side * LEG.x; add(ball(x, LEG.y, from, .052), bone, 'fur', { side }); add(rod(.05, .043, .03, LEG.y, x, from), bone, 'fur', { side }); add(ball(x, .034, from - .018, .05, .034, .064), bone, 'extra', { side });
+      const x = side * LEG.x; add(post([[.043, .03], ...dome(.05, LEG.y)], x, from), bone, 'fur', { side }); add(ball(x, .034, from - .018, .05, .034, .064), bone, 'extra', { side });
+      add(post([[.05, .03], [.05, .066], [.04, .074]], x, from), bone, 'extra', { side }); // a short sock, for a clean edge
     }
   }
   add(ball(0, .36, .01, .098, .115, .24, 16), 'body', 'fur'); add(ball(0, .4, -.17, .1, .1, .1), 'body', 'fur');
+  add(new T.TorusGeometry(.098, .0095, 6, 24).rotateX(.49).translate(0, .413, -.198), 'body', 'led'); // a collar that shines, or a dark cat would have no face at night
 
   // The doughnut stands upright round it, with icing on both sides, and sprinkles that shine
   const round = .142, thick = .082, high = .37, middle = .045;
@@ -82,7 +88,7 @@ function cat(): AnimalKind {
   for (let block = 0; block < 12; block++) for (let stripe = 0; stripe < 6; stripe++) add(new T.BoxGeometry(.06, .042, 1 / 12, 1, 1, 2).translate(0, .475 - stripe * .042, (block + .5) / 12), 'trail', 'rainbow', { along: stripe, block });
   return { name: 'cat', size: .86, step: 'trot', dances: ['knead', 'beckon', 'circle', 'leap'], speed: [1.6, 2.6], parts, coats: [
     { fur: 0x8f949e, top: 0x7ad8c8, bottom: 0xd89a58, detail: 0xff8fa8, extra: 0xf4f0ea, light: 0xff7a9a }, { fur: 0xf2ece2, top: 0xff8ac8, bottom: 0xd89a58, detail: 0xff9ab0, extra: 0xffffff, light: 0xff8a70 },
-    { fur: 0xe08a3a, top: 0x8ac8ff, bottom: 0xe0a868, detail: 0xff8fa0, extra: 0xfff0dc, light: 0xffa060 }, { fur: 0x5c546c, top: 0xc79aff, bottom: 0xc88a48, detail: 0xff8fb0, extra: 0xe8e2ee, light: 0xb080ff }] };
+    { fur: 0xe08a3a, top: 0x8ac8ff, bottom: 0xe0a868, detail: 0xff8fa0, extra: 0xfff0dc, light: 0xffa060 }, { fur: 0x6a6080, top: 0xc79aff, bottom: 0xc88a48, detail: 0xff8fb0, extra: 0xe8e2ee, light: 0xb080ff }] };
 }
 
 /** A bunny in the jacket and the wide skirt of a hanbok, with lights along its ears, which flip up and down in time like those of the hats that are sold in Korea. */
@@ -92,8 +98,8 @@ function bunny(): AnimalKind {
     const x = side * .062, tip = (a: number, r: number): Rgb => [x + Math.sin(a) * .041 * r, .7 + Math.cos(a) * .165 * r, -.262];
     add(ball(x, .7, -.25, .041, .165, .022), 'ear', 'fur', { side }); add(ball(x, .7, -.263, .024, .125, .014), 'ear', 'detail', { side });
     add(tube(Array.from({ length: 14 }, (_, i) => tip(i / 14 * Math.PI * 2, 1.02)), .0065, 28, true), 'ear', 'led', { side });
-    const fore = side * LEG.x, sleeves: [Paint, number, number][] = [['top', .185, .24], ['detail', .155, .185], ['bottom', .125, .155], ['extra', .1, .125]]; // the sleeves have stripes, as those of children do
-    add(ball(fore, LEG.y, LEG.front, .046), 'front', 'top', { side }); for (const [paint, from, to] of sleeves) add(rod(.044 + (to - .1) * .05, .044 + (from - .1) * .05, from, to, fore, LEG.front), 'front', paint, { side });
+    const fore = side * LEG.x, sleeves: [Paint, number, number][] = [['detail', .155, .185], ['bottom', .125, .155], ['extra', .1, .125]]; // the sleeves have stripes, as those of children do
+    add(post([[.04825, .185], ...dome(.051, LEG.y)], fore, LEG.front), 'front', 'top', { side }); for (const [paint, from, to] of sleeves) add(rod(.044 + (to - .1) * .05, .044 + (from - .1) * .05, from, to, fore, LEG.front), 'front', paint, { side });
     add(rod(.034, .032, .02, .11, fore, LEG.front), 'front', 'fur', { side }); add(ball(fore, .027, LEG.front - .015, .038, .027, .05), 'front', 'fur', { side });
     add(ball(side * .1, .19, .14, .062, .115, .125), 'body', 'fur'); add(rod(.045, .036, .03, LEG.y, fore, LEG.back), 'back', 'fur', { side }); add(ball(fore * 1.12, .028, LEG.back - .045, .042, .028, .115), 'back', 'fur', { side });
     add(new T.BoxGeometry(.024, .115, .008).rotateZ(-side * .5).rotateX(.55).translate(side * .03, .315, -.262), 'body', 'extra'); // the collar

@@ -116,5 +116,5 @@ float3 AnimalLamp(Texture2D Table, float Row, float4 Part)
 	const float3 Lamp = AnimalCell(Table, Row, 4).xyz;
 	if (Stuff == 7) return Stripe == 0 ? float3(1, .02f, .02f) : Stripe == 1 ? float3(1, .22f, 0) : Stripe == 2 ? float3(1, .72f, .02f) : Stripe == 3 ? float3(.04f, .8f, .06f) : Stripe == 4 ? float3(0, .3f, 1) : float3(.3f, .06f, 1); // the rainbow
 	if (Stuff == 5) return Lamp;
-	return Lamp * Part.z * (AnimalPaint(Table, Row, Part.y) * .1f + .006f);
+	return Lamp * Part.z * (AnimalPaint(Table, Row, Part.y) * .1f + .03f);
 }

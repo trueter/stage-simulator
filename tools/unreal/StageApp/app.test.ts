@@ -48,7 +48,7 @@ test('the app knows every channel, light and view', { skip: !python && 'python3 
   assert.deepEqual(moreViews.find(v => v.name === 'From above')?.hide, ['tent_roof', 'tent_back']); // the names in the level begin with these, see page.ts
 });
 
-test('every number that the app looks for in its data is there', async () => {
+test('every number that the app looks for in its data is there', { skip: !python && 'python3 is not installed' }, async () => {
   const { files } = await dataFiles(), source = path.join(import.meta.dirname, 'Source/StageApp'); let found = 0;
   for (const [name, its] of Object.entries(files)) {
     const there = new Set<string>(); JSON.stringify(its, (key, value) => { there.add(key); return value; });
