@@ -175,6 +175,6 @@ float3 CrowdFeet(Texture2D Table, float Row, float2 Off)
 /** The soft shadow under somebody, with a hint of the light of their LEDs on the ground. Off: how far from the middle, 1 at the edge. High: how far above the ground they are, in metres. The fourth number says how much of the ground it hides. */
 float4 CrowdShadow(float2 Off, float3 Lamp, float Strong, float High)
 {
-	const float Far2 = dot(Off, Off), Fades = max(1 - Far2, 0.f), Thin = 1 / ((1 + High) * (1 + High));
-	return float4(Lamp * (Strong * Fades * Fades * .028f * Thin), .62f * exp(Far2 * -7) * Fades * Thin);
+	const float Far2 = dot(Off, Off), Fades = max(1 - Far2, 0.f), Thin = 1 / (1 + High);
+	return float4(Lamp * (Strong * Fades * Fades * .028f * Thin * Thin), .62f * exp(Far2 * -7) * Fades * Thin);
 }

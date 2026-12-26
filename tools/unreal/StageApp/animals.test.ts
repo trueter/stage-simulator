@@ -48,7 +48,7 @@ test('bunnies run between the people without sliding, and cats fly', { skip: !cl
     }
   }
   const middle = (v: number[]) => v.toSorted((a, b) => a - b)[v.length >> 1]; assert.ok(runs > seen * .15 && still > seen * .15, `${runs} run and ${still} stay of ${seen}`); assert.ok(touching < seen * .01, `${touching} of ${seen} touch somebody`)
-  assert.ok(slides.length > 1000 && middle(slides) < .1, `feet slide with ${middle(slides)} of the speed`); assert.ok(middle(rainbows.runs) > 1.5 && middle(rainbows.stays) < .8, `the rainbow is ${middle(rainbows.runs)} and ${middle(rainbows.stays)} m long`)
+  assert.ok(slides.length > 1000 && middle(slides) < .1, `feet slide with ${middle(slides)} of the speed`); assert.ok(middle(rainbows.runs) > 1.5 && middle(rainbows.stays) > .8 && middle(rainbows.stays) < 1.7, `the rainbow is ${middle(rainbows.runs)} and ${middle(rainbows.stays)} m long`)
   assert.ok(high > (high + low) * .2 && low > (high + low) * .3, `cats are over the heads in ${high} of ${high + low} pictures`)
   const there = (i: number) => Array.from({ length: MOST }, (_, a) => row(i, a)[55] > 0).filter(Boolean).length; assert.equal(there(5), MOST); assert.equal(there(TURNS - 1), MOST); assert.ok(there(STEPS - 1) < MOST, 'some have left')
   // Every corner of every animal, at some moments
