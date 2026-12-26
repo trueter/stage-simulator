@@ -35,6 +35,9 @@ Each of the two has its own job.
 | Quality of the picture | Setup > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
 | Help when it opens | Closed. H or the question mark opens it | Open | The page should show the stage first |
 | Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
+| Playing a music file | Yes | No | The app hears whatever player runs |
+| Test beat | You hear it | Silent | It is there to try the app without any sound |
+| Debug view in a small window | Leaves out the list of events | Shows everything | A phone has no room for it |
 
 ## It differs today, and nobody has decided that it should
 
@@ -55,10 +58,7 @@ Whoever takes one of these up brings it to the other side, or moves it to a list
 | Clouds | Go at the speed of the light programs | Go at their own speed |
 | Glow round the laser in the haze | Yes | No |
 | Opening the plan (G) | From above | In 3D, from where you stand, and back to where you have turned it |
-| Playing a music file | Yes | No |
-| Test beat | You hear it | Silent |
 | Meter for the sound that arrives | Under the sources | Only in the debug view |
-| Debug view in a small window | Leaves out the list of events | Shows everything |
 
 ## On its way
 
