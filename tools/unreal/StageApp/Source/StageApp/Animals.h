@@ -225,14 +225,14 @@ private:
 		bool bOn = false, bLeaves = false, bStays = false; // bStays: is where it wanted to go
 		double X = 0, Z = 0, GoesX = 0, GoesZ = 0, VX = 0, VZ = 0, Speed = 0, Yaw = 0, Walks = 0, Phase = 0, Grown = 0, Stay = 0, Next = 0, Mix = 1, Slow = 0;
 		double Size = 1, K = 0, Pace = 1, Lag = 0, Room = 0; // Room: metres to the nearest person when it came here
-		double Y = 0, GoesY = 0, VY = 0, Bank = 0; // how high it flies, and how far it leans into a turn
+		double Y = 0, GoesY = 0, VY = 0, Bank = 0, Long = Streams; // how high it flies, how far it leans into a turn, and how long its rainbow can be where it stays
 		double MiddleX = 0, MiddleZ = 0, Round = 0, Angle = 0; // the circle that it runs in, 0 metres wide if it doesn't
 		AnimalDance Now = AnimalDance::Knead, Was = AnimalDance::Knead;
 		std::vector<CrowdPoint> Path; // empty: none yet
 		std::vector<Past> Ways; // where its back has just been
 	};
 
-	static constexpr double Remembers = .9, Behind = .6; // seconds of its way that the rainbow is long, and metres when it stays where it is
+	static constexpr double Remembers = .9, Behind = .4, Streams = 1.5; // seconds of its way that the rainbow is long, metres that are added to it, and how many there are when the animal stays where it is and nothing is behind it
 	static constexpr double Under = 1, Over = 1.95, Rises = .4; // metres: so high it may fly below the tent and other things, at that height nobody is in its way, and so much higher it may be with every metre from the tent
 
 	double Chance() { return double(Seed = Seed * 16807 % 2147483647) / 2147483647; }
@@ -521,9 +521,25 @@ private:
 		Cell[13 * 4 + 2] = float(Turned);
 		Cell[13 * 4 + 3] = float(Size);
 
-		// The way of the rainbow
+		// The way of the rainbow. It streams out behind an animal that stays in one place, as far as nobody is there
+		if (Flies(I))
+		{
+			double Free = Streams;
+			if (A.Y < Over)
+			{
+				for (const CrowdPoint& P : People)
+				{
+					const double DX = P.X - A.X, DZ = P.Z - A.Z, Along = DX * BackX + DZ * BackZ;
+					if (Along > .2 && std::abs(DX * BackZ - DZ * BackX) < .35) Free = std::min(Free, Along - .4);
+				}
+				for (double D = .4; D < Free + .2; D += .2)
+					if (Map.IsSolid(CrowdMap::At(A.X + BackX * D, A.Z + BackZ * D))) Free = D - .3;
+			}
+			A.Long += (std::max(.5, Free) - A.Long) * std::min(1., Dt * 3);
+		}
+		const double Trails = (Flies(I) ? A.Long + (Behind - A.Long) * A.Walks : Behind) * Size;
 		std::vector<Past>& Ways = A.Ways;
-		if (Dt > 0 || Ways.empty()) Ways.push_back({Time, A.X + BackX * .17 * Size, A.Y + J[AnimalPose::Lift] * Size, A.Z + BackZ * .17 * Size});
+		if (Dt > 0 || Ways.empty()) Ways.push_back({Time, A.X + BackX * .17 * Size, A.Y + J[AnimalPose::Lift] * .5 * Size, A.Z + BackZ * .17 * Size});
 		size_t Old = 0;
 		while (Old + 1 < Ways.size() && Ways[Old + 1].Time < Time - Remembers) Old++;
 		Ways.erase(Ways.begin(), Ways.begin() + ptrdiff_t(Old));
@@ -536,8 +552,8 @@ private:
 			const double Between = Two.Time > One.Time ? std::min(1., std::max(0., (When - One.Time) / (Two.Time - One.Time))) : 0;
 			constexpr int Cells[] = {11, 12, 14, 15};
 			float* To = Cell + Cells[N / 2] * 4 + N % 2 * 2;
-			To[0] = float(One.X + (Two.X - One.X) * Between + BackX * Share * Behind * Size);
-			To[1] = float(One.Z + (Two.Z - One.Z) * Between + BackZ * Share * Behind * Size);
+			To[0] = float(One.X + (Two.X - One.X) * Between + BackX * Share * Trails);
+			To[1] = float(One.Z + (Two.Z - One.Z) * Between + BackZ * Share * Trails);
 			Cell[16 * 4 + N] = float(One.Y + (Two.Y - One.Y) * Between);
 		}
 	}
