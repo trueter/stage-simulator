@@ -23,7 +23,7 @@ test('the light demos of the app bring the video of the stage page along', async
 
 test('the video of the page works as code for Unreal', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {
   const { video } = tentCloth(), { write, run } = program(t, 'tent', { 'video.inc': video }), places = Array.from({ length: 4000 }, (_, i) => [i * 7.3 % 24 - 12, 2 + i * 1.7 % 5, i * 3.1 % 20 - 10, i % 9 * 1111]); write('places', Buffer.from(new Float32Array(places.flat()).buffer));
-  const got = numbers(run([]) as Buffer), most = [0, 0, 0]; assert.equal(got.length, places.length * 3);
+  const got = numbers(run([])), most = [0, 0, 0]; assert.equal(got.length, places.length * 3);
   for (let i = 0; i < got.length; i += 3) { const all = got[i] + got[i + 1] + got[i + 2]; assert.ok(all > .43 && all < 1.001, `${all} at ${places[i / 3]}`); for (let c = 0; c < 3; c++) if (got[i + c] > all * .99) most[c]++; }
   assert.ok(most.every(n => n > places.length * .08), `places with one colour alone: ${most}`);
 });

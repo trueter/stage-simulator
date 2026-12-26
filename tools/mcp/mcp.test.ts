@@ -21,7 +21,7 @@ const text = (result: any): string => result.content.find((c: any) => c.type ===
 /** Starts the MCP server as an agent does. */
 async function agent(t: TestContext, folder: string) {
   const client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(import.meta.dirname, 'server.ts')], env: { ...process.env, STAGE_CONTROL: folder } as Record<string, string> }));
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(import.meta.dirname, 'server.ts')], env: { ...process.env, STAGE_CONTROL: folder } }));
   t.after(() => client.close()); return client;
 }
 

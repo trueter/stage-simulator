@@ -45,7 +45,7 @@ export type Uniforms = ReturnType<typeof createUniforms>;
 
 export const FETCH = 'vec3 px(float i){return i<0.?vec3(0.):pow(texelFetch(uPix,ivec2(int(i+.5)%64,int(i+.5)/64),0).rgb,vec3(2.2));}';
 
-export function createMaterials({ F, skyU, U }: Uniforms, streets: { uniforms: Record<string, T.IUniform> } | null, look: Look, paint: Record<string, number>, textures: () => Textures) {
+export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Record<string, T.IUniform> } | null, look: Look, paint: Record<string, number>, textures: () => Textures) {
   function lit(o: T.MeshStandardMaterialParameters & { side?: T.Side }, kind: Kind = '') {
     const m = new T.MeshStandardMaterial({ roughness: .85, ...o });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, U);

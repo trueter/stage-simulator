@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { box, buildStage, defineStage, V } from '@stage/core';
-import { addressMistakes, flightMistakes, sameModel, zoneMistakes } from './check.ts';
+import { addressMistakes, sameModel, zoneMistakes } from './check.ts';
 
 const sample = () => buildStage(defineStage({
   id: 'test', title: 'Test', sizes: [], zones: [{ id: 'a' }],

@@ -21,7 +21,7 @@ const words = (time: number, L: LaserSettings, turned: number) => [time, LASER_P
 test('the beams of the laser end where those of the stage page do', { skip: !clang && 'needs clang++', timeout: 60_000 }, async t => {
   const { built } = await lightList('afrikaburn-2027', 'why-not'), its = laserRoom(built)!, { write, run } = program(t, 'beams'); room(write, built); let landed = 0, free = 0;
   for (const pattern of LASER_PATTERNS) for (const [time, turned, more, turn = 0, since = 0] of [[0, 0, {}], [12.34, 2.1, { color: 'rainbow', beams: 23, spread: 140, tilt: -20, speed: 1.7 }], [987.6, 5, { beams: 1 }, 0, .2], [55.5, -.8, { beams: 40, spread: 95, tilt: 30, speed: 3 }, -140, 7]] as [number, number, Partial<LaserSettings>, number?, number?][]) {
-    const L = { ...laserDefaults(), pattern, ...more }, want = beamsNow(L, time, its, turnFurther(turned, turn, since)), out = run([...words(time, L, turned), turn, since]), got = new Float64Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer); assert.equal(got.length, want.length * 7);
+    const L = { ...laserDefaults(), pattern, ...more }, want = beamsNow(L, time, its, turnFurther(turned, turn, since)), out = run([...words(time, L, turned), turn, since]), got = new Float64Array(out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength)); assert.equal(got.length, want.length * 7);
     want.forEach((b, i) => { [...b.end.toArray(), b.stops ? 1 : 0, b.color.r, b.color.g, b.color.b].forEach((v, k) => assert.ok(Math.abs(got[i * 7 + k] - v) < 1e-4, `${pattern} at ${time} s, beam ${i}, number ${k}: ${got[i * 7 + k]} instead of ${v}`)); if (b.stops) landed++; else free++; });
   }
   assert.ok(landed > 100 && free > 10, `${landed} beams land on something, ${free} do not`);

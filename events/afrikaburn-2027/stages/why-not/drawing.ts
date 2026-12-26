@@ -5,8 +5,8 @@ import { V } from '@stage/core';
 import type { Drawing, DrawingLine, DrawingRow as Row, DrawingSolid, Sizes, Stage } from '@stage/core';
 
 function measure(st: Stage, S: Sizes): Row[] {
-  const p = st.plan, fx = S.gapF / 2, bx = S.gapB / 2, dz = p.dz, a = S.aW / 2, top: Vector3 = p.apex, h = S.postH, out = 1.22, yF = .02, st0 = V(p.sx0, S.sH, p.sz), deckF = p.deck1, inner = p.sx0 - p.sB / 2;
-  const n = V(Math.cos(p.th), 0, -Math.sin(p.th)), w = 2.44, rf = V(fx, 0, 0), rb = V(bx, 0, -dz), off = (v: Vector3, k: number) => v.clone().multiplyScalar(k), PLAN = 'Written on the SketchUp plan', NOTES = 'Lights 2k27 notes';
+  const p = st.plan, fx = S.gapF / 2, bx = S.gapB / 2, dz = p.dz, a = S.aW / 2, top: Vector3 = p.apex, h = S.postH, st0 = V(p.sx0, S.sH, p.sz), deckF = p.deck1, inner = p.sx0 - p.sB / 2;
+  const n = V(Math.cos(p.th), 0, -Math.sin(p.th)), w = 2.44, rf = V(fx, 0, 0), rb = V(bx, 0, -dz), off = (v: Vector3, k: number) => v.clone().multiplyScalar(k), PLAN = 'Written on the SketchUp plan';
   return [
     ['C', 'Containers'],
     ['C1', 'Apart at the audience end', 'given', PLAN + '.', { plan: [V(-fx, 0, 0), V(fx, 0, 0), V(0, 0, 3.4)] }],

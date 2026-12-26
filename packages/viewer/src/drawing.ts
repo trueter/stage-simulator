@@ -51,7 +51,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     const at: Sheet = sheet === 'list' ? 'plan' : sheet, keep = sheet; sheet = at; const v = place(), [R, U] = axes(), F = U.clone().cross(R), hw = W / 2 / v.k, hh = H / 2 / v.k; sheet = keep;
     cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.position.copy(R).multiplyScalar(v.x).addScaledVector(U, v.y).addScaledVector(F, -120); cam.up.copy(U); cam.lookAt(cam.position.clone().add(F)); cam.updateProjectionMatrix();
     for (const p of parts) p.o.visible = inSheet(p, at);
-    gl.render(scene, cam); const P = (p: Vector3): Spot => [(p.dot(R) - v.x) * v.k + W / 2, H / 2 - (p.dot(U) - v.y) * v.k]; notes(at, P, W, H, v.k); tool.seen({ at: at as Exclude<Sheet, 'list'>, R, U, F, x: v.x, y: v.y, k: v.k, W, H });
+    gl.render(scene, cam); const P = (p: Vector3): Spot => [(p.dot(R) - v.x) * v.k + W / 2, H / 2 - (p.dot(U) - v.y) * v.k]; notes(at, P, W, H, v.k); tool.seen({ at, R, U, F, x: v.x, y: v.y, k: v.k, W, H });
   }
   const f1 = (v: number) => v.toFixed(1);
   function notes(at: Sheet, P: (p: Vector3) => Spot, W: number, H: number, k: number) { // dimension lines and their labels, always the same size on the screen
@@ -71,8 +71,8 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
       if (!best && d.id) best = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, hits((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, tx, ty, w), len / 2]; // what someone just measured always shows its number
       const cls = `${d.kind}${d === open ? ' on' : ''}${fix ? ' fix' : ''}`, tick = ([x, y]: Spot) => `M${f1(x - 4 * (ux - uy) * .8)} ${f1(y - 4 * (uy + ux) * .8)}L${f1(x + 4 * (ux - uy) * .8)} ${f1(y + 4 * (uy + ux) * .8)}`;
       const ext = (a: Spot, b: Spot) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return l < 8 ? '' : `M${f1(a[0] + (b[0] - a[0]) * 4 / l)} ${f1(a[1] + (b[1] - a[1]) * 4 / l)}L${f1(b[0] + (b[0] - a[0]) * 5 / l)} ${f1(b[1] + (b[1] - a[1]) * 5 / l)}`; };
-      const E = best && best[3] > len ? [B[0] + ux * 7, B[1] + uy * 7] : B, S0 = best && best[3] < 0 ? [A[0] - ux * 7, A[1] - uy * 7] : A, vis = best && best[0] > 4 && best[0] < W - 4 && best[1] > 4 && best[1] < H - 4;
-      let g = `<g class="dim ${cls}" data-c="${d.code}"><path class="e" d="${ext(A0, A)}${ext(B0, B)}"/><path class="l" d="M${S0.map(f1).join(' ')}L${E.map(f1).join(' ')}"/><path class="t" d="${tick(A)}${tick(B)}"/><path class="h" d="M${A.map(f1).join(' ')}L${B.map(f1).join(' ')}"/>`;
+      const E = best && best[3] > len ? [B[0] + ux * 7, B[1] + uy * 7] : B, S0 = best && best[3] < 0 ? [A[0] - ux * 7, A[1] - uy * 7] : A;
+      const g = `<g class="dim ${cls}" data-c="${d.code}"><path class="e" d="${ext(A0, A)}${ext(B0, B)}"/><path class="l" d="M${S0.map(f1).join(' ')}L${E.map(f1).join(' ')}"/><path class="t" d="${tick(A)}${tick(B)}"/><path class="h" d="M${A.map(f1).join(' ')}L${B.map(f1).join(' ')}"/>`;
       if (best) { taken.push(...best[2]); tags.push(`<g class="dim ${cls}" data-c="${d.code}"><g transform="translate(${f1(best[0])} ${f1(best[1])}) rotate(${f1(Math.atan2(ty, tx) * 57.2958)})"><rect x="${-w / 2}" y="-8.500" width="${w}" height="17" rx="2"/>${d.id ? `<text x="-10" y="4.500">${txt} m</text><path class="t" d="M${w / 2 - 17} -3.500l7 7m0 -7l-7 7"/><rect class="x" data-x="${d.id}" x="${w / 2 - 26}" y="-14" width="28" height="28"><title>Remove this measurement</title></rect>` : `<text y="4.500"><tspan class="c">${d.code}</tspan> ${txt}</text>`}</g></g>`); }
       else if (A[0] + B[0] > 0 && A[0] + B[0] < 2 * W && A[1] + B[1] > 0 && A[1] + B[1] < 2 * H) hidden++; out.push(g + '</g>');
     }
@@ -122,6 +122,6 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     if (!ready) { try { make(); list(); fixed(); } catch (e) { console.error(e); $('phint').textContent = 'The drawing could not start on this device.'; return; } } if (open && !open.at[s] && s !== 'list') show(null); draw();
   }
   $('psheets').innerHTML = Object.entries(SHEETS).map(([k, t]) => `<a href="#${name(k)}" data-s="${k}">${t.name}</a>`).join(''); $('pdate').textContent = plan.date;
-  addEventListener('hashchange', route); route(); document.fonts?.ready.then(draw);
+  addEventListener('hashchange', route); route(); void document.fonts?.ready.then(draw);
   Object.assign(window, { drawing: { paint, show, dims: () => dims, view, turn, measured: () => tool?.made } });
 }

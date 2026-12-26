@@ -1,7 +1,8 @@
 // The page: panels, views, the demo and the files, for any stage of any event.
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import type { Quaternion } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { clock, createFlight, createSky, defaults, exportFiles, outline, wordsOf } from '@stage/core';
-import type { EventDefinition, Fixture, Point2, View } from '@stage/core';
+import type { EventDefinition, Fixture, View } from '@stage/core';
 import { byName, EVENING, LASER_COLORS, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES } from '@stage/lights';
 import { createScene, laserDefaults, QUALITIES, turnOf } from '@stage/renderer';
 import type { LaserSettings, Look, QualityName } from '@stage/renderer';
@@ -25,7 +26,7 @@ export interface MountOptions {
 
 /** Fills the page with one stage of the event: the one named in ?stage=, or the first. */
 export function mount(event: EventDefinition, options?: MountOptions) {
-  open(event, options).catch(e => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.'; });
+  open(event, options).catch((e: unknown) => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.'; });
 }
 /** Lets the browser draw and react before the work goes on. */
 const pause = () => new Promise<void>(r => setTimeout(r));
@@ -83,7 +84,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function play(on: boolean) {
     if (!playback || on === playback.on) return;
     if (on) {
-      clearInterval(gliding); for (const x of extras) x.demoStarts?.(); if (scene.high) go(first); playback.start(!calm); told = -1; const at = flight!.at(playback.t), long = MathUtils.clamp(cam.position.distanceTo(new Vector3(...at.p)) / 4, 2.5, 5);
+      clearInterval(gliding); for (const x of extras) x.demoStarts?.(); if (scene.high) go(first); playback.start(!calm); told = -1; const at = flight.at(playback.t), long = MathUtils.clamp(cam.position.distanceTo(new Vector3(...at.p)) / 4, 2.5, 5);
       join(long); turning = { from: playback.t, long, by: (scene.hour - at.hour % 24 + 36) % 24 - 12 }; if (!roomy.matches) tab(null); scene.reveal(); groups(); shelves.views.mark('');
     } else { playback.stop(); demoLaser = {}; joining = turning = null; for (const x of extras) x.demoEnds?.(); cam.userData.fov ||= 56; laserUi(); }
     playing(on); playUi();
@@ -188,7 +189,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     const scr = (p: Vector3) => { v.copy(p).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; };
     for (const f of scene.stage.fixtures) { if (scene.hidden.has(f.group)) continue; const p = outline(f);
       for (let i = 0; i < Math.max(1, p.length - 1); i++) { const a = scr(p[i]), b = scr(p[Math.min(i + 1, p.length - 1)]); if (!a || !b) continue; const dx = b[0] - a[0], dy = b[1] - a[1], k = MathUtils.clamp(((e.clientX - a[0]) * dx + (e.clientY - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(a[0] + dx * k - e.clientX, a[1] + dy * k - e.clientY); if (d < best) { best = d; f0 = f; } } }
-    fixtures.select(f0 && (f0 as Fixture).id);
+    fixtures.select(f0 && f0.id);
   });
 
   // ---- Fixtures and live light data ----
@@ -200,14 +201,14 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     const d = await (window as any).claude?.use?.('downloads'); if (d) return d.save({ filename, data });
     const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   };
-  $('save').onclick = async () => { const say = (t: string) => { $('filenote').textContent = t; }; say('Preparing the files…'); try { const data = new Blob([await zipAll() as Uint8Array<ArrayBuffer>]); await saveAs(`${def.id}-files.zip`, data); say('Saved. The files use the sizes set on this page.'); } catch (e: any) { say(e?.code === 'declined' ? 'Not saved.' : 'The files could not be saved from here.'); } };
+  $('save').onclick = async () => { const say = (t: string) => { $('filenote').textContent = t; }; say('Preparing the files…'); try { const data = new Blob([await zipAll()]); await saveAs(`${def.id}-files.zip`, data); say('Saved. The files use the sizes set on this page.'); } catch (e: any) { say(e?.code === 'declined' ? 'Not saved.' : 'The files could not be saved from here.'); } };
 
   // ---- Run ----
   let then = 0, time = 0;
   function frame(now: number, step?: number) {
     const raw = (now - then) / 1000, real = step ?? Math.min(.1, raw), dt = playback?.paused ? 0 : real, speed = +$('speed').value; then = now; if (playback?.on) demoStep(real); const on = !!playback?.on; time += dt * (on ? 1 : speed); // while the demo stands still, so do the lights, the laser and the people
     if (fade < 1) fade = Math.min(1, fade + dt / 2); pictures.step();
-    const pace = on ? 1 : speed, own = (id: string) => on ? 1 : +$(id).value * (speed > 0 ? 1 : 0), auto = PATTERN_MODES[0], received = fixtures.live.frame, check = fixtures.check(real), beam = scene.stage.fixtures.findIndex(f => f.kind === 'laser'), alone = !!check?.only, dark = !!received || (alone && !check!.only!.has(beam)); petals.t += dt * own('f-speed'); sign.t += dt * own('s-speed');
+    const pace = on ? 1 : speed, own = (id: string) => on ? 1 : +$(id).value * (speed > 0 ? 1 : 0), auto = PATTERN_MODES[0], received = fixtures.live.frame, check = fixtures.check(real), beam = scene.stage.fixtures.findIndex(f => f.kind === 'laser'), alone = !!check?.only, dark = !!received || (alone && !check.only!.has(beam)); petals.t += dt * own('f-speed'); sign.t += dt * own('s-speed');
     scene.light({
       dt, time, from: programs[progA], to: programs[progB], m: ease(fade), level: +$('master').value, pace, projection: received || alone ? 0 : +$('proj').value, haze: +$('haze').value, people: +$('folk').value,
       patterns: { spirals: on ? auto : petals.mode, poles: on ? auto : petals.legs, t: petals.t, spread: on ? .5 : +$('f-spread').value, sign: on ? SIGN_AUTO : sign.parts, signT: sign.t },
