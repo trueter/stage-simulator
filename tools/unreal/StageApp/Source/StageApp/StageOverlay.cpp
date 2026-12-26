@@ -132,6 +132,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SNew(SStageMarks, Data->Marker, InCamera, InSky).Clear_Lambda([this] { return Clear; })
 			.Light_Lambda([this]() -> const TArray<FVector>* { const int32 Its = Show.IsValid() ? Show->Check().Light() : -1; return Data->Along.IsValidIndex(Its) ? &Data->Along[Its] : nullptr; })
+			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsChasing(); })
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -149,7 +150,8 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
 				[
-					SNew(STextBlock).Font(Font(12)).WrapTextAt(1000) // wrapping by itself, it would break the lines of the message before
+					SNew(STextBlock).Font(Font(12)) // wrapping by itself, it would break the lines of the message before
+					.WrapTextAt_Lambda([this] { return FMath::Clamp(float(GetTickSpaceGeometry().GetLocalSize().X - (TopRow ? TopRow->GetDesiredSize().X : 0)) - 80, 200.f, 1000.f); }) // it ends before the buttons begin
 					.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
 					.Text_Lambda([this] { return Line; })
 				]
@@ -181,7 +183,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			SAssignNew(Corner, SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
-				SNew(SHorizontalBox)
+				SAssignNew(TopRow, SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Plan", "Plan"), [this] { if (OnPlan) OnPlan(); })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { Open(bTime); }, [this] { return bTime; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]

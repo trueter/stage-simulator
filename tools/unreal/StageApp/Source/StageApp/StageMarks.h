@@ -17,6 +17,8 @@ public:
 		SLATE_ATTRIBUTE(float, Clear)
 		/** The corners of the light that is chosen, or null. */
 		SLATE_ATTRIBUTE(const TArray<FVector>*, Light)
+		/** A pixel runs along that light, so the line has to stay out of its way. */
+		SLATE_ATTRIBUTE(bool, Runs)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FString& InSign, AStageCamera* InCamera, AStageSky* InSky);
@@ -31,6 +33,7 @@ private:
 
 	TAttribute<float> Clear;
 	TAttribute<const TArray<FVector>*> Light;
+	TAttribute<bool> Runs;
 	FString Words;
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageSky> Sky;

@@ -147,7 +147,7 @@ private:
 	FText Line;
 	FButtonStyle Look;
 	FSlateBrush Panel;
-	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox;
+	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox, TopRow;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TSharedPtr<class SWrapBox> ViewList, MoreList;
 	TArray<FString> Stars[2]; // in the order of EShelf

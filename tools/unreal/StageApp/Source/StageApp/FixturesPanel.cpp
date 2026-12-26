@@ -2,6 +2,7 @@
 
 #include "Brushes/SlateNoResource.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "InputCoreTypes.h"
 #include "StageData.h"
 #include "StageShow.h"
 #include "Styling/CoreStyle.h"
@@ -22,6 +23,7 @@ using Stage::LightCheck;
 static constexpr float FixturesWide = 400, FixturesHigh = 330;
 static const FLinearColor FixtureLit(1, .73f, .01f), FixtureGrey(.75f, .75f, .78f);
 
+static constexpr float FixtureNames = 90; // the column on the left. "Light data" is the longest
 static FSlateFontInfo FixtureFont(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 static FText FixtureText(const std::string& Words) { return FText::FromString(UTF8_TO_TCHAR(Words.c_str())); }
 
@@ -61,6 +63,12 @@ void SFixturesPanel::Construct(const FArguments& Args, const FStageData& InData,
 				[
 					SAssignNew(Search, SEditableTextBox).Style(&Field).Font(FixtureFont(13)).HintText(LOCTEXT("Hint", "Name, u12, ch 100 or 12.100"))
 					.OnTextChanged_Lambda([this](const FText& Typed) { Find(Typed); OnUse.ExecuteIfBound(); })
+					.OnKeyDownHandler_Lambda([this](const FGeometry&, const FKeyEvent& Event) // Escape does not always come through to the stage by itself
+					{
+						if (Event.GetKey() != EKeys::Escape) return FReply::Unhandled();
+						OnTyped.ExecuteIfBound();
+						return FReply::Handled();
+					})
 					.OnTextCommitted_Lambda([this](const FText&, ETextCommit::Type How) { if (How == ETextCommit::OnEnter) OnTyped.ExecuteIfBound(); })
 				]
 				+ SVerticalBox::Slot().AutoHeight()[Chosen(Args._Button)]
@@ -165,7 +173,7 @@ void SFixturesPanel::Follow()
 TSharedRef<SWidget> SFixturesPanel::Fact(const FText& Name, TFunction<FText()> What)
 {
 	return SNew(SHorizontalBox).Visibility_Lambda([What] { return What().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
-		+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(76)[SNew(STextBlock).Font(FixtureFont(12)).ColorAndOpacity(FixtureGrey).Text(Name)]]
+		+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(FixtureNames)[SNew(STextBlock).Font(FixtureFont(12)).ColorAndOpacity(FixtureGrey).Text(Name)]]
 		+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(FixtureFont(12)).AutoWrapText(true).Text_Lambda([What] { return What(); })];
 }
 
@@ -222,7 +230,7 @@ TSharedRef<SWidget> SFixturesPanel::Chosen(const FMakeButton& Button)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(76)[SNew(STextBlock).Font(FixtureFont(12)).Text(LOCTEXT("Pixels", "Pixels"))]]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(FixtureNames)[SNew(STextBlock).Font(FixtureFont(12)).Text(LOCTEXT("Pixels", "Pixels"))]]
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 				[
 					SNew(SSlider).IsFocusable(false)

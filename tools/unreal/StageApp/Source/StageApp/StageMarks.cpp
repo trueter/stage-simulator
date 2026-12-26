@@ -34,6 +34,7 @@ void SStageMarks::Construct(const FArguments& Args, const FString& InSign, AStag
 {
 	Clear = Args._Clear;
 	Light = Args._Light;
+	Runs = Args._Runs;
 	Words = InSign;
 	Camera = InCamera;
 	Sky = InSky;
@@ -59,10 +60,11 @@ int32 SStageMarks::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 void SStageMarks::Chosen(const TArray<FVector>& Corners, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const
 {
 	const FVector2f Window(Geometry.GetLocalSize());
+	const bool bFaint = Runs.Get(false) && Corners.Num() > 1;
 	TArray<FVector2f> Line;
 	const auto Draw = [&]
 	{
-		if (Line.Num() > 1) FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Line, ESlateDrawEffect::None, FLinearColor(1, 1, 1, .85f), true, 3);
+		if (Line.Num() > 1) FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Line, ESlateDrawEffect::None, FLinearColor(1, 1, 1, bFaint ? .25f : .85f), true, bFaint ? 1.f : 3.f);
 		Line.Reset();
 	};
 	for (const FVector& Corner : Corners)
