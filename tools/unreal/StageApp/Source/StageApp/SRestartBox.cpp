@@ -11,7 +11,7 @@
 
 void SRestartBox::Construct(const FArguments& Args)
 {
-	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .93f), 12.f, FLinearColor(1, .73f, .01f, .9f), 1.5f);
+	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .985f), 12.f, FLinearColor(1, .73f, .01f, .9f), 1.5f);
 	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.12f, .12f, .14f, .9f), 8.f))
 		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.25f, .25f, .28f, .95f), 8.f))
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))

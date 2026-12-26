@@ -92,7 +92,7 @@ export async function restart({ name, why }: { name: string; why: string }, long
   for (const until = Date.now() + longest; ; await wait(300)) {
     const now = read()
     if (now?.id !== id) return { over: 'failed', text: 'The question was taken back.' }
-    if (now.text !== state.text) { state = now; told(now.text) }
+    if (now.over === 'no' && now.text !== state.text) { state = now; told(now.text) }
     if (now.over !== 'no') { seen.add(id); return now }
     if (Date.now() - now.at > FRESH) return { over: 'failed', text: 'The process that asks the app has stopped. Ask again.' }
     if (Date.now() > until) return { over: 'no', text: `Not yet. ${now.text} The question stays in the app. Go on with other work, and call this again later to see how it went.` }

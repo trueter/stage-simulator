@@ -45,6 +45,7 @@
 
 static constexpr double Settle = 1.5, LongestSettle = 20, GiveUp = 10; // seconds: bounced light and smoothing need some frames after a change
 static constexpr double HighUp = 6000; // centimetres. Whoever wants to stand higher than that wants to see the city
+static constexpr double Opens = 15; // seconds after the start in which the window comes up, which Slate takes for a touch
 static constexpr double RecallAfter = 1, RecallAtLast = 4; // seconds after the start: the settings, and what stops the picture
 static constexpr int32 OverAll = 20; // plan mode has 10
 static constexpr int32 LongestWords = 160;
@@ -998,7 +999,7 @@ void FStageControl::PlanStatus(FJsonObject& Out) const
 double FStageControl::Quiet()
 {
 	const double Last = FSlateApplication::Get().GetLastUserInteractionTime();
-	if (Last != LastTouch) LastHand = FPlatformTime::Seconds();
+	if (Last != LastTouch && FPlatformTime::Seconds() - Began > Opens) LastHand = FPlatformTime::Seconds();
 	LastTouch = Last;
 	return FPlatformTime::Seconds() - LastHand;
 }

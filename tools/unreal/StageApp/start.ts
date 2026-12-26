@@ -38,7 +38,8 @@ if (!mac && process.platform !== 'win32') stop('The app runs on a Mac or on Wind
 
 if (what === 'bundle') { if (bundle(how === 'full')) console.log('Open it with: pnpm app') } else if (how === 'restart') {
   const why = more.join(' ') || (isReady() ? 'A new version of the app is ready.' : 'Somebody asked for it with pnpm app restart.')
-  const { over, text } = await restart({ name: process.env.STAGE_NAME || 'pnpm app restart', why }, Infinity, said => console.log(said))
+  let last = '' // not a line for every second of the countdown
+  const { over, text } = await restart({ name: process.env.STAGE_NAME || 'pnpm app restart', why }, Infinity, said => { const words = said.replace(/\d+/g, ''); if (words !== last) console.log(said); last = words })
   if (over !== 'done') stop(text)
   console.log(text)
 } else {
