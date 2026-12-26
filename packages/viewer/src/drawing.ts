@@ -9,6 +9,7 @@ import { buildStage, defaults, drawnParts, readings, SHEETS as VIEWS, V } from '
 import type { Reading, StageDefinition } from '@stage/core'
 import { measuring } from './measure.ts'
 import type { SnapPoint } from './measure.ts'
+import { isTyping } from './keys.ts'
 import { esc } from './page.ts'
 
 const SHEETS = { ...VIEWS, list: { name: 'List', hint: '' } }, KIND = { given: 'From the plan', est: 'Estimate', clash: 'Sources differ' }
@@ -90,6 +91,17 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     const up = (e: PointerEvent) => { if (on.delete(e.pointerId) && !on.size && moved < 6 && e.type === 'pointerup') { const hit = document.elementFromPoint(e.clientX, e.clientY), g = hit?.closest?.<SVGElement>('.dim'), measured = tool.tap(e, hit); if (!measured || open) show(g && !measured ? g.dataset.c! : null) } last = null }
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', () => tool.leave()); el.addEventListener('wheel', (e: WheelEvent) => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY) }, { passive: false })
     $('pin').onclick = $('pout').onclick = (e: any) => { const r = el.getBoundingClientRect(); zoom(e.currentTarget.id === 'pin' ? 1.5 : 1 / 1.5, r.left + r.width / 2, r.top + r.height / 2) }; $('pfit').onclick = () => { delete view[sheet]; if (sheet === '3d') Object.assign(turn, { az: -.62, el: .5 }); draw() }
+    // Keys, as in the Unreal app. Those for measuring are in measure.ts
+    const middle = (f: number) => { const r = el.getBoundingClientRect(); zoom(f, r.left + r.width / 2, r.top + r.height / 2) }, back = () => { location.hash = 'stage' }
+    addEventListener('keydown', e => {
+      if (!root.classList.contains('planning')) return; if (isTyping(e)) { if (e.key === 'Escape') show(null); return }
+      if (e.ctrlKey || e.metaKey || e.altKey) return; const key = e.key.toLowerCase(), n = /^Digit(\d)$/.exec(e.code)?.[1] ?? key
+      if (key === '+' || key === '=') return middle(1.25); if (key === '-') return middle(1 / 1.25); if (e.repeat) return
+      const at = (Object.keys(VIEWS) as Sheet[])[+n - 1]
+      if (at) location.hash = name(at); else if (n === '0' || key === 'home') $('pfit').onclick(); else if (key === 'h') tool.toggleHelp(); else if (key === 'g') back()
+      else if (key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => { /* the browser may refuse */ })
+      else if (key === 'escape' && !tool.restart()) { if (open) show(null); else back() }
+    })
     new ResizeObserver(draw).observe(el)
   }
 

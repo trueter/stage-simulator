@@ -110,6 +110,7 @@ private:
 	TSharedRef<SWidget> News();
 	void Go(int32 Number);
 	void Steer();
+	bool PlayWithShift(const FKey& Key, bool bRepeat);
 	void Measure(double Now);
 	void Log();
 

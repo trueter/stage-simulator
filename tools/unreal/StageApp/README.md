@@ -17,7 +17,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Light settings | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
-| M, or Play live | Opens the panel for [playing the lights live](#playing-live). While it is open or somebody plays: J taps the beat, U builds, I drops, X shows the [debug view](#listening-to-music) |
+| M, or Play live | Opens the panel for [playing the lights live](#playing-live). While it is open or somebody plays: J taps the beat, U builds, I drops, X shows the [debug view](#listening-to-music). With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents |
 | T, or Time of day | Clock, clouds, haze and how many [people](#the-people) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |

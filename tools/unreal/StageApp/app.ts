@@ -17,6 +17,7 @@ import type { PackedLight } from './demos.ts'
 import { plainData } from './plain.ts'
 import { png } from './png.ts'
 import { laserData } from './laser.ts'
+import { VIEW_KEYS } from '../../../events/afrikaburn-2027/stages/why-not/stage.ts'
 import { looksData } from './looks.ts'
 import { skyData, skyPictures } from './sky.ts'
 import { tentCloth, tentData } from './tent.ts'
@@ -25,8 +26,6 @@ import { mirrorCode, sparkleData, ZONES } from './sparkle.ts'
 import { appVersion } from './version.ts'
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170 // 510 channels; a pixel is never split across universes
-/** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. The others are behind the button More views. */
-export const VIEWS = ['Crowd', 'Under the star', 'Logo', 'DJ view', 'Flowers', 'Left container', 'Right container', 'Through the front', 'Outside']
 
 /** Channels that lie next to each other in a universe and in a frame: [universe, first channel there from 0, how many, first channel in the frame]. A frame has every light's channels in light-list order, as from tools/bridge. */
 export function runsOf(fixtures: ListedLight[]) {
@@ -63,7 +62,7 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
     const v = all[name]; if (!v) throw new Error(`The stage has no view "${name}".`)
     return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: [0, 0, 0], hide: [...new Set(built.meshes.filter(m => v.hide?.includes(m.group)).map(m => m.name))] }
   }
-  const views = VIEWS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEWS.includes(name)).map(viewOf).concat(await fireViews())
+  const views = VIEW_KEYS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEW_KEYS.includes(name)).map(viewOf).concat(await fireViews())
   return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
 }
 

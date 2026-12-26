@@ -397,6 +397,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
 		{LOCTEXT("LiveKeys", "M, then J, U, I and X"), LOCTEXT("LiveWhat", "Play the lights live or let them listen: tap the beat, build, drop, debug view")},
+		{LOCTEXT("LiveShiftKeys", "Shift and 1 to 4, 0, Q W E R"), LOCTEXT("LiveShiftWhat", "While playing live: levels, safe light, accents")},
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
 		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
@@ -590,6 +591,39 @@ FCursorReply SStageOverlay::OnCursorQuery(const FGeometry& Geometry, const FPoin
 }
 
 // ---- Keys ----
+// The page has the same: packages/viewer/src/keys.ts. keys.test.ts compares the two
+/** 0 to 9, or -1 for another key. */
+static int32 DigitOnKey(const FKey& Key)
+{
+	static const FKey Digits[] = {EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Digits); I++)
+		if (Key == Digits[I]) return I;
+	return -1;
+}
+
+/** While somebody plays live or has its panel open: levels, the safe light and accents. Returns whether the key was one of them. */
+bool SStageOverlay::PlayWithShift(const FKey& Key, bool bRepeat)
+{
+	if (!Show.IsValid() || !(bPlaying || Show->IsPlayedLive())) return false;
+	const FLivePlan& Plan = Show->Look().Live();
+	const auto Play = [this, bRepeat](Stage::Press What, double Value)
+	{
+		if (bRepeat) return;
+		GoOn(); // a pause would swallow it
+		Show->Press(What, Value);
+	};
+	if (const int32 Digit = DigitOnKey(Key); Digit >= 0)
+	{
+		if (Digit == 0) Play(Stage::Press::Safe, Show->PlayNow().Safe > 0 ? 0 : 1);
+		else if (Digit <= Plan.Levels.Num()) Play(Stage::Press::Level, Digit - 1);
+		return true;
+	}
+	const int32 Accent = Key == EKeys::Q ? 0 : Key == EKeys::W ? 1 : Key == EKeys::E ? 2 : Key == EKeys::R ? 3 : -1;
+	if (Accent < 0) return false;
+	if (Accent < Plan.Accents.Num()) Play(Stage::Press::Accent, Accent);
+	return true;
+}
+
 FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
@@ -619,15 +653,14 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		return FReply::Handled();
 	}
 	if (Event.IsCommandDown() || Event.IsControlDown()) return FReply::Unhandled(); // Command-Q and the like
+	if (Event.IsShiftDown() && PlayWithShift(Key, Event.IsRepeat())) return FReply::Handled();
 	Held.Add(Key);
 	Steer();
 	if (Key == EKeys::Comma) ChangeTime(-.1); // again and again while it is held
 	if (Key == EKeys::Period) ChangeTime(.1);
 	if (Event.IsRepeat()) return FReply::Handled();
-	static const FKey Numbers[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Numbers); I++)
-		if (Key == Numbers[I]) Go(I);
-	if (Key == EKeys::Zero || Key == EKeys::Home) Go(0);
+	if (const int32 Digit = DigitOnKey(Key); Digit >= 0) Go(FMath::Max(0, Digit - 1));
+	if (Key == EKeys::Home) Go(0);
 	if (Key == EKeys::F) ToggleFullScreen();
 	if (Key == EKeys::N) StepDemo(1);
 	if (Key == EKeys::B) StepDemo(-1);

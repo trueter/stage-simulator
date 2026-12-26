@@ -3,6 +3,7 @@ import type { LivePlan, Program } from '@stage/core'
 import { createListener, createLivePlay, TEMPO } from '@stage/lights'
 import type { Press } from '@stage/lights'
 import { debugView } from './hears.ts'
+import { ACCENTS } from './keys.ts'
 import { listen, SoundProblem } from './sound.ts'
 import type { Listening, SoundKind } from './sound.ts'
 
@@ -18,8 +19,8 @@ export interface PlayLiveOptions {
 }
 
 const LEVEL = 1 // the second level: where it begins when nobody picks another
-/** Keys that play while live is on. Digits are the levels, counted from 1. */
-const ACCENTS = ['q', 'w', 'e', 'r']
+/** The sign for Shift on a key. The keys themselves are in keys.ts and viewer.ts. */
+const SHIFT = '⇧'
 
 export function playLive({ $, plan, programs, showing, lights, changed }: PlayLiveOptions) {
   const live = createLivePlay(plan, programs), seconds = (e?: Event) => (e ? e.timeStamp : performance.now()) / 1000; let on = false, told = ''
@@ -52,27 +53,19 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
 
   /** Buttons that count at the moment when the finger comes down, not when it lifts. */
   const quick = (b: HTMLElement, does: (e: Event) => void) => { b.addEventListener('pointerdown', e => { if (e.button === 0) does(e) }); b.addEventListener('click', e => { if (e.detail === 0) does(e) }) }
-  const button = (box: string, text: string, about: string, key: string, does: (e: Event) => void) => { const b = document.createElement('button'), name = document.createElement('b'); name.textContent = text; b.title = about; b.append(name); if (key) { const k = document.createElement('kbd'); k.textContent = key.toUpperCase(); k.setAttribute('aria-hidden', 'true'); b.append(k); b.setAttribute('aria-keyshortcuts', key) } quick(b, does); $(box).append(b); return b }
+  const button = (box: string, text: string, about: string, key: string, does: (e: Event) => void) => { const b = document.createElement('button'), name = document.createElement('b'); name.textContent = text; b.title = about; b.append(name); if (key) { const k = document.createElement('kbd'); k.textContent = key.toUpperCase(); k.setAttribute('aria-hidden', 'true'); b.append(k); b.setAttribute('aria-keyshortcuts', key.replace(SHIFT, 'Shift+')) } quick(b, does); $(box).append(b); return b }
   const pressed = (b: HTMLElement, is: boolean) => { b.setAttribute('aria-pressed', String(is)) }
 
-  const levels = plan.levels.map((l, i) => { const b = button('v-levels', l.name, l.about, String(i + 1), e => press('level', i, e)); b.style.setProperty('--n', String((i + 1) / plan.levels.length)); return b })
-  const build = button('v-moves', 'Build', 'The light gathers and waits for the drop. Press again to call it off', 'b', e => press('build', +!live.now.building, e)), fill = document.createElement('i'); build.prepend(fill)
-  button('v-moves', 'Drop', 'Lets go: all lights at once', 'd', e => press('drop', 1, e)).className = 'drop'
-  plan.accents.forEach((a, i) => button('v-accents', a.name, a.about, ACCENTS[i] ?? '', e => press('accent', i, e)))
-  const moments = plan.moments.map((m, i) => button('v-moments', m.name, m.about, '', e => press('moment', i, e))), safe = button('v-moments', 'Safe light', 'Steady light to walk and work by, and nothing else', '0', e => press('safe', +!live.now.safe, e))
+  const levels = plan.levels.map((l, i) => { const b = button('v-levels', l.name, l.about, SHIFT + (i + 1), e => press('level', i, e)); b.style.setProperty('--n', String((i + 1) / plan.levels.length)); return b })
+  const build = button('v-moves', 'Build', 'The light gathers and waits for the drop. Press again to call it off', 'u', e => press('build', +!live.now.building, e)), fill = document.createElement('i'); build.prepend(fill)
+  button('v-moves', 'Drop', 'Lets go: all lights at once', 'i', e => press('drop', 1, e)).className = 'drop'
+  plan.accents.forEach((a, i) => button('v-accents', a.name, a.about, ACCENTS[i] ? SHIFT + ACCENTS[i] : '', e => press('accent', i, e)))
+  const moments = plan.moments.map((m, i) => button('v-moments', m.name, m.about, '', e => press('moment', i, e))), safe = button('v-moments', 'Safe light', 'Steady light to walk and work by, and nothing else', SHIFT + '0', e => press('safe', +!live.now.safe, e))
   $('v-on').onclick = () => set(!on)
   quick($('v-tap'), e => press('tap', 1, e)); $('v-half').onclick = () => press('times', .5); $('v-double').onclick = () => press('times', 2)
   $('v-bpm').onchange = () => { const v = $('v-bpm').valueAsNumber; if (v > 0) press('bpm', v); $('v-bpm').value = live.now.bpm.toFixed(1).replace('.0', '') }
   $('v-bpm').onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter') $('v-bpm').blur() }
   $('v-auto').onchange = () => press('auto', +$('v-auto').checked)
-
-  addEventListener('keydown', e => {
-    if (!on || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.documentElement.classList.contains('planning') || (e.target as Element).matches?.('input:not([type=range],[type=checkbox]),textarea')) return
-    const key = e.key.toLowerCase(), digit = key.length === 1 && key >= '0' && key <= '9' ? +key : -1, accent = ACCENTS.indexOf(key)
-    if (key === 'x') { $('v-debug').checked = !$('v-debug').checked; $('v-debug').onchange() } else if (key === 't') press('tap', 1, e); else if (key === 'b') press('build', +!live.now.building, e); else if (key === 'd') press('drop', 1, e); else if (digit === 0) press('safe', +!live.now.safe, e)
-    else if (digit > 0 && digit <= levels.length) press('level', digit - 1, e); else if (accent >= 0 && accent < plan.accents.length) press('accent', accent, e); else return
-    e.preventDefault()
-  })
 
   /** Writes on the panel what is on now. */
   function say() {
@@ -88,6 +81,6 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
   for (let i = 0; i < TEMPO.bar; i++) $('v-dots').append(document.createElement('i')); say()
   /** Draws the debug view, if it is open. */
   function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, heard: listener.heard, levels: plan.levels.map(l => l.name) }) }
-  return { live, set, press, hear, get heard() { return listener.heard }, get on() { return on }, step(now: number) { if (on) { live.step(now); say() } show(now) } }
+  return { live, set, press, hear, toggleDebug() { $('v-debug').checked = !$('v-debug').checked; $('v-debug').onchange() }, get heard() { return listener.heard }, get on() { return on }, step(now: number) { if (on) { live.step(now); say() } show(now) } }
 }
 export type PlayLive = ReturnType<typeof playLive>

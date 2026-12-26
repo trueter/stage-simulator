@@ -272,6 +272,8 @@ export interface StageDefinition<P = any> {
   pixelsPerMetre?: number | ((sizes: Sizes) => number);
   build(kit: Kit, sizes: Sizes): Built | void;
   views?: Record<string, View>;
+  /** Names of the views on the keys 1 to 9, on the page and in the Unreal app. The first is also on 0. */
+  viewKeys?: string[];
   /** Where each mapping surface sits in the shared texture (left, bottom, width, height, 0 to 1) and its colour in the guide. */
   atlas?: Record<string, { at: [number, number, number, number]; color: string }>;
   /** Shows the laser controls. The laser itself is placed with kit.laser(). */

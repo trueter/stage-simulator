@@ -119,7 +119,8 @@ export function measuring({ el, key, solids, points, redraw }: Options) {
     $('pm-line-t').textContent = deep ? 'Straight up from a spot' : 'Straight line'; $('pm-drag').textContent = deep ? 'Turn the drawing' : 'Move the drawing'
     const n = made.length; $('pm-own').hidden = !n; $('pm-clear').hidden = !n; $('pm-clear').textContent = n === 1 ? 'Remove my measurement' : `Remove all ${n} of mine`
   }
-  const restart = () => { start = foot = null; if (held.line) foot = aim?.p.clone() ?? null }
+  /** Returns whether there was something to start again. */
+  const restart = () => { const had = !!(start || foot); start = foot = null; if (held.line) foot = aim?.p.clone() ?? null; return had }
   const turnOn = (v: boolean) => { on = v; restart(); if (!on) { stuck.free = stuck.line = false; pointer = null } show(); redraw() }
   function hold(k: 'free' | 'line', v: boolean) { if (held[k] === v) return; if (k === 'line' && !stuck.line) foot = v && aim ? aim.p.clone() : null; held[k] = v; soon() }
   const stick = (k: 'free' | 'line') => { stuck[k] = !stuck[k]; if (k === 'line') foot = null; show() }
@@ -131,24 +132,25 @@ export function measuring({ el, key, solids, points, redraw }: Options) {
   // The explanation can be put away, and stays away in this browser
   const help = (v: boolean) => { $('pm').classList.toggle('quiet', !v); $('pm-help').setAttribute('aria-expanded', v) }
   let helping = true; try { helping = localStorage.getItem(key + '-help') !== 'no' } catch {} help(helping)
-  $('pm-help').onclick = () => { help(helping = !helping); try { localStorage.setItem(key + '-help', helping ? 'yes' : 'no') } catch {} redraw() }
+  const toggleHelp = () => { help(helping = !helping); try { localStorage.setItem(key + '-help', helping ? 'yes' : 'no') } catch {} redraw() }; $('pm-help').onclick = toggleHelp
 
   const typing = (e: Event) => !!(e.target as Element).closest?.('input,textarea')
   addEventListener('keydown', e => {
     if (!root.classList.contains('planning') || typing(e)) return
     if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) return turnOn(!on)
+    if (e.key === 'Backspace' || e.key === 'Delete' || e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); if (start) { restart(); show() } else remove(); return }
     if (!on) return
     if (e.key === 'Alt') { e.preventDefault(); hold('free', true) } // else Windows opens the browser's menu
     else if (e.key === 'Shift') hold('line', true)
-    else if (e.key === 'Escape') { restart(); show() }
-    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey) { e.preventDefault(); if (start) { restart(); show() } else remove() }
   })
   addEventListener('keyup', e => { if (e.key === 'Alt') { if (held.free) e.preventDefault(); hold('free', false) } else if (e.key === 'Shift') hold('line', false) })
   addEventListener('blur', () => { hold('free', false); hold('line', false) })
 
   const follow = (e: PointerEvent) => { const r = el.getBoundingClientRect(); pointer = [e.clientX - r.left, e.clientY - r.top]; if (on) { hold('free', e.altKey); hold('line', e.shiftKey) } }
   return {
-    made, show,
+    made, show, toggleHelp,
+    /** Forgets a measurement that has only begun. False: there was none. */
+    restart() { if (!on || !restart()) return false; show(); return true },
     /** The drawing was painted, maybe from another side. */
     seen(L: Look) { if (look && look.at !== L.at) { restart(); foot = null } look = L; seen = null; show() },
     move(e: PointerEvent) { if (!on) return; const label = !start && !free() && !line() && (e.target as Element).closest?.('.dim'); follow(e); if (label) pointer = null; soon() },

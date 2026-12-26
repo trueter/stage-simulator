@@ -11,12 +11,14 @@ import type { Extra, MakeExtra } from './extras.ts'
 import { fixturesPanel } from './fixtures.ts'
 import { fullScreen } from './full.ts'
 import { TAP, watchGrip } from './grip.ts'
+import { actionOf, helpRows, isTyping, watchTabs } from './keys.ts'
 import { esc, page } from './page.ts'
 import { playLive } from './play-live.ts'
 import { createPlayback } from './playback.ts'
 import { browserStorage, createPrefs, read, write } from './prefs.ts'
 import { previews } from './previews.ts'
 import { shelf } from './shelf.ts'
+import { steering } from './steer.ts'
 import './page.css'
 
 export interface MountOptions {
@@ -63,11 +65,11 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function setHour(h: number) { scene.setHour(h); const { hour } = scene; $('clock').textContent = clock(hour); $('part').textContent = sky.partOfDay(hour); if (document.activeElement !== $('hour') || playback?.on) $('hour').value = hour < 12 ? hour + 24 : hour }
   let progA = 0, progB = 0, fade = 1
   function setProgram(i: number, quick = false) { if (i === progB || i < 0) return; progA = progB; progB = i; fade = quick ? 1 : 0; shelves.programs.mark(programs[i].name) }
-  function look(view: View, name = '') { for (const x of extras) x.cameraTaken?.(); scene.lookFrom(view); if (scene.stage) groups(); shelves.views.mark(name) }
+  function look(view: View, name = '') { steer.stop(); for (const x of extras) x.cameraTaken?.(); scene.lookFrom(view); if (scene.stage) groups(); shelves.views.mark(name) }
   const go = (name: string) => look(views[name], name)
   /** Someone picks a camera. Some views belong to an hour of the night. */
-  function pickView(n: string, at: (hour: number) => void = glide) { prefs.picked('views', n); playback?.follow(false); playUi(); go(n); const { hour } = views[n]; if (hour !== undefined && !playback?.on && scene.night < .98) at(hour) }
-  function pickProgram(n: string) { prefs.picked('programs', n); play(false); live?.set(false); setProgram(byName(programs, n)) }
+  function pickView(n: string, at: (hour: number) => void = glide, fly = true) { goOn(); prefs.picked('views', n); playback?.follow(false); playUi(); if (fly) steer.fly(() => go(n)); else go(n); const { hour } = views[n]; if (hour !== undefined && !playback?.on && scene.night < .98) at(hour) }
+  function pickProgram(n: string) { goOn(); prefs.picked('programs', n); play(false); live?.set(false); setProgram(byName(programs, n)) }
 
   // ---- The frame round the picture ----
   const full = fullScreen($('view'), $('full'))
@@ -111,8 +113,9 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function jump(move: () => void) { move(); turning = null; if (playback!.following) join(1.6) }
   $('d-prev').onclick = () => jump(playback!.previous); $('d-next').onclick = () => jump(playback!.next); $('d-pause').onclick = () => { playback!.pause(); playUi() }
   $('follow').onclick = () => { playback!.follow(); if (playback!.following) { if (scene.high) go(first); for (const x of extras) x.cameraTaken?.(); join(2.2) } playUi() }
-  const release = () => { joining = null; if (playback?.following) { playback.follow(false); playUi() } for (const x of extras) x.cameraTaken?.() }
+  const release = () => { joining = null; steer.halt(); if (playback?.following) { playback.follow(false); playUi() } for (const x of extras) x.cameraTaken?.() }
   watchGrip(gl.domElement, release)
+  const steer = steering({ scene, view: $('view'), calm, still: () => still, taken: release })
 
   // ---- Play live ----
   const plays = def.show?.live, live = plays && playLive({ $, plan: plays, programs, showing: () => programs[progB].name, lights: () => ({ zones: scene.stage.zones.map((z, i) => ({ name: z.id, light: scene.spill[i * 3] + scene.spill[i * 3 + 1] + scene.spill[i * 3 + 2] })), lost: scene.lost, flashes }), changed: on => { if (on) play(false); else { const i = byName(programs, live!.live.now.program); if (i >= 0) progB = i; progA = progB; fade = 1; shelves.programs.mark(programs[progB].name) } playUi() } })
@@ -124,6 +127,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   const tabs = [...$('tabs').querySelectorAll('button')]; let open: string | null = null, last = 'p-time'
   /** Opens a panel, or closes it if it is open already. Without a panel the picture has all the room. */
   function tab(id: string | null) {
+    if (id && full.on) void full.set(false) // which shows the picture alone
     open = id === open ? null : id; if (open) last = open; else tall(false); for (const b of tabs) { const p = b.getAttribute('aria-controls'), on = p === open; b.setAttribute('aria-expanded', String(on)); $(p).hidden = !on }
     document.body.classList.toggle('folded', !open); $('fold').setAttribute('aria-expanded', String(!!open)); $('fold').setAttribute('aria-label', open ? 'Hide the panel' : 'Show the panel'); if (open === 'p-view' || open === 'p-light') { const s = shelves[open === 'p-view' ? 'views' : 'programs']; s.sort(); s.reveal() }
   }
@@ -135,7 +139,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     bar.addEventListener('pointerdown', (e: PointerEvent) => { from = e.clientY; pulled = false }); addEventListener('pointerup', e => { if (from === null) return; const way = e.clientY - from, up = document.body.classList.contains('tall'); from = null; if (Math.abs(way) < 24) return; pulled = true; setTimeout(() => { pulled = false }); if (way < 0) tall(true); else if (up) tall(false); else tab(null) }); addEventListener('pointercancel', () => { from = null }) }
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('tall')) tall(false) })
   const pictures = previews(scene), shelves = {
-    views: shelf({ box: $('views'), order: () => prefs.order('views'), starred: n => prefs.starred('views', n), star: n => prefs.star('views', n), pick: n => pickView(n), wanted: c => pictures.view(c, views[c.name]) }),
+    views: shelf({ box: $('views'), key: n => { const i = (def.viewKeys ?? []).indexOf(n); return i < 0 ? '' : String(i + 1) }, order: () => prefs.order('views'), starred: n => prefs.starred('views', n), star: n => prefs.star('views', n), pick: n => pickView(n), wanted: c => pictures.view(c, views[c.name]) }),
     programs: shelf({ box: $('programs'), order: () => prefs.order('programs'), starred: n => prefs.starred('programs', n), star: n => prefs.star('programs', n), pick: pickProgram, wanted: c => pictures.program(c, programs[byName(programs, c.name)]) }),
   }
   let gliding: any; const glide = (to: number) => { if (calm) return setHour(to); clearInterval(gliding); let d = ((to - scene.hour) % 24 + 24) % 24; if (d > 12) d -= 24; const a = scene.hour, t0 = performance.now(); gliding = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1600); setHour(a + d * ease(k)); if (k === 1) clearInterval(gliding) }, 16) }
@@ -203,6 +207,55 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   // ---- Fixtures and live light data ----
   const fixtures = fixturesPanel({ $, scene, event: event.id, stage: def.id, storage, takeCamera: release, open: () => { if (open !== 'p-patch') tab('p-patch') }, live: on => { for (const x of extras) x.live?.(on); playUi() } })
 
+  // ---- Pause ----
+  /** The whole scene stands still, in grey, and the graphics chip has nothing to do. Whatever changes the picture goes on again. */
+  let still = false
+  function pauseScene(on: boolean) { if (on === still) return; still = on; ctl.enabled = !on; steer.stop(); document.body.classList.toggle('still', on); $('still').hidden = !on; if (on) help(false); else then = performance.now() }
+  const goOn = () => { pauseScene(false) }
+  $('still').onclick = goOn; for (const type of ['click', 'input']) document.addEventListener(type, e => { if (still && (e.target as Element).closest?.('section,#plays,#transport,#seekwrap,#follow,#tag')) goOn() }, true)
+
+  // ---- Keys, as in the Unreal app ----
+  function help(on: boolean) { $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }
+  const viewKeys = def.viewKeys ?? [], home = viewKeys[0] ?? first, step = (by: number) => { pickProgram(programs[(progB + by + programs.length) % programs.length].name) }
+  const later = (hours: number) => { goOn(); play(false); clearInterval(gliding); setHour((scene.hour + hours + 24) % 24) }
+  /** The demo flight begins, stands still or goes on. */
+  function demoKey() { if (!playback) return; const only = still; goOn(); help(false); if (!playback.on) play(true); else if (!only) $('d-pause').onclick() }
+  function keys() {
+    const mac = /Mac|iP(hone|ad)/.test(navigator.platform), own = watchTabs(), has = (id: string) => !tabs.find(b => b.getAttribute('aria-controls') === id)!.hidden, playing = () => !!live && (live.on || open === 'p-live')
+    const rows = helpRows({ views: viewKeys.length, flight: !!flight, live: plays ? { levels: plays.levels.length, accents: plays.accents.length } : null, laser: has('p-laser'), plan: !!def.drawing, more: extras.flatMap(x => x.keys ?? []) }, mac)
+    $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); $('help').onclick = () => help(false)
+    for (const type of ['pointerdown', 'wheel']) gl.domElement.addEventListener(type, () => help(false), { passive: true })
+    let mouse = false; $('view').addEventListener('pointerdown', (e: PointerEvent) => { mouse = e.pointerType === 'mouse' }, true); $('view').addEventListener('dblclick', (e: MouseEvent) => { if (mouse && e.target === gl.domElement) { fixtures.select(null); pickView(home) } })
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (!$('help').hidden) { help(false); e.stopPropagation() } }) // before the page leaves full screen
+    addEventListener('keydown', e => {
+      if (e.defaultPrevented || planning() || isTyping(e) || own(e)) return; const a = actionOf(e, playing()); if (!a) return
+      if (a.do === 'view' && !viewKeys[a.n]) return // an extra may use these
+      e.preventDefault(); if (a.do === 'earlier') return later(-.1); if (a.do === 'later') return later(.1); if (e.repeat) return // the time runs on while its key is held
+      switch (a.do) {
+        case 'walk': help(false); steer.walk(a.key); break
+        case 'view': help(false); pickView(viewKeys[a.n]); break
+        case 'home': help(false); pickView(home); break
+        case 'full': void full.set(!full.on); break
+        case 'next': step(1); break
+        case 'previous': step(-1); break
+        case 'pause': pauseScene(!still); break
+        case 'demo': demoKey(); break
+        case 'plan': if (def.drawing) { void full.set(false); location.hash = 'plan' } break
+        case 'time': tab('p-time'); break
+        case 'laser': if (has('p-laser')) tab('p-laser'); break
+        case 'live': if (live) tab('p-live'); break
+        case 'help': help($('help').hidden); break
+        case 'debug': live!.toggleDebug(); break
+        case 'tap': goOn(); live!.press('tap', 1, e); break
+        case 'build': goOn(); live!.press('build', +!live!.live.now.building, e); break
+        case 'drop': goOn(); live!.press('drop', 1, e); break
+        case 'safe': goOn(); live!.press('safe', +!live!.live.now.safe, e); break
+        case 'level': if (a.n < plays!.levels.length) { goOn(); live!.press('level', a.n, e) } break
+        case 'accent': if (a.n < plays!.accents.length) { goOn(); live!.press('accent', a.n, e) } break
+      }
+    })
+  }
+
   // ---- Files ----
   const zipAll = async () => { const { zipSync, strToU8 } = await import('three/addons/libs/fflate.module.js'), files = await exportFiles(scene.stage); return zipSync(Object.fromEntries(Object.entries(files).map(([name, data]) => [name, typeof data === 'string' ? strToU8(data) : data]))) }
   const saveAs = async (filename: string, data: Blob) => { // inside Claude the page asks for a place to save; anywhere else it is an ordinary download
@@ -223,7 +276,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
       laser: dark ? { ...LASER, on: false } : on && LASER.auto ? { ...LASER, tilt: -4, turn: undefined, ...demoLaser, on: LASER.on && !!demoLaser.on } : LASER, received, check,
     })
     for (const x of extras) x.update?.(dt)
-    if (!extras.some(x => x.camera?.(dt)) && !playback?.following) ctl.update()
+    if (playback?.following) steer.stop(); else if (!extras.some(x => x.camera?.(dt)) && !steer.step(real)) ctl.update()
     for (const x of extras) x.shake?.(now)
     scene.draw(step === undefined ? raw : 0)
   }
@@ -231,10 +284,10 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     extras.push(...joins.map(join => join({ scene, sky, $, playButton, chips, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })) }, look: v => look(v), stopDemo: () => { play(false) }, closePanel: () => { if (!roomy.matches) tab(null) }, group, calm })))
     values(); await scene.open(sizes, pause, k => progress(.5 + .47 * k, k < .7 ? undefined : 'Switching on the lights…')); built()
     setHour(scene.hour); sizeInputs(); laserUi(); tab('p-time'); setGraphics(QUALITIES.find(q => q === read<{ name: string }>(storage, GFX).name) ?? 'Auto'); fit(); if (calm) { $('speed').value = 0; $('speed').dispatchEvent(new Event('input')) }
-    const mine = prefs.last('views'); if (mine) pickView(mine, setHour); else go(first); setProgram(byName(programs, prefs.last('programs') ?? programs[0].name), true); groups(); playUi() // what was picked last time
+    const mine = prefs.last('views'); if (mine) pickView(mine, setHour, false); else go(first); setProgram(byName(programs, prefs.last('programs') ?? programs[0].name), true); groups(); playUi(); keys() // what was picked last time
     progress(1); await pause(); frame(0, 0); await pause() // the first frame takes longest, so it is drawn behind the picture
     $('wait').remove(); for (const e of document.querySelectorAll<HTMLElement>('[inert]')) e.inert = false; document.body.classList.remove('loading')
-    then = performance.now(); gl.setAnimationLoop(n => { const { fps } = scene.quality; if (!planning() && (!fps || n - then > 1000 / fps - 4)) frame(n) })
+    then = performance.now(); gl.setAnimationLoop(n => { const { fps } = scene.quality; if (!planning() && !still && (!fps || n - then > 1000 / fps - 4)) frame(n) })
     $('poster').className = 'gone'; setTimeout(() => $('poster').remove(), 1000)
     void scene.compile(scene.scene) // what is not in sight yet, so that it does not make the picture stutter later
   }

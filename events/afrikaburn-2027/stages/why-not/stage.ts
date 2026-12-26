@@ -449,6 +449,9 @@ const VIEWS: Record<string, View> = {
   'From above': { at: [0, 26, 15], look: [0, 0, 1.6], fov: 42, hide: ['Tent'], pullBack: 1.35 },
 }
 
+/** Those that make sense at night and show the whole stage. The Unreal app has the others behind its button More views. */
+export const VIEW_KEYS = ['Crowd', 'Under the star', 'Logo', 'DJ view', 'Flowers', 'Left container', 'Right container', 'Through the front', 'Outside']
+
 // Where people dance and stand together, and where they do not go
 const crowd = ({ laser }: Stage) => {
   const booth = laser!.z, deck = 7.2
@@ -468,7 +471,7 @@ const crowd = ({ laser }: Stage) => {
 export type WhyNotPlan = Record<string, any>
 export default defineStage<WhyNotPlan>({
   id: 'why-not', title: 'Why Not', marker: 'Our stage', sizes: SIZES, zones: ZONES, paint: PAINT, pixelsPerMetre: s => s.ppm,
-  build, views: VIEWS, laser: true, crowd, show, drawing,
+  build, views: VIEWS, viewKeys: VIEW_KEYS, laser: true, crowd, show, drawing,
   words: { spirals: 'Flowers', poles: 'Pyramids', both: 'Flowers and pyramids', sign: 'Why Not sign', signParts: ['Inner logo', 'Outer edge'] },
   atlas: {
     tent_roof: { at: [.01, .51, .48, .48], color: '#7a2a9a' }, tent_back: { at: [.51, .51, .48, .30], color: '#b0452a' },

@@ -9,7 +9,7 @@ import { drawnParts, readings, SHEETS } from '@stage/core'
 import type { DrawingSheet, Stage } from '@stage/core'
 import { gridStep, onGrid } from '../../../packages/viewer/src/snap.ts'
 import { lightList } from '../../bridge/light-list.ts'
-import { VIEWS } from './app.ts'
+import { VIEW_KEYS } from '../../../events/afrikaburn-2027/stages/why-not/stage.ts'
 import { planText } from './plan.ts'
 
 const skip = spawnSync('clang++', ['--version']).status !== 0 && 'needs clang++', SIZE = 'size 1230 813 1'
@@ -95,7 +95,7 @@ function fromStage(name: string) {
 
 test('from the stage, the 3D drawing has everything where the camera sees it', { skip }, () => {
   const corners = drawnParts(stage.def, stage, stage.sizes).solids.flatMap(s => { const p = s.edges, out = []; for (let i = 0; i + 2 < p.length; i += 30) out.push(new Vector3(p[i], p[i + 1], p[i + 2])); return out })
-  for (const name of VIEWS) {
+  for (const name of VIEW_KEYS) {
     const { orders, spot } = fromStage(name), seen = corners.map(p => ({ p, s: spot(p) })).filter((c): c is { p: Vector3; s: Spot } => !!c.s); assert.ok(seen.length > 9, name)
     const out = plan(...orders, ...seen.map(({ p }) => `screen ${p.x} ${p.y} ${p.z}`)).map(l => l.split(' ').map(Number))
     seen.forEach(({ s }, i) => assert.ok(Math.hypot(out[i][0] - s[0], out[i][1] - s[1]) < .01 + Math.hypot(...s) * 1e-5, `${name}: ${out[i]}, not ${s}`))
