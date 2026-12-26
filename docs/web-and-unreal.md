@@ -54,6 +54,5 @@ The project lead agreed to these proposals on 27 December 2026. The work is a gu
 | 6 | Favourites, pictures on the views and light programs | Yes | Names only | **Split it.** Favourites come to the app. Pictures stay on the page, where people choose without knowing the names | Medium |
 | 10 | Less motion, if the computer asks for it | The camera does not fly, lights stand still at first, one flash a second at most | No difference | **Bring to the app**, except that light data from MadMapper always plays as it arrives | Medium |
 | 12 | Glow round the laser in the haze | Yes | No | **Bring to the app**, if it costs no more than 2 frames a second on the Mac. If it does, list it as meant to be different | Medium |
-| 13 | Opening the plan (G) | From above | In 3D, from where you stand, and back to where you have turned it | **As in the app.** You keep your bearings, and the keys 1 to 4 still lead to every drawing | Medium |
 
-**Order:** first what helps with the light show (4, 5), then the rest (13, 6, 10, 12).
+**Order:** first what helps with the light show (4, 5), then the rest (6, 10, 12).

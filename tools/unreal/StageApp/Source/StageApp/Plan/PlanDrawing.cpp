@@ -297,7 +297,7 @@ namespace Stage::Plan
 	{
 		const Vec Way = From.Target - From.At;
 		const double Long = std::max(Distance(From.At, From.Target), .01);
-		Stage = Camera{From.Target, std::atan2(Way.X, -Way.Z), std::asin(std::min(1., std::max(-1., -Way.Y / Long))), Long, From.Fov, From.bHigh};
+		Stage = Camera{From.Target, From.Home, std::atan2(Way.X, -Way.Z), std::asin(std::min(1., std::max(-1., -Way.Y / Long))), Long, From.Fov, From.bHigh};
 	}
 
 	std::optional<Stand> View::Standing() const
@@ -305,16 +305,16 @@ namespace Stage::Plan
 		if (!Stage) return {};
 		Look L;
 		Face(L, Stage->Azimuth, Stage->Height);
-		return Stand{Stage->Target - L.Ahead * Stage->Distance, Stage->Target, Stage->Fov, Stage->bHigh};
+		return Stand{Stage->Target - L.Ahead * Stage->Distance, Stage->Target, Stage->Fov, Stage->bHigh, Stage->Home};
 	}
 
 	/** The limits of StageCamera.cpp, in metres. */
 	void View::Camera::Hold()
 	{
 		const double Aside = bHigh ? HighAside : 60;
-		Target.X = std::min(Aside, std::max(-Aside, Target.X));
+		Target.X = std::min(Home.X + Aside, std::max(Home.X - Aside, Target.X));
 		Target.Y = std::min(20., std::max(Floor + .1, Target.Y));
-		Target.Z = std::min(Aside, std::max(-Aside, Target.Z));
+		Target.Z = std::min(Home.Z + Aside, std::max(Home.Z - Aside, Target.Z));
 		if (bHigh)
 		{
 			Height = std::min(89 * Degree, std::max(HighFlattest, Height));

@@ -8,6 +8,7 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { drawnParts, readings, SHEETS } from '@stage/core'
 import type { DrawingSheet, Stage } from '@stage/core'
 import { gridStep, onGrid } from '../../../packages/viewer/src/snap.ts'
+import { standing } from '../../../packages/viewer/src/sight.ts'
 import { lightList } from '../../bridge/light-list.ts'
 import { VIEW_KEYS } from '../../../events/afrikaburn-2027/stages/why-not/stage.ts'
 import { planText } from './plan.ts'
@@ -89,8 +90,8 @@ test('an agent can measure without a hand', { skip }, () => {
 /** The view of the stage's camera, as StageCamera.cpp has it: the angle goes from the top to the bottom of the window. The drawing is only a part of that window. */
 const DRAWN = 'size 1019 685 1', WINDOW = [0, -52, 1391, 731]
 function fromStage(name: string) {
-  const { at, look, fov = 50, aerial = false } = stage.def.views![name], [left, top, right, bottom] = WINDOW, camera = new PerspectiveCamera(fov, (right - left) / (bottom - top), .1, 500); camera.position.set(...at); camera.lookAt(...look); camera.updateMatrixWorld()
-  return { orders: [DRAWN, `window ${WINDOW.join(' ')}`, `stage ${[...at, ...look, fov, +aerial].join(' ')}`], camera, spot: (p: Vector3): Spot | null => { const s = p.clone().project(camera); return p.clone().applyMatrix4(camera.matrixWorldInverse).z < -.1 ? [left + (s.x + 1) / 2 * (right - left), top + (1 - s.y) / 2 * (bottom - top)] : null } }
+  const { at, look, fov = 50, aerial = false, home = [0, 0, 0] } = stage.def.views![name], [left, top, right, bottom] = WINDOW, camera = new PerspectiveCamera(fov, (right - left) / (bottom - top), .1, 500); camera.position.set(...at); camera.lookAt(...look); camera.updateMatrixWorld()
+  return { orders: [DRAWN, `window ${WINDOW.join(' ')}`, `stage ${[...at, ...look, fov, +aerial, ...home].join(' ')}`], camera, spot: (p: Vector3): Spot | null => { const s = p.clone().project(camera); return p.clone().applyMatrix4(camera.matrixWorldInverse).z < -.1 ? [left + (s.x + 1) / 2 * (right - left), top + (1 - s.y) / 2 * (bottom - top)] : null } }
 }
 
 test('from the stage, the 3D drawing has everything where the camera sees it', { skip }, () => {
@@ -138,4 +139,16 @@ test('from the stage, a drag turns round what the camera looked at, and zooming 
   const { camera } = fromStage('Outside'), aside = new Vector3(...look).add(new Vector3(2, 1, 0).applyQuaternion(camera.quaternion)), pointer = spot(aside)!, closer = numbers(plan(...orders, `zoom 1.5 ${pointer.join(' ')}`, `screen ${aside.x} ${aside.y} ${aside.z}`)[0])
   assert.ok(Math.hypot(closer[0] - pointer[0], closer[1] - pointer[1]) < .01, `${closer}, not ${pointer}`)
   const low = numbers(plan(...orders, 'drag 200 600 200 100', 'drag 200 600 200 100', 'standing')[0]); assert.ok(low[1] >= .2999, `the eye stays above the ground: ${low[1]}`)
+})
+
+test('the page sees the 3D drawing from the stage as the app does, also after a hand has moved it', { skip }, () => {
+  const [left, top, right, bottom] = WINDOW, points = [[1, 2, 3], [-4, 0, 2], [0, 5, -3]], numbers = (l: string) => l.split(' ').map(Number)
+  for (const name of ['Crowd', 'Outside', 'Streets', 'Burning heart']) {
+    const { orders } = fromStage(name), { at, look, fov = 50, aerial: high = false, home = [0, 0, 0] } = stage.def.views![name], page = standing({ at: new Vector3(...at), target: new Vector3(...look), fov, high, home: { x: home[0], z: home[2] } }, { left, top, right, bottom }); assert.ok(!page.gone)
+    const done: string[] = [], same = (what: string) => {
+      const [place, ...app] = plan(...orders, ...done, 'standing', ...points.map(p => `screen ${p.join(' ')}`)).map(numbers), now = page.now(), L = page.sight(1019, 685); [...now.at.toArray(), ...now.target.toArray(), now.fov].forEach((v, i) => near(v, place[i], `${name}, ${what}, number ${i}`))
+      points.forEach((p, i) => { const v = new Vector3(...p); if (L.shows(v)) { const [x, y] = L.toScreen(v); assert.ok(Math.hypot(x - app[i][0], y - app[i][1]) < .01 + Math.hypot(x, y) * 1e-4, `${name}, ${what}: ${x} ${y}, not ${app[i]}`) } })
+    }
+    same('at first'); page.turn(130, 40); done.push('drag 200 200 330 240'); same('turned'); page.zoom(1.5, 500, 300); done.push('zoom 1.5 500 300'); same('closer'); page.zoom(40, 300, 200); done.push('zoom 40 300 200'); same('past it'); page.turn(0, -900); done.push('drag 300 660 300 -240'); same('from below'); assert.ok(page.gone)
+  }
 })

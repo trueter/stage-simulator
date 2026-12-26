@@ -3,10 +3,10 @@
 import type { Mesh } from 'three'
 import { Raycaster, Vector3 } from 'three'
 import type { DrawingSheet } from '@stage/core'
+import type { Sight } from './sight.ts'
+import { CLOSEST } from './sight.ts'
 import { faceAxes, gridStep, heightAt, onGrid, straight } from './snap.ts'
 
-/** How the drawing is seen right now: right, up and forward, the middle of the screen in metres, pixels a metre, and the screen's size. */
-export interface Look { at: DrawingSheet; R: Vector3; U: Vector3; F: Vector3; x: number; y: number; k: number; W: number; H: number }
 type SnapKind = 'corner' | 'middle' | 'mark' | 'grid' | 'free' | 'height'
 export interface SnapPoint { p: Vector3; kind: 'corner' | 'middle' | 'mark' }
 export interface Measured { id: number; at: DrawingSheet; a: Vector3; b: Vector3 }
@@ -32,51 +32,52 @@ export function measuring({ el, key, solids, points, redraw }: Options) {
   const $ = (id: string) => document.getElementById(id) as any, over = $('pml'), tip = $('ptip'), root = document.documentElement
   const mac = /Mac|iP(hone|ad)/.test(navigator.platform), mouse = matchMedia('(hover:hover) and (pointer:fine)').matches
   const made: Measured[] = [], ray = new Raycaster(), held = { free: false, line: false }, stuck = { free: false, line: false }
-  let on = mouse, look: Look | null = null, seen: Seen[] | null = null, start: Vector3 | null = null, foot: Vector3 | null = null, aim: Aim | null = null, pointer: [number, number] | null = null, waiting = 0, next = 1
+  let on = mouse, look: Sight | null = null, seen: Seen[] | null = null, start: Vector3 | null = null, foot: Vector3 | null = null, aim: Aim | null = null, pointer: [number, number] | null = null, waiting = 0, next = 1
   try { for (const m of JSON.parse(localStorage.getItem(key) || '[]')) made.push({ id: next++, at: m.at, a: new Vector3(...m.a), b: new Vector3(...m.b) }) } catch {}
   const save = () => { try { localStorage.setItem(key, JSON.stringify(made.map(({ at, a, b }) => ({ at, a: a.toArray(), b: b.toArray() })))) } catch {} }
   const free = () => held.free || stuck.free, line = () => held.line || stuck.line
 
   // ---- From the screen to the stage ----
-  const toScreen = (p: Vector3, L: Look): [number, number] => [(p.dot(L.R) - L.x) * L.k + L.W / 2, L.H / 2 - (p.dot(L.U) - L.y) * L.k]
-  const flat = (p: Vector3, L: Look) => L.at === '3d' ? p.clone() : L.R.clone().multiplyScalar(p.dot(L.R)).addScaledVector(L.U, p.dot(L.U)) // plan, front and side measure on the paper, as builders do
-  const cast = (from: Vector3, L: Look) => { ray.set(from, L.F); return ray.intersectObjects(solids(L.at), false)[0] }
+  const toScreen = (p: Vector3, L: Sight) => L.toScreen(p)
+  const flat = (p: Vector3, L: Sight) => L.at === '3d' ? p.clone() : L.R.clone().multiplyScalar(p.dot(L.R)).addScaledVector(L.U, p.dot(L.U)) // plan, front and side measure on the paper, as builders do
+  /** What a look along this way meets first, and how far away that is, counted in ways. */
+  const cast = ({ from, way }: { from: Vector3; way: Vector3 }, L: Sight) => { const long = way.length(); ray.set(from, way.clone().divideScalar(long)); ray.near = L.deep ? CLOSEST * long : 0; const hit = ray.intersectObjects(solids(L.at), false)[0]; return hit && { ...hit, far: hit.distance / long } }
 
   /** The stage's points as they lie on the screen. Of several in one place, the one in front counts. */
-  function layOut(L: Look) {
+  function layOut(L: Sight) {
     const spots = new Map<string, Seen>()
     for (const s of points(L.at)) {
-      const [X, Y] = toScreen(s.p, L); if (X < -REACH || Y < -REACH || X > L.W + REACH || Y > L.H + REACH) continue
-      const id = `${Math.round(X)} ${Math.round(Y)}`, d = s.p.dot(L.F), old = spots.get(id)
+      if (!L.shows(s.p)) continue; const [X, Y] = toScreen(s.p, L); if (X < -REACH || Y < -REACH || X > L.W + REACH || Y > L.H + REACH) continue
+      const id = `${Math.round(X)} ${Math.round(Y)}`, d = L.depth(s.p), old = spots.get(id)
       if (!old || s.kind === 'mark' && old.kind !== 'mark' || (s.kind === 'mark') === (old.kind === 'mark') && d < old.d) spots.set(id, { ...s, X, Y, d, shown: s.kind === 'mark' || undefined })
     }
     return [...spots.values()]
   }
-  const inSight = (s: Seen, L: Look) => s.shown ??= !((cast(s.p.clone().addScaledVector(L.F, -100), L)?.distance ?? Infinity) < 99.97)
-  function closest(x: number, y: number, L: Look): Aim | null {
-    if (start) { const [X, Y] = toScreen(start, L); if (Math.hypot(X - x, Y - y) < REACH) return { p: start.clone(), kind: 'mark' } }
+  const inSight = (s: Seen, L: Sight) => { if (s.shown === undefined) { const along = L.through(s.X, s.Y); s.shown = !((cast(along, L)?.far ?? Infinity) < s.p.clone().sub(along.from).dot(L.F) - .03) } return s.shown }
+  function closest(x: number, y: number, L: Sight): Aim | null {
+    if (start && L.shows(start)) { const [X, Y] = toScreen(start, L); if (Math.hypot(X - x, Y - y) < REACH) return { p: start.clone(), kind: 'mark' } }
     const far = (s: Seen) => Math.hypot(s.X - x, s.Y - y) + (s.kind === 'middle' ? 3 : s.kind === 'mark' ? -6 : 0)
     const near = (seen ??= layOut(L)).filter(s => far(s) < REACH).sort((a, b) => far(a) - far(b)).find(s => inSight(s, L))
     return near ? { p: flat(near.p, L), kind: near.kind } : null
   }
-  function find(x: number, y: number, L: Look): Aim | null {
-    const u = (x - L.W / 2) / L.k + L.x, v = (L.H / 2 - y) / L.k + L.y, step = gridStep(L.k), near = free() ? null : closest(x, y, L)
-    const here = L.R.clone().multiplyScalar(u).addScaledVector(L.U, v)
+  function find(x: number, y: number, L: Sight): Aim | null {
+    const along = L.through(x, y), near = free() ? null : closest(x, y, L)
     if (L.at !== '3d') {
-      const grid = [L.R, L.U], a: Aim = near ?? (free() ? { p: here, kind: 'free' } : { p: onGrid(here, grid, step), kind: 'grid', grid })
+      const here = flat(along.from, L), step = gridStep(L.k), grid = [L.R, L.U], a: Aim = near ?? (free() ? { p: here, kind: 'free' } : { p: onGrid(here, grid, step), kind: 'grid', grid })
       return line() && start ? { ...a, p: straight(start, a.p, grid) } : a
     }
     if (line() && foot) {
-      const h = heightAt(foot, v, L.U); if (h === null) return null
-      const level = near && Math.abs(near.p.y - h) * L.U.y * L.k < REACH // level with a corner, if that is where the pointer is
+      const h = heightAt(foot, y, L), top = h !== null && new Vector3(foot.x, h, foot.z); if (!top || !L.shows(top)) return null
+      const fine = L.fine(top), step = gridStep(fine)
+      const level = near && Math.abs(near.p.y - h) * L.U.y * fine < REACH // level with a corner, if that is where the pointer is
       return { p: new Vector3(foot.x, level ? near.p.y : free() ? h : Math.round(h / step) * step, foot.z), kind: 'height', foot }
     }
     if (near) return near
     // the surface under the pointer, or else the ground
-    const from = here.addScaledVector(L.F, -100), hit = cast(from, L), t = -from.y / L.F.y, onSolid = hit && hit.distance < t + .001
-    const p = onSolid ? hit.point : from.clone().addScaledVector(L.F, t); if (!onSolid && (Math.abs(p.x) > GROUND || Math.abs(p.z) > GROUND)) return null
+    const { from, way } = along, hit = cast(along, L), ground = way.y < -1e-6, t = -from.y / way.y, onSolid = hit && (!ground || hit.far < t + .001); if (!onSolid && !ground) return null // in perspective there is a sky too
+    const p = onSolid ? hit.point : from.clone().addScaledVector(way, t); if (!onSolid && (Math.abs(p.x) > GROUND || Math.abs(p.z) > GROUND)) return null
     if (free()) return { p, kind: 'free' }
-    const grid = faceAxes(onSolid ? hit.face!.normal : UPWARD); return { p: onGrid(p, grid, step), kind: 'grid', grid }
+    const grid = faceAxes(onSolid ? hit.face!.normal : UPWARD); return { p: onGrid(p, grid, gridStep(L.fine(p))), kind: 'grid', grid }
   }
 
   // ---- What shows at the pointer ----
@@ -86,25 +87,25 @@ export function measuring({ el, key, solids, points, redraw }: Options) {
     grid: (x, y) => `M${f(x - 7)} ${f(y)}h14M${f(x)} ${f(y - 7)}v14`, free: (x, y) => `M${f(x - 5)} ${f(y - 5)}l10 10M${f(x + 5)} ${f(y - 5)}l-10 10`, height: (x, y) => `M${f(x - 7)} ${f(y)}h14`,
   }
   /** The parts of a distance: sideways, up, and so on. */
-  function split(a: Vector3, b: Vector3, L: Look) {
+  function split(a: Vector3, b: Vector3, L: Sight) {
     const d = b.clone().sub(a), m = (v: number) => Math.abs(v).toFixed(2)
     if (L.at === '3d') return `${m(Math.hypot(d.x, d.z))} along the ground, ${m(d.y)} in height`
     return `${m(d.dot(L.R))} ${L.at === 'side' ? 'deep' : 'across'}, ${m(d.dot(L.U))} ${L.at === 'plan' ? 'deep' : 'in height'}`
   }
   function show() {
     const L = look; say(); if (!L) return
-    aim = on && pointer ? find(...pointer, L) : null; let out = ''
+    aim = on && pointer ? find(...pointer, L) : null; if (aim && !L.shows(aim.p)) aim = null; const fine = aim ? L.fine(aim.p) : L.k; let out = ''
     if (aim?.grid) {
-      const [X, Y] = toScreen(aim.p, L), step = gridStep(L.k), n = Math.min(6, Math.floor(84 / (step * L.k)))
-      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const [x, y] = toScreen(aim.p.clone().addScaledVector(aim.grid[0], i * step).addScaledVector(aim.grid[1], j * step), L), far = Math.hypot(x - X, y - Y); if (far < 84) out += `<circle cx="${f(x)}" cy="${f(y)}" r="1.500" opacity="${(1 - far / 90).toFixed(2)}"/>` }
+      const [X, Y] = toScreen(aim.p, L), step = gridStep(fine), n = Math.min(6, Math.floor(84 / (step * fine)))
+      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const p = aim.p.clone().addScaledVector(aim.grid[0], i * step).addScaledVector(aim.grid[1], j * step); if (!L.shows(p)) continue; const [x, y] = toScreen(p, L), far = Math.hypot(x - X, y - Y); if (far < 84) out += `<circle cx="${f(x)}" cy="${f(y)}" r="1.500" opacity="${(1 - far / 90).toFixed(2)}"/>` }
     }
-    const to = (a: Vector3, b: Vector3) => `M${toScreen(a, L).map(f).join(' ')}L${toScreen(b, L).map(f).join(' ')}`
-    if (foot && L.at === '3d') out += path(SHAPES.grid(...toScreen(foot, L)))
+    const to = (a: Vector3, b: Vector3) => { const seen = L.cut(a, b); return seen ? `M${toScreen(seen[0], L).map(f).join(' ')}L${toScreen(seen[1], L).map(f).join(' ')}` : '' }
+    if (foot && L.at === '3d' && L.shows(foot)) out += path(SHAPES.grid(...toScreen(foot, L)))
     if (aim?.foot) out += path(to(aim.foot, aim.p), 'up')
-    if (start) out += (aim ? path(to(start, aim.p), 'run') : '') + path(SHAPES.mark(...toScreen(start, L)), 'first')
+    if (start) out += (aim ? path(to(start, aim.p), 'run') : '') + (L.shows(start) ? path(SHAPES.mark(...toScreen(start, L)), 'first') : '')
     if (aim) out += path(SHAPES[aim.kind](...toScreen(aim.p, L)), 'aim')
     over.setAttribute('viewBox', `0 0 ${L.W} ${L.H}`); over.innerHTML = out; tip.hidden = !aim; if (!aim) return
-    const kind = aim.kind === 'height' ? `${aim.p.y.toFixed(2)} m above the ground` : aim.kind === 'grid' ? `Grid, every ${gridStep(L.k)} m` : NAMES[aim.kind]
+    const kind = aim.kind === 'height' ? `${aim.p.y.toFixed(2)} m above the ground` : aim.kind === 'grid' ? `Grid, every ${gridStep(fine)} m` : NAMES[aim.kind]
     tip.innerHTML = start ? `<b>${start.distanceTo(aim.p).toFixed(2)} m</b>${split(start, aim.p, L)}<br>${kind}` : kind
     const [x, y] = toScreen(aim.p, L), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.transform = `translate(${f(x + 18 + w > L.W ? Math.max(0, x - 18 - w) : x + 18)}px,${f(y + 18 + h > L.H ? Math.max(0, y - 18 - h) : y + 18)}px)`
   }
@@ -152,7 +153,7 @@ export function measuring({ el, key, solids, points, redraw }: Options) {
     /** Forgets a measurement that has only begun. False: there was none. */
     restart() { if (!on || !restart()) return false; show(); return true },
     /** The drawing was painted, maybe from another side. */
-    seen(L: Look) { if (look && look.at !== L.at) { restart(); foot = null } look = L; seen = null; show() },
+    seen(L: Sight) { if (look && look.at !== L.at) { restart(); foot = null } look = L; seen = null; show() },
     move(e: PointerEvent) { if (!on) return; const label = !start && !free() && !line() && (e.target as Element).closest?.('.dim'); follow(e); if (label) pointer = null; soon() },
     leave() { if (pointer) { pointer = null; soon() } },
     /** A click or tap without a drag. False: it was not meant for measuring. */

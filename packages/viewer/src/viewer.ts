@@ -41,7 +41,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   document.title = event.title; if (document.body.dataset.stage !== `${event.id}/${def.id}`) { document.body.innerHTML = page(event, def); document.body.classList.add('loading') } // else index.html brought the page along
   const $ = (id: string) => document.getElementById(id) as any
   if (event.stages.length > 1) $('stages').innerHTML = event.stages.map(p => `<a href="?stage=${encodeURIComponent(p.stage.id)}"${p === placement ? ' aria-current="page"' : ''}>${esc(p.stage.title)}</a>`).join('')
-  if (def.drawing) drawingPage(def, event.title, `${event.id}/${def.id}/corrections`)
+  const drawing = def.drawing && drawingPage(def, event.title, `${event.id}/${def.id}/corrections`)
 
   const planning = () => root.classList.contains('planning')
   if (planning()) await new Promise(r => addEventListener('stage-shown', r, { once: true })) // opened on the drawing: the show waits until someone asks for it
@@ -243,7 +243,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
         case 'previous': step(-1); break
         case 'pause': pauseScene(!still); break
         case 'demo': demoKey(); break
-        case 'plan': if (def.drawing) { void full.set(false); location.hash = 'plan' } break
+        case 'plan': void toPlan(); break
         case 'time': tab('p-time'); break
         case 'laser': if (has('p-laser')) tab('p-laser'); break
         case 'live': if (live) tab('p-live'); break
@@ -266,6 +266,14 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000)
   }
   $('save').onclick = async () => { const say = (t: string) => { $('filenote').textContent = t }; say('Preparing the files…'); try { const data = new Blob([await zipAll()]); await saveAs(`${def.id}-files.zip`, data); say('Saved. The files use the sizes set on this page.') } catch (e: any) { say(e?.code === 'declined' ? 'Not saved.' : 'The files could not be saved from here.') } }
+
+  // ---- The plan: it opens in 3D from where one stands, and the stage shows it from where a hand has turned it to meanwhile ----
+  async function toPlan() {
+    if (!drawing) return; await full.set(false)
+    drawing.from({ at: cam.position, target: ctl.target, fov: cam.fov, high: scene.high, home: scene.home }, $('view').getBoundingClientRect())
+  }
+  document.querySelector('#tabs a[href="#plan"]')?.addEventListener('click', event => { const e = event as MouseEvent; if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); void toPlan() } })
+  addEventListener('stage-shown', () => { const to = drawing?.moved(); if (!to) return; steer.stop(); release(); cam.position.copy(to.at); ctl.target.copy(to.target); ctl.update() })
 
   // ---- Run ----
   let then = 0, time = 0
