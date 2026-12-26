@@ -138,6 +138,8 @@ export interface View {
   pullBack?: number;
   /** At daytime, turn the clock to this hour. */
   hour?: number;
+  /** For a view far from the stage: the camera stays near this place instead of near the stage. */
+  home?: Point3;
 }
 
 export interface CrowdPlan {

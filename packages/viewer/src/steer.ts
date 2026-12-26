@@ -57,7 +57,7 @@ export function steering({ scene, view, calm, still, taken }: SteerOptions) {
     const { high } = scene, speed = MathUtils.clamp(cam.position.distanceTo(ctl.target) * .6, 1.5, high ? 2600 : 15) * dt, aside = high ? ASIDE.high : ASIDE.near
     right.setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize(); ahead.crossVectors(UP, right); was.copy(ctl.target)
     ctl.target.addScaledVector(right, pace.x * speed).addScaledVector(ahead, pace.z * speed); ctl.target.y += pace.y * speed
-    ctl.target.set(MathUtils.clamp(ctl.target.x, -aside, aside), MathUtils.clamp(ctl.target.y, Math.min(LOWEST, was.y), Math.max(HIGHEST, was.y)), MathUtils.clamp(ctl.target.z, -aside, aside)); cam.position.add(ctl.target).sub(was)
+    { const { x, z } = scene.home; ctl.target.set(MathUtils.clamp(ctl.target.x, x - aside, x + aside), MathUtils.clamp(ctl.target.y, Math.min(LOWEST, was.y), Math.max(HIGHEST, was.y)), MathUtils.clamp(ctl.target.z, z - aside, z + aside)) } cam.position.add(ctl.target).sub(was)
     return false
   }
   return {

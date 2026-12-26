@@ -164,11 +164,13 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
 
   // ---- Camera ----
   function aerial(on: boolean) {
-    if (on === high) return; high = on; plain ??= farGround(scene, materials.get('floor')); plain.visible = pin.visible = on; for (const o of [mountains, dome, grass, dust]) if (o) o.visible = !on; stars.visible = !on && colours.night > .25
+    if (on === high) return; high = on; plain ??= farGround(scene, materials.get('floor')); plain.position.y = -.6; plain.visible = pin.visible = on; for (const o of [mountains, dome, grass, dust]) if (o) o.visible = !on; stars.visible = !on && colours.night > .25
     fog.near = on ? 1800 : 40; fog.far = on ? 7000 : 330; cam.near = on ? 5 : .1; cam.far = on ? 8000 : 700; ctl.maxDistance = on ? 2600 : 60; ctl.minDistance = on ? 60 : .6; ctl.maxPolarAngle = on ? .82 : Math.PI * .93; cam.updateProjectionMatrix(); setHour(hour)
   }
-  function lookFrom({ at, look, fov, aerial: up = false, hide = [], pullBack }: View) {
-    aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target)
+  /** The camera stays near this place. */
+  const home = new T.Vector3()
+  function lookFrom({ at, look, fov, aerial: up = false, hide = [], pullBack, home: near = [0, 0, 0] }: View) {
+    home.set(...near);     aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target)
     for (const g of hiddenByView) hidden.delete(g); hiddenByView = hide; for (const g of hide) hidden.add(g); show()
   }
   let hiddenByView: string[] = []
@@ -219,7 +221,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   }
   /** Draws the frame. raw: seconds since the last one, to keep an eye on the speed. */
   function draw(raw = 0) {
-    if (cam.position.y < FLOOR) cam.position.y = FLOOR; comp.render(); drawn = true
+    if (cam.position.y < FLOOR) cam.position.y = FLOOR; if (!high) { const far = Math.hypot(cam.position.x, cam.position.z) > 120; if (far) plain ??= farGround(scene, materials.get('floor')); if (plain) { plain.visible = far; plain.position.y = -.1 } } // the ground round the stage ends somewhere
+    comp.render(); drawn = true
     if (raw > 0 && raw < .5) { slow += raw; if (++frames === 50) { govern(slow / 50); slow = frames = 0 } } else if (raw >= .5) slow = frames = 0 // the page was away
   }
   /** Lowers the sharpness when frames are slow, and raises it again when they have been fast for a while. Only Auto does. */
@@ -259,7 +262,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     zoneLight: U.uC.value,
     setClouds(v: number) { skyU.clouds.value = v },
     get stage() { return st }, get pixels() { return px }, get room() { return pixBuf.length / 4 },
-    get hour() { return hour }, get night() { return colours.night }, get high() { return high }, get sharpness() { return dpr }, get setting() { return setting }, get quality() { return quality },
+    home, get hour() { return hour }, get night() { return colours.night }, get high() { return high }, get sharpness() { return dpr }, get setting() { return setting }, get quality() { return quality },
     /** Seconds that a frame took lately, or 0 when it is not known yet. */
     get pace() { return pace },
     /** Bytes in one frame of received light data. */

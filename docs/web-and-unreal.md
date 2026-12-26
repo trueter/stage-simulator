@@ -38,6 +38,7 @@ Each of the two has its own job.
 | Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
 | Playing a music file | Yes | No | The app hears whatever player runs |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
+| Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
 | What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
 | Debug view in a small window | Leaves out the list of events | Shows everything | A phone has no room for it |
 
@@ -48,7 +49,6 @@ The project lead agreed to these proposals on 27 December 2026. The work is a gu
 | | What | Web page | Unreal app | Agreed | Work |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Cats and bunnies | No | Yes, with a slider under Time of day | **Bring to the page**, with the same slider. Fewer of them on weak devices. Their shapes are TypeScript already, their movement has to be translated from C++ | Large |
-| 2 | Burning symbols in the sky, burning heart, their two views | No | Yes, with the button Fire | **Bring to the page**, with the same button and views. The shapes are TypeScript already, the flames need a lighter version for phones | Large |
 | 4 | Fixtures: search a light, tap it, show it alone, run a pixel along it | Yes | Only for agents, in part (`find_lights`, `set_light_colours`) | **Bring to the app.** It helps most where MadMapper is connected: which light is this, and does its data arrive? | Large |
 | 5 | Setup: change sizes, show and hide parts | Yes | No | **Split it.** Show and hide parts comes to the app. Changing sizes stays on the page, because the app's stage is built beforehand | Medium |
 | 6 | Favourites, pictures on the views and light programs | Yes | Names only | **Split it.** Favourites come to the app. Pictures stay on the page, where people choose without knowing the names | Medium |
@@ -56,4 +56,4 @@ The project lead agreed to these proposals on 27 December 2026. The work is a gu
 | 12 | Glow round the laser in the haze | Yes | No | **Bring to the app**, if it costs no more than 2 frames a second on the Mac. If it does, list it as meant to be different | Medium |
 | 13 | Opening the plan (G) | From above | In 3D, from where you stand, and back to where you have turned it | **As in the app.** You keep your bearings, and the keys 1 to 4 still lead to every drawing | Medium |
 
-**Order:** first what visitors of the page see (2, 1), then what helps with the light show (4, 5), then the rest (13, 6, 10, 12).
+**Order:** first what visitors of the page see (1), then what helps with the light show (4, 5), then the rest (13, 6, 10, 12).
