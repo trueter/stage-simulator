@@ -41,7 +41,7 @@ public:
 	/** The world stands still, and only the last picture of it is there. */
 	bool IsPaused() const { return bPaused; }
 
-	/** Live light data arrives, so nothing may come up by itself. */
+	/** Live light data arrives or somebody plays live, so nothing may come up by itself. */
 	bool IsShowRunning() const;
 
 	void TogglePause();

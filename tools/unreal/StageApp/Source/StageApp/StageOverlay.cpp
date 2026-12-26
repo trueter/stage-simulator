@@ -372,7 +372,7 @@ TSharedRef<SWidget> SStageOverlay::News()
 		];
 }
 
-bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && Show->IsDataArriving(); }
+bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && (Show->IsDataArriving() || Show->IsPlayedLive()); }
 
 TSharedRef<SWidget> SStageOverlay::Help()
 {
@@ -637,6 +637,7 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::M) Open(bPlaying);
 	if (Show.IsValid() && (bPlaying || Show->IsPlayedLive())) // the hand is on the music
 	{
+		if (Key == EKeys::J || Key == EKeys::U || Key == EKeys::I) GoOn(); // a pause would swallow it
 		if (Key == EKeys::J) Show->Press(Stage::Press::Tap);
 		if (Key == EKeys::U) Show->Press(Stage::Press::Build, Show->PlayNow().Building > 0 ? 0 : 1);
 		if (Key == EKeys::I) Show->Press(Stage::Press::Drop);

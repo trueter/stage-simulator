@@ -138,7 +138,7 @@ Three seconds after the start the app asks GitHub for the newest release. If tha
 
 Only the app from a release can replace itself. One that you have packaged with `app.sh` or `windows.ts` has the button "Download" instead, which opens the browser.
 
-- While light data arrives it neither asks nor shows the message, so nothing comes up during a show. Without internet it stays silent.
+- While light data arrives or somebody plays live, it neither asks nor shows the message, so nothing comes up during a show. Without internet it stays silent.
 - It sends no more than any request to a web page does. GitHub sees the internet address of the computer, and "Why-Not-Stage" as the name of the program.
 - It does not ask in the tests of `app.sh` and `windows.ts`. An app that was built without the tags of git has no number to compare, and shows nothing.
 - `-StageNewest=9.9.9` shows the message without asking anybody.
