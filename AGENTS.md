@@ -105,6 +105,7 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 - **Work on a branch and open a pull request against `main`.** Say what became a fact, with its source, and what is still assumed.
 - **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.
 - **The code is MIT, the designs, pictures and traced streets are not.** [NOTICE.md](NOTICE.md) says which is which. What you contribute to the code comes under MIT too. Code, pictures or data from someone else need a license that allows it, and a line in that file.
+- **Keep the [change log](CHANGELOG.md).** A pull request that changes something a user of the app notices adds a line under "Not released yet", in plain words.
 - `packages/` never imports from `events/`. A test checks this.
 - Use TypeScript for new code where possible.
 - **`pnpm lint` must stay clean.** It finds likely mistakes in the TypeScript, not in the C++ or Python. The rules are in `oxlint.config.ts`, which also lists the ones to turn on later. Look at what `pnpm lint --fix` changed before you keep it: it can break types. If a rule is wrong in one place, turn it off for that line and say why.

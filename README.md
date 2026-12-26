@@ -18,7 +18,7 @@ The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs 
 | Mac with an Apple chip, macOS 14 or newer | [Why-Not-Stage-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
 | Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Why-Not-Stage-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip) | Unpack all of it, then start `StageApp.exe`. Windows warns because the app is not signed |
 
-While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way.
+While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way. The [change log](CHANGELOG.md) says what is new.
 
 ## Start
 
@@ -97,9 +97,10 @@ MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through t
 
 ### Make a release
 
-1. [Start a release](https://github.com/trueter/stage-simulator/releases/new?prerelease=1) and type a new tag: `v` and the version, such as `v0.2.0`, on `main`. Leave "pre-release" on. The third number goes up for repairs, the second for anything new.
-2. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`.
-3. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
+1. In the [change log](CHANGELOG.md), move the lines under "Not released yet" under the new version and its date, and merge that.
+2. [Start a release](https://github.com/trueter/stage-simulator/releases/new?prerelease=1) and type a new tag: `v` and the version, such as `v0.2.0`, on `main`. Leave "pre-release" on. The third number goes up for repairs, the second for anything new. The change log's lines fit as its description.
+3. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`.
+4. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
 
 Only code on `main` is built. The folder is made once with `git worktree add --detach ../stage-release origin/main`.
 
