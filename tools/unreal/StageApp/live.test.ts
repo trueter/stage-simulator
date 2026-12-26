@@ -8,7 +8,7 @@ import { mostFlashes } from '../../../packages/lights/test/flashes.ts'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 import { looksData } from './looks.ts'
 import { names } from './demos.ts'
-import { demoPlayer, OLD } from './Tests/demo-frame.ts'
+import { CHOICE_BYTES, demoPlayer, HEARD_BYTES, LIVE_BYTES, OLD, SOUND_BYTES, TENT_BYTES } from './Tests/demo-frame.ts'
 import { clang, program } from './Tests/processor.ts'
 
 const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(built), { at, size } = channelMap(built, px); lightPoints(px, built)
@@ -61,6 +61,22 @@ test('the app hears the music as the page does, also in the old engine of Window
 test('the test beat of the app needs no sound, and silence is called silence', async () => {
   const draw = await demoPlayer(size); let t = 0, last = draw(1, t); for (let i = 0; i < 600; i++) { t += .025; last = draw(1, t, { live: 1 }, { from: 3 }) } assert.ok(Math.abs(last.heard.bpm - 124) < 1.3, String(last.heard.bpm)); assert.equal(last.heard.trouble, 0)
   for (let i = 0; i < 200; i++) { t += .025; last = draw(1, t, { live: 1 }, { from: 1, samples: new Float32Array(1200) }) } assert.equal(last.heard.trouble, 2); assert.match(last.heard.words, /^Only silence arrives/); assert.equal(last.live.level, 0)
+})
+
+test('the app takes the beat from Ableton Link, also in the old engine of Windows', async () => {
+  for (const windows of [false, true]) {
+    const draw = await demoPlayer(size, windows, windows ? OLD : ''), song = createTestBeat(48_000, 128), said: string[] = []; let t = 3, last = draw(1, t), told = 0
+    const go = (seconds: number, link?: { programs: number; bpm: number; beat: (t: number) => number }, more = {}) => { for (let i = 0; i < seconds * 40; i++) { t += .025; last = draw(1, t, { live: 1, ...i ? {} : more }, { from: 2, samples: song.next(1200), link: link && { programs: link.programs, bpm: link.bpm, beat: link.beat(t - .01), ago: .01 } }); if (last.heard.told !== told) { told = last.heard.told; said.push(last.heard.what) } } }
+    const beat = (t: number) => (t * 126 / 60 + 1.3) % 4, off = (a: number, b: number) => Math.abs((a - b + 6) % 4 - 2)
+    go(1, { programs: 0, bpm: 0, beat: () => -1 }); assert.deepEqual([last.heard.linked, last.heard.linkWords], [0, 'Looking for a program with Link.'])
+    go(15, { programs: 1, bpm: 126, beat }); assert.equal(last.heard.linked, 1); assert.ok(Math.abs(last.live.bpm - 126) < .001, 'not the 128 that it hears'); assert.ok(off(last.live.beat, beat(t)) < .01, `${last.live.beat}, ${beat(t)}`); assert.match(last.heard.linkWords, /^126 beats a minute from 1 program\. A tap/); assert.ok(said.includes('Link: 126 beats a minute from 1 program')); assert.ok(last.heard.bass > 0 || last.heard.moves > 0, 'the sound moves the lights all the same')
+    go(1, { programs: 1, bpm: 126, beat }, press('bpm', 90)); assert.ok(Math.abs(last.live.bpm - 126) < .001 && said.some(s => s.startsWith('Link has the tempo')))
+    go(16, undefined); assert.equal(last.heard.linked, 0); assert.ok(Math.abs(last.live.bpm - 128) < 1.3, 'afterwards the ear has the beat again')
+  }
+})
+
+test('the app and its light programs agree on where everything is', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {
+  assert.deepEqual(program(t, 'live').run(['sizes']).toString().trim().split(' ').map(Number), [TENT_BYTES, LIVE_BYTES, HEARD_BYTES, CHOICE_BYTES, SOUND_BYTES])
 })
 
 test('no sound gets lost on its way to the light programs', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {

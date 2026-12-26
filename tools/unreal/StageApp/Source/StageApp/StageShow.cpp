@@ -102,7 +102,8 @@ void AStageShow::Begin(const FStageData& InData)
 
 void AStageShow::EndPlay(const EEndPlayReason::Type Reason)
 {
-	Sound.Reset(); // before the Player, which it calls
+	Sound.Reset(); // before the Player, which both call
+	Link.Reset();
 	Receiver.Reset(); // both wait for their threads
 	Player.Reset();
 	OneShader.Reset();
@@ -150,7 +151,11 @@ void AStageShow::PlayLive(bool bOn)
 	if (bOn == bPlayed || !Player) return;
 	bPlayed = bOn;
 	Player->PlayLive(bOn);
-	if (!bOn) return Listen(Stage::SoundFrom::Nothing);
+	if (!bOn)
+	{
+		UseLink(false);
+		return Listen(Stage::SoundFrom::Nothing);
+	}
 	Picking++; // the demo flight sees that and ends
 	PatternPicks = Looks.Picks();
 	bLive = bPainted = false;
@@ -168,6 +173,25 @@ void AStageShow::Listen(Stage::SoundFrom From)
 	Player->ListenTo(From);
 	if (From == Stage::SoundFrom::Computer || From == Stage::SoundFrom::Microphone)
 		Sound = MakeUnique<Stage::SoundIn>(From, [To = Player.Get()](const float* Samples, size_t Count, double Rate) { To->Hear(Samples, Count, Rate); });
+}
+
+void AStageShow::UseLink(bool bOn)
+{
+	if (!Player || bOn == UsesLink()) return;
+	Link.Reset();
+	Player->UseLink(bOn);
+	if (!bOn) return;
+	if (!bPlayed) Press(Stage::Press::Level, FMath::Min(1, Looks.Live().Levels.Num() - 1)); // as the button that begins to play
+	Link = MakeUnique<Stage::LinkIn>([To = Player.Get()](const Stage::LinkNow& Says) { To->TellLink(Says); });
+}
+
+FText AStageShow::LinkSays(bool& bWrong) const
+{
+	const FString Trouble = Link ? FString(UTF8_TO_TCHAR(Link->Problem().c_str())) : FString();
+	bWrong = !Trouble.IsEmpty();
+	if (bWrong) return FText::FromString(Trouble);
+	if (!Link) return LOCTEXT("NoLink", "Takes the exact beat from rekordbox, Ableton Live and other music programs."); // as in listen.ts, which only speaks while somebody plays
+	return Hears.LinkWords[0] ? FText::FromString(UTF8_TO_TCHAR(Hears.LinkWords)) : FText();
 }
 
 FText AStageShow::SoundSays(bool& bWrong) const

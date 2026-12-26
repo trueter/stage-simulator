@@ -102,8 +102,9 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 
 	// What it makes of it
 	Word(TEXT("What it understands"), Right, 0, Ink, 0, true);
-	Word(Hears.Bpm > 0 ? FString::Printf(TEXT("%.1f beats a minute"), Hears.Bpm) : Live.Known > 0 ? FString::Printf(TEXT("%.1f beats, by hand"), Live.Bpm) : FString(TEXT("no beat yet")), Right, 16, Hears.Bpm > 0 ? Good : Soft);
-	if (bHears) Word(FString::Printf(TEXT("%d %% sure"), Percent(Hears.Sure)), HearsWide, 16, Hears.Sure >= HearsSure ? Good : Soft, 1);
+	const bool bLinked = Show->IsLinked();
+	Word(bLinked ? FString::Printf(TEXT("%.1f beats, from Link"), Live.Bpm) : Hears.Bpm > 0 ? FString::Printf(TEXT("%.1f beats a minute"), Hears.Bpm) : Live.Known > 0 ? FString::Printf(TEXT("%.1f beats, by hand"), Live.Bpm) : FString(TEXT("no beat yet")), Right, 16, bLinked || Hears.Bpm > 0 ? Good : Soft);
+	if (bHears && !bLinked) Word(FString::Printf(TEXT("%d %% sure"), Percent(Hears.Sure)), HearsWide, 16, Hears.Sure >= HearsSure ? Good : Soft, 1);
 	for (int32 I = 0; I < 4; I++) Box(Right + I * Rest / 4, 34, Rest / 4 - 3, 6, bOn && int32(Live.Beat) == I ? Low : Empty);
 	Word(FString::Printf(TEXT("Strength %d %%"), Percent(Hears.Strength)), Right, 43, Ink);
 	Word(!bOn ? FString(TEXT("not playing")) : Live.Safe > 0 ? FString(TEXT("Safe light")) : Plan.Levels.IsValidIndex(int32(Live.Level)) ? Plan.Levels[int32(Live.Level)].Name.ToString() : FString(), HearsWide, 43, Ink, 1, true);

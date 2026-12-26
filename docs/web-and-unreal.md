@@ -18,6 +18,7 @@ The browser or Unreal does not allow it.
 | --- | --- | --- | --- |
 | Light data over Art-Net and sACN | Needs `pnpm bridge` on the same computer, and a switch under Fixtures | Listens by itself, always | A page may not listen to the network |
 | Listening to this computer's sound | Chrome or Edge only. Asks in a sharing window every time | Listens directly. Needs Windows or macOS 14.2, and a Mac asks once | A page may not listen by itself |
+| Ableton Link | Only on a page that `pnpm dev` runs, which reads the network for it. Not on a published page | Reads it itself, always | A page may not listen to the network |
 | Keys with Control | None. The browser needs them | R speed, G log of slow frames, K agents, L one shader for all LEDs | Control and R loads a page again, for example |
 | Full screen | Some phones refuse it. The picture then fills the page | Always | The browser decides |
 | Sky, light and shadow | Drawn with three.js. LEDs get dimmer by day | Drawn with Unreal, with light that bounces. LEDs stay the same, sun and sky are stronger instead | Two engines. Tests compare the parts that both draw from the same rules |
@@ -59,7 +60,3 @@ Whoever takes one of these up brings it to the other side, or moves it to a list
 | Glow round the laser in the haze | Yes | No |
 | Opening the plan (G) | From above | In 3D, from where you stand, and back to where you have turned it |
 | Meter for the sound that arrives | Under the sources | Only in the debug view |
-
-## On its way
-
-- **Ableton Link** is being built for both, with the same button and words. The app can read the network itself. A page cannot, so `pnpm dev` is to read it for the page: Link will not work on a published page.

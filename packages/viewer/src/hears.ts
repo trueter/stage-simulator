@@ -5,7 +5,7 @@ import type { Heard, LiveNow, Note } from '@stage/lights'
 /** Seconds that the curves go back. */
 const BACK = 10
 const COLOURS = { bass: '#ff8a2b', mid: '#ff5fa2', high: '#7fd4ff', ink: '#ffeadb', soft: '#dcae9d', line: '#5a2a3f', held: '#ff4d4d', good: '#7be0a0', light: '#ffd76a' }
-export interface DebugNow { live: LiveNow; on: boolean; heard: Heard | null; levels: string[]; zones: { name: string; light: number }[]; lost: number; flashes: number }
+export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; heard: Heard | null; levels: string[]; zones: { name: string; light: number }[]; lost: number; flashes: number }
 interface Moment { t: number; bass: number; mid: number; high: number; kick: boolean; beat: boolean; level: number; light: number; lost: number; mark: string }
 
 export function debugView(box: HTMLElement) {
@@ -20,7 +20,7 @@ export function debugView(box: HTMLElement) {
       const line = document.createElement('li'), time = document.createElement('time'), by = document.createElement('b'); time.textContent = new Date().toTimeString().slice(0, 8); by.textContent = who; by.className = who; line.append(time, by, what); list.prepend(line); while (list.children.length > 7) list.lastChild!.remove(); if (sign) mark = sign
     },
     clear() { past = [] },
-    draw(now: number, { live, on, heard, levels, zones, lost, flashes }: DebugNow) {
+    draw(now: number, { live, on, linked, heard, levels, zones, lost, flashes }: DebugNow) {
       const light = zones.reduce((s, z) => s + z.light, 0); brightest = Math.max(light, brightest * .9995, .5); const whole = Math.floor(live.beat)
       past.push({ t: now, bass: heard?.sound.bass ?? 0, mid: heard?.sound.mid ?? 0, high: heard?.sound.high ?? 0, kick, beat: on && whole !== lastBeat, level: on ? live.level : -1, light: light / brightest, lost, mark }); kick = false; mark = ''; lastBeat = whole; while (past.length && past[0].t < now - BACK) past.shift()
       const room = (box.parentElement?.clientHeight ?? 999) - 142, W = box.clientWidth - 24, H = room < 300 ? 222 : 300 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
@@ -32,7 +32,7 @@ export function debugView(box: HTMLElement) {
 
       // what it makes of it
       word('What it understands', right, 11, COLOURS.ink, 'left', true)
-      word(heard?.follows ? `${heard.follows.toFixed(1)} beats a minute` : live.known ? `${live.bpm.toFixed(1)} beats, by hand` : 'no beat yet', right, 28, heard?.follows ? COLOURS.good : COLOURS.soft); word(heard ? `${Math.round(heard.sure * 100)} % sure` : '', W, 28, heard && heard.sure >= SURE ? COLOURS.good : COLOURS.soft, 'right')
+      word(linked ? `${live.bpm.toFixed(1)} beats, from Link` : heard?.follows ? `${heard.follows.toFixed(1)} beats a minute` : live.known ? `${live.bpm.toFixed(1)} beats, by hand` : 'no beat yet', right, 28, linked || heard?.follows ? COLOURS.good : COLOURS.soft); word(heard && !linked ? `${Math.round(heard.sure * 100)} % sure` : '', W, 28, heard && heard.sure >= SURE ? COLOURS.good : COLOURS.soft, 'right')
       for (let i = 0; i < 4; i++) { g.fillStyle = on && i === whole ? COLOURS.bass : '#ffeadb1f'; g.fillRect(right + i * rest / 4, 34, rest / 4 - 3, 6) }
       word(`Strength ${Math.round((heard?.strength ?? 0) * 100)} %`, right, 55, COLOURS.ink); word(on ? levels[live.level] : 'not playing', W, 55, COLOURS.ink, 'right', true); bar(right, 60, rest, 7, heard?.strength ?? 0, COLOURS.bass); g.fillStyle = COLOURS.ink; for (const s of STEPS) g.fillRect(right + s * rest - .5, 58, 1.5, 11)
       if (heard) { const p = heard.parts; word(`loud ${Math.round(p.loudness * 100)}  bass ${Math.round(p.bass * 100)}  treble ${Math.round(p.treble * 100)}`, right, 81, COLOURS.soft); if (heard.gap > 0) word(`no bass for ${heard.gap.toFixed(1)} s`, W, 81, COLOURS.held, 'right') }

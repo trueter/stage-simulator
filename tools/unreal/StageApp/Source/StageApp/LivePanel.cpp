@@ -138,12 +138,36 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 						return Show.IsValid() ? Show->SoundSays(bWrong) : FText();
 					})
 				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
+				[
+					Args._Button(LOCTEXT("Link", "Ableton Link"), [this, Use = Args._OnUse]
+					{
+						if (Show.IsValid()) Show->UseLink(!Show->UsesLink());
+						Use.ExecuteIfBound();
+					}, [this] { return Show.IsValid() && Show->UsesLink(); })
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 6)
+				[
+					SNew(STextBlock).Font(LiveFont(11)).AutoWrapText(true)
+					.ColorAndOpacity_Lambda([this]
+					{
+						bool bWrong = false;
+						if (Show.IsValid()) Show->LinkSays(bWrong);
+						return FSlateColor(bWrong ? FLinearColor(1, .8f, .4f) : FLinearColor(.75f, .75f, .78f));
+					})
+					.Text_Lambda([this]
+					{
+						bool bWrong = false;
+						return Show.IsValid() ? Show->LinkSays(bWrong) : FText();
+					})
+				]
 				+ SVerticalBox::Slot().AutoHeight()[Row(Hearing)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 4)[Row(Tempo)]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(STextBlock).Font(LiveFont(11)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).AutoWrapText(true).Text_Lambda([this]
 					{
+						if (Show.IsValid() && Show->IsLinked()) return LOCTEXT("Linked", "Ableton Link sets the tempo. One tap says where the bar begins.");
 						const int32 Taps = int32(Now().Taps);
 						return Taps > 0 && Taps < 3 ? FText::Format(LOCTEXT("More", "Go on tapping: {0} more."), FText::AsNumber(3 - Taps))
 							: Now().Known > 0 ? LOCTEXT("Known", "One tap sets where the bar begins. Three or more set the speed.") : LOCTEXT("Unknown", "Tap along with the music, or type its speed. Until then it runs at 120.");

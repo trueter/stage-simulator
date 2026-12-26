@@ -68,7 +68,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
 | `set_light_settings` | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
-| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments and the safe light. Lets the lights [listen to music](#listening-to-music), and opens the debug view |
+| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments and the safe light. Lets the lights [listen to music](#listening-to-music) or follow [Ableton Link](#ableton-link), and opens the debug view |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
@@ -298,6 +298,15 @@ The Live panel can also listen, as on the page: it finds the tempo, picks the le
 - With `./app.sh run` on a Mac only the test beat works: macOS lets a program listen only if its Info.plist says what for, and there that is the one of the editor.
 
 `SoundIn` gets the sound, through a tap of Core Audio on a Mac (`Mac/SoundIn.mm`) and WASAPI on Windows (`Windows/SoundIn.cpp`). `DemoPlayer` puts it into the next frame for `demos.ts`, which runs the page's own code, `packages/lights/src/listen.ts`, and writes back what `HearsView` draws. `Tests/sound.cpp` listens without Unreal and prints what came. The limits were set with made-up music; how it does with real songs is not known yet.
+
+### Ableton Link
+
+rekordbox, Ableton Live, MadMapper and many others share their tempo and beat over [Ableton Link](https://www.ableton.com/en/link/), on one computer or in one network. With Ableton Link on, the lights take both from there, so they are exact where listening can only guess. It goes together with a source of sound: that then picks the level and moves bass, middle and treble.
+
+- While a program shares its tempo, the field for the tempo and the buttons beside it do nothing. A tap says on which beat the bar begins.
+- When the program is gone, the beat goes on as it was, or as the app hears it.
+- The app only reads. It doesn't join, so other programs do not count it, and it can never change their tempo.
+- `LinkIn` reads it, written by us and without Ableton's library, which is GPL or needs a license. `Tests/link.cpp` listens without Unreal and prints what it hears. On 26 December 2026 it agreed with Ableton's own library, on one Linux computer, to about a hundredth of a beat, also after changes of the tempo. Not tried with rekordbox yet.
 
 ## The demo flight
 

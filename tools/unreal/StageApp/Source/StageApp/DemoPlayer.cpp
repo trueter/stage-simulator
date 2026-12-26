@@ -73,6 +73,9 @@ namespace Stage
 				Sound->Rate = WaitingRate;
 				Sound->Count = bHeld ? 0 : double(Waiting.size());
 				Sound->Ago = std::max(0., std::chrono::duration<double>(T - HeardAt).count());
+				Sound->Link = bLink;
+				Sound->Said = Said;
+				Sound->SaidAgo = std::max(0., std::chrono::duration<double>(T - SaidAt).count());
 				if (!bHeld) std::copy(Waiting.begin(), Waiting.end(), Sound->Samples);
 				Waiting.clear();
 			}
@@ -145,6 +148,20 @@ namespace Stage
 		HeardAt = std::chrono::steady_clock::now();
 		Waiting.insert(Waiting.end(), Samples, Samples + Count);
 		if (Waiting.size() > SoundLot::Most) Waiting.erase(Waiting.begin(), Waiting.end() - std::ptrdiff_t(SoundLot::Most)); // after a hiccup the oldest is lost
+	}
+
+	void DemoPlayer::UseLink(bool bOn)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		bLink = bOn;
+		Said = {};
+	}
+
+	void DemoPlayer::TellLink(const LinkNow& Says)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		Said = Says;
+		SaidAt = std::chrono::steady_clock::now();
 	}
 
 	std::vector<DemoPlayer::Event> DemoPlayer::Events()

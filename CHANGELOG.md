@@ -8,6 +8,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 - Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
 - The lights can listen to music, under Play live: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo, picks the level, builds and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.
+- Ableton Link, under Play live: the lights take the exact tempo and beat from rekordbox, Ableton Live and other music programs that share them. The app only reads them and never changes the tempo there. It goes together with listening to the sound.
 - A debug view for playing live (X): what sound arrives, what the app makes of it, and what the lights do and why.
 - While playing live, Shift and 1 to 4 pick the level, Shift and 0 is the safe light, and Shift and Q W E R are the accents.
 - The web page has the same keys and mouse as the app, and the same help (H).

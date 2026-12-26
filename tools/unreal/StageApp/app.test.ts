@@ -9,6 +9,7 @@ import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lightList } from '../../bridge/light-list.ts'
 import { artnet, sacn } from '../../bridge/packets.ts'
+import { fakeSession } from '../../link/fake-session.ts'
 import { startBridge } from '../../bridge/server.ts'
 import { channelMap, lightPoints, pixelMap, run } from '@stage/lights'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
@@ -127,6 +128,14 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
     assert.ok(same, `${protocol}: the app shows another frame than the bridge`)
     assert.match(newest, new RegExp(` ${universes.length}/${universes.length} $`))
   }
+})
+
+for (const system of SYSTEMS) test(`the app reads tempo and beat from Ableton Link, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, async t => {
+  const { file, first, env } = compile(system, 'link', 'LinkIn', 'LightSockets'), link = await fakeSession(126); t.after(() => link.stop())
+  const app = spawn(file, [...first, link.group, link.port, HERE, 60].map(String), { env }), heard: number[][] = []; t.after(() => app.kill()); createInterface(app.stdout).on('line', line => heard.push(line.trim().split(' ').map(Number)))
+  const until = async (what: string, is: (at: number, programs: number, bpm: number, beat: number) => boolean) => { for (let i = 0; i < 300; i++) { const [at, ...rest] = heard.at(-1) ?? [0, -1, 0, -1]; if (is(at, rest[0], rest[1], rest[2])) return; await new Promise(r => setTimeout(r, 50)) } assert.fail(`${what}: ${heard.slice(-3).join(' | ')}`) }
+  const near = (at: number, beat: number) => beat >= 0 && Math.abs((beat - link.beat(at * 1000) + 6) % 4 - 2) < .1 // a busy computer answers late, so not closer
+  await until('the beat', (at, programs, bpm, beat) => programs === 1 && Math.abs(bpm - 126) < .01 && near(at, beat)); link.tempo(140); await until('another tempo', (at, _, bpm, beat) => Math.abs(bpm - 140) < .01 && near(at, beat)); link.leave(); await until('nobody any more', (_, programs) => programs === 0)
 })
 
 const PLAYERS = [
