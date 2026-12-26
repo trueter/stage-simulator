@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import { test } from 'node:test'
 import { upload } from './upload.ts'
-import { brokenOff, FILES, isComplete, versionOf, waitingFor } from './parts.ts'
+import { brokenOff, FILES, isComplete, listOf, releaseBefore, versionOf, waitingFor } from './parts.ts'
 import type { Release } from './parts.ts'
 
 const release = (tag_name: string, names: string[] = [], more: Partial<Release> = {}): Release => ({ id: 1, tag_name, draft: false, prerelease: true, upload_url: '', html_url: '', assets: names.map((name, id) => ({ id, name, state: 'uploaded' })), ...more })
@@ -24,8 +24,16 @@ test('a computer builds the newest release that has no file for it', () => {
   assert.ok(waitingFor('Mac', [release('v0.2.0', [], { assets: [{ id: 7, name: FILES.Mac, state: 'starter' }] })]), 'half an upload does not count')
 })
 test('only an upload that broke off is taken away', () => {
-  const assets = [{ id: 7, name: FILES.Mac, state: 'starter' }, { id: 8, name: FILES.Windows, state: 'uploaded' }], its = release('v0.1.0', [], { assets })
-  assert.deepEqual(brokenOff(its, 'Mac').map(a => a.id), [7]); assert.deepEqual(brokenOff(its, 'Windows'), [])
+  const names = ['a-full.nupkg', listOf('Mac'), FILES.Mac], assets = [{ id: 6, name: 'a-full.nupkg', state: 'uploaded' }, { id: 7, name: FILES.Mac, state: 'starter' }, { id: 8, name: FILES.Windows, state: 'uploaded' }]
+  assert.deepEqual(brokenOff(release('v0.1.0', [], { assets }), 'Mac', names).map(a => a.id), [6, 7])
+  assert.deepEqual(brokenOff(release('v0.1.0', names), 'Mac', names), [], 'what people have already stays')
+})
+test('an update starts from the last public release with packages', () => {
+  const with1 = (tag: string, more = {}) => release(tag, [FILES.Mac, listOf('Mac')], { prerelease: false, ...more }), before = (version: string, ...all: Release[]) => releaseBefore(version, 'Mac', all)?.tag_name
+  assert.equal(before('0.1.2', release('v0.1.1', [FILES.Mac], { prerelease: false })), undefined, 'it has none yet')
+  assert.equal(before('0.10.0', with1('v0.9.0'), with1('v0.8.0'), release('v0.10.0')), 'v0.9.0'); assert.equal(before('0.9.0', with1('v0.9.0'), with1('v0.10.0'), with1('v0.8.0')), 'v0.8.0')
+  assert.equal(before('0.3.0', with1('v0.2.0', { prerelease: true }), with1('v0.1.0')), 'v0.1.0')
+  assert.equal(releaseBefore('0.2.0', 'Windows', [with1('v0.1.0')]), undefined)
 })
 test('a release is complete with both systems', () => { assert.ok(!isComplete(release('v0.1.0', [FILES.Mac]))); assert.ok(isComplete(release('v0.1.0', Object.values(FILES)))) })
 test('the README links to the files of a release', () => {
