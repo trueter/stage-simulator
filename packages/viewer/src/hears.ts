@@ -9,7 +9,7 @@ const COLOURS = { bass: '#ff8a2b', mid: '#ff5fa2', high: '#7fd4ff', ink: '#ffead
 export interface Chapter { at: number; name: string; mood: number; colours: string[]; build: boolean }
 /** A colour from 0 to 1 as the page writes it. */
 export const webColour = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`
-export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; heard: Heard | null; /** The chapters so far, the newest at the end, and the name of the colours that they have now. */ story: Chapter[]; mood: string; laser: LaserNow | null; zones: { name: string; light: number }[]; lost: number; flashes: number }
+export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; /** The song is known beforehand, its beat too. */ known: boolean; heard: Heard | null; /** The chapters so far, the newest at the end, and the name of the colours that they have now. */ story: Chapter[]; /** What comes next in a song that is known beforehand. */ next: { name: string; bars: number; drop: boolean } | null; mood: string; laser: LaserNow | null; zones: { name: string; light: number }[]; lost: number; flashes: number }
 interface Moment { t: number; bass: number; mid: number; high: number; kick: boolean; beat: boolean; level: number; light: number; lost: number; mark: string }
 
 export function debugView(box: HTMLElement) {
@@ -24,7 +24,7 @@ export function debugView(box: HTMLElement) {
       const line = document.createElement('li'), time = document.createElement('time'), by = document.createElement('b'); time.textContent = new Date().toTimeString().slice(0, 8); by.textContent = who; by.className = who; line.append(time, by, what); list.prepend(line); while (list.children.length > 7) list.lastChild!.remove(); if (sign) mark = sign
     },
     clear() { past = [] },
-    draw(now: number, { live, on, linked, heard, story, mood, laser, zones, lost, flashes }: DebugNow) {
+    draw(now: number, { live, on, linked, known, heard, story, next, mood, laser, zones, lost, flashes }: DebugNow) {
       const light = zones.reduce((s, z) => s + z.light, 0); brightest = Math.max(light, brightest * .9995, .5); const whole = Math.floor(live.beat)
       past.push({ t: now, bass: heard?.sound.bass ?? 0, mid: heard?.sound.mid ?? 0, high: heard?.sound.high ?? 0, kick, beat: on && whole !== lastBeat, level: on ? live.level : -1, light: light / brightest, lost, mark }); kick = false; mark = ''; lastBeat = whole; while (past.length && past[0].t < now - BACK) past.shift()
       const room = (box.parentElement?.clientHeight ?? 999) - 142, W = box.clientWidth - 24, H = room < 360 ? 222 : 364 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
@@ -36,7 +36,7 @@ export function debugView(box: HTMLElement) {
 
       // what it makes of it
       word('What it understands', right, 11, COLOURS.ink, 'left', true)
-      word(linked ? `${live.bpm.toFixed(1)} beats, from Link` : heard?.follows ? `${heard.follows.toFixed(1)} beats a minute` : live.known ? `${live.bpm.toFixed(1)} beats, by hand` : 'no beat yet', right, 28, linked || heard?.follows ? COLOURS.good : COLOURS.soft); word(heard && !linked ? `${Math.round(heard.sure * 100)} % sure` : '', W, 28, heard && heard.sure >= SURE ? COLOURS.good : COLOURS.soft, 'right')
+      word(known ? `${live.bpm.toFixed(1)} beats, rekordbox` : linked ? `${live.bpm.toFixed(1)} beats, from Link` : heard?.follows ? `${heard.follows.toFixed(1)} beats a minute` : live.known ? `${live.bpm.toFixed(1)} beats, by hand` : 'no beat yet', right, 28, known || linked || heard?.follows ? COLOURS.good : COLOURS.soft); word(heard && !linked && !known ? `${Math.round(heard.sure * 100)} % sure` : '', W, 28, heard && heard.sure >= SURE ? COLOURS.good : COLOURS.soft, 'right')
       for (let i = 0; i < 4; i++) { g.fillStyle = on && i === whole ? COLOURS.bass : '#ffeadb1f'; g.fillRect(right + i * rest / 4, 34, rest / 4 - 3, 6) }
       word(`Strength ${Math.round((heard?.strength ?? 0) * 100)} %`, right, 55, COLOURS.ink); word(on ? story.at(-1)?.name ?? '' : 'not playing', W, 55, COLOURS.ink, 'right', true); bar(right, 60, rest, 7, heard?.strength ?? 0, COLOURS.bass); g.fillStyle = COLOURS.ink; for (const s of STEPS) g.fillRect(right + s * rest - .5, 58, 1.5, 11)
       if (heard) { const p = heard.parts; word(`loud ${Math.round(p.loudness * 100)}  bass ${Math.round(p.bass * 100)}  treble ${Math.round(p.treble * 100)}`, right, 81, COLOURS.soft); if (heard.gap > 0) word(`no bass for ${heard.gap.toFixed(1)} s`, W, 81, COLOURS.held, 'right') }
@@ -50,7 +50,7 @@ export function debugView(box: HTMLElement) {
       curve(178, 38, `${COLOURS.light}b0`, m => m.light); word('Light on the stage', 2, 188, COLOURS.ink); g.fillStyle = COLOURS.held; for (const m of past) if (m.lost > .02) g.fillRect(x(m.t), 178, 2, m.lost * 38)
 
       // the chapters of the last minutes, with their colours
-      const newest = story.at(-1), bars = Math.floor(live.since / 4); word('The song so far', 0, 238, COLOURS.ink, 'left', true); word(on && newest ? `${newest.name} for ${bars} bar${bars === 1 ? '' : 's'}${live.building ? ', building up' : ''}` : '', W, 238, COLOURS.soft, 'right')
+      const newest = story.at(-1), bars = Math.floor(live.since / 4); word('The song so far', 0, 238, COLOURS.ink, 'left', true); word(on && newest ? `${newest.name} for ${bars} bar${bars === 1 ? '' : 's'}${live.building ? ', building up' : ''}${next ? `. ${next.name} in ${next.bars}` : ''}` : '', W, 238, COLOURS.soft, 'right')
       story.forEach((c, i) => {
         const until = story[i + 1]?.at ?? now, left = Math.max(0, W - (now - c.at) / SONG * W), wide = W - (now - until) / SONG * W - left; if (wide <= 0) return
         c.colours.forEach((colour, n) => { g.fillStyle = colour; g.fillRect(left, 245 + [0, 12, 18][n], Math.max(1, wide - 1), [12, 6, 4][n]) }); g.font = '700 11px system-ui,sans-serif'; if (wide > g.measureText(c.name).width + 8) { g.lineWidth = 3; g.strokeStyle = '#1a0914'; g.textAlign = 'left'; g.strokeText(c.name, left + 4, 256); g.fillStyle = COLOURS.ink; g.fillText(c.name, left + 4, 256) }

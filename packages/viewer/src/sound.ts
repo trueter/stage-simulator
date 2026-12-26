@@ -1,5 +1,6 @@
 // Lets sound into the page: what the computer plays, a microphone, a music file or a made-up beat. It only listens. Nothing is saved, and nothing leaves the page.
 import { testBeat } from '@stage/lights'
+import { aiffToWav } from './aiff.ts'
 
 export type SoundKind = 'computer' | 'mic' | 'file' | 'test'
 /** Something people should read, instead of an error for programmers. */
@@ -54,12 +55,18 @@ export async function listen({ kind, file, heard, ended }: SoundOptions) {
     await context.resume(); const node = new AudioWorkletNode(context, 'lots', { numberOfOutputs: 1 }); let source: AudioNode, name = ''
     if (stream) { const track = stream.getAudioTracks()[0]; name = track.label; track.addEventListener('ended', () => { if (!closed) { stop(); ended() } }); source = context.createMediaStreamSource(new MediaStream([track])) } else if (kind === 'file') {
       if (!file) throw new SoundProblem('Pick a music file.')
-      name = file.name; player = new Audio(address = URL.createObjectURL(file)); player.loop = true; source = context.createMediaElementSource(player); source.connect(context.destination); try { await player.play() } catch { throw new SoundProblem(`The browser can’t play ${file.name}.`) }
+      name = file.name; const mac = /\.(aiff?|aifc)$/i.test(name) ? aiffToWav(await file.arrayBuffer()) : null; player = new Audio(address = URL.createObjectURL(mac ?? file)); player.loop = true; source = context.createMediaElementSource(player); source.connect(context.destination); try { await player.play() } catch { throw new SoundProblem(`The browser can’t play ${file.name}.`) }
     } else { const song = testBeat(context.sampleRate), buffer = context.createBuffer(1, song.length, context.sampleRate), loop = context.createBufferSource(); buffer.copyToChannel(song, 0); loop.buffer = buffer; loop.loop = true; loop.start(); source = loop; loop.connect(context.destination) }
     // the clock of the sound card and that of the page: the lot that came with the least delay shows how far they are apart
     let apart = Infinity; node.port.onmessage = ({ data }: MessageEvent<{ lot: Float32Array; at: number }>) => { if (closed) return; apart = Math.min(apart + 2e-6, performance.now() / 1000 - data.at); heard(data.lot, context.sampleRate, data.at + apart) }
     source.connect(node).connect(context.destination) // the node itself is silent; it only runs when it is connected
-    return { kind, name, stop }
+    return {
+      kind, name, stop,
+      /** Of a music file: the second that can be heard just now. */
+      get position() { return player ? Math.max(0, player.currentTime - (context.outputLatency || 0)) : null },
+      /** Goes to this second of a music file. */
+      seek(second: number) { if (player) player.currentTime = Math.max(0, second) },
+    }
   } catch (e) { stop(); throw e }
 }
 export type Listening = Awaited<ReturnType<typeof listen>>
