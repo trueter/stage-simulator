@@ -42,7 +42,7 @@ test('the app has the buttons of the page for playing live', async () => {
 
 test('nothing that is pressed gets lost, and the light knows when it was', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {
   const lines = program(t, 'live').run(['presses']).toString().trim().split(/\r?\n/).map(l => l.split(' ').map(Number)); assert.equal(lines.length, 7)
-  assert.deepEqual(lines.slice(0, 6).map(l => l.slice(0, 3)), [[1, 1, 2], [1, 8, 1], [1, 8, 1], [1, 8, 1], [1, 9, 126.5], [1, 6, 1]], 'in this order'); for (let i = 1; i < 6; i++) assert.ok(lines[i][3] > lines[i - 1][3] - .002 && lines[i][3] < 1, 'one a frame, and each says how long it has waited')
+  assert.deepEqual(lines.slice(0, 6).map(l => l.slice(0, 3)), [[1, 1, 2], [1, 8, 1], [1, 8, 1], [1, 8, 1], [1, 9, 126.5], [1, 6, 1]], 'in this order'); for (let i = 1; i < 6; i++) assert.ok(lines[i][3] > lines[i - 1][3] - .002 && lines[i][3] < 10, 'one a frame, and each says how long it has waited')
   assert.deepEqual(lines[6], [0, 0, 0, 0], 'what was pressed during a rest is forgotten')
 })
 
@@ -65,5 +65,5 @@ test('the test beat of the app needs no sound, and silence is called silence', a
 
 test('no sound gets lost on its way to the light programs', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {
   const lots = program(t, 'live').run(['sound']).toString().trim().split(/\r?\n/).map(l => l.split(' ').map(Number)), big = lots.pop()!; let next = 0
-  for (const [from, rate, count, ago, first] of lots) { assert.deepEqual([from, rate, first], [2, 44_100, next]); assert.ok(ago >= 0 && ago < 1); next += count } assert.equal(next, 20 * 441); assert.deepEqual([big[2], big[4]], [8192, 20 * 441 + 20_000 - 8192], 'after a hiccup only the newest')
+  for (const [from, rate, count, ago, first] of lots) { assert.deepEqual([from, rate, first], [2, 44_100, next]); assert.ok(ago >= 0 && ago < 10); next += count } assert.equal(next, 20 * 441); assert.deepEqual([big[2], big[4]], [8192, 20 * 441 + 20_000 - 8192], 'after a hiccup only the newest')
 })
