@@ -1,0 +1,54 @@
+// Remembers which code the packaged app was made from, so that `pnpm app` can say whether it is older than the code in this folder.
+// app.sh and windows.ts call it: "begin" before they build, "done" when the new app is in its place.
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const here = import.meta.dirname, root = path.join(here, '../../..'), mac = process.platform === 'darwin'
+/** What a person opens, and in it the program itself. */
+export const APP = path.join(here, 'App', mac ? 'Why Not Stage.app' : 'Why Not Stage/StageApp.exe')
+const program = mac ? path.join(APP, 'Contents/Info.plist') : APP
+const begun = path.join(here, 'Saved/made-from.json'), note = path.join(here, 'App/made-from.json')
+
+const event = 'events/afrikaburn-2027', unreal = 'tools/unreal'
+/** What ends up in the app. bundled.test.ts finds code that is missing here. */
+const PLACES = [
+  `${unreal}/StageApp`, `${unreal}/StageTest/Scene`, ...['build', 'live', 'rig', 'tuning'].map(name => `${unreal}/StageTest/Scripts/${name}.py`),
+  `${event}/event.ts`, `${event}/extras`, `${event}/site`, `${event}/stages`,
+  'packages/core/src', 'packages/lights/src', 'packages/renderer/src', 'packages/viewer/src/playback.ts', 'packages/viewer/src/snap.ts',
+  'tools/bridge/light-list.ts', 'tools/events/src',
+]
+/** In those places, but not in the app: tests, texts, pictures, the page's own files, and the scripts that build and start it. */
+const NOT = /\.test\.ts$|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageApp\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|icon\.svg)$/
+
+/** Every file that the app is made from, with a fingerprint. Nothing if this folder is not from git. */
+export function sources(): Record<string, string> | undefined {
+  const { status, stdout } = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...PLACES], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 })
+  if (status !== 0) return undefined
+  const files = [...new Set(stdout.split('\0'))].filter(file => file && !NOT.test(file) && fs.existsSync(path.join(root, file))).sort()
+  return Object.fromEntries(files.map(file => [file, createHash('sha1').update(fs.readFileSync(path.join(root, file))).digest('hex')]))
+}
+
+/** The files that are new, changed or gone. */
+export const differences = (before: Record<string, string>, now: Record<string, string>) => [...new Set([...Object.keys(before), ...Object.keys(now)])].filter(file => before[file] !== now[file]).sort()
+
+export function begin() {
+  fs.rmSync(begun, { force: true }); const files = sources(); if (!files) return
+  fs.mkdirSync(path.dirname(begun), { recursive: true }); fs.writeFileSync(begun, JSON.stringify(files))
+}
+/** The time of the program is kept too: an app that somebody has put there by hand has another one, and then this note is not about it. */
+export function done() {
+  fs.rmSync(note, { force: true })
+  if (fs.existsSync(begun)) fs.writeFileSync(note, JSON.stringify({ time: fs.statSync(program).mtimeMs, files: JSON.parse(fs.readFileSync(begun, 'utf8')) }))
+}
+
+/** The files that have changed since the packaged app was made. "none": there is no app. "unknown": nobody wrote down what it was made from. */
+export function changedSince(): string[] | 'none' | 'unknown' {
+  if (!fs.existsSync(program)) return 'none'
+  const now = sources(); if (!now || !fs.existsSync(note)) return 'unknown'
+  const { time, files } = JSON.parse(fs.readFileSync(note, 'utf8')) as { time: number; files: Record<string, string> }
+  return time === fs.statSync(program).mtimeMs ? differences(files, now) : 'unknown'
+}
+
+if (import.meta.main) if (process.argv[2] === 'begin') begin(); else if (process.argv[2] === 'done') done()

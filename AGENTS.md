@@ -68,7 +68,7 @@ The page still labels every `given` size "From the plan", also a measured one. T
     pnpm install
     pnpm dev afrikaburn-2027
 
-You do not need MadMapper, Unreal or any lights for this. The [README](README.md) explains the page, the commands, and how to add a stage.
+You do not need MadMapper, Unreal or any lights for this. The short commands `pnpm web`, `pnpm app` and `pnpm bundle` are in the [README](README.md#open-and-bundle). The [README](README.md) explains the page, the commands, and how to add a stage.
 
 ## Where things are
 

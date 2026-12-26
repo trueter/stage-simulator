@@ -50,7 +50,7 @@ export async function start(): Promise<string> {
   try { await ask('status'); return 'The app runs already.' } catch (e) { if (!(e instanceof NotRunning)) throw e }
   const mac = process.platform === 'darwin', program = mac ? path.join(APP, 'Why Not Stage.app') : path.join(APP, 'Why Not Stage', 'StageApp.exe')
   if (!mac && process.platform !== 'win32') throw new Error('The app runs on a Mac or on Windows only.')
-  if (!fs.existsSync(program)) throw new Error(`There is no packaged app yet. Make it with ${mac ? 'tools/unreal/StageApp/app.sh' : 'node tools/unreal/StageApp/windows.ts'}, or start it from Unreal with "run" and let the person press Control and K.`)
+  if (!fs.existsSync(program)) throw new Error(`There is no packaged app yet. Make it with pnpm bundle, or start it from Unreal with "run" and let the person press Control and K.`)
   const child = mac ? spawn('open', ['-n', program, '--args', '-StageControl'], { stdio: 'ignore' }) : spawn(program, ['-StageControl'], { stdio: 'ignore', detached: true })
   let wrong: Error | undefined; child.on('error', e => { wrong = e }); child.unref()
   for (const until = Date.now() + 60_000; Date.now() < until;) {
