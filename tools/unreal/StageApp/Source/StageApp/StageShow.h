@@ -45,6 +45,12 @@ public:
 	uint32 Picks() const { return Picking + Looks.Picks(); }
 	/** Brightness, speed and patterns that people have chosen for all light demos. */
 	FLightLook& Look() { return Looks; }
+	/** Somebody plays the lights live, with the buttons of LivePanel.h, or stops that. Ends the demo flight; a light demo, a pattern, the flight or light data from outside end it. */
+	void PlayLive(bool bOn);
+	bool IsPlayedLive() const { return bPlayed; }
+	/** Passes on what is pressed. What changes the light begins to play live, what is about the tempo does not. The light answers a few frames later. */
+	void Press(Stage::Press What, double Value = 1);
+	const Stage::LiveNow& PlayNow() const { return Playing; }
 	/** Why some of that has nothing to do now, for people, or empty. */
 	FText LookNote() const;
 	/** Leaves the light as it is until it is called with false. */
@@ -71,12 +77,15 @@ private:
 	TUniquePtr<Stage::DemoPlayer> Player;
 	std::vector<uint8_t> Newest;
 	Stage::Tent Video;
+	Stage::LiveNow Playing;
 	FLightLook Looks;
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
 	uint32 Picking = 0;
 	double LightMs = 0;
-	bool bLive = false, bPaused = false, bPainted = false;
+	bool bLive = false, bPaused = false, bPainted = false; // bLive: light data from outside
+	bool bPlayed = false;
+	uint32 PatternPicks = 0;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
 
 	UPROPERTY() TObjectPtr<UTexture2D> Leds;

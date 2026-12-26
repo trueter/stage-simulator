@@ -54,6 +54,8 @@ In the measured drawing (`#plan`), anyone can measure by hand: click two points.
 
 - **Panels.** The tab that is open closes with a second tap, and on a wide screen also with the handle between picture and panel. Without a panel the picture has all the room. On an upright phone the panel is a sheet: pull its handle up for more, down for less.
 - **Views and programs** are cards with a picture. The star makes a favourite, which comes first the next time the panel opens. The browser remembers the last camera and program that someone picked, for each stage; a demo does not change them.
+- **Live** plays the lights to music, for a stage whose `show.ts` has a `live` part, such as Why Not. Tap the beat or type its speed, pick a level from Rest to Peak and one of its looks, let the light build and drop. Accents come once on top, and the safe light is a steady one to walk by. With a keyboard: T taps, 1 to 4 are the levels, B builds, D drops, Q W E R are the accents, 0 is the safe light. [How it works](#playing-live).
+- **The flash limit**, under Lights, lets no part of the stage flash more often than three times a second, or one or two, whatever a program does. It starts at one for people who asked their device for less motion. It does not cover the laser, the fires, live light data and lights that are checked under Fixtures. It makes our picture safer; it does not prove that a show is safe.
 - **The demo** has pause, previous, next and Follow camera. A drag, a pinch or a turn of the wheel lets go of the camera, a tap on a light does not. Whoever has let go stays where they are, also when they jump in the demo, until they press Follow camera. For people who asked their device for less motion the camera does not fly: Follow camera then shows one picture for each part.
 - **Fixtures** is for whoever patches the lights. Search by name, `u12` for a universe, `ch 100` for a channel or `12.100` for both; strips that run on into the next universe are found in each of them. A light can be shown alone, or its whole group, and a white pixel can run along it while the page says which channel it is on. It shows [live light data](#live-light-data) too. None of this changes the show or sends anything to a light.
 - **Graphics**, under Setup. Auto draws everything and makes the picture less sharp while frames are slow, and sharp again after some seconds of fast ones. Battery saver, Balanced and Ultra stay as they are. Edges, glow, shadows, people and plants differ as well (`packages/renderer/src/quality.ts`).
@@ -116,6 +118,16 @@ Then switch on Fixtures > Live light data > Show what the bridge receives. The L
 - The bridge and the page must have the same stage with the same addresses. After a change of sizes under Setup that moves an address, the page shows no live light until the original sizes are back.
 - The bridge can be reached only from the computer it runs on, and only by pages from that computer. For a stage page on the web, name its address: `pnpm bridge afrikaburn-2027 why-not --allow https://stage.example.com`. Some browsers still refuse, or ask first.
 - To try it without MadMapper, on this computer only: `pnpm bridge afrikaburn-2027 why-not --interface 127.0.0.1` and `pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1`. Never run `fake-madmapper sacn` without `--interface 127.0.0.1` on a network with real lights: it would light them.
+
+### Playing live
+
+`packages/lights/src/live-play.ts` turns what somebody presses into light. The page and the Unreal app share it and only bring the buttons.
+
+- The programs run on the beat of the music instead of on seconds. `beat` in a program says how many of its seconds make one beat.
+- `tempo.ts` counts the beats. When a tap shows that the count is early or late, it runs up to half as fast again or half as slow until it fits, so the lights never jump.
+- The levels, moments and accents of a stage are its `live` part in `show.ts`. How bright each part is on which level is our choice so far. Nobody has tried it with music on the real lights.
+- Buttons are one source. Whatever hears or knows the music can call `hear()` with what it knows: tempo and beat, a level, a moment, an accent, a build or a drop. It leaves out the rest, and the last source to say something counts.
+- `limit.ts` is the flash limiter. It comes after all of this, so no source gets round it. It looks at each kind of light in each zone, at each zone and at the whole stage, separately for red, green and blue, and counts light that rises by a tenth of its full strength. The limit of three in a second and the tenth follow [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), which is written for screens. Lights that take turns within one kind, as in a chase, do not count.
 
 ### MadMapper
 

@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server'
 import { channelText, findFixtures, readings } from '@stage/core'
 import type { Fixture } from '@stage/core'
-import { LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TENT_RANGE } from '@stage/lights'
+import { FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
 import { ask, Closed, start } from './app.ts'
@@ -102,7 +102,7 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())))
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, people, animals, demo flight, sandworms, fire, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, playing live, video on the tent, people, animals, demo flight, sandworms, fire, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))))
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
@@ -136,13 +136,28 @@ export function addTools(server: McpServer) {
     if (name !== undefined) await ask('demo', { name }); return say(brightness === undefined ? 'Done.' : await ask('tent', { brightness }))
   }))
   server.registerTool('set_light_settings', {
-    description: 'Changes how all light demos look in the app: brightness, speed, the pattern that runs along the wire of the flowers and of the pyramid legs, and the pattern of the Why Not sign. They count for every demo until someone changes them, but not for live light data. During the demo flight only the brightness counts; a new pattern or direction ends the flight. Ends a pause or plan mode. What is left out stays as it is. Put back what you changed: everything 1, in_turn 0.5, all patterns "With the program", logo clockwise, edge not. This only changes the picture: nothing is sent to real lights.',
+    description: 'Changes how all light demos look in the app: brightness, speed, the pattern that runs along the wire of the flowers and of the pyramid legs, and the pattern of the Why Not sign. They count for every demo until someone changes them, but not for live light data. During the demo flight only the brightness counts; a new pattern or direction ends the flight, and also playing live. Ends a pause or plan mode. What is left out stays as it is. Put back what you changed: everything 1, in_turn 0.5, all patterns "With the program", logo clockwise, edge not, flashes 3. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
       brightness: lightNumber('bright', 'Of all LEDs of the stage. 1 is full. The laser, the video on the tent and what people wear stay as they are'), speed: lightNumber('speed', 'Of everything that moves with the lights, also the laser, the mirror balls, the video on the tent and the dancers. 1 is usual, 0 stands still'),
       flowers: z.enum(PATTERN_MODES).optional(), pyramids: z.enum(PATTERN_MODES).optional(), wire_speed: lightNumber('wires', 'How fast the patterns of flowers and pyramids run'), in_turn: lightNumber('turn', 'How far each flower and each leg is behind the one before. 0 runs all of them together'),
       logo: z.enum(SIGN_MODES).optional().describe('The inner part of the sign'), edge: z.enum(SIGN_MODES).optional().describe('Its outer edge'), logo_clockwise: z.boolean().optional(), edge_clockwise: z.boolean().optional(), sign_speed: lightNumber('sign', 'How fast the patterns of the sign run'),
+      flashes: z.number().int().min(FLASHES.min).max(FLASHES.max).optional().describe('The most flashes in a second that any part of the stage may have, whatever a light demo does. It cannot be turned off. The laser, the fires and live light data are not limited'),
     }), annotations: CHANGES,
   }, ({ wire_speed: wireSpeed, in_turn: inTurn, logo_clockwise: logoClockwise, edge_clockwise: edgeClockwise, sign_speed: signSpeed, ...input }) => answer(async () => say(await ask('looks', { ...input, wireSpeed, inTurn, logoClockwise, edgeClockwise, signSpeed }))))
+  server.registerTool('play_live', {
+    description: 'Plays the lights of the app live, to the beat of music, like somebody at a light desk. get_status lists the levels with their looks, the moments and the accents under playLive. A level is how strong the light is; its looks are light demos that move with the beat. build gathers the light in the legs of the pyramid over 16 beats and waits, drop lets it go at the highest level. Begins with the first thing that changes the light, and ends the demo flight, a pause or plan mode. play false, a light demo, a new pattern or light data from outside end it. This only changes the picture: nothing is sent to real lights.',
+    inputSchema: z.object({
+      play: z.boolean().optional().describe('true begins on the second level, false goes back to the light demo from before'),
+      level: z.string().optional(), look: z.string().optional().describe('A light demo of one of the levels, such as "Rainbow"'), moment: z.string().optional().describe('A named moment, such as "Sunrise"'), accent: z.string().optional().describe('Comes once on top of the look, such as "Pulse"'),
+      build: z.boolean().optional().describe('false calls it off'), drop: z.literal(true).optional(), safe: z.boolean().optional().describe('Steady light to walk and work by, and nothing else. false goes back to what was there'),
+      tempo: z.number().min(TEMPO.min).max(TEMPO.max).optional().describe(`Beats a minute, ${TEMPO.opens} until somebody sets it`), times: z.union([z.literal(.5), z.literal(2)]).optional().describe('Half or twice the tempo'),
+      tap: z.literal(true).optional().describe('One tap on the beat, now. A single one sets where the bar begins, three or more in a row set the tempo'), change_looks: z.boolean().optional().describe('The look changes by itself every 64 beats, on the same level'),
+    }), annotations: { ...CHANGES, idempotentHint: false },
+  }, ({ change_looks: changeLooks, ...input }) => answer(async () => {
+    if (!Object.values({ ...input, changeLooks }).some(v => v !== undefined)) throw new Error('Say what to play. get_status lists the levels, looks, moments and accents')
+    await ask('live', { ...input, changeLooks }); await new Promise(r => setTimeout(r, 250)) // the light answers a few frames later
+    return say((await ask('status')).playLive ?? 'Done.')
+  }))
   server.registerTool('demo_flight', {
     description: 'Runs the demo flight: one whole day in about three and a half minutes without a cut, with the camera, the time of day, a light demo and a laser pattern for each part, which get_status lists. Ends a pause or plan mode. Meanwhile set_camera takes only the camera, set_laser only the laser, and play_demo, a new time of day or a new pattern from set_light_settings end the flight. For a picture of one place: play, second and still, then take_picture without a view. What is left out stays as it is.',
     inputSchema: z.object({

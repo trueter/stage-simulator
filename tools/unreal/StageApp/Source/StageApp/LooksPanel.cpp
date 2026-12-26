@@ -46,6 +46,11 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 		Ways.Add(Button(bWay ? LOCTEXT("Clockwise", "Clockwise") : LOCTEXT("Counterclockwise", "Counterclockwise"), [this, bWay](FLightLook& Now) { Now.SetClockwise(SignPart, bWay); },
 			[this, bWay](const FLightLook& Now) { return !Now.IsLed() && Now.IsClockwise(SignPart) == bWay; }));
 
+	TArray<TSharedRef<SWidget>> Limits;
+	Limits.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34).Padding(FMargin(0, 0, 6, 0))[SNew(STextBlock).Font(LooksFont(12)).Text(LOCTEXT("Flashes", "Flashes a second, at most"))]);
+	for (int32 I = Its.FewestFlashes(); I <= Its.HighestFlashes(); I++)
+		Limits.Add(Button(FText::AsNumber(I), [I](FLightLook& Now) { Now.SetFlashes(I); }, [I](const FLightLook& Now) { return Now.Flashes() == I; }));
+
 	ChildSlot
 	[
 		SNew(SBorder).BorderImage(&Panel).Padding(FMargin(16, 12, 16, 14)).Visibility(EVisibility::SelfHitTestInvisible)
@@ -67,6 +72,7 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[Slider(LOCTEXT("Bright", "Brightness"), ELightPart::Bright)]
 				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Speed", "Speed"), ELightPart::Speed)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Chips(Limits)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)[Chips(Whose)]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Chips(Patterns)]
 				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("WireSpeed", "Speed"), ELightPart::WireSpeed)]
