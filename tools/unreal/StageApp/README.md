@@ -88,7 +88,9 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 
 ## Two ways to run it
 
-Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`), and the stage as `../StageTest/run.sh` and then `../StageTest/run.sh live` have built it.
+Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`). The first time, and when `../StageTest/Scene` has changed, `app.sh` builds the stage as well: Unreal's window opens and closes by itself.
+
+For daily use there are [short commands](../../../README.md#open-and-bundle): `pnpm app` opens the packaged app, `pnpm bundle` packages it. All the others:
 
     ./app.sh run     # for work on the app: builds what has changed and starts it at once
     ./app.sh         # to use it or hand it on: packages App/Why Not Stage.app, which needs no Unreal

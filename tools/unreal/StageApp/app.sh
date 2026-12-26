@@ -11,7 +11,8 @@
 #   ./app.sh day        goes through a whole day, measures the speed and takes pictures, about five minutes. day run: without packaging
 #   ./app.sh drops      what the last log of slow frames says. Control and G in the app starts and ends one
 #   ./app.sh waits      how long the graphics chip stands still between drawing steps on this Mac, without Unreal
-# Before the first time, and after the stage has changed: ../StageTest/run.sh and then ../StageTest/run.sh live
+# The first time it also builds the stage itself (../StageTest), and again when that has changed. Unreal's window opens and closes meanwhile.
+# From anywhere in the repo: pnpm app opens the packaged app, pnpm bundle packages it.
 # UNREAL_ENGINE=<path to the folder Engine> if the engine is not in the usual place, nor in ~/dev/unreal.
 # STAGE_SIGNAL=demo   a test with the light demos, all in turn, instead of a signal
 # STAGE_SIGNAL=none   a test without light data, so every LED keeps the colour of the plan and pictures can be compared
@@ -49,10 +50,19 @@ build() { # <target>. Unreal finds out by itself which files have changed
   grep -q "Result: Succeeded" "$saved/build.log" || { grep -iE "error" "$saved/build.log" | head -20; echo "The code did not build, see $saved/build.log"; exit 1; }
 }
 
+stage() { # imports the model, builds the level and makes the material that shines with live light, as windows.ts does
+  changed stage "$here/../StageTest/Scene" "$here/../StageTest/Scripts/build.py" "$here/../StageTest/Scripts/live.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scripts/tuning.py" || [ ! -f "$built/StageTest.umap" ] || [ ! -f "$built/Stage/M_LiveLight.uasset" ] || return 0
+  stagestate=$now
+  for part in simple material; do
+    echo "Building the stage ($part), Unreal opens and closes by itself…"
+    UNREAL=$editor "$here/../StageTest/run.sh" $part >"$saved/stage-$part.log" 2>&1 </dev/null || { tail -20 "$saved/stage-$part.log"; echo "The stage was not built, see $saved/stage-$part.log"; exit 1; }
+  done
+  now=$stagestate; done_with stage
+}
+
 content() { # the level, and what the app knows about the lights
   [ -f "$here/Config/DefaultEngine.ini" ] && [ ! "$here/Config/DefaultEngine.template.ini" -nt "$here/Config/DefaultEngine.ini" ] || cp "$here/Config/DefaultEngine.template.ini" "$here/Config/DefaultEngine.ini"
   (cd "$here" && $node app.ts)
-  [ -f "$built/StageTest.umap" ] && [ -f "$built/Stage/M_LiveLight.uasset" ] || { echo "Run ../StageTest/run.sh and then ../StageTest/run.sh live first."; exit 1; }
   changed level "$built/Stage" "$built/StageTest.umap" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/Shaders/Mirror.ush" "$here/Shaders/Candle.ush" "$here/Shaders/Crowd.ush" "$here/Shaders/Animals.ush" "$here/Shaders/Worm.ush" "$here/Shaders/Wood.ush" "$here/../StageTest/Scripts/tuning.py" "$here/../StageTest/Scripts/rig.py" "$here/../StageTest/Scene/scene.json" || return 0
   need_engine
   echo "Making the level…"
@@ -82,6 +92,7 @@ package() {
   rm -rf "$app"
   mv "$made" "$app"
   now=$codestate; done_with "code-${STAGE_CONFIG:-Shipping}"
+  (cd "$here" && $node bundled.ts done)
   echo "Done: $app"
 }
 
@@ -151,6 +162,8 @@ fi
 need_engine
 [ "$mode" != full ] || rm -rf "$here/Content" "$here/Intermediate" "$here/Binaries" "$saved/Cooked" "$saved/StagedBuilds" "$saved"/*.made
 mkdir -p "$here/Content"
+case $mode in package | full) (cd "$here" && $node bundled.ts begin) ;; esac
+stage
 # The editor needs the code too: it makes the level, and cooks it
 changed editor "$here/Source" "$project" && again=1 || again=
 if [ -n "$again" ] || [ ! -d "$here/Binaries/Mac" ]; then state=$now; build StageAppEditor Development; now=$state; done_with editor; fi

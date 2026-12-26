@@ -7,6 +7,7 @@
 //   node tools/unreal/StageApp/windows.ts plan    uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
 //   node tools/unreal/StageApp/windows.ts day     goes through a whole day, measures the speed and takes pictures, about five minutes. day run: without packaging
 //   node tools/unreal/StageApp/windows.ts drops   what the last log of slow frames says. Control and G in the app starts and ends one
+// From anywhere in the repo: pnpm app opens the packaged app, pnpm bundle packages it.
 // The first time it also builds the stage itself (StageTest), and again when that has changed.
 // UNREAL_ENGINE=<path to the folder Engine> if the Epic Games Launcher does not know the engine.
 // STAGE_SIGNAL, STAGE_SET, STAGE_HOUR, STAGE_TUNING and STAGE_CONFIG work as in app.sh.
@@ -15,6 +16,7 @@ import type { StdioOptions } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { begin, done } from './bundled.ts'
 import { findEngine } from './engine.ts'
 
 const here = import.meta.dirname, at = (...parts: string[]) => path.join(here, ...parts), project = at('StageApp.uproject'), saved = at('Saved'), app = at('App', 'Why Not Stage')
@@ -113,7 +115,7 @@ function makePackage(engine: string) {
   if (status !== 0) failed('Packaging failed', log)
   if (!fs.existsSync(path.join(made, 'StageApp.exe'))) stop(`Unreal made no app, see ${log}`)
   try { remove(app); fs.mkdirSync(path.dirname(app), { recursive: true }); fs.renameSync(made, app) } catch (e) { stop(`The new app is in ${made}. It could not take the place of the old one, which may still be running: ${(e as Error).message}`) }
-  fs.writeFileSync(madeFile(name), now)
+  fs.writeFileSync(madeFile(name), now); done()
   console.log(`Done: ${path.join(app, 'StageApp.exe')}\nTo hand it on, give away the whole folder.`)
 }
 
@@ -164,7 +166,7 @@ function drops(file = lastLog()) {
 
 const [mode = 'package', how] = process.argv.slice(2)
 if (process.platform !== 'win32') stop('This is for Windows. On a Mac: app.sh')
-if (!['run', 'package', 'full', 'drops', ...Object.keys(TRIES)].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 12).map(line => line.replace(/^\/\/ ?/, '')).join('\n'))
+if (!['run', 'package', 'full', 'drops', ...Object.keys(TRIES)].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 10).map(line => line.replace(/^\/\/ ?/, '')).join('\n'))
 fs.mkdirSync(saved, { recursive: true })
 if (mode === 'drops') drops(how)
 else if (mode in TRIES && how !== 'run') test(true, mode as keyof typeof TRIES)
@@ -172,6 +174,7 @@ else {
   const engine = engineHere(), editor = path.join(engine, 'Binaries', 'Win64', 'UnrealEditor.exe')
   if (mode === 'full') remove(at('Content'), at('Intermediate'), at('Binaries'), path.join(saved, 'Cooked'), path.join(saved, 'StagedBuilds'), ...['stage', 'level', 'editor', `code-${config}`].map(madeFile))
   fs.mkdirSync(at('Content'), { recursive: true }); settings(here)
+  if (mode === 'package' || mode === 'full') begin()
   makeStage(editor); buildEditor(engine); makeLevel(engine)
   if (mode === 'run') run(editor, [`"${project}"`, '-game']); else if (mode in TRIES) test(false, mode as keyof typeof TRIES); else makePackage(engine)
 }
