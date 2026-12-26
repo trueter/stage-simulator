@@ -48,6 +48,7 @@ namespace Stage
 			{
 				Now = Drawn = -1;
 				std::lock_guard<std::mutex> Hold(Lock);
+				if (Choice >= 0) continue; // somebody has begun just now
 				Pressed.clear();
 				Waiting.clear();
 				continue;
