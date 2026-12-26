@@ -651,7 +651,7 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	if (!Laser.IsValid() || !Laser->IsThere()) return;
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
-	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
 	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread, tilt and rotation now. Those here come back when it ends, or when somebody changes one"));
 	const int32 Shown = Laser->PatternNow();
 	Its->SetStringField(TEXT("shows"), Shown < 0 ? FString(TEXT("nothing")) : Laser->Patterns()[Shown].ToString());

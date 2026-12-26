@@ -51,6 +51,8 @@ public:
 	/** Passes on what is pressed. What changes the light begins to play live, what is about the tempo does not. The light answers a few frames later. */
 	void Press(Stage::Press What, double Value = 1);
 	const Stage::LiveNow& PlayNow() const { return Playing; }
+	/** The steady light to walk and work by shows. The laser is dark meanwhile, as on the stage page. */
+	bool IsSafeLight() const { return bPlayed && Playing.Safe > 0; }
 	/** Why some of that has nothing to do now, for people, or empty. */
 	FText LookNote() const;
 	/** Leaves the light as it is until it is called with false. */

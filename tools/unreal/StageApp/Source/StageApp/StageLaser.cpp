@@ -130,7 +130,7 @@ void AStageLaser::Set(ELaserPart Part, double Value)
 	Its.*LaserNumbers[int32(Part)] = FMath::Clamp(Limits.Least + FMath::RoundToDouble((Value - Limits.Least) / Limits.Step) * Limits.Step, Limits.Least, Limits.Most);
 }
 
-bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && Show->IsDataArriving(); }
+bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsDataArriving() || Show->IsSafeLight()); }
 
 void AStageLaser::Tick(float Seconds)
 {

@@ -259,7 +259,7 @@ What the page has in its Lights panel, for all light demos: brightness and speed
 
 ## Playing live
 
-The Live panel of the page, with the same levels, looks, accents and moments, for whoever stands at the app while music plays. Everything that moves with the lights then goes at the speed of the music: also the laser, the mirror balls and the dancers. The dancers do not hit the beat itself.
+The Live panel of the page, with the same levels, looks, accents and moments, for whoever stands at the app while music plays. Everything that moves with the lights then goes at the speed of the music: also the laser, the mirror balls and the dancers. The dancers do not hit the beat itself. The safe light also turns the laser off.
 
 - The first button that changes the light begins it. It ends [the demo flight](#the-demo-flight). A light demo, a pattern, the flight or light data from outside end it, and the demo from before comes back.
 - The page and the app run the same code, `packages/lights/src/live-play.ts`. [How it works](../../../README.md#playing-live).

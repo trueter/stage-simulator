@@ -189,7 +189,7 @@ export function addTools(server: McpServer) {
     inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those that would be out at this time of day') }), annotations: CHANGES,
   }, ({ percent }) => answer(async () => say(await ask('animals', { share: percent / 100 }))))
   server.registerTool('set_laser', {
-    description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives. This only changes the picture: nothing is sent to a real laser.',
+    description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives and while play_live shows the safe light. This only changes the picture: nothing is sent to a real laser.',
     inputSchema: z.object({
       on: z.boolean().optional(), pattern: z.string().optional().describe('One of the patterns that get_status lists, such as "Cone"'), colour: z.string().optional().describe('One of the colours that get_status lists, such as "Rainbow"'),
       beams: laserNumber('beams', 'How many. Liquid sky and Tunnel are one sheet of light and take no notice'), spread: laserNumber('spread', 'Degrees from the first beam to the last'), tilt: laserNumber('tilt', 'Degrees up, or down if negative'), rotation: laserNumber('turn', 'Degrees a second that the pattern turns round its middle: clockwise as the audience sees it, the other way round if negative, 0 is off. Until somebody sets it, Cone and Cross turn and the others do not'),

@@ -47,7 +47,7 @@ public:
 	bool IsThere() const { return Pass.IsValid(); }
 	bool IsOn() const { return Its.bOn; }
 	void TurnOn(bool bOn) { Its.bOn = bOn; }
-	/** It is on, but dark, because live light data runs the lights and has nothing to say about the laser. */
+	/** It is on, but dark: live light data runs the lights and has nothing to say about the laser, or somebody plays live and shows the safe light. */
 	bool IsHeldBack() const;
 
 	const TArray<FText>& Patterns() const { return PatternNames; }
