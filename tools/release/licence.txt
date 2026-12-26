@@ -11,4 +11,6 @@ You may use this app free of charge. By using it you agree to the following.
 2. As far as the law allows, its makers and Epic Games, Inc. are not liable for any damage or loss that comes from the app or from the Unreal Engine code in it, or from using them or not being able to use them.
 3. You may use the Unreal Engine code only as a part of this app. You may not take it out, or take it apart, except where the law allows that in spite of this agreement.
 
+These terms are for the app as you download it. The source code that its makers wrote is also available under the MIT license, at https://github.com/trueter/stage-simulator. Nothing above limits what that license allows with the source code. It does not cover the Unreal Engine, nor the design of the stage.
+
 Many sizes in the model are assumed, not measured. Do not build, rig or wire anything after the app alone.

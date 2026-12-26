@@ -1,0 +1,28 @@
+# What the MIT license covers
+
+The code in this repo is under the [MIT license](LICENSE). Anyone may use, change and share it, also commercially, as long as the copyright line and the license text stay with it.
+
+## Not under the MIT license
+
+These stay with their owners, and all rights are reserved. Ask before you use them outside this project.
+
+- **The Why Not design**: how the stage looks, its name, its sign and its emblem, also where the code, the exported files, the app's icon or a picture show them. The code that draws the stage is MIT, the design that it draws is not.
+- **The design of the prayer grove**, in the same way.
+- **Pictures and files in `events/afrikaburn-2027/stages/why-not/reference/`**: the design pictures, the two photos of the Tankwa Karoo and the files of the earlier light show.
+- **Pictures of the stages**: `poster-wide.webp` and `poster-tall.webp` in the folders of the two events, `tools/bridge/preview.png` and `tools/unreal/pictures/`.
+
+`events/starter` is an example to copy, and is MIT as a whole.
+
+## The streets of AfrikaBurn
+
+The lines in `events/afrikaburn-2027/site/roads-data.ts`, and the points in `events/afrikaburn-2027/site/roads/` that they come from, were traced from an aerial photo from Google. The photo is not in this repo. **We do not license these lines to anyone**, because Google's terms may limit what can be done with them. If you reuse the code, leave them out or bring your own.
+
+## From others
+
+- [three.js](https://threejs.org) and the other packages that `pnpm install` fetches have their own licenses. A built page lists those of the code inside it in `licenses.md`.
+- The formula for the heart in `tools/unreal/StageApp/Shaders/Fire.ush` is by [Inigo Quilez](https://iquilezles.org/articles/distfunctions2d).
+- Unreal Engine belongs to Epic Games and is not in this repo. The app that you can download contains parts of it, and has [its own terms](tools/release/licence.txt).
+
+## If you contribute
+
+What you add to the code comes under the same MIT license, and you keep the copyright to it. Add only what is yours, or what its license lets us use, and name the source here.
