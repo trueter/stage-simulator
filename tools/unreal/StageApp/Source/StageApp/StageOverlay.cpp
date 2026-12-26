@@ -349,9 +349,8 @@ TSharedRef<SWidget> SStageOverlay::Button(const FText& Words, TFunction<void()> 
 
 TSharedRef<SWidget> SStageOverlay::News()
 {
-	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9))
+	return SAssignNew(NewsBox, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9))
 		.Visibility_Lambda([this] { return Update && Update->IsToSay() && Clear > 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-		.RenderOpacity_Lambda([this] { return Clear; })
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
@@ -410,6 +409,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
+	NewsBox->SetRenderOpacity(Clear);
 	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
 	Measure(Now);
 	LogShown = FMath::Max(0., LogShown - Seconds);

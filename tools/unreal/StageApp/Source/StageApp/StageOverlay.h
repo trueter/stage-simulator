@@ -125,7 +125,7 @@ private:
 	FText Line;
 	FButtonStyle Look;
 	FSlateBrush Panel;
-	TSharedPtr<SWidget> Note, Corner, Bar;
+	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
 	FSlateBrush StillBrush;
