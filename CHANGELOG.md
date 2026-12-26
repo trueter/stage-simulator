@@ -6,6 +6,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 ## Not released yet
 
+- The cats fly, between the people and over their heads, with the rainbow behind them. Before, they ran on the ground.
 - The code is under the [MIT license](LICENSE). [NOTICE.md](NOTICE.md) says what it leaves out.
 
 **Known**

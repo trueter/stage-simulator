@@ -661,7 +661,7 @@ void FStageControl::AnimalsStatus(FJsonObject& Out) const
 	for (const FStageAnimals& Kind : Animals->Kinds())
 	{
 		TArray<TSharedPtr<FJsonValue>> All;
-		for (const FVector2D& Place : Kind.Places) All.Add(MakeShared<FJsonValueArray>(Metres(FVector(Place.X, Place.Y, 0) * 100)));
+		for (const FVector& Place : Kind.Places) All.Add(MakeShared<FJsonValueArray>(Metres(Place * 100)));
 		Its->SetArrayField(Kind.Name, All);
 	}
 	Out.SetObjectField(TEXT("animals"), Its);
