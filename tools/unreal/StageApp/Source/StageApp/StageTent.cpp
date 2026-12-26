@@ -20,12 +20,17 @@
 
 #define LOCTEXT_NAMESPACE "StageTent"
 
-static TAutoConsoleVariable<float> TentLight(TEXT("stage.TentLight"), 1, TEXT("How much light the video on the tent throws down on the stage. 1: as on the page. 0: none, to find out what it costs."));
+static TAutoConsoleVariable<float> TentLight(TEXT("stage.TentLight"), 1, TEXT("How much even light the video on the tent and the LEDs throw down on the stage. 1: as on the page. 0: none, to find out what it costs."));
 
 namespace
 {
-	// The lit cloth as one flat, glowing area under the roof, in centimetres: along the stage, across it, and how high. It shines only down, so the tent itself does not change.
-	constexpr float Long = 1200, Wide = 1000, High = 390, Middle = 200;
+	// The lit cloth as one flat, glowing area under the roof, in centimetres. It shines only down.
+	/** From the back of the tent towards the audience (Y), and from left to right (X). */
+	constexpr float Long = 1200, Wide = 1000;
+	/** Where its middle is on Y. */
+	constexpr float Middle = 200;
+	/** How far it hangs below the lowest point of the roof. Without shadows it would light the top of any cloth that hangs lower. */
+	constexpr float Below = 8;
 	/** Share of the light of an endless area that reaches the floor under the middle of this one. */
 	constexpr float Reaches = .7f;
 }
@@ -54,14 +59,16 @@ FString AStageTent::Begin(AStageShow* InShow, AStageSky* InSky)
 
 	UMaterialInterface* Paint = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Tent.M_Tent"));
 	if (!Paint) return TEXT("The level is older than this app and has no video on the tent yet. Make it again with app.sh");
+	float High = 0;
 	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
 	{
 		UStaticMeshComponent* Part = It->GetStaticMeshComponent();
 		if (!Part->GetStaticMesh() || !Part->GetStaticMesh()->GetName().StartsWith(TEXT("tent_"))) continue;
 		if (!Cloth) Cloth = UMaterialInstanceDynamic::Create(Paint, this);
 		Part->SetMaterial(0, Cloth);
+		if (Part->GetStaticMesh()->GetName().StartsWith(TEXT("tent_roof"))) High = float(Part->Bounds.Origin.Z - Part->Bounds.BoxExtent.Z) - Below; // not tent_back, which reaches the ground
 	}
-	if (Cloth)
+	if (High > 0)
 	{
 		Down = NewObject<URectLightComponent>(this);
 		Down->SetMobility(EComponentMobility::Movable);
@@ -114,13 +121,14 @@ void AStageTent::Tick(float Seconds)
 		}
 		Cloth->SetScalarParameterValue(TEXT("Flowed"), float(Flowed));
 	}
-	const float Top = FMath::Max3(Spill.R, Spill.G, Spill.B) * TentLight.GetValueOnGameThread();
+	const FLinearColor Given = Spill + Leds;
+	const float Peak = FMath::Max3(Given.R, Given.G, Given.B), Top = Peak * TentLight.GetValueOnGameThread();
 	if (Down)
 	{
 		Down->SetVisibility(Top > 1e-4f);
 		if (Top > 1e-4f)
 		{
-			Down->SetLightColor(Spill / FMath::Max3(Spill.R, Spill.G, Spill.B), false);
+			Down->SetLightColor(Given / Peak, false);
 			Down->SetIntensity(Top * Sky->Candela() * (Long / 100) * (Wide / 100) / (UE_PI * Reaches)); // from the light that arrives to the candela of an area that gives it
 		}
 	}
