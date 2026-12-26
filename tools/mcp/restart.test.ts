@@ -1,0 +1,97 @@
+import { spawn, spawnSync } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import { once } from 'node:events'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createInterface } from 'node:readline'
+import { test } from 'node:test'
+import type { TestContext } from 'node:test'
+import assert from 'node:assert/strict'
+import { swap } from '../unreal/StageApp/bundled.ts'
+import { toStart } from './restart.ts'
+
+const APP = path.join(import.meta.dirname, '../unreal/StageApp')
+const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-restart-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })); return folder }
+
+/** Stands in for the app, in a process of its own that closes and can be started again. It answers from steps.json, one step for each time it is asked why. */
+const FAKE = `
+import fs from 'node:fs'; import net from 'node:net'; import path from 'node:path'; import { createInterface } from 'node:readline'
+const folder = process.env.STAGE_CONTROL, log = line => fs.appendFileSync(path.join(folder, 'log'), line + '\\n'); log(['start', ...process.argv.slice(2)].join(' '))
+const steps = JSON.parse(fs.readFileSync(path.join(folder, 'steps.json'), 'utf8')), mark = path.join(folder, 'restart.json')
+const server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => {
+  if (!known) { known = line === 'secret'; return }
+  const ask = JSON.parse(line); if (ask.cancel) log('cancel'); const step = ask.why ? steps.length > 1 ? steps.shift() : steps[0] : 'nobody'; if (ask.why) log('ask ' + ask.name + ': ' + ask.why)
+  socket.write(JSON.stringify({ ok: true, step, next: 'It ' + step, pid: process.pid, version: '1.2.3', program: process.execPath, words: [process.argv[1], '-StageResume'] }) + '\\n')
+  if (step === 'closes') setTimeout(() => { fs.rmSync(mark); process.exit() }, 200)
+}) })
+server.listen(0, '127.0.0.1', () => { fs.writeFileSync(mark, JSON.stringify({ port: server.address().port, token: 'secret' })); console.log('open') }); setTimeout(() => process.exit(), 60_000)
+`
+async function fakeApp(t: TestContext, steps: string[]) {
+  const folder = newFolder(t), program = path.join(folder, 'app.mjs'), env = { ...process.env, STAGE_CONTROL: folder }
+  fs.writeFileSync(program, FAKE); fs.writeFileSync(path.join(folder, 'steps.json'), JSON.stringify(steps))
+  const app = spawn(process.execPath, [program], { env, stdio: ['ignore', 'pipe', 'inherit'] }); await once(app.stdout, 'data')
+  t.after(async () => { app.kill(); try { const { port } = JSON.parse(fs.readFileSync(path.join(folder, 'restart.json'), 'utf8')); assert.ok(port) } catch { /* closed */ } })
+  const log = () => fs.readFileSync(path.join(folder, 'log'), 'utf8').trim().split('\n')
+  return { folder, env, app, log }
+}
+/** An agent: asks in a process of its own, so that each has its own name. Every line on its input is another call. */
+function agent(t: TestContext, env: NodeJS.ProcessEnv) {
+  const code = `import { restart, cancel } from ${JSON.stringify(new URL('./restart.ts', import.meta.url).href)}; import { createInterface } from 'node:readline'
+for await (const line of createInterface({ input: process.stdin })) { const q = JSON.parse(line); try { console.log(JSON.stringify(q.cancel ? await cancel() : await restart(q, q.longest))) } catch (e) { console.log(JSON.stringify({ error: e.message })) } }`
+  const child: ChildProcess = spawn(process.execPath, ['--input-type=module', '-e', code], { env, stdio: ['pipe', 'pipe', 'inherit'] }); t.after(() => child.kill())
+  const lines = createInterface({ input: child.stdout! })[Symbol.asyncIterator]()
+  return async (question: object) => { child.stdin!.write(JSON.stringify(question) + '\n'); return JSON.parse((await lines.next()).value!) }
+}
+
+test('the app closes and starts again, with the words it gave', { timeout: 40_000 }, async t => {
+  const { env, log, folder } = await fakeApp(t, ['waits', 'counts', 'closes']), ask = agent(t, env)
+  const out = await ask({ name: 'Tester', why: 'A new build', longest: 30_000 }); assert.equal(out.over, 'done', out.text); assert.match(out.text, /restarted, version 1\.2\.3/)
+  assert.deepEqual(log().filter(line => line.startsWith('start')), ['start', 'start -StageResume']); assert.ok(log().includes('ask Tester: A new build'))
+  const { port, token } = JSON.parse(fs.readFileSync(path.join(folder, 'restart.json'), 'utf8')); assert.ok(port && token)
+})
+
+test('an agent need not wait, and hears later how it went', { timeout: 40_000 }, async t => {
+  const { env, log } = await fakeApp(t, ['waits', 'waits', 'waits', 'later']), ask = agent(t, env), question = { name: 'Tester', why: 'A new build' }
+  const first = await ask({ ...question, longest: 500 }); assert.equal(first.over, 'no'); assert.match(first.text, /stays in the app/)
+  const other = await agent(t, env)({ name: 'Other', why: 'Me too', longest: 500 }); assert.match(other.error, /Tester asks for a restart already/)
+  await new Promise(done => { setTimeout(done, 5000) })
+  const second = await ask({ name: 'Tester', why: 'In other words', longest: 500 }); assert.equal(second.over, 'later'); assert.match(second.text, /It later/)
+  assert.equal(log().filter(line => line.startsWith('start')).length, 1); assert.ok(!log().some(line => line.includes('other words')))
+})
+
+test('a question can be taken back', { timeout: 40_000 }, async t => {
+  const { env, log } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 })
+  assert.equal(await ask({ cancel: true }), 'Taken back.'); await new Promise(done => { setTimeout(done, 2500) })
+  assert.ok(log().includes('cancel')); const asked = log().length; await new Promise(done => { setTimeout(done, 1500) }); assert.equal(log().length, asked)
+})
+
+test('an app that the person closes meanwhile stays closed', { timeout: 40_000 }, async t => {
+  const { env, app, log } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 }); app.kill()
+  const out = await ask({ name: 'Tester', why: 'A new build', longest: 20_000 }); assert.equal(out.over, 'done'); assert.match(out.text, /not opened again/); assert.equal(log().filter(line => line.startsWith('start')).length, 1)
+})
+
+test('without an app the agent hears it at once', { timeout: 20_000 }, async t => {
+  const out = await agent(t, { ...process.env, STAGE_CONTROL: newFolder(t) })({ name: 'Tester', why: 'A new build', longest: 10_000 }); assert.match(out.error, /does not run|before restarts were built/)
+})
+
+test('the right program starts on each system', t => {
+  assert.deepEqual(toStart('/a b/Why Not Stage.app/Contents/MacOS/StageApp', ['-StageResume'], undefined, 'darwin'), ['open', ['-n', '/a b/Why Not Stage.app', '--args', '-StageResume']])
+  assert.deepEqual(toStart('/UE/UnrealEditor.app/Contents/MacOS/UnrealEditor', ['-game', '-x'], '/r/StageApp.uproject', 'darwin')[1].slice(2), ['--args', '/r/StageApp.uproject', '-game', '-x'])
+  const folder = newFolder(t).replaceAll('\\', '/'), inner = `${folder}/StageApp/Binaries/Win64/StageApp-Win64-Shipping.exe`
+  assert.deepEqual(toStart(inner, [], undefined, 'win32'), [inner, []])
+  fs.writeFileSync(path.join(folder, 'Why Not Stage.exe'), ''); assert.equal(path.basename(toStart(inner, [], undefined, 'win32')[0]), 'Why Not Stage.exe')
+})
+
+test('a newer app takes the place of the old one, or the old one stays', t => {
+  const folder = newFolder(t), at = (...parts: string[]) => path.join(folder, ...parts), put = (name: string, text: string) => { fs.mkdirSync(at(name), { recursive: true }); fs.writeFileSync(at(name, 'app'), text) }
+  put('new', '1'); swap(at('new'), at('App', 'It'), at('Saved', 'Before')); assert.equal(fs.readFileSync(at('App', 'It', 'app'), 'utf8'), '1')
+  put('new', '2'); swap(at('new'), at('App', 'It'), at('Saved', 'Before')); assert.equal(fs.readFileSync(at('App', 'It', 'app'), 'utf8'), '2'); assert.ok(!fs.existsSync(at('Saved', 'Before')) && !fs.existsSync(at('new')))
+  assert.throws(() => swap(at('not there'), at('App', 'It'), at('Saved', 'Before'))); assert.equal(fs.readFileSync(at('App', 'It', 'app'), 'utf8'), '2')
+})
+
+const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32'
+test('the app restarts only when it may', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, t => {
+  const program = path.join(newFolder(t), 'restart'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/restart.cpp'), path.join(APP, 'Source/StageApp/RestartAsk.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
+  const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout)
+})

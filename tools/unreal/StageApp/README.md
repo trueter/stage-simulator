@@ -61,6 +61,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | Tool | What it does |
 | --- | --- |
 | `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |
+| `restart_app` | Asks in the open app for [a restart](#a-restart-for-an-agent), for example into a new build |
 | `begin_work`, `next_step`, `finish_work` | Takes control under a name, with a goal and steps, says which step it is at, and gives control up |
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
@@ -83,6 +84,18 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 - It never sends anything to real lights. Colours are refused while light data arrives, because that would take over at once.
 - One agent controls the app at a time. Another one is told who has it, and can only look meanwhile: the status, a picture of what is on the screen, a setting. Control ends when the agent does. After two minutes of silence the next agent may take over. Agents that share one MCP server, such as subagents of one session, count as one.
 - `Source/StageApp/ControlDoor` takes the connections and knows nothing about Unreal, so `tools/mcp/mcp.test.ts` checks it without. So does `ControlTurn`, which knows whose turn it is. `SControlBox` is the box. `StageControl` answers the questions, `tools/mcp/tools.ts` has the tools. New features need both, see [AGENTS.md](../../../AGENTS.md#agents-and-the-app).
+
+### A restart for an agent
+
+An agent never closes an app that a person has opened. It asks in the app with `restart_app`, and anybody can do the same in a terminal with `pnpm app restart "why"`. A box in the middle of the window shows who asks and why:
+
+- **Restart now** closes the app and starts it again at once. **Later** keeps it open, and nobody can ask again for 15 minutes.
+- Without an answer it waits until nobody has touched the app for 5 minutes, then counts down 60 seconds and restarts. Any touch of the app ends the countdown. It never restarts by itself while light data arrives, or while another agent controls the app.
+- It comes back with the same view, time of day, light demo, settings, demo flight, sandworms, pause or plan mode, and agents have access afterwards if they had it before. Colours that an agent gave to lights are lost.
+
+`pnpm bundle` works while the app is open. The new app then waits in `Saved/New`, and takes the place of the old one at the next restart or start.
+
+The app always listens for this one question on this computer, also when agents have no access. It has a door and a token of its own for that, `restart.json` beside `control.json`, and answers with its version and how the question stands. `RestartAsk` decides when it restarts, and has the times at its top. `tools/mcp/restart.ts` asks, waits until the app has closed, swaps the apps and starts the new one. It does that in a process of its own, and if that ends, the app forgets the question and stays open. `resume.json` keeps what the app showed.
 
 ## Two ways to run it
 

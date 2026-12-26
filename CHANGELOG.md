@@ -6,7 +6,9 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 ## Not released yet
 
-Nothing yet.
+**New**
+
+- An agent can ask for a restart of the app, for example into a new version it has built. A box says who asks and why, with Restart now and Later. If nobody has touched the app for 5 minutes, it counts down a minute and restarts by itself, but never while light data arrives. It comes back with the same view and settings.
 
 ## 0.1.2, 26 December 2026
 

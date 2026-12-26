@@ -32,6 +32,9 @@ public:
 	/** The words of the button for that, such as "Update (29 MB)", "41%" or "Restart now". */
 	FText GoWords() const;
 
+	/** The words behind the app's name, so that it can start again as it did this time. */
+	static TArray<FString> Words();
+
 	/** What is new in it. */
 	static FString Page();
 	/** The file for this system. */
