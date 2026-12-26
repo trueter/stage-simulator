@@ -17,7 +17,7 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Light settings | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
-| M, or Play live | Opens the panel for [playing the lights live](#playing-live). While it is open or somebody plays: J taps the beat, U builds, I drops |
+| M, or Play live | Opens the panel for [playing the lights live](#playing-live). While it is open or somebody plays: J taps the beat, U builds, I drops, X shows the [debug view](#listening-to-music) |
 | T, or Time of day | Clock, clouds, haze and how many [people](#the-people) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
@@ -66,7 +66,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
 | `set_light_settings` | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
-| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments and the safe light |
+| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments and the safe light. Lets the lights [listen to music](#listening-to-music), and opens the debug view |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
@@ -283,6 +283,19 @@ The Live panel of the page, with the same levels, looks, accents and moments, fo
 - `LivePanel` has the buttons, and `looks.ts` writes their names into `Content/Data/looks.json`. `DemoPlayer` hands on one press with each frame and says how long ago it was, so a tap counts at its own moment and not at that of the frame. `demos.ts` writes back how things stand, behind the video on the tent.
 
 `live.test.ts` compares the app with the page after every button, also without what the JavaScript engine of Windows does not know.
+
+### Listening to music
+
+The Live panel can also listen, as on the page: it finds the tempo, picks the level, builds and drops by itself, and bass, middle and treble each move their own lights. A level, look or moment that somebody picks holds until "The music picks the level" is pressed again.
+
+- **This computer** is what all its programs play: Spotify, a browser, a DJ program. On a Mac this needs macOS 14.2 or later, and macOS asks once.
+- **Microphone** is the one that the computer uses now. Both systems let people forbid it, and the panel then says where to change that.
+- **Test beat** is a made-up song that nobody hears, to try it out without any sound.
+- **The debug view** (X) shows what arrives, what the app makes of it, what each part of the stage does, how much light the flash limit takes away, and the last things that happened and why.
+- Nothing is saved, and nothing leaves the computer. Playing a music file is only on the page.
+- With `./app.sh run` on a Mac only the test beat works: macOS lets a program listen only if its Info.plist says what for, and there that is the one of the editor.
+
+`SoundIn` gets the sound, through a tap of Core Audio on a Mac (`Mac/SoundIn.mm`) and WASAPI on Windows (`Windows/SoundIn.cpp`). `DemoPlayer` puts it into the next frame for `demos.ts`, which runs the page's own code, `packages/lights/src/listen.ts`, and writes back what `HearsView` draws. `Tests/sound.cpp` listens without Unreal and prints what came. The limits were set with made-up music; how it does with real songs is not known yet.
 
 ## The demo flight
 

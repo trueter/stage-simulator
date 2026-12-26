@@ -19,6 +19,7 @@
 #include "ProcessorTime.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "FlightPanel.h"
+#include "HearsView.h"
 #include "LaserPanel.h"
 #include "LivePanel.h"
 #include "LooksPanel.h"
@@ -149,6 +150,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[News()]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)
+			[
+				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 11)).Visibility_Lambda([this] { return Show.IsValid() && Show->bDebugs ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				[
+					SNew(SHearsView, InShow)
+				]
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
 		[
@@ -388,7 +396,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
-		{LOCTEXT("LiveKeys", "M, then J, U and I"), LOCTEXT("LiveWhat", "Play the lights live: tap the beat, build, drop")},
+		{LOCTEXT("LiveKeys", "M, then J, U, I and X"), LOCTEXT("LiveWhat", "Play the lights live or let them listen: tap the beat, build, drop, debug view")},
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
 		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
@@ -641,6 +649,7 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		if (Key == EKeys::J) Show->Press(Stage::Press::Tap);
 		if (Key == EKeys::U) Show->Press(Stage::Press::Build, Show->PlayNow().Building > 0 ? 0 : 1);
 		if (Key == EKeys::I) Show->Press(Stage::Press::Drop);
+		if (Key == EKeys::X) Show->bDebugs = !Show->bDebugs;
 	}
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)

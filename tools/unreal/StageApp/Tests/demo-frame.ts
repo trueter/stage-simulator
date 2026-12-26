@@ -2,7 +2,7 @@
 import vm from 'node:vm'
 import { demoScript } from '../app.ts'
 
-export const TENT_BYTES = 44, LIVE_BYTES = 52, CHOICE_BYTES = 128 // Tent, LiveNow and Choices in DemoScript.h
+export const TENT_BYTES = 44, LIVE_BYTES = 52, HEARD_BYTES = 544, CHOICE_BYTES = 128, SOUND_BYTES = 32 + 8192 * 4 // Tent, LiveNow, Heard, Choices and SoundLot in DemoScript.h
 /** Takes away what JavaScript has learnt since 2017, because the engine of Windows does not know it. */
 export const OLD = `for (const [its, names] of [[Array.prototype, 'flat flatMap at findLast findLastIndex toSorted toReversed toSpliced with'], [Object, 'fromEntries hasOwn groupBy'], [String.prototype, 'at matchAll replaceAll trimStart trimEnd'], [Object.getPrototypeOf(Uint8Array.prototype), 'at findLast findLastIndex toSorted toReversed with'], [Promise, 'allSettled any withResolvers']]) for (const name of names.split(' ')) delete its[name];`
 
@@ -11,13 +11,20 @@ export interface Choices { level: number; spirals: number; poles: number; wireTi
 /** In the order of LiveNow. */
 const LIVE = ['on', 'level', 'look', 'moment', 'build', 'building', 'safe', 'auto', 'bpm', 'known', 'taps', 'beat', 'held'] as const
 
+/** In the order of Heard, up to the bands. */
+const HEARD = ['arrives', 'loud', 'silent', 'bass', 'middle', 'treble', 'kicks', 'bpm', 'sure', 'strength', 'loudness', 'low', 'high', 'gap', 'follows', 'moves', 'lost'] as const
+/** The next sound, as in SoundLot. from: a place in SoundFrom. */
+export interface Sound { from: number; rate?: number; samples?: Float32Array; ago?: number }
+
 /** old: OLD, or nothing. */
 export async function demoPlayer(size: number, windows = false, old = '') {
   const demos = vm.runInNewContext(`${old}${await demoScript(windows)};demos`)
   /** Nothing is chosen but for what is in more, and all clocks are alike. */
-  return (choice: number, t: number, more: Partial<Choices> = {}) => {
-    const frame = new Uint8Array(size + TENT_BYTES + LIVE_BYTES + CHOICE_BYTES), c: Choices = { level: 1, spirals: 0, poles: 0, wireTime: t, turn: .5, logo: 0, logoWay: 1, edge: 0, edgeWay: -1, signTime: t, clock: t, flashes: 3, live: 0, pressed: 0, value: 0, ago: 0, ...more }
-    frame.set(new Uint8Array(new Float64Array([c.level, c.spirals, c.poles, c.wireTime, c.turn, c.logo, c.logoWay, c.edge, c.edgeWay, c.signTime, c.clock, c.flashes, c.live, c.pressed, c.value, c.ago]).buffer), size + TENT_BYTES + LIVE_BYTES)
-    const shows: number = demos.draw(choice, t, frame), now = new Float32Array(frame.slice(size + TENT_BYTES, size + TENT_BYTES + LIVE_BYTES).buffer); return { live: Object.fromEntries(LIVE.map((k, i) => [k, now[i]])) as Record<typeof LIVE[number], number>, shows, lights: frame.slice(0, size), tent: new Float32Array(frame.slice(size, size + TENT_BYTES).buffer) }
+  return (choice: number, t: number, more: Partial<Choices> = {}, sound: Sound = { from: 0 }) => {
+    const frame = new Uint8Array(size + TENT_BYTES + LIVE_BYTES + HEARD_BYTES + CHOICE_BYTES + SOUND_BYTES), c: Choices = { level: 1, spirals: 0, poles: 0, wireTime: t, turn: .5, logo: 0, logoWay: 1, edge: 0, edgeWay: -1, signTime: t, clock: t, flashes: 3, live: 0, pressed: 0, value: 0, ago: 0, ...more }
+    frame.set(new Uint8Array(new Float64Array([c.level, c.spirals, c.poles, c.wireTime, c.turn, c.logo, c.logoWay, c.edge, c.edgeWay, c.signTime, c.clock, c.flashes, c.live, c.pressed, c.value, c.ago]).buffer), size + TENT_BYTES + LIVE_BYTES + HEARD_BYTES)
+    const { from, rate = 48_000, samples = new Float32Array(0), ago = 0 } = sound, lot = size + TENT_BYTES + LIVE_BYTES + HEARD_BYTES + CHOICE_BYTES; frame.set(new Uint8Array(new Float64Array([from, rate, samples.length, ago]).buffer), lot); frame.set(new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength), lot + 32)
+    const shows: number = demos.draw(choice, t, frame), now = new Float32Array(frame.slice(size + TENT_BYTES, size + TENT_BYTES + LIVE_BYTES).buffer); const at = size + TENT_BYTES + LIVE_BYTES, hears = new Float32Array(frame.slice(at, at + 208).buffer), words = (from: number, long: number) => Buffer.from(frame.slice(at + from, at + from + long)).toString().split('\0')[0]
+    return { heard: { ...Object.fromEntries(HEARD.map((k, i) => [k, hears[i]])) as Record<typeof HEARD[number], number>, bands: hears.slice(17, 41), zones: hears.slice(41, 49), trouble: hears[49], told: hears[50], byHand: hears[51], words: words(208, 160), what: words(368, 160), sign: words(528, 16) }, live: Object.fromEntries(LIVE.map((k, i) => [k, now[i]])) as Record<typeof LIVE[number], number>, shows, lights: frame.slice(0, size), tent: new Float32Array(frame.slice(size, size + TENT_BYTES).buffer) }
   }
 }

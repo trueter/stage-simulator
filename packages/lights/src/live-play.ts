@@ -17,6 +17,7 @@ export const PRESSES = [
   'drop', 'safe', // 1 on, 0 off
   'tap', 'bpm', 'times', // beats a minute; 2 or .5
   'auto', // 1: changes the look by itself
+  'follow', // 1: the music picks level, build and drop. 0: they stay until somebody picks others
 ] as const
 export type Press = typeof PRESSES[number]
 
@@ -76,6 +77,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
     else if (what === 'tap') tempo.tap(at)
     else if (what === 'bpm') tempo.set(value)
     else if (what === 'times') tempo.times(value)
+    else if (what === 'follow') follows = value > 0
   }
 
   return {

@@ -19,6 +19,8 @@ struct FLivePlan
 	};
 	TArray<FEntry> Levels, Moments, Accents;
 	double Slowest = 50, Fastest = 200; // beats a minute
+	TArray<float> Steps; // from which strength of the music on, 0 to 1, it gets the second level, the third and so on
+	TArray<FString> Zones; // the parts of the stage that light up together
 };
 
 class FLightLook

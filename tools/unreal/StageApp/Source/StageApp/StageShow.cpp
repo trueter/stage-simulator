@@ -102,6 +102,7 @@ void AStageShow::Begin(const FStageData& InData)
 
 void AStageShow::EndPlay(const EEndPlayReason::Type Reason)
 {
+	Sound.Reset(); // before the Player, which it calls
 	Receiver.Reset(); // both wait for their threads
 	Player.Reset();
 	OneShader.Reset();
@@ -123,7 +124,18 @@ void AStageShow::Tick(float Seconds)
 		bPainted = false;
 		Show(Newest);
 	}
-	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing)) Show(Newest);
+	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing, Hears)) Show(Newest);
+	for (const Stage::DemoPlayer::Event& One : Player->Events())
+	{
+		if (Happened.Num() >= 7) Happened.RemoveAt(0);
+		Happened.Add({FDateTime::Now().ToString(TEXT("%H:%M:%S")), UTF8_TO_TCHAR(One.What.c_str()), UTF8_TO_TCHAR(One.Sign.c_str()), One.bByHand});
+		Events++;
+	}
+	if (const FString Trouble = Sound ? FString(UTF8_TO_TCHAR(Sound->Problem().c_str())) : FString(); !Trouble.IsEmpty())
+	{
+		Listen(Stage::SoundFrom::Nothing);
+		SoundTrouble = FText::FromString(Trouble);
+	}
 }
 
 const TArray<FText>& AStageShow::Demos()
@@ -138,7 +150,7 @@ void AStageShow::PlayLive(bool bOn)
 	if (bOn == bPlayed || !Player) return;
 	bPlayed = bOn;
 	Player->PlayLive(bOn);
-	if (!bOn) return;
+	if (!bOn) return Listen(Stage::SoundFrom::Nothing);
 	Picking++; // the demo flight sees that and ends
 	PatternPicks = Looks.Picks();
 	bLive = bPainted = false;
@@ -146,10 +158,35 @@ void AStageShow::PlayLive(bool bOn)
 	Player->Play(bPaused ? -1 : Choice);
 }
 
+void AStageShow::Listen(Stage::SoundFrom From)
+{
+	if (!Player) return;
+	Sound.Reset();
+	SoundTrouble = FText();
+	Source = From;
+	if (From != Stage::SoundFrom::Nothing) PlayLive(true);
+	Player->ListenTo(From);
+	if (From == Stage::SoundFrom::Computer || From == Stage::SoundFrom::Microphone)
+		Sound = MakeUnique<Stage::SoundIn>(From, [To = Player.Get()](const float* Samples, size_t Count, double Rate) { To->Hear(Samples, Count, Rate); });
+}
+
+FText AStageShow::SoundSays(bool& bWrong) const
+{
+	bWrong = !SoundTrouble.IsEmpty();
+	if (bWrong) return SoundTrouble;
+	if (Source == Stage::SoundFrom::Nothing) return LOCTEXT("Deaf", "The lights only follow your taps and buttons until you pick what to listen to.");
+	bWrong = Hears.Trouble > 0;
+	const FText Words = Hears.Words[0] ? FText::FromString(UTF8_TO_TCHAR(Hears.Words)) : LOCTEXT("SoundSoon", "Waiting for the sound.");
+#if PLATFORM_MAC
+	if (Hears.Trouble > 1) return FText::Format(LOCTEXT("SoundShut", "{0} macOS also has to allow it, in System Settings under Privacy & Security > {1}."), Words, Source == Stage::SoundFrom::Computer ? LOCTEXT("SoundShutAll", "Screen & System Audio Recording") : LOCTEXT("SoundShutMic", "Microphone"));
+#endif
+	return Words;
+}
+
 void AStageShow::Press(Stage::Press What, double Value)
 {
 	if (!Player) return;
-	if (What != Stage::Press::Tap && What != Stage::Press::Bpm && What != Stage::Press::Times && What != Stage::Press::Auto) PlayLive(true);
+	if (What != Stage::Press::Tap && What != Stage::Press::Bpm && What != Stage::Press::Times && What != Stage::Press::Auto && What != Stage::Press::Follow) PlayLive(true);
 	Player->Give(What, Value);
 }
 

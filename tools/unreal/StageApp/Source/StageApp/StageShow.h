@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "DemoPlayer.h"
 #include "LightLook.h"
+#include "SoundIn.h"
 #include "StageData.h"
 #include "StageShow.generated.h"
 
@@ -51,6 +52,24 @@ public:
 	/** Passes on what is pressed. What changes the light begins to play live, what is about the tempo does not. The light answers a few frames later. */
 	void Press(Stage::Press What, double Value = 1);
 	const Stage::LiveNow& PlayNow() const { return Playing; }
+	/** Lets the lights follow the music that comes from there, and begins to play live. Nothing: they go on with the beat as it was. */
+	void Listen(Stage::SoundFrom From);
+	Stage::SoundFrom ListensTo() const { return Source; }
+	/** What people should know about the sound, and whether something is wrong with it. */
+	FText SoundSays(bool& bWrong) const;
+	const Stage::Heard& HeardNow() const { return Hears; }
+	/** Something that happened while somebody played live, for the debug view. Sign: a short word for it, or empty. */
+	struct FHappened
+	{
+		FString Clock, What, Sign;
+		bool bByHand = false;
+	};
+	/** The last few, the newest at the end. */
+	const TArray<FHappened>& LastEvents() const { return Happened; }
+	/** How many there have been. */
+	uint32 EventCount() const { return Events; }
+	/** The debug view of HearsView.h is open. */
+	bool bDebugs = false;
 	/** The steady light to walk and work by shows. The laser is dark meanwhile, as on the stage page. */
 	bool IsSafeLight() const { return bPlayed && Playing.Safe > 0; }
 	/** Why some of that has nothing to do now, for people, or empty. */
@@ -77,9 +96,15 @@ private:
 	const FStageData* Data = nullptr;
 	TUniquePtr<Stage::Receiver> Receiver;
 	TUniquePtr<Stage::DemoPlayer> Player;
+	TUniquePtr<Stage::SoundIn> Sound; // hands what it hears to the Player, so it ends first
 	std::vector<uint8_t> Newest;
 	Stage::Tent Video;
 	Stage::LiveNow Playing;
+	Stage::Heard Hears;
+	Stage::SoundFrom Source = Stage::SoundFrom::Nothing;
+	FText SoundTrouble;
+	TArray<FHappened> Happened;
+	uint32 Events = 0;
 	FLightLook Looks;
 	TArray<FText> DemoNames;
 	int32 Choice = 0;

@@ -1,4 +1,4 @@
-// The panel for playing the lights live, as on the page: the beat of the music, how strong the light is, build and drop, accents and moments. What the light makes of it is in packages/lights/src/live-play.ts.
+// The panel for playing the lights live, as on the page: the beat of the music, how strong the light is, build and drop, accents and moments, and what to listen to. What the light makes of it is in packages/lights/src/live-play.ts.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -32,6 +32,7 @@ private:
 	Stage::LiveNow Now() const;
 	/** Whether a level or a moment shows, and not the safe light. */
 	bool Shines(int32 Level, int32 Moment) const;
+	Stage::SoundFrom Source() const;
 
 	TWeakObjectPtr<AStageShow> Show;
 	TSharedPtr<class SEditableTextBox> Typed;

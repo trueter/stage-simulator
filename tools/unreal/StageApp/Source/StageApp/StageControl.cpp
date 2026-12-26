@@ -263,6 +263,14 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			}
 			if (Look == INDEX_NONE) Missing = FString::Printf(TEXT("There is no look \"%s\" on that level. The status lists them"), *Wanted);
 		}
+		static const TCHAR* const Sources[] = {TEXT("nothing"), TEXT("computer"), TEXT("microphone"), TEXT("test beat")}; // in the order of SoundFrom
+		int32 Source = INDEX_NONE;
+		if (FString Wanted; Ask.TryGetStringField(TEXT("listen"), Wanted))
+		{
+			for (int32 I = 0; I < UE_ARRAY_COUNT(Sources); I++)
+				if (Wanted == Sources[I]) Source = I;
+			if (Source == INDEX_NONE) Missing = TEXT("The app can listen to the computer, the microphone, the test beat or nothing");
+		}
 		if (!Missing.IsEmpty()) return Missing;
 
 		using Stage::Press;
@@ -270,6 +278,8 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		bool bIt = false;
 		ToStage();
 		Overlay->GoOn();
+		if (Source != INDEX_NONE) Show->Listen(Stage::SoundFrom(Source));
+		if (Ask.TryGetBoolField(TEXT("debug"), bIt)) Show->bDebugs = bIt;
 		if (Ask.TryGetNumberField(TEXT("tempo"), Number)) Show->Press(Press::Bpm, Number);
 		if (Ask.TryGetNumberField(TEXT("times"), Number)) Show->Press(Press::Times, Number);
 		if (Ask.TryGetBoolField(TEXT("tap"), bIt) && bIt) Show->Press(Press::Tap);
@@ -281,6 +291,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("build"), bIt)) Show->Press(Press::Build, bIt);
 		if (Ask.TryGetBoolField(TEXT("drop"), bIt) && bIt) Show->Press(Press::Drop);
 		if (Accent != INDEX_NONE) Show->Press(Press::Accent, Accent);
+		if (Ask.TryGetBoolField(TEXT("follow"), bIt)) Show->Press(Press::Follow, bIt);
 		if (Ask.TryGetBoolField(TEXT("play"), bIt))
 		{
 			if (!bIt) Show->PlayLive(false);
@@ -754,6 +765,33 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 		}
 		Its->SetArrayField(Name, Entries);
 	};
+	const Stage::Heard& Hears = Show->HeardNow();
+	const TSharedRef<FJsonObject> Sound = MakeShared<FJsonObject>();
+	const auto Percent = [&Sound](const TCHAR* Name, float Share) { Sound->SetNumberField(Name, FMath::RoundToInt(Share * 100)); };
+	static const TCHAR* const From[] = {TEXT("nothing"), TEXT("computer"), TEXT("microphone"), TEXT("test beat")};
+	bool bWrong = false;
+	Sound->SetStringField(TEXT("to"), From[int32(Show->ListensTo())]);
+	Sound->SetStringField(TEXT("says"), Show->SoundSays(bWrong).ToString());
+	Sound->SetBoolField(TEXT("somethingIsWrong"), bWrong);
+	Sound->SetBoolField(TEXT("musicPicksTheLevel"), Hears.Follows > 0);
+	Sound->SetBoolField(TEXT("movesTheLights"), Hears.Moves > 0);
+	Sound->SetBoolField(TEXT("debugViewIsOpen"), Show->bDebugs);
+	if (Hears.Arrives > 0)
+	{
+		Sound->SetNumberField(TEXT("decibels"), FMath::RoundToInt(Hears.Loud));
+		Sound->SetNumberField(TEXT("tempoHeard"), FMath::RoundToDouble(Hears.Bpm * 10) / 10);
+		Percent(TEXT("surePercent"), Hears.Sure);
+		Percent(TEXT("strengthPercent"), Hears.Strength);
+		Percent(TEXT("bassPercent"), Hears.Bass);
+		Percent(TEXT("middlePercent"), Hears.Middle);
+		Percent(TEXT("treblePercent"), Hears.Treble);
+		Sound->SetNumberField(TEXT("kicksSoFar"), int32(Hears.Kicks));
+		Sound->SetNumberField(TEXT("secondsWithoutBass"), FMath::RoundToDouble(Hears.Gap * 10) / 10);
+	}
+	TArray<TSharedPtr<FJsonValue>> Last;
+	for (const AStageShow::FHappened& One : Show->LastEvents()) Last.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %s: %s"), *One.Clock, One.bByHand ? TEXT("hand") : TEXT("music"), *One.What)));
+	Sound->SetArrayField(TEXT("lastEvents"), Last);
+	Its->SetObjectField(TEXT("listening"), Sound);
 	List(TEXT("levels"), Buttons.Levels);
 	List(TEXT("moments"), Buttons.Moments);
 	List(TEXT("accents"), Buttons.Accents);

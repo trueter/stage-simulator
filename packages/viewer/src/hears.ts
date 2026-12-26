@@ -1,6 +1,6 @@
 // The debug view of the Live panel: what sound arrives, what the page makes of it, and what the lights do and why. It lies over the picture and only shows, it changes nothing.
 import { BANDS, STEPS, SURE } from '@stage/lights'
-import type { Heard, LiveNow } from '@stage/lights'
+import type { Heard, LiveNow, Note } from '@stage/lights'
 
 /** Seconds that the curves go back. */
 const BACK = 10
@@ -16,15 +16,14 @@ export function debugView(box: HTMLElement) {
   return {
     /** Something happened, to be marked in the curves. Kicks come too often for the list. */
     kick() { kick = true },
-    /** who: the music, a hand, or nobody. */
-    note(who: 'music' | 'hand', what: string, sign = '') {
+    note({ who, what, sign }: Note) {
       const line = document.createElement('li'), time = document.createElement('time'), by = document.createElement('b'); time.textContent = new Date().toTimeString().slice(0, 8); by.textContent = who; by.className = who; line.append(time, by, what); list.prepend(line); while (list.children.length > 7) list.lastChild!.remove(); if (sign) mark = sign
     },
     clear() { past = [] },
     draw(now: number, { live, on, heard, levels, zones, lost, flashes }: DebugNow) {
       const light = zones.reduce((s, z) => s + z.light, 0); brightest = Math.max(light, brightest * .9995, .5); const whole = Math.floor(live.beat)
       past.push({ t: now, bass: heard?.sound.bass ?? 0, mid: heard?.sound.mid ?? 0, high: heard?.sound.high ?? 0, kick, beat: on && whole !== lastBeat, level: on ? live.level : -1, light: light / brightest, lost, mark }); kick = false; mark = ''; lastBeat = whole; while (past.length && past[0].t < now - BACK) past.shift()
-      const W = box.clientWidth - 24, H = 300, sharp = devicePixelRatio; if (canvas.width !== Math.round(W * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
+      const room = (box.parentElement?.clientHeight ?? 999) - 142, W = box.clientWidth - 24, H = room < 300 ? 222 : 300 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
       const half = Math.floor(W * .5) - 8, right = half + 16, rest = W - right
 
       // what arrives

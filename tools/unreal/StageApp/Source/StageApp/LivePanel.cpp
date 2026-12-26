@@ -36,7 +36,21 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	const auto Never = [] { return false; };
 	const FLivePlan& Plan = InShow->Look().Live();
 
-	TArray<TSharedRef<SWidget>> Tempo, Levels, Moves, Accents, Moments;
+	TArray<TSharedRef<SWidget>> Sources, Hearing, Tempo, Levels, Moves, Accents, Moments;
+	const TPair<FText, Stage::SoundFrom> Places[] = {{LOCTEXT("Computer", "This computer"), Stage::SoundFrom::Computer}, {LOCTEXT("Microphone", "Microphone"), Stage::SoundFrom::Microphone}, {LOCTEXT("TestBeat", "Test beat, silent"), Stage::SoundFrom::TestBeat}};
+	for (const TPair<FText, Stage::SoundFrom>& Place : Places)
+		Sources.Add(Args._Button(Place.Key, [this, From = Place.Value, Use = Args._OnUse]
+		{
+			if (Show.IsValid()) Show->Listen(Source() == From ? Stage::SoundFrom::Nothing : From); // a second press ends it
+			Use.ExecuteIfBound();
+		}, [this, From = Place.Value] { return Source() == From; }));
+	const auto Picks = [this] { return Source() != Stage::SoundFrom::Nothing && Show->HeardNow().Follows > 0; };
+	Hearing.Add(Button(LOCTEXT("Follow", "The music picks the level"), Stage::Press::Follow, [Picks] { return Picks() ? 0. : 1.; }, Picks));
+	Hearing.Add(Args._Button(LOCTEXT("Debug", "Debug view (X)"), [this, Use = Args._OnUse]
+	{
+		if (Show.IsValid()) Show->bDebugs = !Show->bDebugs;
+		Use.ExecuteIfBound();
+	}, [this] { return Show.IsValid() && Show->bDebugs; }));
 	Tempo.Add(Button(LOCTEXT("Tap", "Tap (J)"), Stage::Press::Tap, Same(1), Never));
 	Tempo.Add(SNew(SBox).WidthOverride(74)
 		[
@@ -107,7 +121,25 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 						}, [this] { return Show.IsValid() && Show->IsPlayedLive(); })
 					]
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 4)[Row(Tempo)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[LiveTitle(LOCTEXT("Listen", "Listen to music"))]
+				+ SVerticalBox::Slot().AutoHeight()[Row(Sources)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 6)
+				[
+					SNew(STextBlock).Font(LiveFont(11)).AutoWrapText(true)
+					.ColorAndOpacity_Lambda([this]
+					{
+						bool bWrong = false;
+						if (Show.IsValid()) Show->SoundSays(bWrong);
+						return FSlateColor(bWrong ? FLinearColor(1, .8f, .4f) : FLinearColor(.75f, .75f, .78f));
+					})
+					.Text_Lambda([this]
+					{
+						bool bWrong = false;
+						return Show.IsValid() ? Show->SoundSays(bWrong) : FText();
+					})
+				]
+				+ SVerticalBox::Slot().AutoHeight()[Row(Hearing)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 4)[Row(Tempo)]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(STextBlock).Font(LiveFont(11)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).AutoWrapText(true).Text_Lambda([this]
@@ -141,6 +173,8 @@ TSharedRef<SWidget> SLivePanel::Row(const TArray<TSharedRef<SWidget>>& All) cons
 bool SLivePanel::IsTyping() const { return Typed && Typed->HasKeyboardFocus(); }
 
 Stage::LiveNow SLivePanel::Now() const { return Show.IsValid() ? Show->PlayNow() : Stage::LiveNow(); }
+
+Stage::SoundFrom SLivePanel::Source() const { return Show.IsValid() ? Show->ListensTo() : Stage::SoundFrom::Nothing; }
 
 bool SLivePanel::Shines(int32 Level, int32 Moment) const
 {

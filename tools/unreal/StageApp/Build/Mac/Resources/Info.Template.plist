@@ -10,6 +10,10 @@
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The stage shows the light data (sACN and Art-Net) that MadMapper or a lighting desk sends on your network.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>The lights of the stage can move with the music that this Mac plays. Nothing is saved or sent.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The lights of the stage can move with the music in the room. Nothing is saved or sent.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

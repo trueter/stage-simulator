@@ -212,7 +212,7 @@ private:
 
 namespace Stage
 {
-	DemoScript::DemoScript(const std::string& Script, size_t InSize) : Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Choices))
+	DemoScript::DemoScript(const std::string& Script, size_t InSize) : Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Heard) + sizeof(Choices) + sizeof(SoundLot))
 	{
 		Own = std::make_unique<Engine>(Problem);
 		if (!Problem.empty() || !Own->Run(Script)) return;
@@ -228,10 +228,13 @@ namespace Stage
 
 	DemoScript::~DemoScript() = default;
 
-	int DemoScript::Draw(int Choice, double Seconds, const Choices& With)
+	int DemoScript::Draw(int Choice, double Seconds, const Choices& With, const SoundLot* Sound)
 	{
 		if (Names.empty() || !Problem.empty()) return -1;
-		std::memcpy(Frame.data() + Frame.size() - sizeof(Choices), &With, sizeof(Choices));
+		uint8_t* const Lot = Frame.data() + Frame.size() - sizeof(SoundLot);
+		std::memcpy(Lot - sizeof(Choices), &With, sizeof(Choices));
+		if (Sound) std::memcpy(Lot, Sound, offsetof(SoundLot, Samples) + size_t(Sound->Count) * sizeof(float));
+		else std::memset(Lot, 0, offsetof(SoundLot, Samples));
 		return Own->Draw(Choice, Seconds);
 	}
 }

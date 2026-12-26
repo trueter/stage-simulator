@@ -12,9 +12,9 @@ struct Stage::DemoScript::Engine
 
 namespace Stage
 {
-	DemoScript::DemoScript(const std::string&, size_t InSize) : Names{"All"}, Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Choices)) {}
+	DemoScript::DemoScript(const std::string&, size_t InSize) : Names{"All"}, Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Heard) + sizeof(Choices) + sizeof(SoundLot)) {}
 	DemoScript::~DemoScript() = default;
-	int DemoScript::Draw(int, double Seconds, const Choices& With)
+	int DemoScript::Draw(int, double Seconds, const Choices& With, const SoundLot*)
 	{
 		std::lock_guard<std::mutex> Hold(Pen);
 		Asked.push_back({Seconds, With});

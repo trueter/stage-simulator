@@ -6,7 +6,10 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 ## Not released yet
 
-- Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by. The message about a newer version stays away meanwhile.
+- Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
+- The lights can listen to music, under Play live: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo, picks the level, builds and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.
+- A debug view for playing live (X): what sound arrives, what the app makes of it, and what the lights do and why.
+- While somebody plays live, the message about a newer version stays away.
 - No part of the stage flashes more often than three times a second, whatever a light demo does. Light settings has one, two or three. The laser, the fires and live light data are not limited.
 
 ## 0.1.2, 26 December 2026

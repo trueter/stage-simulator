@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstring>
+#include <memory>
+#include <utility>
 
 namespace Stage
 {
@@ -23,6 +25,8 @@ namespace Stage
 		using Clock = std::chrono::steady_clock;
 		static constexpr std::chrono::milliseconds Step(25);
 		DemoScript Demo(Script, Size);
+		const auto Sound = std::make_unique<SoundLot>();
+		float Told = 0;
 		{
 			std::lock_guard<std::mutex> Hold(Lock);
 			Known = Demo.Names;
@@ -45,8 +49,10 @@ namespace Stage
 				Now = Drawn = -1;
 				std::lock_guard<std::mutex> Hold(Lock);
 				Pressed.clear();
+				Waiting.clear();
 				continue;
 			}
+			const bool bHeld = Held;
 			Choices Asked;
 			DemoSpeeds How;
 			{
@@ -62,8 +68,13 @@ namespace Stage
 					Asked.Ago = std::max(0., std::chrono::duration<double>(T - First.At).count());
 					Pressed.pop_front();
 				}
+				Sound->From = double(Source);
+				Sound->Rate = WaitingRate;
+				Sound->Count = bHeld ? 0 : double(Waiting.size());
+				Sound->Ago = std::max(0., std::chrono::duration<double>(T - HeardAt).count());
+				if (!bHeld) std::copy(Waiting.begin(), Waiting.end(), Sound->Samples);
+				Waiting.clear();
 			}
-			const bool bHeld = Held;
 			if (!bHeld)
 			{
 				const double By = std::min(Passed, .25);
@@ -78,13 +89,20 @@ namespace Stage
 			if (bHeld && Wanted == Drawn && Asked == With) continue;
 			Drawn = Wanted;
 			With = Asked;
-			const int Shows = Demo.Draw(Wanted, Seconds, With);
+			const int Shows = Demo.Draw(Wanted, Seconds, With, Sound.get());
 			std::lock_guard<std::mutex> Hold(Lock);
 			Wrong = Demo.Problem;
 			if (Shows < 0) break;
 			Frame.assign(Demo.Frame.begin(), Demo.Frame.begin() + std::ptrdiff_t(Size));
 			std::memcpy(&Video, Demo.Frame.data() + Size, sizeof(Tent));
 			std::memcpy(&Playing, Demo.Frame.data() + Size + sizeof(Tent), sizeof(LiveNow));
+			std::memcpy(&Hears, Demo.Frame.data() + Size + sizeof(Tent) + sizeof(LiveNow), sizeof(Heard));
+			if (Hears.Told != Told)
+			{
+				Told = Hears.Told;
+				if (Happened.size() > 50) Happened.erase(Happened.begin()); // nobody asks
+				Happened.push_back({Hears.What, Hears.Sign, Hears.ByHand > 0});
+			}
 			News = true;
 			Now = Shows;
 		}
@@ -106,11 +124,35 @@ namespace Stage
 
 	void DemoPlayer::Give(Press What, double Value)
 	{
+		if (Choice < 0) return;
 		std::lock_guard<std::mutex> Hold(Lock);
 		Pressed.push_back({What, Value, std::chrono::steady_clock::now()});
 	}
 
-	bool DemoPlayer::Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive)
+	void DemoPlayer::ListenTo(SoundFrom InFrom)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		Source = InFrom;
+		Waiting.clear();
+	}
+
+	void DemoPlayer::Hear(const float* Samples, size_t Count, double Rate)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		if (Rate != WaitingRate) Waiting.clear();
+		WaitingRate = Rate;
+		HeardAt = std::chrono::steady_clock::now();
+		Waiting.insert(Waiting.end(), Samples, Samples + Count);
+		if (Waiting.size() > SoundLot::Most) Waiting.erase(Waiting.begin(), Waiting.end() - std::ptrdiff_t(SoundLot::Most)); // after a hiccup the oldest is lost
+	}
+
+	std::vector<DemoPlayer::Event> DemoPlayer::Events()
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		return std::exchange(Happened, {});
+	}
+
+	bool DemoPlayer::Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive, Heard& OfSound)
 	{
 		std::lock_guard<std::mutex> Hold(Lock);
 		if (!News) return false;
@@ -118,6 +160,7 @@ namespace Stage
 		Out = Frame;
 		OnTent = Video;
 		OfLive = Playing;
+		OfSound = Hears;
 		return true;
 	}
 

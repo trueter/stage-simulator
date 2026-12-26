@@ -34,8 +34,20 @@ namespace Stage
 		void PlayLive(bool bOn);
 		/** What the one who plays live has pressed just now. Forgotten during a rest. */
 		void Give(Press What, double Value);
-		/** Fills all three and returns true, if there is a new frame. */
-		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive);
+		/** Where sound comes from while somebody plays live, or Nothing. */
+		void ListenTo(SoundFrom InFrom);
+		/** The next samples, one channel, from any thread. Rate: samples a second. */
+		void Hear(const float* Samples, size_t Count, double Rate);
+		/** Fills all four and returns true, if there is a new frame. */
+		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive, Heard& OfSound);
+		/** Something happened while somebody played live. */
+		struct Event
+		{
+			std::string What, Sign; // Sign: a short word for it, or empty
+			bool bByHand = false;
+		};
+		/** What has happened since the call before, the oldest first. */
+		std::vector<Event> Events();
 		/** Empty until the script has been read, which takes a moment. */
 		std::vector<std::string> Names();
 		std::string Problem();
@@ -59,6 +71,12 @@ namespace Stage
 		};
 		std::deque<Given> Pressed; // one for each frame, so that none is lost
 		LiveNow Playing;
+		Heard Hears;
+		std::vector<Event> Happened;
+		SoundFrom Source = SoundFrom::Nothing;
+		std::vector<float> Waiting; // sound for the next frame
+		double WaitingRate = 0;
+		std::chrono::steady_clock::time_point HeardAt;
 		bool bPlayed = false;
 		std::vector<std::string> Known;
 		std::string Wrong;

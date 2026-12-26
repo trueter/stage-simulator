@@ -2,10 +2,12 @@
 #include "../Source/StageApp/DemoPlayer.cpp"
 
 #include "plain-output.h"
+#include <array>
 #include <cstdio>
 
 static std::mutex Pen;
 static std::vector<Stage::Choices> Asked;
+static std::vector<std::array<double, 5>> Lots;
 
 struct Stage::DemoScript::Engine
 {
@@ -13,12 +15,13 @@ struct Stage::DemoScript::Engine
 
 namespace Stage
 {
-	DemoScript::DemoScript(const std::string&, size_t InSize) : Names{"All"}, Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Choices)) {}
+	DemoScript::DemoScript(const std::string&, size_t InSize) : Names{"All"}, Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Heard) + sizeof(Choices) + sizeof(SoundLot)) {}
 	DemoScript::~DemoScript() = default;
-	int DemoScript::Draw(int, double, const Choices& With)
+	int DemoScript::Draw(int, double, const Choices& With, const SoundLot* Sound)
 	{
 		std::lock_guard<std::mutex> Hold(Pen);
 		Asked.push_back(With);
+		if (Sound->Count > 0) Lots.push_back({Sound->From, Sound->Rate, Sound->Count, Sound->Ago, Sound->Samples[0]});
 		return 0;
 	}
 }
@@ -26,7 +29,7 @@ namespace Stage
 static void Rest(int Milliseconds) { std::this_thread::sleep_for(std::chrono::milliseconds(Milliseconds)); }
 static void Say(const Stage::Choices& With) { std::printf("%g %g %g %g\n", With.Live, With.Pressed, With.Value, With.Ago); }
 
-int main()
+static void Presses()
 {
 	using Stage::Press;
 	Stage::DemoPlayer Player("", 8);
@@ -58,4 +61,36 @@ int main()
 	Stage::Choices Sum;
 	for (const Stage::Choices& One : Asked) Sum.Pressed += One.Pressed;
 	Say(Sum);
+}
+
+/** Sound: every sample arrives once and in order, and only the newest are kept after a hiccup. */
+static void Sounds()
+{
+	Stage::DemoPlayer Player("", 8);
+	Player.Play(0);
+	Rest(60);
+	Player.ListenTo(Stage::SoundFrom::Microphone);
+	float Next = 0;
+	const auto Give = [&Player, &Next](size_t Count)
+	{
+		std::vector<float> Lot(Count);
+		for (float& V : Lot) V = Next++;
+		Player.Hear(Lot.data(), Lot.size(), 44100);
+	};
+	for (int I = 0; I < 20; I++)
+	{
+		Give(441);
+		Rest(10);
+	}
+	Rest(60);
+	Give(20000);
+	Rest(60);
+	std::lock_guard<std::mutex> Hold(Pen);
+	for (const auto& [From, Rate, Count, Ago, First] : Lots) std::printf("%g %g %g %g %g\n", From, Rate, Count, Ago, First);
+}
+
+int main(int, char** Words)
+{
+	if (std::string(Words[2]) == "sound") Sounds();
+	else Presses();
 }

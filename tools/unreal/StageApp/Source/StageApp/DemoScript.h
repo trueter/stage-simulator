@@ -2,6 +2,7 @@
 // macOS (JavaScriptCore) or Windows (Chakra) runs that. Knows nothing about Unreal, so Tests/demo.cpp can check it without.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -17,7 +18,7 @@ namespace Stage
 	};
 
 	/** What somebody who plays live can press. In the order of PRESSES in packages/lights/src/live-play.ts, which says what the number with each of them means. */
-	enum class Press : uint8_t { Nothing, Level, Look, Moment, Accent, Build, Drop, Safe, Tap, Bpm, Times, Auto };
+	enum class Press : uint8_t { Nothing, Level, Look, Moment, Accent, Build, Drop, Safe, Tap, Bpm, Times, Auto, Follow };
 
 	/** How playing live stands. demos.ts writes it behind the Tent, in this order. */
 	struct LiveNow
@@ -29,7 +30,37 @@ namespace Stage
 		float Held = 0;                                 // how much light the flash limiter holds back, 0 to 1
 	};
 
-	/** What people have chosen for all light programs. demos.ts reads it behind the LiveNow, in this order. The patterns count from 0, which is the one of the program. */
+	/** Where sound comes from while somebody plays live. TestBeat is a made-up song that nobody hears: demos.ts makes it. */
+	enum class SoundFrom : uint8_t { Nothing, Computer, Microphone, TestBeat };
+
+	/** What the light programs hear and make of it, for the debug view. demos.ts writes it behind the LiveNow, in this order. Shares are from 0 to 1. */
+	struct Heard
+	{
+		static constexpr int BandCount = 24, ZoneCount = 8;
+		float Arrives = 0, Loud = -120, Silent = 0;       // whether there is any sound to say something about, in dB, and whether it is too quiet
+		float Bass = 0, Middle = 0, Treble = 0;           // what moves the lights right now
+		float Kicks = 0;                                  // of the bass drum, how many so far
+		float Bpm = 0, Sure = 0;                          // the tempo that the lights follow, 0 for none
+		float Strength = 0, Loudness = 0, Low = 0, High = 0; // of the music, and what it is made of: how loud it is, how much bass and treble
+		float Gap = 0;                                    // seconds for which the bass has been missing
+		float Follows = 1, Moves = 0;                     // the music picks the level, and the lights move with the sound
+		float Lost = 0;                                   // the light that the flash limiter takes away
+		float Bands[BandCount] = {};                      // in dB, from low to high
+		float Zones[ZoneCount] = {};                      // the light of each zone, in the order of looks.json
+		float Trouble = 0;                                // with the sound: 1 if Words say what, 2 if there is nothing but silence
+		float Told = 0, ByHand = 0;                       // how many things have happened so far, and whether a person did the last one
+		char Words[160] = {}, What[160] = {}, Sign[16] = {}; // about the sound that comes in, about the last thing that happened, and a short word for it, or nothing
+	};
+
+	/** The next sound, one channel. demos.ts reads it behind the Choices, in this order. */
+	struct SoundLot
+	{
+		static constexpr size_t Most = 8192;
+		double From = 0, Rate = 0, Count = 0, Ago = 0; // a SoundFrom, samples a second, how many there are, and how many seconds ago the last one was heard
+		float Samples[Most] = {};
+	};
+
+	/** What people have chosen for all light programs. demos.ts reads it behind the Heard, in this order. The patterns count from 0, which is the one of the program. */
 	struct Choices
 	{
 		double Level = 1;               // how bright
@@ -56,10 +87,10 @@ namespace Stage
 		DemoScript& operator=(const DemoScript&) = delete;
 
 		/** Fills Frame. Choice: a number from Names. Seconds: the time of the program, which can run faster or slower. Gives back the number of the program that shows, or -1. */
-		int Draw(int Choice, double Seconds, const Choices& With);
+		int Draw(int Choice, double Seconds, const Choices& With, const SoundLot* Sound = nullptr);
 
 		std::vector<std::string> Names; // the first one plays all others in turn
-		std::vector<uint8_t> Frame;     // the script writes straight into it, so it never changes its size. A Tent, a LiveNow and the Choices come after the channels
+		std::vector<uint8_t> Frame;     // the script writes straight into it, so it never changes its size. A Tent, a LiveNow, a Heard, the Choices and a SoundLot come after the channels
 		std::string Problem;
 
 	private:

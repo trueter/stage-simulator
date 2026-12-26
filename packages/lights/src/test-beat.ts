@@ -9,22 +9,27 @@ export const TEST_SONG = [
 ]
 export const TEST_BARS = TEST_SONG.reduce((s, p) => s + p.bars, 0)
 
-/** The whole song once, one channel. The first beat is at the very beginning. */
-export function testBeat(rate: number, bpm = 124): Float32Array<ArrayBuffer> {
-  const beat = 60 / bpm, out = new Float32Array(Math.round(TEST_BARS * 4 * beat * rate)); let seed = 7, from = 0, soft = 0
+/** Makes the song piece by piece, without end: next() gives this many more samples, one channel. The first beat is at the very beginning. */
+export function createTestBeat(rate: number, bpm = 124) {
+  const beat = 60 / bpm, long = Math.round(TEST_BARS * 4 * beat * rate); let i = long, seed = 7, soft = 0, at = 0, from = 0
   const noise = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return seed / 2_147_483_648 }
-  for (const part of TEST_SONG) {
-    const end = from + part.bars * 4
-    for (let i = Math.round(from * beat * rate); i < Math.min(out.length, Math.round(end * beat * rate)); i++) {
-      const t = i / rate, b = t / beat, age = (b - Math.floor(b)) * beat, bar = Math.floor(b / 4), hat = (b * 2 + 1) % 2 < 1 ? (b * 2 % 1) * beat / 2 : 9, n = noise(), done = (b - from) / (end - from), root = 55 * 2 ** ([0, 0, -4, -2][bar % 4] / 12); soft += (n - soft) * .1
-      let v = part.kick * Math.sin(2 * Math.PI * (48 * age + 9 * (1 - Math.exp(-age * 22)))) * Math.exp(-age * 9)
-      v += part.hat * (n - soft) * Math.exp(-hat * 60) * .6
-      v += part.bass * Math.sin(2 * Math.PI * root * t) * Math.min(1, age * 8) * .5
-      for (const k of [4, 4.76, 6]) v += part.pad * .16 * Math.sin(2 * Math.PI * root * k * t) * (1 + .3 * Math.sin(t * 2))
-      if (part.rise) v += done * done * .3 * (n - soft) + done * .12 * Math.sin(2 * Math.PI * (300 * t + 300 * done * t))
-      out[i] = Math.tanh(v * .8) * .7
-    }
-    from = end
+  return {
+    next(count: number): Float32Array<ArrayBuffer> {
+      const out = new Float32Array(count)
+      for (let k = 0; k < count; k++, i++) {
+        if (i >= long) { i = 0; seed = 7; soft = at = from = 0 } while (at < TEST_SONG.length - 1 && i >= Math.round((from + TEST_SONG[at].bars * 4) * beat * rate)) from += TEST_SONG[at++].bars * 4
+        const part = TEST_SONG[at], t = i / rate, b = t / beat, age = (b - Math.floor(b)) * beat, bar = Math.floor(b / 4), hat = (b * 2 + 1) % 2 < 1 ? (b * 2 % 1) * beat / 2 : 9, n = noise(), done = (b - from) / (part.bars * 4), root = 55 * 2 ** ([0, 0, -4, -2][bar % 4] / 12); soft += (n - soft) * .1
+        let v = part.kick * Math.sin(2 * Math.PI * (48 * age + 9 * (1 - Math.exp(-age * 22)))) * Math.exp(-age * 9)
+        v += part.hat * (n - soft) * Math.exp(-hat * 60) * .6
+        v += part.bass * Math.sin(2 * Math.PI * root * t) * Math.min(1, age * 8) * .5
+        for (const high of [4, 4.76, 6]) v += part.pad * .16 * Math.sin(2 * Math.PI * root * high * t) * (1 + .3 * Math.sin(t * 2))
+        if (part.rise) v += done * done * .3 * (n - soft) + done * .12 * Math.sin(2 * Math.PI * (300 * t + 300 * done * t))
+        out[k] = Math.tanh(v * .8) * .7
+      }
+      return out
+    },
   }
-  return out
 }
+
+/** The whole song once. */
+export const testBeat = (rate: number, bpm = 124) => createTestBeat(rate, bpm).next(Math.round(TEST_BARS * 4 * 60 / bpm * rate))

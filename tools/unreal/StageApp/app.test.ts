@@ -13,7 +13,7 @@ import { startBridge } from '../../bridge/server.ts'
 import { channelMap, lightPoints, pixelMap, run } from '@stage/lights'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 import { appData, dataFiles, demoScript, runsOf } from './app.ts'
-import { CHOICE_BYTES, LIVE_BYTES, TENT_BYTES } from './Tests/demo-frame.ts'
+import { CHOICE_BYTES, HEARD_BYTES, LIVE_BYTES, SOUND_BYTES, TENT_BYTES } from './Tests/demo-frame.ts'
 
 const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0
 const mingw = 'x86_64-w64-mingw32-g++-posix', has = (...names: string[]) => names.every(name => spawnSync('which', [name]).status === 0), windows = process.platform === 'linux' && has(mingw, 'wine')
@@ -33,7 +33,7 @@ after(() => { if (home) spawnSync('wineserver', ['-k', '-w'], { env: wineEnv() }
 
 /** Compiles a program from Tests with parts of the app. Gives back how to start it. */
 function compile({ compiler, more, wine }: { compiler: string; more: string[]; wine: boolean }, name: string, ...parts: string[]) {
-  const program = path.join(newFolder(), `${name}.exe`), files = [`Tests/${name}.cpp`, ...parts.map(part => `Source/StageApp/${part}.cpp`)].map(file => path.join(import.meta.dirname, file))
+  const program = path.join(newFolder(), `${name}.exe`), files = [`Tests/${name}.cpp`, ...parts.map(part => `Source/StageApp/${path.extname(part) ? part : `${part}.cpp`}`)].map(file => path.join(import.meta.dirname, file))
   const { status, stderr } = spawnSync(compiler, ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', ...files, '-o', program, ...more], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   return wine ? { file: 'wine', first: [program], env: wineEnv() } : { file: program, first: [] as string[], env: process.env }
 }
@@ -142,7 +142,7 @@ for (const system of PLAYERS) test(`the app plays the light programs of the stag
   const { status, stdout, stderr } = spawnSync(file, [...first, script, size, ...programs.flatMap((_, i) => [i + 1, when[i], i + 1, when[i] + 5])].map(String), { encoding: 'utf8', maxBuffer: 1 << 26, env }); assert.equal(status, 0, stderr)
   const lines = stdout.trim().split(/\r?\n/), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24)
   programs.forEach((p, i) => {
-    const line = lines[i * 2 + 1], cut = line.lastIndexOf(' '), got = Buffer.from(line.slice(cut + 1), 'hex'); assert.equal(line.slice(0, cut), p.name); assert.equal(got.length, size + TENT_BYTES + LIVE_BYTES + CHOICE_BYTES)
+    const line = lines[i * 2 + 1], cut = line.lastIndexOf(' '), got = Buffer.from(line.slice(cut + 1), 'hex'); assert.equal(line.slice(0, cut), p.name); assert.equal(got.length, size + TENT_BYTES + LIVE_BYTES + HEARD_BYTES + CHOICE_BYTES + SOUND_BYTES)
     run(px, p, p, 1, when[i] + 5, 1, buf, spill)
     // The two engines calculate alike but for the last digit, and the app has its places rounded. Now and then that turns a dot on or off that is close to the edge.
     let other = 0; for (let k = 0; k < px.length; k++) if (at[k] >= 0 && [0, 1, 2].some(c => Math.abs(got[at[k] + c] - buf[k * 4 + c]) > 2)) other++
@@ -158,4 +158,20 @@ test('the app knows on Windows whether its window can be seen', { skip: SYSTEMS[
     'no window yet': '1', alone: '1', 'half covered': '1', 'covered by two': '0', 'a gap between them': '1', 'behind glass': '1', 'behind glass that is solid': '0',
     'in front again': '1', 'off the screen': '0', hidden: '0', shown: '1', 'in the taskbar': '0',
   })
+})
+
+/** What the packaged app says in its Info.plist. Without it macOS lets nobody listen. */
+const plist = path.join(import.meta.dirname, 'Build/Mac/Resources/Info.Template.plist')
+const LISTENERS = [
+  { ...SYSTEMS[0], skip: (process.platform !== 'darwin' || !anyClang) && 'needs clang++ on a Mac', part: 'Mac/SoundIn.mm', more: ['-framework', 'AVFoundation', '-framework', 'CoreAudio', '-framework', 'Foundation', `-Wl,-sectcreate,__TEXT,__info_plist,${plist}`] },
+  { ...SYSTEMS[1], part: 'Windows/SoundIn.cpp', more: [...SYSTEMS[1].more, '-lole32', '-lksuser', '-luuid'] },
+]
+for (const system of LISTENERS) test(`the app listens, or says why it can't, and stops at once, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, t => {
+  const { file, first, env } = compile(system, 'sound', system.part)
+  for (const from of ['computer', 'microphone']) { const { status, stdout, stderr } = spawnSync(file, [...first, from, '3'], { encoding: 'utf8', env, timeout: 40_000 }); assert.equal(status, 0, stdout + stderr); assert.match(stdout, /^\d+ samples/); t.diagnostic(`${from}: ${stdout.trim()}`) }
+})
+
+test('the app may listen: its Info.plist and its rights say so', () => {
+  const words = fs.readFileSync(plist, 'utf8'), code = fs.readFileSync(path.join(import.meta.dirname, 'Source/StageApp/Mac/SoundIn.mm'), 'utf8'), asked = [...new Set([...code.matchAll(/@"(NS\w+UsageDescription)"/g)].map(m => m[1]))]
+  assert.equal(asked.length, 2); for (const name of asked) assert.match(words, new RegExp(`<key>${name}</key>\\s*<string>.{20,}</string>`)); assert.match(fs.readFileSync(path.join(path.dirname(plist), 'App.entitlements'), 'utf8'), /com\.apple\.security\.device\.audio-input<\/key>\s*<true\/>/)
 })
