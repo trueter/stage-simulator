@@ -171,7 +171,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   const home = new T.Vector3()
   function lookFrom({ at, look, fov, aerial: up = false, hide = [], pullBack, home: near = [0, 0, 0] }: View) {
     home.set(...near);     aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target)
-    for (const g of hiddenByView) hidden.delete(g); hiddenByView = hide; for (const g of hide) hidden.add(g); show()
+    for (const g of hiddenByView) hidden.delete(g); hiddenByView = hide.filter(g => !hidden.has(g)) /* what a hand has hidden stays so */; for (const g of hide) hidden.add(g); show()
   }
   let hiddenByView: string[] = []
   // ---- Quality ----

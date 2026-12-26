@@ -232,6 +232,10 @@ export function addTools(server: McpServer) {
       look: z.boolean().optional().describe('Turns the camera to it from where it stands'),
     }).refine(o => Object.values(o).some(v => v !== undefined), 'Say what to check'), annotations: CHANGES,
   }, ({ light, alone, chase, pixels_per_second: pace, look }) => answer(async () => say(await ask('fixture', { light: light === undefined ? undefined : light.trim().toLowerCase() === 'none' ? '' : oneLight(await stage(), light).id, alone, chase, pace, look }))))
+  server.registerTool('show_parts', {
+    description: 'Hides parts of the stage in the app, or shows them again: people, trees, tent, containers and so on, by the names under "parts" in get_status. Hidden LEDs still light what is round them. A view can hide a part itself, such as the tent from above, and shows it again when the camera goes to another view.',
+    inputSchema: z.object({ show: z.array(z.string()).optional().describe('Names of parts, or ["all"]'), hide: z.array(z.string()).optional().describe('Names of parts, or ["all"]. Goes over show: show ["all"] and hide ["Tent"] hides only the tent') }).refine(o => o.show?.length || o.hide?.length, 'Name a part to show or to hide'), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('parts', input))))
   server.registerTool('pause', { description: 'Pauses the scene, so that the graphics chip has nothing to do, or goes on.', inputSchema: z.object({ on: z.boolean().describe('true pauses, false goes on') }), annotations: CHANGES },
     input => answer(async () => { await ask('pause', input); return say(input.on ? 'Paused.' : 'Goes on.') }))
   server.registerTool('log_slow_frames', {

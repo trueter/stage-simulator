@@ -29,6 +29,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | L, or the button Laser | Opens the panel for [the laser](#the-laser): on or off, pattern, colour and how it moves |
 | Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
 | Fixtures, or a click on a light | [Checks one light](#checking-the-patch): its address, only this one, a pixel that runs along it, and whether its light data arrives |
+| Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and shows them again. Lit buttons are what shows |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
@@ -95,6 +96,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
 | `engine_setting` | Reads or changes any setting of Unreal, such as `stage.LedShader`. On purpose without limits, for finding out what makes the app faster. A change lasts until the app closes |
 | `plan_mode`, `draw_measurement`, `correct_size` | Opens [plan mode](#plan-mode) on a sheet or with the card of a size, draws a measurement into it, and writes down a real size. What people have measured and corrected stays |
+| `show_parts` | Hides parts of the stage, or shows them again |
 | `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
 
 - It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Why Not Stage`, on Windows in `%LOCALAPPDATA%\Why Not Stage`.

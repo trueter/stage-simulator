@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { findFixtures, pixelAddress } from '@stage/core'
 import { applyCheck, CHASE, channelMap, chased, pixelMap, receive } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
-import { fixturesData } from './app.ts'
+import { fixturesData, partsData } from './app.ts'
 import { clang, program } from './Tests/processor.ts'
 
 const { built } = await lightList('afrikaburn-2027', 'why-not'), lights = fixturesData(built.fixtures), size = built.fixtures.reduce((n, f) => n + f.channels, 0)
@@ -35,4 +35,10 @@ test('a check changes the light in the app as on the page', { skip: !clang && 'n
 
 test('a pixel runs as fast in the app as on the page can be', () => {
   const [, least, most] = /Slowest = (\d+), Fastest = (\d+);/.exec(HEADER)!, [, usual] = /Speed = (\d+);/.exec(HEADER)!; assert.deepEqual({ min: +least, max: +most, usual: +usual }, CHASE)
+})
+
+test('every mesh in the level belongs to one part of the stage that can be hidden', () => {
+  const file = fs.readFileSync(path.join(import.meta.dirname, '../StageTest/Scene/stage.glb')), { nodes } = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12))) as { nodes: { name: string }[] }, parts = partsData(built), views = Object.values(built.def.views ?? {}).flatMap(v => v.hide ?? [])
+  for (const { name } of nodes) assert.equal(parts.filter(p => p.meshes.includes(name.replace(/_\d+$/, ''))).length, 1, name); for (const name of views) assert.ok(parts.some(p => p.name === name), name)
+  for (const name of ['Crowd', 'Laser', 'Disco balls', 'Lounge']) assert.ok(parts.some(p => p.name === name), `${name}: C++ asks for it`)
 })

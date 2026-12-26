@@ -37,6 +37,7 @@ void AStageShow::Begin(const FStageData& InData)
 {
 	Data = &InData;
 	Checks.Begin(Data->Fixtures);
+	AllParts.Begin(GetWorld(), Data->Parts);
 
 	Leds = UTexture2D::CreateTransient(Data->Wide, Data->Tall, PF_B8G8R8A8, TEXT("LEDs"));
 	Leds->SRGB = true;

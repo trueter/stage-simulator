@@ -96,6 +96,9 @@ public:
 	/** The light that somebody checks, and what of it shows, on top of everything else. */
 	Stage::LightCheck& Check() { return Checks; }
 	const Stage::LightCheck& Check() const { return Checks; }
+	/** The parts of the stage that somebody or a view hides. */
+	FStageParts& Parts() { return AllParts; }
+	const FStageParts& Parts() const { return AllParts; }
 	/** Whether light data arrives for that light, for people. Empty if none is chosen. */
 	FText DataSays() const;
 	/** Where the pixel is that runs along it, for people. */
@@ -131,6 +134,7 @@ private:
 	TUniquePtr<Stage::LinkIn> Link;   // the same
 	std::vector<uint8_t> Newest, Checked; // what plays or arrives, and the same with the check on top
 	Stage::LightCheck Checks;
+	FStageParts AllParts;
 	Stage::Tent Video;
 	Stage::LiveNow Playing;
 	Stage::Heard Hears;

@@ -404,6 +404,34 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		FixtureStatus(Out);
 		return FString();
 	});
+	On(TEXT("parts"), TEXT("Showing and hiding parts"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
+		FStageParts& Parts = Show->Parts();
+		TMap<int32, bool> Hides;
+		for (const TCHAR* Field : {TEXT("show"), TEXT("hide")})
+		{
+			const bool bHide = FCString::Strcmp(Field, TEXT("hide")) == 0;
+			TArray<FString> Names;
+			Ask.TryGetStringArrayField(Field, Names);
+			for (const FString& Name : Names)
+			{
+				if (Name.Equals(TEXT("all"), ESearchCase::IgnoreCase))
+				{
+					for (int32 I = 0; I < Parts.Num(); I++) Hides.Add(I, bHide);
+					continue;
+				}
+				const int32 Found = Parts.Find(Name);
+				if (Found < 0) return FString::Printf(TEXT("The stage has no part \"%s\". The status lists them"), *Name);
+				Hides.Add(Found, bHide);
+			}
+		}
+		ToStage();
+		Overlay->GoOn();
+		for (const TPair<int32, bool>& One : Hides) Parts.Hide(One.Key, One.Value);
+		PartsStatus(Out);
+		return FString();
+	});
 	On(TEXT("update"), TEXT("Looking for a new version"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		bool bHide = false, bGo = false;
@@ -685,6 +713,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	DuneStatus(Out);
 	FireStatus(Out);
 	FixtureStatus(Out);
+	PartsStatus(Out);
 	UpdateStatus(Out);
 	PlanStatus(Out);
 
@@ -716,7 +745,8 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	if (!Laser.IsValid() || !Laser->IsThere()) return;
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
-	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->Check().HidesLaser() ? TEXT("Dark while other lights show alone, see check_light") : Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	if (Laser->IsAway()) Its->SetStringField(TEXT("note"), TEXT("Hidden, see show_parts"));
+	else if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->Check().HidesLaser() ? TEXT("Dark while other lights show alone, see check_light") : Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
 	else if (Laser->IsPlayed()) Its->SetStringField(TEXT("note"), TEXT("The live show picks pattern, colour, beams, spread, tilt, speed and rotation now, and the laser is dark in calm parts. Those here come back when it ends, or when somebody changes one"));
 	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread, tilt and rotation now. Those here come back when it ends, or when somebody changes one"));
 	const int32 Shown = Laser->PatternNow();
@@ -730,6 +760,17 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	Its->SetArrayField(TEXT("patterns"), Patterns);
 	Its->SetArrayField(TEXT("colours"), Colours);
 	Out.SetObjectField(TEXT("laser"), Its);
+}
+
+void FStageControl::PartsStatus(FJsonObject& Out) const
+{
+	if (!Show.IsValid()) return;
+	TArray<TSharedPtr<FJsonValue>> There, Gone;
+	for (int32 I = 0; I < Show->Parts().Num(); I++) (Show->Parts().IsHidden(I) ? Gone : There).Add(MakeShared<FJsonValueString>(Show->Parts().Name(I)));
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetArrayField(TEXT("shown"), There);
+	Its->SetArrayField(TEXT("hidden"), Gone);
+	Out.SetObjectField(TEXT("parts"), Its);
 }
 
 /** Only while a light is chosen. */

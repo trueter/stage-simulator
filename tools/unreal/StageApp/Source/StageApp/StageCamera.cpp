@@ -1,13 +1,10 @@
 #include "StageCamera.h"
 
 #include "Camera/CameraComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Engine/GameViewportClient.h"
-#include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "StageData.h"
+#include "StageShow.h"
 
 static constexpr double Floor = 30, Nearest = 60, Furthest = 6000;
 // High above the city: how close and how far, how far to the side, and it keeps looking down, because the sky and the mountains only look right from the ground
@@ -22,6 +19,8 @@ AStageCamera::AStageCamera()
 	Camera->bConstrainAspectRatio = false;
 	Camera->bUsePawnControlRotation = false;
 }
+
+void AStageCamera::Begin(AStageShow* InShow) { Show = InShow; }
 
 void AStageCamera::FPose::Hold()
 {
@@ -77,6 +76,12 @@ void AStageCamera::Put(const FStageView& View)
 
 void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 {
+	Hide(View.Hide);
+	Fly(View, bAtOnce);
+}
+
+void AStageCamera::Fly(const FStageView& View, bool bAtOnce)
+{
 	bLed = false;
 	const FVector Way = View.Look - View.At;
 	const FRotator Facing = Way.Rotation();
@@ -88,7 +93,6 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	Goal.bHigh = View.bHigh;
 	Goal.Home = View.Home;
 	Goal.Hold();
-	Hide(View.Hide);
 	From = Shown;
 	Shown.bHigh = Goal.bHigh;
 	Shown.Home = Goal.Home;
@@ -99,9 +103,7 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 
 void AStageCamera::Join(const FStageView& Place)
 {
-	FStageView View = Place;
-	View.Hide = Away;
-	GoTo(View, true);
+	Fly(Place, true);
 }
 
 void AStageCamera::LookAt(const FVector& Place, double Closest)
@@ -110,26 +112,13 @@ void AStageCamera::LookAt(const FVector& Place, double Closest)
 	const FVector Way = View.At - Place;
 	if (Way.Size() < Closest) View.At = Place + Way.GetSafeNormal(UE_SMALL_NUMBER, FVector(0, 1, 0)) * Closest;
 	View.Look = Place;
-	View.Hide = Away;
-	GoTo(View);
+	Fly(View, false);
 }
 
 /** Takes away what would be in the way, such as the tent from above, until the next view. */
 void AStageCamera::Hide(const TArray<FString>& Names)
 {
-	if (Names == Away) return;
-	Away = Names;
-	for (const TWeakObjectPtr<AActor>& Part : Gone)
-		if (Part.IsValid()) Part->SetActorHiddenInGame(false);
-	Gone.Reset();
-	if (Names.IsEmpty()) return;
-	for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
-	{
-		const UStaticMesh* Mesh = It->GetStaticMeshComponent()->GetStaticMesh();
-		if (!Mesh || It->IsHidden() || !Names.ContainsByPredicate([Mesh](const FString& Name) { return Mesh->GetName().StartsWith(Name + TEXT("_")); })) continue;
-		It->SetActorHiddenInGame(true);
-		Gone.Add(*It);
-	}
+	if (Show.IsValid()) Show->Parts().HideForView(Names);
 }
 
 bool AStageCamera::Sees(const FVector& Place, FVector2D& Out) const

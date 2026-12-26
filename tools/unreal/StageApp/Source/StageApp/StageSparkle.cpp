@@ -92,7 +92,7 @@ FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky, AStageTent* I
 		const TSharedPtr<FJsonObject> One = V->AsObject();
 		const FVector Low = Read(One->GetArrayField(TEXT("from"))), Top = Read(One->GetArrayField(TEXT("to")));
 		const double Thick = One->GetNumberField(TEXT("thick"));
-		Hang(String, Rope, FTransform(FRotator::ZeroRotator, (Low + Top) / 2, FVector(Thick, Thick, (Top.Z - Low.Z) / 100)));
+		Strings.Add(Hang(String, Rope, FTransform(FRotator::ZeroRotator, (Low + Top) / 2, FVector(Thick, Thick, (Top.Z - Low.Z) / 100))));
 	}
 
 	const auto& Two = All->GetArrayField(TEXT("spotsFrom"));
@@ -154,9 +154,13 @@ void AStageSparkle::Tick(float Seconds)
 		Under += Its * (Fills[I] * .03f * Now.Night);
 	}
 	const float Spin = float(FMath::Fmod(Passed * TurnsPerSecond, 100.));
-	const bool bBalls = BallsShown.GetValueOnGameThread() != 0;
+	const bool bAway = Show->Parts().IsHidden(TEXT("Disco balls")), bBalls = BallsShown.GetValueOnGameThread() != 0 && !bAway, bCandles = !Show->Parts().IsHidden(TEXT("Lounge"));
 	for (UStaticMeshComponent* Part : Turning)
 		if (Part->IsVisible() != bBalls) Part->SetVisibility(bBalls);
+	for (UStaticMeshComponent* Part : Strings)
+		if (Part->IsVisible() == bAway) Part->SetVisibility(!bAway);
+	for (UStaticMeshComponent* Part : Glowing)
+		if (Part->IsVisible() != bCandles) Part->SetVisibility(bCandles);
 	for (int32 I = 0; I < Turning.Num(); I++) // as fast as MirrorAt turns the mirrors. It changes nothing in the picture, but tells Unreal that they move. Otherwise it blurs the gaps between them
 		Turning[I]->SetRelativeRotation(FRotator(0, FMath::Fmod(Spin * (I % 2 ? 4 : -5) * 360, 360.), 0));
 	Mirrors->SetVectorParameterValue(TEXT("Sky"), Colour(Now.Above, Now.Ambient * .4f));
@@ -167,6 +171,7 @@ void AStageSparkle::Tick(float Seconds)
 	Mirrors->SetScalarParameterValue(TEXT("Spin"), Spin);
 	Mirrors->SetScalarParameterValue(TEXT("Candela"), Sky->Candela());
 
+	if (bAway) Thrown = FLinearColor(0, 0, 0);
 	Thrown *= 1.5f * Now.Night * Now.Night * .55f * Sky->Candela();
 	const Stage::Light3 Candle = Stage::CandleNow(Now.Night, Passed);
 	Flames->SetScalarParameterValue(TEXT("Candela"), Sky->Candela());
@@ -174,5 +179,5 @@ void AStageSparkle::Tick(float Seconds)
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
 	for (UStaticMeshComponent* Part : Glowing) Part->SetRelativeRotation(FRotationMatrix::MakeFromZ(Eye - Part->GetRelativeLocation()).Rotator());
-	Pass->Show({{From[0], From[1]}, FVector3f(Thrown.R, Thrown.G, Thrown.B), Spin, FVector3f(Candle.Rgb[0], Candle.Rgb[1], Candle.Rgb[2]) * (Now.Night > 0 ? Sky->Candela() : 0)}); // nobody sees candle light in the sun
+	Pass->Show({{From[0], From[1]}, FVector3f(Thrown.R, Thrown.G, Thrown.B), Spin, FVector3f(Candle.Rgb[0], Candle.Rgb[1], Candle.Rgb[2]) * (Now.Night > 0 && bCandles ? Sky->Candela() : 0)}); // nobody sees candle light in the sun
 }

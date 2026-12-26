@@ -99,6 +99,12 @@ FString FStageData::Load()
 			for (const auto& Part : O->GetArrayField(TEXT("hide"))) View.Hide.Add(Part->AsString());
 		}
 	};
+	for (const auto& V : All->GetArrayField(TEXT("parts")))
+	{
+		FStagePart& Part = Parts.AddDefaulted_GetRef();
+		Part.Name = V->AsObject()->GetStringField(TEXT("name"));
+		for (const auto& Mesh : V->AsObject()->GetArrayField(TEXT("meshes"))) Part.Meshes.Add(Mesh->AsString());
+	}
 	Read(TEXT("views"), Views);
 	Read(TEXT("moreViews"), MoreViews);
 	Marker = All->GetStringField(TEXT("marker"));

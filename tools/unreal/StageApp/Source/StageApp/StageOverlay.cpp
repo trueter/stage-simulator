@@ -110,6 +110,10 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Views->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; }));
 	More->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }));
 
+	const TSharedRef<SWrapBox> Parts = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6)); // what is lit shows
+	for (int32 I = 0; InShow && I < InShow->Parts().Num(); I++)
+		Parts->AddSlot()[Button(FText::FromString(InShow->Parts().Name(I)), [this, I] { GoOn(); if (Show.IsValid()) Show->Parts().Hide(I, !Show->Parts().IsHidden(I)); }, [this, I] { return Show.IsValid() && !Show->Parts().IsHidden(I); })];
+
 	const TSharedRef<STextBlock> Version = SNew(STextBlock).Font(Font(11, "Mono")).ColorAndOpacity(FLinearColor(1, .73f, .01f))
 		.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .9f))
 		.Text(FText::FromString((FStageData::Version().Contains(TEXT(".")) ? TEXT("v") : TEXT("")) + FStageData::Version())) // a build without a release has only the short name of its commit
@@ -188,6 +192,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Fire", "Fire"), [this] { Open(bFire); }, [this] { return bFire; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Fixtures", "Fixtures"), [this] { Open(bFixtures); }, [this] { return bFixtures; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Parts", "Show and hide"), [this] { Open(bParts); }, [this] { return bParts || (Show.IsValid() && Show->Parts().HidesAny()); })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
@@ -236,6 +241,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				.Button([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
 				.OnChoose_Lambda([this](int32 Number) { ChooseLight(Number); }).OnLook_Lambda([this] { LookAtLight(); })
 				.OnTyped_Lambda([this] { FSlateApplication::Get().SetKeyboardFocus(AsShared()); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(16, 12, 16, 14)).Visibility_Lambda([this] { return bParts ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				[
+					SNew(SBox).WidthOverride(400)[Parts]
+				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
@@ -290,7 +302,7 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bPanel)
 {
 	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFire = bFixtures = false;
+	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFire = bFixtures = bParts = false;
 	bPanel = bOpen;
 	Awake();
 }
@@ -439,9 +451,12 @@ int32 SStageOverlay::LightAt(const FGeometry& Geometry, const FVector2D& Screen)
 	if (!Camera.IsValid()) return -1;
 	const FVector2D Window(Geometry.GetLocalSize()), Hand = FVector2D(Geometry.AbsoluteToLocal(Screen)) - Window / 2;
 	int32 Best = -1;
+	TArray<int32> Groups; // the part of the stage that each light belongs to
+	for (const Stage::Fixture& F : Data->Fixtures) Groups.Add(Show.IsValid() ? Show->Parts().Find(UTF8_TO_TCHAR(F.Group.c_str())) : -1);
 	double Shortest = LightWithin;
 	for (int32 I = 0; I < Data->Along.Num(); I++)
 	{
+		if (Show.IsValid() && Show->Parts().IsHidden(Groups[I])) continue;
 		const TArray<FVector>& Corners = Data->Along[I];
 		for (int32 K = 0; K < FMath::Max(1, Corners.Num() - 1); K++)
 		{

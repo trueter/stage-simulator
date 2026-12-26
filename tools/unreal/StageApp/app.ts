@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
 import { aboutLight, channelsOf, channelText, outline } from '@stage/core'
-import type { Fixture } from '@stage/core'
+import type { Fixture, Stage } from '@stage/core'
 import { channelMap, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
 import type { ListedLight } from '../../bridge/light-list.ts'
@@ -51,6 +51,12 @@ export function fixturesData(fixtures: Fixture[]) {
   })
 }
 
+/** The parts of the stage that can be hidden, as on the page, with the names of their meshes in the level, see ../page.ts. */
+export function partsData({ def, meshes, fixtures }: Stage) {
+  const names = [...new Set([...(def.crowd ? ['Crowd'] : []), ...meshes.map(m => m.group), ...fixtures.map(f => f.group)])]
+  return names.map(name => ({ name, meshes: [...new Set([...meshes.filter(m => m.group === name).map(m => m.name), ...(name === 'Floor' ? ['ground'] : []), 'leds_' + name.replace(/\W+/g, '_').toLowerCase()])] }))
+}
+
 export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
   const { built, patch } = await lightList('afrikaburn-2027', 'why-not'), fixtures = patch.fixtures as (ListedLight & { kind: string })[]
   const { live, exposure, candelaPerUnit } = JSON.parse(fs.readFileSync(path.join(here, '../StageTest/Scene/scene.json'), 'utf8'))
@@ -68,13 +74,13 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
     out += f.channels
   }
   const all = built.def.views ?? {}
-  /** high: far above the whole city. home: the camera stays near this place. hide: names that parts of the stage begin with. */
+  /** high: far above the whole city. home: the camera stays near this place. hide: parts of the stage. */
   const viewOf = (name: string) => {
     const v = all[name]; if (!v) throw new Error(`The stage has no view "${name}".`)
-    return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: v.home ?? [0, 0, 0], hide: [...new Set(built.meshes.filter(m => v.hide?.includes(m.group)).map(m => m.name))] }
+    return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: v.home ?? [0, 0, 0], hide: v.hide ?? [] }
   }
   const views = VIEW_KEYS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEW_KEYS.includes(name)).map(viewOf)
-  return { settings, size, runs, fixtures: fixturesData(built.fixtures), picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
+  return { settings, size, runs, fixtures: fixturesData(built.fixtures), parts: partsData(built), picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
 }
 
 /** What the light programs want to know about every pixel, one entry for each light. */

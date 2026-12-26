@@ -47,7 +47,7 @@ test('the app knows every channel, light and view', { skip: !python && 'python3 
   for (const [from, column, row, count] of dots) assert.ok(from + count * 3 <= size && column + count <= wide && row < tall)
   for (const l of lights) { assert.ok(l.reach > 0 && l.candela > 0, l.name); for (const [a, b] of l.parts) assert.ok(a >= 0 && b <= size && (b - a) % 3 === 0 && b > a, l.name) }
   assert.equal(views.length, 9); assert.deepEqual(moreViews.filter(v => v.high).map(v => v.name), ['Streets'])
-  assert.deepEqual(moreViews.find(v => v.name === 'From above')?.hide, ['tent_roof', 'tent_back']) // the names in the level begin with these, see page.ts
+  assert.deepEqual(moreViews.find(v => v.name === 'From above')?.hide, ['Tent'])
 })
 
 test('every number that the app looks for in its data is there', { skip: !python && 'python3 is not installed' }, async () => {

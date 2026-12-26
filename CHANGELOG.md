@@ -18,6 +18,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - A meter under Play live shows how loud the sound is that arrives.
 - While somebody plays live, the message about a newer version stays away.
 - Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
+- Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again.
 - The plan can be turned and moved when it was opened at the burning heart. Before, it jumped back towards the stage.
 - No part of the stage flashes more often than three times a second, whatever a light demo does. Light settings has one, two or three. The laser, the fires and live light data are not limited.
 

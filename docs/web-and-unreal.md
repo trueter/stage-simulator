@@ -36,7 +36,8 @@ Each of the two has its own job.
 | Quality of the picture | Setup > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
 | Help when it opens | Closed. H or the question mark opens it | Open | The page should show the stage first |
 | Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
-| Playing a music file | Yes | No | The app hears whatever player runs |
+| Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |
+| Changing the sizes of the stage | Setup > Sizes | No | The app's stage is built beforehand |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
 | Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
 | Cats and bunnies: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
@@ -50,9 +51,8 @@ The project lead agreed to these proposals on 27 December 2026. The work is a gu
 
 | | What | Web page | Unreal app | Agreed | Work |
 | --- | --- | --- | --- | --- | --- |
-| 5 | Setup: change sizes, show and hide parts | Yes | No | **Split it.** Show and hide parts comes to the app. Changing sizes stays on the page, because the app's stage is built beforehand | Medium |
 | 6 | Favourites, pictures on the views and light programs | Yes | Names only | **Split it.** Favourites come to the app. Pictures stay on the page, where people choose without knowing the names | Medium |
 | 10 | Less motion, if the computer asks for it | The camera does not fly, lights stand still at first, one flash a second at most | No difference | **Bring to the app**, except that light data from MadMapper always plays as it arrives | Medium |
 | 12 | Glow round the laser in the haze | Yes | No | **Bring to the app**, if it costs no more than 2 frames a second on the Mac. If it does, list it as meant to be different | Medium |
 
-**Order:** first what helps with the light show (5), then the rest (6, 10, 12).
+**Order:** 6, 10, 12.

@@ -66,6 +66,7 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 							SNew(STextBlock).Font(LaserFont(11)).ColorAndOpacity(FLinearColor(1, .8f, .4f)).AutoWrapText(true).Text_Lambda([this]
 							{
 								if (!Laser.IsValid()) return FText();
+								if (Laser->IsAway()) return LOCTEXT("Away", "Hidden, under Show and hide");
 								if (Laser->IsHeldBack()) return LOCTEXT("Held", "Dark while light data arrives, the safe light shows or other lights show alone");
 								if (Laser->IsPlayed()) return LOCTEXT("Played", "The live show runs it, dark in calm parts. Pick a pattern to take over");
 								return Laser->IsLed() ? LOCTEXT("Led", "The demo flight picks the pattern. Pick one to take over") : FText();

@@ -138,7 +138,7 @@ void AStageCrowd::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Folk || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	const bool bShown = Wanted > 0 && Sky->High() < 1 && CrowdShown.GetValueOnGameThread() != 0; // from high above the city nobody can be seen
+	const bool bShown = Wanted > 0 && Sky->High() < 1 && CrowdShown.GetValueOnGameThread() != 0 && !(Show.IsValid() && Show->Parts().IsHidden(TEXT("Crowd"))); // from high above the city nobody can be seen
 	const int32 Shade = CrowdShade.GetValueOnGameThread();
 	if (RootComponent->IsVisible() != bShown || Shade != Shaded)
 	{
