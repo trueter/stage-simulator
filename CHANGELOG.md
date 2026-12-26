@@ -6,11 +6,9 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 ## Not released yet
 
+- The app says when there is a newer version, with a button to download it. It asks GitHub once after the start, never while light data arrives, and changes nothing by itself.
+- The help is as wide as its longest line, so nothing is cut off in a window of 1280 x 720.
 - The code is under the [MIT license](LICENSE). [NOTICE.md](NOTICE.md) says what it leaves out.
-
-**Known**
-
-- Windows: in a window of 1280 x 720, one line of the help is cut off at the end.
 
 ## 0.1.1, 26 December 2026
 

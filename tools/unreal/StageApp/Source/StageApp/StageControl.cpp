@@ -33,6 +33,7 @@
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageTent.h"
+#include "StageUpdate.h"
 #include "StageWorms.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
@@ -78,8 +79,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Overlay(InOverlay), Plan(InPlan)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Overlay(InOverlay), Plan(InPlan), Update(InUpdate)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -296,6 +297,14 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		FireStatus(Out);
+		return FString();
+	});
+	On(TEXT("update"), TEXT("Looking for a new version"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		bool bHide = false;
+		if (Ask.TryGetBoolField(TEXT("hide"), bHide) && bHide) Update->PutOff();
+		else Update->Check();
+		UpdateStatus(Out);
 		return FString();
 	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
@@ -564,6 +573,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	FlightStatus(Out);
 	DuneStatus(Out);
 	FireStatus(Out);
+	UpdateStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -702,6 +712,20 @@ void FStageControl::FireStatus(FJsonObject& Out) const
 	Its->SetBoolField(TEXT("heart"), Fire->HasHeart());
 	Its->SetArrayField(TEXT("heartAt"), Metres(Fire->Place()));
 	Out.SetObjectField(TEXT("fire"), Its);
+}
+
+void FStageControl::UpdateStatus(FJsonObject& Out) const
+{
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetStringField(TEXT("state"), Update->State());
+	if (!Update->Newer().IsEmpty())
+	{
+		Its->SetStringField(TEXT("version"), Update->Newer());
+		Its->SetStringField(TEXT("download"), FStageUpdate::File());
+		Its->SetStringField(TEXT("whatIsNew"), FStageUpdate::Page());
+		Its->SetBoolField(TEXT("shown"), Update->IsToSay());
+	}
+	Out.SetObjectField(TEXT("newVersion"), Its);
 }
 
 bool FStageControl::ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const

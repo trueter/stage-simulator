@@ -58,6 +58,10 @@ test('every number that the app looks for in its data is there', { skip: !python
   assert.ok(found > 25, `only ${found} found`)
 })
 
+test('only a higher number counts as a newer version', { skip: SYSTEMS[0].skip, timeout: 60_000 }, () => {
+  const { file, first } = compile(SYSTEMS[0], 'versions'); assert.equal(spawnSync(file, first, { encoding: 'utf8' }).stdout.trim(), 'ok')
+})
+
 test('the shader for all LEDs gives the light of the stage', { skip: (!python || !anyClang) && 'needs python3 and clang++', timeout: 60_000 }, async t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-light-')), program = path.join(folder, 'light'), source = import.meta.dirname
   t.after(() => fs.rmSync(folder, { recursive: true }))

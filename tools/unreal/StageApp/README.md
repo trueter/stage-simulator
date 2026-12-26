@@ -70,6 +70,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
+| `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
@@ -128,6 +129,16 @@ On that PC the first build took about three minutes with the stage and the level
 Unreal's log says that 43 materials have no permission for Nanite. In the pictures all of them look right.
 
 What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number, and how busy other programs are) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
+
+## New versions
+
+Three seconds after the start the app asks GitHub for the newest release. If that is newer than the app, a message at the top left says so, with buttons that open the download and the list of changes in the browser. "Not now" takes it away until the next start. The app downloads and changes nothing itself.
+
+- While light data arrives it neither asks nor shows the message, so nothing comes up during a show. Without internet it stays silent.
+- It sends no more than any request to a web page does. GitHub sees the internet address of the computer, and "Why-Not-Stage" as the name of the program.
+- It does not ask in the tests of `app.sh` and `windows.ts`. An app that was built without the tags of git has no number to compare, and shows nothing.
+- `-StageNewest=9.9.9` shows the message without asking anybody.
+- `StageUpdate` asks, and `Versions.h` compares the numbers.
 
 ## How it is made
 
