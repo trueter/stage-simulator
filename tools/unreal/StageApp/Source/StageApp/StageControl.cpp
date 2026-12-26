@@ -577,6 +577,8 @@ FString FStageControl::Status(FJsonObject& Out) const
 	In->SetNumberField(TEXT("universesArriving"), S.Arriving);
 	In->SetNumberField(TEXT("universesUsed"), S.Used);
 	if (S.Quiet >= 0) In->SetNumberField(TEXT("secondsSinceLast"), FMath::RoundToDouble(S.Quiet * 10) / 10);
+	if (S.Dark >= 0) In->SetNumberField(TEXT("secondsAllZero"), FMath::RoundToDouble(S.Dark * 10) / 10);
+	In->SetBoolField(TEXT("maybeMadMapperDemoBlackout"), S.IsLikeDemo() && Show->IsDataArriving());
 	Out.SetObjectField(TEXT("lightData"), In);
 
 	Out.SetStringField(TEXT("speed"), Overlay->SpeedNow().ToString());
