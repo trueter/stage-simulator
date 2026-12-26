@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { FOLDER, isReady, place, runs } from '../unreal/StageApp/bundled.ts'
+import { launch } from '../unreal/StageApp/launch.ts'
 import { ask, Closed, folder, NotRunning, WHO } from './app.ts'
 
 const DOOR = 'restart.json', FRESH = 10_000, LONGEST = 12 * 3600_000
@@ -66,9 +67,8 @@ async function carry(id: string) {
   if (closed) return say(`The person has closed the app.${about} It was not opened again: start_app or pnpm app does that.`, trouble ? 'failed' : 'done')
   const [program, words] = toStart(last.program, last.words ?? [], last.project)
   say('The app starts again.')
-  let wrong = ''; const child = spawn(program, words, { stdio: 'ignore', detached: true }); child.on('error', e => { wrong = e.message }); child.unref()
+  try { await launch(program, words) } catch (e) { return say(`The app has closed, but did not start again: ${(e as Error).message}`, 'failed') }
   for (const until = Date.now() + 90_000; Date.now() < until; await wait(500)) {
-    if (wrong) return say(`The app has closed, but did not start again: ${wrong}`, 'failed')
     say('The app starts again.')
     const now = await askApp().catch(() => undefined)
     if (now && now.pid !== last.pid) return say(`The app has restarted, version ${now.version}.${about}`, trouble ? 'failed' : 'done')
@@ -80,7 +80,7 @@ async function carry(id: string) {
 export async function restart({ name, why }: { name: string; why: string }, longest: number, told: (text: string) => void = () => {}): Promise<Pick<State, 'over' | 'text'>> {
   let state = read()
   if (!state || !isGoing(state)) {
-    if (state && state.who === WHO && state.over !== 'no' && !seen.has(state.id)) { seen.add(state.id); return { over: state.over, text: `How your question from before went: ${state.text}` } }
+    if (longest < Infinity && state && state.who === WHO && state.over !== 'no' && !seen.has(state.id)) { seen.add(state.id); return { over: state.over, text: `How your question from before went: ${state.text}` } }
     try { await askApp() } catch (e) { // before anything else, so that the reason comes at once
       if (!(e instanceof NotRunning)) throw e
       throw new Error(runs() ? `The open app cannot be asked: it is from before restarts were built. Ask the person to close it once: ${FOLDER}` : 'The app does not run. start_app or pnpm app opens it, and puts a newer one in its place first if one is ready.', { cause: e })

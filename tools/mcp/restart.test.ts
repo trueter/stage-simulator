@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { swap } from '../unreal/StageApp/bundled.ts'
+import { starter } from '../unreal/StageApp/launch.ts'
 import { toStart } from './restart.ts'
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp')
@@ -81,6 +82,18 @@ test('the right program starts on each system', t => {
   const folder = newFolder(t).replaceAll('\\', '/'), inner = `${folder}/StageApp/Binaries/Win64/StageApp-Win64-Shipping.exe`
   assert.deepEqual(toStart(inner, [], undefined, 'win32'), [inner, []])
   fs.writeFileSync(path.join(folder, 'Why Not Stage.exe'), ''); assert.equal(path.basename(toStart(inner, [], undefined, 'win32')[0]), 'Why Not Stage.exe')
+})
+
+test('on Windows the app is started so that it does not hold the output of whoever starts it', () => {
+  assert.deepEqual(starter('/bin/app', ['-a b'], 'darwin'), { file: '/bin/app', args: ['-a b'] })
+  const { file, args, env } = starter("C:\\it's\\app.exe", ['-StageResume', '-StageSet=a b'], 'win32'); assert.match(file, /powershell\.exe$/)
+  assert.deepEqual(env, { STAGE_PROGRAM: "C:\\it's\\app.exe", STAGE_WORDS: '-StageResume "-StageSet=a b"' }); assert.ok(!args.join(' ').includes("it's")); assert.doesNotMatch(starter('x', [], 'win32').args.join(' '), /ArgumentList/)
+})
+
+test('a command that waits for its own answer is not given an earlier one', { timeout: 40_000 }, async t => {
+  const { env } = await fakeApp(t, ['later']), named = { ...env, STAGE_AGENT: 'the same' }, module = JSON.stringify(new URL('./restart.ts', import.meta.url).href)
+  const run = () => spawnSync(process.execPath, ['--input-type=module', '-e', `import { restart } from ${module}; console.log((await restart({ name: 'T', why: 'w' }, Infinity)).text)`], { env: named, encoding: 'utf8' }).stdout
+  assert.match(run(), /^It later/); assert.match(run(), /^It later/)
 })
 
 test('a newer app takes the place of the old one, or the old one stays', t => {

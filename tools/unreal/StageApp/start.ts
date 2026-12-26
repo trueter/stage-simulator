@@ -5,10 +5,11 @@
 //   pnpm bundle        packages it. Only what has changed is done again
 //   pnpm bundle full   the same, all from the beginning
 // Packaging needs Unreal, see README.md. Opening needs nothing.
-import { spawn, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { restart } from '../../mcp/restart.ts'
 import { APP, changedSince, isReady, OPEN, place } from './bundled.ts'
+import { launch } from './launch.ts'
 
 const here = import.meta.dirname, root = path.join(here, '../../..'), mac = process.platform === 'darwin'
 function stop(why: string): never { console.error(why); process.exit(1) }
@@ -27,9 +28,8 @@ function bundle(full = false) {
   return true
 }
 
-function open() {
-  const child = mac ? spawn('open', [APP], { stdio: 'ignore' }) : spawn(APP, [], { stdio: 'ignore', detached: true })
-  child.on('error', e => stop(`The app did not start: ${e.message}`)); child.unref()
+async function open() {
+  try { await (mac ? launch('open', [APP]) : launch(APP)) } catch (e) { stop(`The app did not start: ${(e as Error).message}`) }
 }
 
 const [what, how, ...more] = process.argv.slice(2)
@@ -50,5 +50,5 @@ if (what === 'bundle') { if (bundle(how === 'full')) console.log('Open it with: 
   if (changed === 'unknown') console.log('Opening the app. It is not known which code it was made from. For the newest: pnpm app latest')
   else if (changed.length) console.log(`Opening the app. It is OLDER than the code here, ${changed.length} ${changed.length === 1 ? 'file has' : 'files have'} changed since:\n${changed.slice(0, 5).map(file => `  ${file}\n`).join('')}${changed.length > 5 ? `  and ${changed.length - 5} more\n` : ''}For the newest: pnpm app latest`)
   else console.log('Opening the app. It is up to date with the code here.')
-  open()
+  await open()
 }

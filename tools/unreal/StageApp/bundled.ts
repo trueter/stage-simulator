@@ -25,7 +25,7 @@ const PLACES = [
   'tools/bridge/light-list.ts', 'tools/events/src',
 ]
 /** In those places, but not in the app: tests, texts, pictures, the page's own files, and the scripts that build and start it. */
-const NOT = /\.test\.ts$|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageApp\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|icon\.svg)$/
+const NOT = /\.test\.ts$|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageApp\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|launch\.ts|icon\.svg)$/
 
 /** Every file that the app is made from, with a fingerprint. Nothing if this folder is not from git. */
 export function sources(): Record<string, string> | undefined {

@@ -1,5 +1,4 @@
 // Talks to the running app. Source/StageApp/ControlDoor.h in tools/unreal/StageApp says how.
-import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
@@ -7,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { place } from '../unreal/StageApp/bundled.ts'
+import { launch } from '../unreal/StageApp/launch.ts'
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp/App'), LONGEST = 40_000
 /** Tells agents apart: every agent has an MCP server of its own. STAGE_AGENT names one for scripts that ask one question each. */
@@ -53,10 +53,9 @@ export async function start(): Promise<string> {
   if (!mac && process.platform !== 'win32') throw new Error('The app runs on a Mac or on Windows only.')
   if (place() === 'open') throw new Error('The app is open, but lets no agents in, and a newer one is ready. restart_app asks the person for the restart.')
   if (!fs.existsSync(program)) throw new Error(`There is no packaged app yet. Make it with pnpm bundle, or start it from Unreal with "run" and let the person press Control and K.`)
-  const child = mac ? spawn('open', ['-n', program, '--args', '-StageControl'], { stdio: 'ignore' }) : spawn(program, ['-StageControl'], { stdio: 'ignore', detached: true })
-  let wrong: Error | undefined; child.on('error', e => { wrong = e }); child.unref()
+  await (mac ? launch('open', ['-n', program, '--args', '-StageControl']) : launch(program, ['-StageControl']))
   for (const until = Date.now() + 60_000; Date.now() < until;) {
-    await wait(500); if (wrong) throw wrong
+    await wait(500)
     try { await ask('status'); return 'The app has started.' } catch (e) { if (!(e instanceof NotRunning)) throw e }
   }
   throw new Error('The app was started, but does not answer after a minute. Look at its window. An app from before the control was built has to be packaged again.')
