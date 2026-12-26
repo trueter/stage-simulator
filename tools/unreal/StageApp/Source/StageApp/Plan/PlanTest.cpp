@@ -16,6 +16,7 @@
 #include "../StageCamera.h"
 #include "../StageData.h"
 #include "../StageOverlay.h"
+#include "../WindowSight.h"
 #include "UnrealClient.h"
 #include "UnrealEngine.h"
 #include "Widgets/SViewport.h"
@@ -155,14 +156,59 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Say(TEXT("After the button is up it ") + Turned(Before, DrawingFaces(), 0));
 		Tap(EKeys::G);
 	}});
+	Steps.Add({TEXT("whole"), [this]
+	{
+		Faced = StageFaces();
+		const FSlateRect All = Window();
+		Reach(FVector2D((All.Left + All.Right) / 2, (All.Top + All.Bottom) / 2));
+		Press(true);
+		Drag(50);
+		Press(false);
+	}});
+	// The same while another app is active, as for an agent. Slate only has to believe it, so this needs no other app
+	Steps.Add({TEXT("inactive"), [this]
+	{
+		Say(TEXT("A drag from start to end on the stage ") + Turned(Faced, StageFaces(), 50));
+		FSlateApplication::Get().ProcessApplicationActivationEvent(false);
+		Faced = StageFaces();
+		const FSlateRect All = Window();
+		Reach(FVector2D(FMath::Lerp(All.Left, All.Right, .9f), FMath::Lerp(All.Top, All.Bottom, .5f)));
+		Press(true);
+		Drag(-50);
+	}});
+	Steps.Add({TEXT("entered"), [this]
+	{
+		Say(TEXT("Not active, on the stage it ") + Turned(Faced, StageFaces(), -50));
+		Focus();
+		Tap(EKeys::G);
+	}});
+	Steps.Add({TEXT("left"), [this]
+	{
+		const double Before = DrawingFaces();
+		Drag(-60);
+		Say(TEXT("Not active, over the list it ") + Turned(Before, DrawingFaces(), -60));
+		Tap(EKeys::G);
+	}});
+	Steps.Add({TEXT("dropped"), [this]
+	{
+		Faced = StageFaces();
+		Drag(100);
+		Press(false);
+	}});
 	// In a window of another shape, which the first match does not see
 	Steps.Add({TEXT("narrow"), [this]
 	{
+		Say(TEXT("Not active, back on the stage it ") + Turned(Faced, StageFaces(), 100));
+		FSlateApplication::Get().ProcessApplicationActivationEvent(true);
 		Size = FIntPoint(GSystemResolution.ResX, GSystemResolution.ResY);
 		Kind = GSystemResolution.WindowMode;
 		FSystemResolution::RequestResolutionChange(1000, 700, EWindowMode::Windowed);
 	}});
-	Steps.Add({TEXT("fitting"), [this] { Tap(EKeys::G); }});
+	Steps.Add({TEXT("fitting"), [this]
+	{
+		Focus();
+		Tap(EKeys::G);
+	}});
 	Steps.Add({TEXT("end"), [this]
 	{
 		Say(Match());
@@ -256,6 +302,12 @@ void FPlanTest::Tap(const FKey& Which)
 	Key(Which, false);
 }
 
+void FPlanTest::Focus()
+{
+	FSlateApplication& App = FSlateApplication::Get();
+	if (!App.GetKeyboardFocusedWidget()) App.SetAllUserFocus(Mode.Overlay, EFocusCause::SetDirectly);
+}
+
 /** As from the system: after each key its letter, also if somebody took the key. A text field takes both. */
 void FPlanTest::Write(const FString& Text)
 {
@@ -294,8 +346,15 @@ void FPlanTest::Click()
 
 void FPlanTest::Drag(double Pixels)
 {
+	FSlateApplication& App = FSlateApplication::Get();
 	const FVector2D From = Hand;
-	for (int32 I = 1; I <= 10; I++) Reach(From + FVector2D(Pixels * I / 10, 0));
+	int32 Held = 0;
+	for (int32 I = 1; I <= 10; I++)
+	{
+		Reach(From + FVector2D(Pixels * I / 10, 0));
+		Held += App.HasAnyMouseCaptor();
+	}
+	Say(FString::Printf(TEXT("A drag by %.0f pixels: the mouse was ours after %d of 10 moves. The app is %s, its window %s"), Pixels, Held, App.IsActive() ? TEXT("active") : TEXT("not active"), Stage::IsWindowInSight() ? TEXT("can be seen") : TEXT("is covered")));
 }
 
 /** 8 seconds to settle, then a step every 2 seconds, and a picture before the next one. */
