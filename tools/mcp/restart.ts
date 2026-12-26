@@ -43,7 +43,8 @@ async function carry(id: string) {
     if (Date.now() > until) { await askApp({ cancel: true }).catch(() => {}); return say('Nobody answered for 12 hours. Ask again if it still matters.', 'failed') }
     try { last = await askApp({ name: mine.name, why: mine.why }); missed = 0 } catch (e) {
       if (last && !isThere(last.pid)) break // the person has closed it, which is as good as a yes
-  let missed = 0 // oxlint-disable-line no-useless-assignment -- the rule does not see that the catch below reads it
+      missed += 1
+      if (missed < 8 && (!last || e instanceof NotRunning || e instanceof Closed)) continue // another copy of the app that closes takes the address away for a moment
       return say((e as Error).message, 'failed')
     }
     if (last.step === 'later') return say(last.next + '.', 'later')
