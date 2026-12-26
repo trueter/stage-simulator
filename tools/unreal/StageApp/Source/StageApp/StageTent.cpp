@@ -1,5 +1,6 @@
 #include "StageTent.h"
 
+#include "Components/RectLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
@@ -7,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -18,7 +20,21 @@
 
 #define LOCTEXT_NAMESPACE "StageTent"
 
-AStageTent::AStageTent() { PrimaryActorTick.bCanEverTick = true; }
+static TAutoConsoleVariable<float> TentLight(TEXT("stage.TentLight"), 1, TEXT("How much light the video on the tent throws down on the stage. 1: as on the page. 0: none, to find out what it costs."));
+
+namespace
+{
+	// The lit cloth as one flat, glowing area under the roof, in centimetres: along the stage, across it, and how high. It shines only down, so the tent itself does not change.
+	constexpr float Long = 1200, Wide = 1000, High = 390, Middle = 200;
+	/** Share of the light of an endless area that reaches the floor under the middle of this one. */
+	constexpr float Reaches = .7f;
+}
+
+AStageTent::AStageTent()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+}
 
 FString AStageTent::Begin(AStageShow* InShow, AStageSky* InSky)
 {
@@ -44,6 +60,25 @@ FString AStageTent::Begin(AStageShow* InShow, AStageSky* InSky)
 		if (!Part->GetStaticMesh() || !Part->GetStaticMesh()->GetName().StartsWith(TEXT("tent_"))) continue;
 		if (!Cloth) Cloth = UMaterialInstanceDynamic::Create(Paint, this);
 		Part->SetMaterial(0, Cloth);
+	}
+	if (Cloth)
+	{
+		Down = NewObject<URectLightComponent>(this);
+		Down->SetMobility(EComponentMobility::Movable);
+		Down->SetupAttachment(RootComponent);
+		Down->IntensityUnits = ELightUnits::Candelas;
+		Down->Intensity = 0;
+		Down->SourceWidth = Long;
+		Down->SourceHeight = Wide;
+		Down->BarnDoorLength = 0;
+		Down->AttenuationRadius = 1000;
+		Down->SpecularScale = 0;
+		Down->IndirectLightingIntensity = 0; // the cloth itself already gives bounced light
+		Down->VolumetricScatteringIntensity = 0;
+		Down->CastShadows = false;
+		Down->SetVisibility(false);
+		Down->RegisterComponent();
+		Down->SetWorldLocationAndRotation(FVector(0, Middle, High), FRotator(-90, 0, 0));
 	}
 	return FString();
 }
@@ -78,6 +113,16 @@ void AStageTent::Tick(float Seconds)
 			Spill += Colour * (Strength * float(Share));
 		}
 		Cloth->SetScalarParameterValue(TEXT("Flowed"), float(Flowed));
+	}
+	const float Top = FMath::Max3(Spill.R, Spill.G, Spill.B) * TentLight.GetValueOnGameThread();
+	if (Down)
+	{
+		Down->SetVisibility(Top > 1e-4f);
+		if (Top > 1e-4f)
+		{
+			Down->SetLightColor(Spill / FMath::Max3(Spill.R, Spill.G, Spill.B), false);
+			Down->SetIntensity(Top * Sky->Candela() * (Long / 100) * (Wide / 100) / (UE_PI * Reaches)); // from the light that arrives to the candela of an area that gives it
+		}
 	}
 	Cloth->SetScalarParameterValue(TEXT("Strength"), Strength);
 	Cloth->SetVectorParameterValue(TEXT("KeyWay"), FLinearColor(Now.KeyDir.X, Now.KeyDir.Y, Now.KeyDir.Z));

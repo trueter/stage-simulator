@@ -236,6 +236,7 @@ function build(kit: Kit, s: Sizes): Built {
   // ---- Booth, with the speaker beam from the plan and the floor stacks from the picture ----
   const bd = .9
   add('booth_body', 'Booth', box(s.bW, s.bH, bd - .02), 'wood', at(0, s.bH / 2, bz - bd / 2 - .02))
+  { const n = Math.round(s.bW / .18), w = s.bW / n; for (let i = 0; i < n; i++) add('booth_back', 'Booth', box(w - .008, s.bH - .03, .02), 'wood_dark', at(-s.bW / 2 + (i + .5) * w, s.bH / 2 - .015, bz - bd - .03)); add('booth_back_sheet', 'Booth', box(s.bW - .01, s.bH - .03, .008), 'steel', at(0, s.bH / 2 - .015, bz - bd - .015)) } // upright boards on the DJ's side, dark between them
   add('booth_front', 'Booth', new T.PlaneGeometry(s.bW, s.bH, 16, 8), 'booth_front', at(0, s.bH / 2, bz), { surface: 'booth_front' })
   for (let i = -2; i <= 2; i++) { // four players and a mixer, facing the DJ
     const w = i ? .34 : .36, M = at(i * .42, s.bH + .05, bz - .36); add('deck_' + (i + 3), 'Booth', box(w, .1, .42), 'gear', M)

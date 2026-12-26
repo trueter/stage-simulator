@@ -8,6 +8,7 @@
 class AStageShow;
 class AStageSky;
 class UMaterialInstanceDynamic;
+class URectLightComponent;
 
 UCLASS()
 class AStageTent : public AActor
@@ -41,4 +42,6 @@ private:
 	FLinearColor Spill = FLinearColor(0, 0, 0);
 
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Cloth;
+	/** The light that the video throws down on carpets, floor and people. Unreal's bounced light alone leaves them nearly black. */
+	UPROPERTY() TObjectPtr<URectLightComponent> Down;
 };

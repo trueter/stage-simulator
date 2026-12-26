@@ -83,7 +83,7 @@
    0.52
   ]
  },
- "objects": 426,
+ "objects": 443,
  "lights": [
   {
    "name": "pyramid_front_left_0",
@@ -2749,7 +2749,7 @@
     ],
     "textured": false
    },
-   "flower_back_left_1_disc_217": {
+   "flower_back_left_1_disc_234": {
     "light": "flower_back_left_1",
     "shine": [
      0.17,
@@ -2763,7 +2763,7 @@
     ],
     "textured": true
    },
-   "flower_back_left_1_fringe_218": {
+   "flower_back_left_1_fringe_235": {
     "light": "flower_back_left_1",
     "shine": [
      0.04,
@@ -2777,7 +2777,7 @@
     ],
     "textured": false
    },
-   "flower_back_left_2_disc_219": {
+   "flower_back_left_2_disc_236": {
     "light": "flower_back_left_2",
     "shine": [
      0.17,
@@ -2791,7 +2791,7 @@
     ],
     "textured": true
    },
-   "flower_back_left_2_fringe_220": {
+   "flower_back_left_2_fringe_237": {
     "light": "flower_back_left_2",
     "shine": [
      0.04,
@@ -2805,7 +2805,7 @@
     ],
     "textured": false
    },
-   "flower_back_right_1_disc_242": {
+   "flower_back_right_1_disc_259": {
     "light": "flower_back_right_1",
     "shine": [
      0.17,
@@ -2819,7 +2819,7 @@
     ],
     "textured": true
    },
-   "flower_back_right_1_fringe_243": {
+   "flower_back_right_1_fringe_260": {
     "light": "flower_back_right_1",
     "shine": [
      0.04,
@@ -2833,7 +2833,7 @@
     ],
     "textured": false
    },
-   "flower_back_right_2_disc_244": {
+   "flower_back_right_2_disc_261": {
     "light": "flower_back_right_2",
     "shine": [
      0.17,
@@ -2847,7 +2847,7 @@
     ],
     "textured": true
    },
-   "flower_back_right_2_fringe_245": {
+   "flower_back_right_2_fringe_262": {
     "light": "flower_back_right_2",
     "shine": [
      0.04,
@@ -2861,7 +2861,7 @@
     ],
     "textured": false
    },
-   "left_flower_1_disc_274": {
+   "left_flower_1_disc_291": {
     "light": "left_flower_1",
     "shine": [
      0.17,
@@ -2875,7 +2875,7 @@
     ],
     "textured": true
    },
-   "left_flower_1_fringe_275": {
+   "left_flower_1_fringe_292": {
     "light": "left_flower_1",
     "shine": [
      0.04,
@@ -2889,7 +2889,7 @@
     ],
     "textured": false
    },
-   "left_flower_2_disc_276": {
+   "left_flower_2_disc_293": {
     "light": "left_flower_2",
     "shine": [
      0.17,
@@ -2903,7 +2903,7 @@
     ],
     "textured": true
    },
-   "left_flower_2_fringe_277": {
+   "left_flower_2_fringe_294": {
     "light": "left_flower_2",
     "shine": [
      0.04,
@@ -2917,7 +2917,7 @@
     ],
     "textured": false
    },
-   "left_flower_3_disc_278": {
+   "left_flower_3_disc_295": {
     "light": "left_flower_3",
     "shine": [
      0.17,
@@ -2931,7 +2931,7 @@
     ],
     "textured": true
    },
-   "left_flower_3_fringe_279": {
+   "left_flower_3_fringe_296": {
     "light": "left_flower_3",
     "shine": [
      0.04,
@@ -2945,7 +2945,7 @@
     ],
     "textured": false
    },
-   "left_flower_4_disc_280": {
+   "left_flower_4_disc_297": {
     "light": "left_flower_4",
     "shine": [
      0.17,
@@ -2959,7 +2959,7 @@
     ],
     "textured": true
    },
-   "left_flower_4_fringe_281": {
+   "left_flower_4_fringe_298": {
     "light": "left_flower_4",
     "shine": [
      0.04,
@@ -2973,7 +2973,7 @@
     ],
     "textured": false
    },
-   "left_flower_5_disc_282": {
+   "left_flower_5_disc_299": {
     "light": "left_flower_5",
     "shine": [
      0.17,
@@ -2987,7 +2987,7 @@
     ],
     "textured": true
    },
-   "left_flower_5_fringe_283": {
+   "left_flower_5_fringe_300": {
     "light": "left_flower_5",
     "shine": [
      0.04,
@@ -3001,7 +3001,7 @@
     ],
     "textured": false
    },
-   "left_flower_6_disc_284": {
+   "left_flower_6_disc_301": {
     "light": "left_flower_6",
     "shine": [
      0.17,
@@ -3015,7 +3015,7 @@
     ],
     "textured": true
    },
-   "left_flower_6_fringe_285": {
+   "left_flower_6_fringe_302": {
     "light": "left_flower_6",
     "shine": [
      0.04,
@@ -3029,7 +3029,7 @@
     ],
     "textured": false
    },
-   "right_flower_1_disc_314": {
+   "right_flower_1_disc_331": {
     "light": "right_flower_1",
     "shine": [
      0.17,
@@ -3043,7 +3043,7 @@
     ],
     "textured": true
    },
-   "right_flower_1_fringe_315": {
+   "right_flower_1_fringe_332": {
     "light": "right_flower_1",
     "shine": [
      0.04,
@@ -3057,7 +3057,7 @@
     ],
     "textured": false
    },
-   "right_flower_2_disc_316": {
+   "right_flower_2_disc_333": {
     "light": "right_flower_2",
     "shine": [
      0.17,
@@ -3071,7 +3071,7 @@
     ],
     "textured": true
    },
-   "right_flower_2_fringe_317": {
+   "right_flower_2_fringe_334": {
     "light": "right_flower_2",
     "shine": [
      0.04,
@@ -3085,7 +3085,7 @@
     ],
     "textured": false
    },
-   "right_flower_3_disc_318": {
+   "right_flower_3_disc_335": {
     "light": "right_flower_3",
     "shine": [
      0.17,
@@ -3099,7 +3099,7 @@
     ],
     "textured": true
    },
-   "right_flower_3_fringe_319": {
+   "right_flower_3_fringe_336": {
     "light": "right_flower_3",
     "shine": [
      0.04,
@@ -3113,7 +3113,7 @@
     ],
     "textured": false
    },
-   "right_flower_4_disc_320": {
+   "right_flower_4_disc_337": {
     "light": "right_flower_4",
     "shine": [
      0.17,
@@ -3127,7 +3127,7 @@
     ],
     "textured": true
    },
-   "right_flower_4_fringe_321": {
+   "right_flower_4_fringe_338": {
     "light": "right_flower_4",
     "shine": [
      0.04,
@@ -3141,7 +3141,7 @@
     ],
     "textured": false
    },
-   "right_flower_5_disc_322": {
+   "right_flower_5_disc_339": {
     "light": "right_flower_5",
     "shine": [
      0.17,
@@ -3155,7 +3155,7 @@
     ],
     "textured": true
    },
-   "right_flower_5_fringe_323": {
+   "right_flower_5_fringe_340": {
     "light": "right_flower_5",
     "shine": [
      0.04,
@@ -3169,7 +3169,7 @@
     ],
     "textured": false
    },
-   "right_flower_6_disc_324": {
+   "right_flower_6_disc_341": {
     "light": "right_flower_6",
     "shine": [
      0.17,
@@ -3183,7 +3183,7 @@
     ],
     "textured": true
    },
-   "right_flower_6_fringe_325": {
+   "right_flower_6_fringe_342": {
     "light": "right_flower_6",
     "shine": [
      0.04,
@@ -3197,7 +3197,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_1_330": {
+   "star_shape_left_1_347": {
     "light": "star_shape_left_1",
     "shine": [
      0.04,
@@ -3211,7 +3211,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_2_334": {
+   "star_shape_left_2_351": {
     "light": "star_shape_left_2",
     "shine": [
      0.04,
@@ -3225,7 +3225,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_3_338": {
+   "star_shape_left_3_355": {
     "light": "star_shape_left_3",
     "shine": [
      0.04,
@@ -3239,7 +3239,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_4_342": {
+   "star_shape_left_4_359": {
     "light": "star_shape_left_4",
     "shine": [
      0.04,
@@ -3253,7 +3253,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_1_346": {
+   "star_shape_right_1_363": {
     "light": "star_shape_right_1",
     "shine": [
      0.04,
@@ -3267,7 +3267,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_2_350": {
+   "star_shape_right_2_367": {
     "light": "star_shape_right_2",
     "shine": [
      0.04,
@@ -3281,7 +3281,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_3_354": {
+   "star_shape_right_3_371": {
     "light": "star_shape_right_3",
     "shine": [
      0.04,
@@ -3295,7 +3295,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_4_358": {
+   "star_shape_right_4_375": {
     "light": "star_shape_right_4",
     "shine": [
      0.04,
@@ -3309,7 +3309,7 @@
     ],
     "textured": false
    },
-   "cloud_left_1_400": {
+   "cloud_left_1_417": {
     "light": "cloud_left_1",
     "shine": [
      1,
@@ -3323,7 +3323,7 @@
     ],
     "textured": false
    },
-   "cloud_left_2_401": {
+   "cloud_left_2_418": {
     "light": "cloud_left_2",
     "shine": [
      1,
@@ -3337,7 +3337,7 @@
     ],
     "textured": false
    },
-   "cloud_left_3_402": {
+   "cloud_left_3_419": {
     "light": "cloud_left_3",
     "shine": [
      1,
@@ -3351,7 +3351,7 @@
     ],
     "textured": false
    },
-   "cloud_left_4_403": {
+   "cloud_left_4_420": {
     "light": "cloud_left_4",
     "shine": [
      1,
@@ -3365,7 +3365,7 @@
     ],
     "textured": false
    },
-   "cloud_left_5_404": {
+   "cloud_left_5_421": {
     "light": "cloud_left_5",
     "shine": [
      1,
@@ -3379,7 +3379,7 @@
     ],
     "textured": false
    },
-   "cloud_left_6_405": {
+   "cloud_left_6_422": {
     "light": "cloud_left_6",
     "shine": [
      1,
@@ -3393,7 +3393,7 @@
     ],
     "textured": false
    },
-   "cloud_left_7_406": {
+   "cloud_left_7_423": {
     "light": "cloud_left_7",
     "shine": [
      1,
@@ -3407,7 +3407,7 @@
     ],
     "textured": false
    },
-   "cloud_left_8_407": {
+   "cloud_left_8_424": {
     "light": "cloud_left_8",
     "shine": [
      1,
@@ -3421,7 +3421,7 @@
     ],
     "textured": false
    },
-   "cloud_right_1_408": {
+   "cloud_right_1_425": {
     "light": "cloud_right_1",
     "shine": [
      1,
@@ -3435,7 +3435,7 @@
     ],
     "textured": false
    },
-   "cloud_right_2_409": {
+   "cloud_right_2_426": {
     "light": "cloud_right_2",
     "shine": [
      1,
@@ -3449,7 +3449,7 @@
     ],
     "textured": false
    },
-   "cloud_right_3_410": {
+   "cloud_right_3_427": {
     "light": "cloud_right_3",
     "shine": [
      1,
@@ -3463,7 +3463,7 @@
     ],
     "textured": false
    },
-   "cloud_right_4_411": {
+   "cloud_right_4_428": {
     "light": "cloud_right_4",
     "shine": [
      1,
@@ -3477,7 +3477,7 @@
     ],
     "textured": false
    },
-   "cloud_right_5_412": {
+   "cloud_right_5_429": {
     "light": "cloud_right_5",
     "shine": [
      1,
@@ -3491,7 +3491,7 @@
     ],
     "textured": false
    },
-   "cloud_right_6_413": {
+   "cloud_right_6_430": {
     "light": "cloud_right_6",
     "shine": [
      1,
@@ -3505,7 +3505,7 @@
     ],
     "textured": false
    },
-   "cloud_right_7_414": {
+   "cloud_right_7_431": {
     "light": "cloud_right_7",
     "shine": [
      1,
@@ -3519,7 +3519,7 @@
     ],
     "textured": false
    },
-   "cloud_right_8_415": {
+   "cloud_right_8_432": {
     "light": "cloud_right_8",
     "shine": [
      1,
