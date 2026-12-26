@@ -14,5 +14,5 @@ serveStdio(() => {
 });
 
 // The agent is gone: do not keep the app from the next one
-process.stdin.once('end', leave);
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => leave().finally(() => process.exit()));
+process.stdin.once('end', () => void leave());
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void leave().finally(() => process.exit()));

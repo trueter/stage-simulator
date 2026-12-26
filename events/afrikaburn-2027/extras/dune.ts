@@ -21,7 +21,7 @@ export const dune: MakeExtra = (scene, noise) => {
       worms, play, state,
       demoStarts: () => play(false),
       cameraTaken: () => { state.cam = false; },
-      built: stage => worms.stage(stage, s.ground()!),
+      built: stage => worms.stage(stage, s.ground()),
       update(dt) {
         if (!worms.group.visible) return;
         led.set(0, 0, 0); for (let i = 0; i < 7; i++) led.add(s.zoneLight[i]);

@@ -87,10 +87,11 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `node tools/mcp/server.ts` | Lets AI agents use the [Unreal app](tools/unreal/StageApp/README.md#agents). Claude Code starts it by itself. |
 | `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
+| `pnpm lint` | Finds likely mistakes in the TypeScript. The rules are in `oxlint.config.ts`. |
 
 Without names, commands use AfrikaBurn and its first stage; `check` looks at everything.
 
-Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. GitHub runs the same checks on Linux, Mac and Windows for every pull request.
+Before a push, run `mise run check`. It does all the checks in one go: types, the linter, tests, `pnpm check` and a build of every event. GitHub runs the same checks on Linux, Mac and Windows for every pull request.
 
 MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac.
 

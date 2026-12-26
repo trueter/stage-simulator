@@ -17,7 +17,7 @@ export async function glb(st: Stage): Promise<Uint8Array<ArrayBuffer>> {
     const paths = f.paths ?? (f.kind === 'line' ? [outline(f)] : []);
     paths.forEach((q, i) => {
       const p = new T.CurvePath<T.Vector3>(); for (let i = 1; i < q.length; i++) p.add(new T.LineCurve3(q[i - 1], q[i]));
-      const o = new T.Mesh(new T.TubeGeometry(p as any, Math.max(4, (q.length - 1) * (f.corners || f.closed ? 6 : 1)), f.paths ? .007 : .018, 6), mat('led_' + f.color.toString(16), f.color, true));
+      const o = new T.Mesh(new T.TubeGeometry(p, Math.max(4, (q.length - 1) * (f.corners || f.closed ? 6 : 1)), f.paths ? .007 : .018, 6), mat('led_' + f.color.toString(16), f.color, true));
       o.name = 'led_' + f.id + (paths.length > 1 ? '_' + (i + 1) : ''); into(f.group, o);
     });
   }

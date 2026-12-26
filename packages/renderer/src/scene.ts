@@ -65,7 +65,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   const scene = new T.Scene(), fog = new T.Fog(0, 40, 330); scene.fog = fog;
   const cam = new T.PerspectiveCamera(50, 1, .1, 700), ctl = new OrbitControls(cam, gl.domElement);
   // The camera stays above the ground. The controls keep their own idea of where it is, so looking up from low down slides it closer to what it looks at and keeps the angle.
-  const FLOOR = .3, free = new T.Vector3(), shown = new T.Vector3(0, -1, 0), steer = ctl.update.bind(ctl) as (dt?: number | null) => boolean;
+  const FLOOR = .3, free = new T.Vector3(), shown = new T.Vector3(0, -1, 0), steer: (dt?: number | null) => boolean = ctl.update.bind(ctl);
   ctl.update = dt => {
     if (cam.position.equals(shown)) cam.position.copy(free); const r = steer(dt), up = FLOOR + .1 - ctl.target.y; if (up > 0) { ctl.target.y += up; cam.position.y += up; }
     free.copy(cam.position); if (free.y < FLOOR) { cam.position.sub(ctl.target).multiplyScalar((ctl.target.y - FLOOR) / (ctl.target.y - free.y)).add(ctl.target); cam.position.y = FLOOR; } shown.copy(cam.position); return r;
@@ -148,7 +148,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function mark(f: Fixture | null) { U.uHit.value = f ? f.first! : -1; target.visible = !!f && f.kind !== 'line'; if (f) target.position.copy(f.pts[0]); }
 
   // ---- Time of day ----
-  let hour = site.opens ?? 18.55, lastKey = new T.Vector3(), colours: Daylight, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
+  const lastKey = new T.Vector3(); let hour = site.opens ?? 18.55, colours: Daylight, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title);
   function setHour(h: number) {
     colours = daylight(sky, h); hour = colours.hour; const { key: k, ambient } = colours, d = new T.Vector3(...k.dir);
     skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...colours.sunDir); skyU.moonD.value.set(...colours.moonDir); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night; skyU.clear.value = colours.clear;
@@ -204,7 +204,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     const L = f.laser, laserOn = !!st.laser && !hidden.has(st.fixtures.find(f => f.kind === 'laser')!.group);
     F.uWT.value = time % 5000; F.uHz.value = high ? 0 : .0026 * f.haze * night * night; hazeOf.forEach((c, i) => F.uHc.value[i].copy(C[c.zone]).multiplyScalar(c.w));
     if (L.on && laserOn) { if (L.color === 'rainbow') tc.setHSL(time * .1 % 1, 1, .5); else tc.set(L.color); F.uHc.value[7].set(tc.r, tc.g, tc.b).multiplyScalar(1.1 * L.bright); } else F.uHc.value[7].set(0, 0, 0);
-    if (folk) { folk.group.visible = !high && !hidden.has('Crowd') && f.people > 0; if (folk.group.visible) { U.uShow.value = time % 3600; folk.people.update(calm ? 0 : dt, time * 2.03, hour, f.people * quality.crowd, cam.position, folk.shapes, folk.feet.geometry.attributes.spot as T.InstancedBufferAttribute); } }
+    if (folk) { folk.group.visible = !high && !hidden.has('Crowd') && f.people > 0; if (folk.group.visible) { U.uShow.value = time % 3600; folk.people.update(calm ? 0 : dt, time * 2.03, hour, f.people * quality.crowd, cam.position, folk.shapes, folk.feet.geometry.attributes.spot); } }
     laserFx!.update(L, time, night, view.clientHeight, laserOn);
   }
   /** Draws the frame. raw: seconds since the last one, to keep an eye on the speed. */

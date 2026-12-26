@@ -71,7 +71,7 @@ export function daylight(sky: Sky, clock: number) {
     /** How much of the sun stands above the skyline, 0 to 1. */
     clear,
     /** Sun or moon, whichever lights the place. */
-    key: { dir: d.map(v => v / l) as Point3, colour: (day ? c.sun : [.55, .68, 1]) as Point3, strength: day ? c.sunI * clear : .3 * share((-1.2 - alt) / 8) * Math.min(1, moon[1] * 4) },
+    key: { dir: d.map(v => v / l) as Point3, colour: day ? c.sun : [.55, .68, 1] as Point3, strength: day ? c.sunI * clear : .3 * share((-1.2 - alt) / 8) * Math.min(1, moon[1] * 4) },
     /** What the sky gives from above, what the plain sends back, and how strong both are. */
     above: c.zenith.map((v, i) => (v * .6 + c.far[i] * .55) * 1.15) as Point3, below: c.far.map((v, i) => v * [.6, .46, .34][i]) as Point3, ambient: c.skyI * 2.5,
     /** The air far away. */

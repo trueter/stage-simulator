@@ -7,7 +7,7 @@ import { SPIRAL_START } from '@stage/core';
 import type { Program } from '@stage/core';
 import type { Pixel } from '@stage/lights';
 
-const LIT = ['Main pyramid', 'Why Not sign'], LEFT_OUT = ['Disco balls', 'Laser'];
+const LIT = new Set(['Main pyramid', 'Why Not sign']), LEFT_OUT = new Set(['Disco balls', 'Laser']);
 /** Candela for one unit of the simulator's light. With it a fully white pixel gives about 18 lumens, a guess for common 5 V LED strips. */
 const CANDELA = 10;
 /** Pixels that share one light in Unreal. */
@@ -28,8 +28,8 @@ export function setUp() {
   for (const g of LEFT_OUT) s.hidden.add(g);
   s.show();
   const program = stage.programs[0] as Program, f = program.f; // "Like the picture", with every other light off
-  const groups = s.stage.fixtures.map((x: any) => LIT.includes(x.group));
-  const only: Program = { ...program, proj: 0, f: (p: Pixel, t: number, o: number[]) => { if (groups[p.f]) f(p, t, o as any); else o.fill(0); } };
+  const groups = s.stage.fixtures.map((x: any) => LIT.has(x.group));
+  const only: Program = { ...program, proj: 0, f: (p: Pixel, t: number, o: number[]) => { if (groups[p.f]) f(p, t, o); else o.fill(0); } };
   for (const o of rootOf().children as T.Mesh[]) { const a = o.geometry.attributes.aSky as T.BufferAttribute | undefined; if (a) { for (let i = 0; i < a.count; i++) a.setY(i, 0); a.needsUpdate = true; } } // no candles
   s.setHour(23);
   return only;
@@ -90,7 +90,7 @@ export async function scene() {
   const put = (name: string, geo: T.BufferGeometry, m: T.Material) => { const o = new T.Mesh(mergeVertices(geo, 1e-5), m); o.name = `${name}_${String(++n).padStart(3, '0')}`; out.add(o); return o.name; };
   const plain = (geo: T.BufferGeometry, scale: T.Vector2 | undefined, wood: boolean) => { const g = new T.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) if (geo.attributes[a]) g.setAttribute(a, geo.attributes[a].clone()); if (geo.index) g.setIndex(geo.index.clone()); const u = g.attributes.uv; if (u) for (let i = 0; i < u.count; i++) u.setXY(i, (wood ? u.getX(i) * .3 + (i / 36 | 0) * .13 : u.getX(i)) * (scale?.x ?? 1), u.getY(i) * (scale?.y ?? 1)); return g; };
   for (const m of drawn) {
-    if (LEFT_OUT.includes(m.group)) continue;
+    if (LEFT_OUT.has(m.group)) continue;
     const mat = m.draw?.material ?? m.mat, page = (root.children[keys.indexOf(m.group + '|' + mat)] as T.Mesh).material as T.MeshStandardMaterial, fills = m.fixture === 'why_not_fills' ? rgb(st.fixtures.find((f: any) => f.id === m.fixture).first) : undefined;
     const f = (st.fixtures as any[]).find(f => f.id === m.fixture), kind = page.userData.kind as string, shining = f && kind in SHINE;
     const g = shining && kind === 'petal' ? cloth(f) : plain(m.draw?.shape ?? m.geo, page.map?.repeat, mat === 'wood'), p = g.attributes.position;
@@ -101,13 +101,13 @@ export async function scene() {
   { const page = (root.children as T.Mesh[]).find(o => o.userData.group === 'Floor' && (o.geometry.index?.count ?? 0) > 1e5)!, g = new T.PlaneGeometry(120, 120, 24, 24).rotateX(-Math.PI / 2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 24, u.getY(i) * 24); put('ground', g, material('ground', page.material as T.MeshStandardMaterial)); }
 
   // The LED strips: one row of a picture for every strip that is on, dark plastic for the others
-  const strips = (st.fixtures as any[]).filter(f => LIT.includes(f.group) && f.kind === 'line'), rows = strips.length, tall = 8, picture = document.createElement('canvas'), across = 1024; picture.width = across; picture.height = 2 ** Math.ceil(Math.log2(rows * tall));
+  const strips = (st.fixtures as any[]).filter(f => LIT.has(f.group) && f.kind === 'line'), rows = strips.length, tall = 8, picture = document.createElement('canvas'), across = 1024; picture.width = across; picture.height = 2 ** Math.ceil(Math.log2(rows * tall));
   const g2 = picture.getContext('2d')!; strips.forEach((f, r) => { for (let x = 0; x < across; x++) { const i = f.first + Math.min(f.px - 1, Math.floor(x / across * f.px)); g2.fillStyle = `rgb(${pixels[i * 4]},${pixels[i * 4 + 1]},${pixels[i * 4 + 2]})`; g2.fillRect(x, r * tall, 1, tall); } });
   const lit = new T.CanvasTexture(picture); lit.colorSpace = T.SRGBColorSpace;
   const led = new T.MeshStandardMaterial({ name: 'led_on', color: 0x000000, roughness: .5, emissive: 0xffffff, emissiveMap: lit, emissiveIntensity: CANDELA * glow * .9 }), off = new T.MeshStandardMaterial({ name: 'led_off', color: 0x302e2c, roughness: .5 });
   for (const o of root.children as T.Mesh[]) {
-    const r = o.geometry.attributes.rng; if (!r || LEFT_OUT.includes(o.userData.group)) continue;
-    const on = LIT.includes(o.userData.group), g = plain(o.geometry, undefined, false), u = g.attributes.uv, first = strips.map(f => f.first);
+    const r = o.geometry.attributes.rng; if (!r || LEFT_OUT.has(o.userData.group)) continue;
+    const on = LIT.has(o.userData.group), g = plain(o.geometry, undefined, false), u = g.attributes.uv, first = strips.map(f => f.first);
     if (on) for (let i = 0; i < u.count; i++) u.setXY(i, Math.min(.9995, Math.max(.0005, u.getX(i))), 1 - (Math.max(0, first.indexOf(r.getX(i))) * tall + tall / 2) / picture.height);
     const u0 = o.geometry.attributes.uv; pointTo(g, i => byFirst.get(r.getX(i)).id, i => u0.getX(i) * byFirst.get(r.getX(i)).px);
     put('leds_' + o.userData.group.replace(/\W+/g, '_').toLowerCase(), g, on ? led : off);
@@ -116,7 +116,7 @@ export async function scene() {
   // The light itself
   const STRENGTH: Record<string, number> = { pole: .72, outline: .06 }, lights: { name: string; at: number[]; colour: number[]; candela: number; size: number }[] = [];
   for (const f of st.fixtures as any[]) {
-    if (!LIT.includes(f.group)) continue;
+    if (!LIT.has(f.group)) continue;
     const step = TOGETHER[f.role] ?? 1;
     for (let a = 0; a < f.px || (a === 0 && f.kind !== 'line'); a += step) {
       const at = [0, 0, 0], sum = [0, 0, 0]; let k = 0; const end = Math.min(a + step, f.kind === 'line' ? f.px : 1);

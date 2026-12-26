@@ -7,8 +7,8 @@ import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts';
 export interface PackedLight { count: number; same: Record<string, unknown>; differ: Record<string, number[]>; at: number[] }
 
 const LONG = 24, FADE = 2.5; // seconds: how long each program plays when all come in turn, and how long one takes to turn into the next
-const NOT_A_SHOW = ['Pixel test', 'Lights off'], programs = show.programs; // these two only play when somebody picks them, or in the demo flight
-const inTurn = programs.map((_, i) => i).filter(i => !NOT_A_SHOW.includes(programs[i].name));
+const NOT_A_SHOW = new Set(['Pixel test', 'Lights off']), programs = show.programs; // these two only play when somebody picks them, or in the demo flight
+const inTurn = programs.map((_, i) => i).filter(i => !NOT_A_SHOW.has(programs[i].name));
 
 export const names = ['All in turn', ...programs.map(p => p.name)];
 

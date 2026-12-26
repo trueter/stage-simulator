@@ -7,7 +7,7 @@ export function fullScreen(view: HTMLElement, button: HTMLButtonElement) {
     if (v === on) return; on = v; show(); const leave = async () => { if (document.fullscreenElement) await document.exitFullscreen(); };
     if (!on) return leave();
     // An iPhone, or a page inside another page, may refuse either of these. The picture then fills the page instead of the screen.
-    try { await root.requestFullscreen({ navigationUI: 'hide' }); if (!on) return leave(); /* it took a while, and someone went back already */ await (screen.orientation as any).lock('landscape'); } catch { /* it stays as it is */ }
+    try { await root.requestFullscreen({ navigationUI: 'hide' }); if (!on) return await leave(); /* it took a while, and someone went back already */ await (screen.orientation as any).lock('landscape'); } catch { /* it stays as it is */ }
   }
   button.onclick = () => void set(!on); upright.addEventListener('change', show); // once the phone turns the page itself, the picture must not be turned as well
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) void set(false); }); addEventListener('keydown', e => { if (e.key === 'Escape') void set(false); });
