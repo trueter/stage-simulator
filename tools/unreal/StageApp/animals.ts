@@ -1,7 +1,8 @@
-// The animals that run about between the people in the app, such as cats and bunnies: how each of them looks, and what it can do. The page doesn't have them.
+// The animals that are about between the people in the app, such as cats that fly and bunnies: how each of them looks, and what it can do. The page doesn't have them.
 // All have their joints in the same places, so one shader bends them all (Shaders/Animals.ush), and Source/StageApp/Animals.h makes them run and dance.
 // To add one, write another function like cat() and put it into ANIMALS. Nothing else is needed, unless it gets a step or a dance of its own.
 import * as T from 'three'
+import { lightList } from '../../bridge/light-list.ts'
 import { crowdData } from './crowd.ts'
 
 type Rgb = [number, number, number]
@@ -12,7 +13,8 @@ type Paint = keyof typeof PAINT
 const BONES = { body: () => 0, head: () => 1, front: (s: number) => s < 0 ? 2 : 3, back: (s: number) => s < 0 ? 4 : 5, ear: (s: number) => s < 0 ? 6 : 7, tail: () => 8, trail: () => 9 }
 /** In metres, for an animal of size 1, as in Animals.ush: where the legs begin. The ears turn at (±.06, .55, -.26), the head at (0, .38, -.2) and the tail at (0, .36, .22). */
 const LEG = { x: .085, y: .24, front: -.15, back: .17 }
-const STEPS = { trot: 0, hop: 1 }, DANCES = { knead: 0, beckon: 1, circle: 2, leap: 3, sit: 4, twist: 5 }
+/** Whoever flies has dances for the air: its feet go along with its body. The others keep them on the ground. */
+const STEPS = { trot: 0, hop: 1, fly: 2 }, DANCES = { knead: 0, beckon: 1, circle: 2, leap: 3, sit: 4, twist: 5, float: 6, swing: 7 }
 
 interface Part { shape: T.BufferGeometry; bone: number; paint: Paint; along: number | ((x: number, y: number, z: number) => number); block: number }
 interface Coat { top: number; bottom: number; fur: number; detail: number; extra: number; light: number }
@@ -56,7 +58,7 @@ function face({ add }: ReturnType<typeof sheet>, y: number, z: number, [wide, hi
   add(ball(0, y - .021, out(0, y - .021), .012, .0085, .009, 8), 'head', 'detail'); return out
 }
 
-/** The body of the cat is a doughnut, and a rainbow comes out behind it, in the spirit of the cat that everybody knows from 2011. That one belongs to its artist, so this is another one. */
+/** The cat flies. Its body is a doughnut, and a rainbow comes out behind it, in the spirit of the cat that everybody knows from 2011. That one belongs to its artist, so this is another one. */
 function cat(): AnimalKind {
   const all = sheet(), { add, parts } = all, y = .475, z = -.31, out = face(all, y, z, [.165, .138, .145], .021)
   for (const side of SIDES) {
@@ -86,7 +88,7 @@ function cat(): AnimalKind {
   add(tube(tail, .026), 'tail', 'fur', { along: grows }); add(ball(0, .82, .32, .031), 'tail', 'extra', { along: 1 })
   // The rainbow: blocks of six stripes. It is 1 long here, and the shader lays it along the way that the cat has come
   for (let block = 0; block < 12; block++) for (let stripe = 0; stripe < 6; stripe++) add(new T.BoxGeometry(.06, .042, 1 / 12, 1, 1, 2).translate(0, .475 - stripe * .042, (block + .5) / 12), 'trail', 'rainbow', { along: stripe, block })
-  return { name: 'cat', size: .86, step: 'trot', dances: ['knead', 'beckon', 'circle', 'leap'], speed: [1.6, 2.6], parts, coats: [
+  return { name: 'cat', size: .86, step: 'fly', dances: ['float', 'swing', 'circle'], speed: [1.6, 2.6], parts, coats: [
     { fur: 0x8f949e, top: 0x7ad8c8, bottom: 0xd89a58, detail: 0xff8fa8, extra: 0xf4f0ea, light: 0xff7a9a }, { fur: 0xf2ece2, top: 0xff8ac8, bottom: 0xd89a58, detail: 0xff9ab0, extra: 0xffffff, light: 0xff8a70 },
     { fur: 0xe08a3a, top: 0x8ac8ff, bottom: 0xe0a868, detail: 0xff8fa0, extra: 0xfff0dc, light: 0xffa060 }, { fur: 0x6a6080, top: 0xc79aff, bottom: 0xc88a48, detail: 0xff8fb0, extra: 0xe8e2ee, light: 0xb080ff }] }
 }
@@ -141,11 +143,29 @@ function joined(parts: Part[]) {
 }
 const linear = (hex: number): Rgb => { const c = new T.Color(hex); return [c.r, c.g, c.b] }
 
+/** For every cell of the walking map, which is as in CrowdMap in Crowd.h, whether something is there above the heads of the people, up to where a cat flies: the tent, what hangs in it, a pole. */
+async function covered() {
+  const { built } = await lightList('afrikaburn-2027', 'why-not'), SIDE = 420, CELL = .3, HALF = SIDE * CELL / 2, out = new Uint8Array(SIDE * SIDE), [a, b, c] = [new T.Vector3(), new T.Vector3(), new T.Vector3()]
+  for (const { geo } of built.meshes) {
+    const at = geo.attributes.position, order = geo.index
+    for (let i = 0; i < (order ?? at).count; i += 3) {
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(at, order ? order.getX(i + k) : i + k))
+      if (Math.min(a.y, b.y, c.y) > 4.6 || Math.max(a.y, b.y, c.y) < 1.95) continue
+      const fine = Math.min(80, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / .14)) || 1
+      for (let u = 0; u <= fine; u++) for (let v = 0; v <= fine - u; v++) {
+        const [x, y, z] = (['x', 'y', 'z'] as const).map(k => a[k] + ((b[k] - a[k]) * u + (c[k] - a[k]) * v) / fine), I = Math.floor((x + HALF) / CELL), J = Math.floor((z - 6 + HALF) / CELL)
+        if (y >= 1.95 && y <= 4.6 && I >= 0 && J >= 0 && I < SIDE && J < SIDE) out[J * SIDE + I] = 1
+      }
+    }
+  }
+  return out
+}
+
 /** What the app has to know, for Content/Data/animals.json. Colours are as in the cells of Animals.h. */
 export async function animalsData() {
-  const { spots, focus } = await crowdData()
+  const { spots, focus } = await crowdData(), bits = new Uint8Array(420 * 420 / 8); (await covered()).forEach((v, i) => { if (v) bits[i >> 3] |= 1 << (i & 7) })
   return {
-    focus, spots: spots.flatMap((v, i) => i % 5 < 2 ? [v] : []),
+    covered: Buffer.from(bits).toString('base64'), focus, spots: spots.flatMap((v, i) => i % 5 < 2 ? [v] : []),
     kinds: ANIMALS.map(({ name, size, step, dances, speed, coats, parts }) => {
       const { at, facing, part, corners } = joined(parts), packed = (v: number[]) => Buffer.from(new Float32Array(v).buffer).toString('base64')
       return { name, size, step: STEPS[step], dances: dances.map(d => DANCES[d]), speed, coats: coats.map(c => [c.top, c.bottom, c.fur, c.detail, c.extra, c.light].flatMap(linear)), at: packed(at), facing: packed(facing), part: packed(part), corners }

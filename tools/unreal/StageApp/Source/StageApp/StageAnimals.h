@@ -1,4 +1,4 @@
-// The animals between the people, such as cats and bunnies, which animals.ts draws. Animals.h makes them run and dance, and Shaders/Animals.ush bends one shape for each kind into all of them.
+// The animals between the people, such as cats and bunnies, which animals.ts draws. Animals.h makes them run, fly and dance, and Shaders/Animals.ush bends one shape for each kind into all of them.
 #pragma once
 
 #include "Animals.h"
@@ -13,11 +13,11 @@ class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UTexture2D;
 
-/** Where all animals of a kind are now: metres, as on the page. */
+/** Where all animals of a kind are now, in metres: to the right, towards the audience, and up. */
 struct FStageAnimals
 {
 	FString Name;
-	TArray<FVector2D> Places;
+	TArray<FVector> Places;
 };
 
 UCLASS()

@@ -38,11 +38,13 @@ FAnimalCorner AnimalTrunk(FAnimalCorner C, float4 Trunk)
 	return C;
 }
 
-/** A place on the way that the rainbow takes, from 0 at the animal to 7. */
-float2 AnimalPast(Texture2D Table, float Row, int Which)
+/** A place on the way that the rainbow takes, from 0 at the animal to 7, and how high above the ground it is. */
+float3 AnimalPast(Texture2D Table, float Row, int Which)
 {
 	const float4 Two = AnimalCell(Table, Row, (Which < 4 ? 11 : 12) + Which / 2);
-	return Which % 2 == 0 ? Two.xy : Two.zw;
+	const float4 High = AnimalCell(Table, Row, 16 + Which / 4);
+	const float2 Pair = Which % 4 < 2 ? High.xy : High.zw, Place = Which % 2 == 0 ? Two.xy : Two.zw;
+	return float3(Place.x, Which % 2 == 0 ? Pair.x : Pair.y, Place.y);
 }
 
 /** Part: the bone, what it is made of, how much of its own LEDs' light it gets, and how far along it is. By the numbers of animals.ts. */
@@ -50,7 +52,7 @@ FAnimalCorner AnimalBody(Texture2D Table, float Row, float3 At, float3 Faces, fl
 {
 	const int Bone = int(Part.x + .5f);
 	const float4 Trunk = AnimalCell(Table, Row, 0), Head = AnimalCell(Table, Row, 1), Ends = AnimalCell(Table, Row, 5), Here = AnimalCell(Table, Row, 13);
-	const float Ground = Here.w > 0 ? .015f : -50.f; // nobody: far below it
+	const float Ground = Here.w > 0 ? .015f : -50.f, High = AnimalCell(Table, Row, 7).w, Flies = AnimalCell(Table, Row, 8).w; // nobody: far below it
 	FAnimalCorner C;
 	C.At = At;
 	C.Faces = Faces;
@@ -60,12 +62,14 @@ FAnimalCorner AnimalBody(Texture2D Table, float Row, float3 At, float3 Faces, fl
 		const float Along = At.z * 7;
 		const int I = min(int(Along), 6);
 		const float K = Along - I;
-		const float2 One = AnimalPast(Table, Row, I), Two = AnimalPast(Table, Row, I + 1);
-		const float2 Way = lerp(Two - AnimalPast(Table, Row, max(I - 1, 0)), AnimalPast(Table, Row, min(I + 2, 7)) - One, K) + float2(0, 1e-5f);
-		const float2 Back = Way / length(Way), Place = lerp(One, Two, K) + float2(Back.y, -Back.x) * (At.x * Here.w);
+		const float3 One = AnimalPast(Table, Row, I), Two = AnimalPast(Table, Row, I + 1), Place = lerp(One, Two, K);
+		const float3 Way = lerp(Two - AnimalPast(Table, Row, max(I - 1, 0)), AnimalPast(Table, Row, min(I + 2, 7)) - One, K) + float3(0, 0, 1e-5f);
+		const float Level = length(Way.xz), Long = length(Way);
+		const float2 Ahead = Way.xz / Level;
+		const float3 Back = Way / Long, Up = float3(-Ahead.x * Way.y, Level, -Ahead.y * Way.y) / Long, Beside = float3(Ahead.y, 0, -Ahead.x); // the stripes stand across the way also where it goes up or down
 		const float Hops = (int(Part.z + .5f) % 2 == 0 ? .02f : -.02f) * AnimalCell(Table, Row, 6).w;
-		C.At = float3(Place.x, (At.y + Hops + max(Trunk.z, 0.f) * (1 - At.z)) * Here.w + Ground, Place.y); // when the animal jumps, its near end goes along
-		C.Faces = float3(Back.y * Faces.x + Back.x * Faces.z, Faces.y, Back.y * Faces.z - Back.x * Faces.x);
+		C.At = Place + (Beside * At.x + Up * (At.y - .37f + Hops)) * Here.w + float3(0, .37f * Here.w + Ground, 0);
+		C.Faces = Beside * Faces.x + Up * Faces.y + Back * Faces.z;
 		return C;
 	}
 
@@ -78,8 +82,11 @@ FAnimalCorner AnimalBody(Texture2D Table, float Row, float3 At, float3 Faces, fl
 		Top.At = Joint;
 		Top.Faces = Faces;
 		Top = AnimalTrunk(Top, Trunk);
-		const float3 End = float3(Joint.x, Foot.y, Joint.z + Foot.x);
-		const float Down = saturate(1 - At.y / Joint.y), Free = 1 - Down * (1 - saturate(Foot.y * 6)); // a paw on the ground stays flat
+		FAnimalCorner Paw;
+		Paw.At = float3(Joint.x, Foot.y, Joint.z + Foot.x);
+		Paw.Faces = Faces;
+		const float3 End = Flies > .5f ? AnimalTrunk(Paw, Trunk).At : Paw.At;
+		const float Down = saturate(1 - At.y / Joint.y), Free = 1 - Down * (1 - saturate(Foot.y * 6 + Flies)); // a paw on the ground stays flat
 		const float2 Leg = End.yz - Top.At.yz, Rests = lerp(float2(-1, 0), Leg / max(length(Leg), .01f), Free), Way = Rests / max(length(Rests), .01f);
 		const float2 Off = float2(max(At.y - Joint.y, 0.f), At.z - Joint.z); // beside the line from the joint to the foot
 		C.At = lerp(Top.At, End, Down) + float3(At.x - Joint.x, 0, 0);
@@ -96,7 +103,7 @@ FAnimalCorner AnimalBody(Texture2D Table, float Row, float3 At, float3 Faces, fl
 	}
 	C.At.xz = AnimalTurn(C.At.xz, -Here.z);
 	C.Faces.xz = AnimalTurn(C.Faces.xz, -Here.z);
-	C.At = C.At * Here.w + float3(Here.x, Ground, Here.y);
+	C.At = C.At * Here.w + float3(Here.x, Ground + High, Here.y);
 	return C;
 }
 

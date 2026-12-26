@@ -39,7 +39,7 @@ FString AStageAnimals::Begin(AStageShow* InShow, AStageSky* InSky, AStageCrowd* 
 	Crowd = InCrowd;
 	if (!InCrowd || !InCrowd->Folks()) return TEXT("The app has no animals, because it has no people");
 	UMaterialInterface* Skin = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Animals.M_Animals"));
-	UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Feet.M_Feet")); // that of the people. It wants to know no more than cells 4 and 13
+	UMaterialInterface* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Feet.M_Feet")); // that of the people. It wants to know no more than cells 4, 7 and 13
 	if (!Skin || !Dark) return TEXT("The level is older than this app and has no animals yet. Make it again with app.sh");
 
 	const TCHAR* Wrong = TEXT("Data/animals.json does not belong to this app");
@@ -55,7 +55,11 @@ FString AStageAnimals::Begin(AStageShow* InShow, AStageSky* InSky, AStageCrowd* 
 	const std::vector<double> Focus = Read(All->GetArrayField(TEXT("focus"))), Places = Read(All->GetArrayField(TEXT("spots")));
 	std::vector<Stage::CrowdSpot> Spots;
 	for (size_t I = 0; I + 1 < Places.size(); I += 2) Spots.push_back({Places[I], Places[I + 1], Stage::CrowdKind::Floor});
-	if (Focus.size() != 2 || Spots.empty()) return Wrong;
+	TArray<uint8> Bits;
+	if (Focus.size() != 2 || Spots.empty() || !Unpack(All, TEXT("covered"), Bits)) return Wrong;
+	std::vector<uint8_t> Covered;
+	for (const uint8 Eight : Bits)
+		for (int32 I = 0; I < 8; I++) Covered.push_back((Eight >> I) & 1);
 
 	Table = MakeTable(Stage::AnimalCells, Stage::AnimalsMost, TEXT("Animals"));
 	Body = UMaterialInstanceDynamic::Create(Skin, this);
@@ -63,7 +67,7 @@ FString AStageAnimals::Begin(AStageShow* InShow, AStageSky* InSky, AStageCrowd* 
 	Feet = UMaterialInstanceDynamic::Create(Dark, this);
 	Feet->SetTextureParameterValue(TEXT("Table"), Table);
 
-	const FVector Below(-6500, -6500, 0), Above(6500, 6500, 150); // centimetres. They come from up to 54 metres away
+	const FVector Below(-6500, -6500, 0), Above(6500, 6500, 500); // centimetres. They come from up to 54 metres away, and some fly
 	std::vector<Stage::AnimalKind> Types;
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("kinds")))
 	{
@@ -104,7 +108,7 @@ FString AStageAnimals::Begin(AStageShow* InShow, AStageSky* InSky, AStageCrowd* 
 	if (!Ground) return TEXT("The animals could not be made");
 	Shadows = MakeMoved(this, Ground, Feet, Below, Above);
 
-	Herd = MakeUnique<Stage::Animals>(MoveTemp(Types), MoveTemp(Spots), Focus[0], Focus[1], InCrowd->Folks()->Ways());
+	Herd = MakeUnique<Stage::Animals>(MoveTemp(Types), MoveTemp(Spots), Focus[0], Focus[1], InCrowd->Folks()->Ways(), Covered);
 	return FString();
 }
 
@@ -113,7 +117,7 @@ TArray<FStageAnimals> AStageAnimals::Kinds() const
 	TArray<FStageAnimals> Out;
 	for (const FString& Name : Names) Out.Add(FStageAnimals{Name, {}});
 	for (int32 I = 0; I < Stage::AnimalsMost && Herd && Wanted > 0; I++)
-		if (Herd->IsOn(I)) Out[Herd->Kind(I)].Places.Add(FVector2D(Herd->Place(I).X, Herd->Place(I).Z));
+		if (Herd->IsOn(I)) Out[Herd->Kind(I)].Places.Add(FVector(Herd->Place(I).X, Herd->Place(I).Z, Herd->High(I)));
 	return Out;
 }
 
