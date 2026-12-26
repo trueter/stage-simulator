@@ -1,5 +1,5 @@
 // What Why Not adds to the general light programs, the order of all programs on the page, and the demo flight.
-import type { Cue, FlightPlan, Program, Show, Sky } from '@stage/core'
+import type { Cue, FlightPlan, LivePlan, Program, Show, Sky } from '@stage/core'
 import { AMBER, BLUE, GOLD, ICE, PINK, ROSE, TEAL, VIOLET, WARM, abs, comet, drift, drift3, exp, floor, fract, hash, mix, set, sin, smooth, wave, PROGRAMS } from '@stage/lights'
 
 // name, patterns for the sign and the flowers, tent projection colours, projection strength, projection speed, pixel function(p, t, out)
@@ -12,21 +12,46 @@ const OWN: Record<string, Program> = {
     else if (p.role === 'pole') drift3(o, c - p.u * .12 - (p.data.front ? .2 : 0), .72); else if (p.role === 'figure') { if (p.nest === 3) { const w = hash(p.f) > .45 ? wave(c - .3) ** 2 : 0; mix(o, AMBER, ICE, w, .95) } else drift3(o, c + p.nest * .05, .72) }
     else if (p.role === 'cloud' || p.role === 'ornament' || p.role === 'neon') { const w = wave(c - .3 - .2 * hash(p.f * 3.1)); mix(o, [1, .45, .5], hash(p.f) > .4 ? [.35, .5, 1] : [.95, .3, .95], w * w, .95) }
     else if (p.role === 'under') mix(o, PINK, BLUE, wave(p.x * .08 + c) ** 2 * .8, 1); else if (p.role === 'garland') drift3(o, c - p.s * .012, 1, .8); else drift3(o, c - p.x * .02, .8) } },
-  'Star wakes up': { name: 'Star wakes up', sign: ['Chase', 'Steps'], spirals: 'Chase', tent: [0x3a1a7a, 0x7a1f8a, 0x1a1a5a], proj: .6, speed: .15, f(p, t, o) {
+  'Star wakes up': { name: 'Star wakes up', beat: 1 / .33 / 8, sign: ['Chase', 'Steps'], spirals: 'Chase', tent: [0x3a1a7a, 0x7a1f8a, 0x1a1a5a], proj: .6, speed: .15, f(p, t, o) {
     if (p.role === 'garland') { const L = p.data.second ? 56 : 48, d = fract(t * .11) * (L + 14) - p.s; mix(o, VIOLET, GOLD, comet(d, 5), .32 + 1.1 * comet(d, 5)) }
     else if (p.role === 'pole') { const d = fract(t * .33) * 7 - (5 - p.u * 5); mix(o, PINK, WARM, comet(d, 1), .2 + comet(d, 1)) }
     else if (p.role === 'fill') set(o, AMBER, .9); else if (p.role === 'outline') set(o, TEAL, 1)
     else mix(o, VIOLET, ROSE, wave(p.x * .06 + t * .05), .62) } },
-  'Triangles': { name: 'Triangles', sign: ['Steps', 'Chase'], spirals: 'Pinwheel', tent: [0xff5a1a, 0x5a1aa0, 0xff1a7a], proj: .9, speed: .45, f(p, t, o) {
+  'Triangles': { name: 'Triangles', beat: 1 / .28 / 8, sign: ['Steps', 'Chase'], spirals: 'Pinwheel', tent: [0xff5a1a, 0x5a1aa0, 0xff1a7a], proj: .9, speed: .45, f(p, t, o) {
     if (p.role === 'figure') { const step = fract(t * .28 + (p.zone === 'right' ? .5 : 0)) * 5, on = p.nest === 3 ? smooth(3, 3.4, step) : smooth(p.nest, p.nest + .4, step); mix(o, GOLD, PINK, p.nest / 3, .08 + 1.05 * on * (1 - smooth(4.5, 5, step))) }
     else if (p.role === 'edge') { const d = fract(t * .28 + (p.zone === 'right' ? .5 : 0)) * 1.4 - p.u; mix(o, AMBER, WARM, .4, .15 + comet(d, .25)) }
     else if (p.role === 'pole') mix(o, PINK, AMBER, p.u, .35 + .65 * wave(p.u * 2 + t * .56))
     else if (p.role === 'fill') set(o, GOLD, .9); else if (p.role === 'outline') set(o, PINK, 1); else mix(o, VIOLET, ROSE, wave(p.x * .07 - t * .06), .6) } },
-  'Desert storm': { name: 'Desert storm', sign: ['Twinkle', 'Twinkle'], poles: 'Twinkle', spirals: 'Twinkle', tent: [0x142a8a, 0x3a62d0, 0x2a1470], proj: .9, speed: .6, f(p, t, o) { // soft lightning, one cloud at a time and never faster than about once a second
+  'Desert storm': { name: 'Desert storm', beat: .5 / .9, sign: ['Twinkle', 'Twinkle'], poles: 'Twinkle', spirals: 'Twinkle', tent: [0x142a8a, 0x3a62d0, 0x2a1470], proj: .9, speed: .6, f(p, t, o) { // soft lightning, one cloud at a time and never faster than about once a second
     const beat = floor(t * .9), age = fract(t * .9), who = floor(hash(beat) * 14), flash = exp(-age * 5) + .5 * exp(-abs(age - .28) * 14)
     if (p.role === 'cloud') { const mine = floor(hash(p.f) * 14) === who || p.f % 14 === who; mix(o, BLUE, ICE, mine ? flash : 0, .5 + (mine ? .6 * flash : 0)) }
     else if (p.role === 'garland') { const rain = fract(p.s * .09 + t * .5 + hash(floor(p.s * .5)) * .3); mix(o, BLUE, ICE, rain ** 6, .34 + .75 * rain ** 6) }
     else if (p.role === 'tree') mix(o, VIOLET, ICE, .2 + .3 * flash, .55 + .35 * flash); else if (p.role === 'fill') set(o, ICE, .5 + .4 * flash); else mix(o, BLUE, VIOLET, wave(p.y * .2 + t * .1), .62) } },
+}
+
+// Play live. How strong each part shines on which level, how long the accents last and what gathers before a drop is our own choice, to be tried with music.
+const STEADY: Record<string, number> = { under: .7, uplight: .8, umbrella: .8, fill: .7, tree: .22, edge: .22 }
+const live: LivePlan = {
+  levels: [
+    { name: 'Rest', about: 'Arriving, talking, a break', looks: ['Deep night', 'Warm-up'], strength: 1, light: { garland: .35, flower: .5, figure: .3, edge: .35, neon: .3, pole: .6, cloud: .8 }, tent: .7 },
+    { name: 'Groove', about: 'People dance, nothing pushes', looks: ['Golden hour', 'Slow drift', 'Like the picture'], strength: .78, light: { garland: .5, figure: .6, edge: .6, pole: .85, flower: .8 }, tent: 1, pulse: { fill: .3 } },
+    { name: 'Lift', about: 'More of everything, the star wakes up', looks: ['Star wakes up', 'Triangles'], strength: 1.2, light: { cloud: .8 }, tent: 1, pulse: { pole: .3, fill: .4 } },
+    { name: 'Peak', about: 'All lights, for a few minutes', looks: ['Full power', 'Rainbow', 'Heartbeat'], strength: 1.1, light: {}, tent: 1.2, pulse: { pole: .35, under: .35, fill: .5 } },
+  ],
+  moments: [
+    { name: 'Breakdown', about: 'Desert storm, dark and slow', look: 'Desert storm', level: 0 },
+    { name: 'Sunrise', about: 'First light, soft and warm', look: 'First light', level: 1 },
+  ],
+  accents: [ // the first one also goes with a drop
+    { name: 'Pulse', about: 'A ring of light from the middle outwards', beats: 5, f(p, age, o) { const k = .9 * comet(age * 5 - p.r, 2) * (1 - smooth(3, 5, age)); for (let i = 0; i < 3; i++) o[i] += WARM[i] * k } },
+    { name: 'Star', about: 'A comet runs round the star', beats: 6, f(p, age, o) { if (p.role !== 'garland') return; const k = 1.2 * comet(age * 12 - p.s, 4); for (let i = 0; i < 3; i++) o[i] += GOLD[i] * k } },
+    { name: 'Sign', about: 'The sign lights up and fades', beats: 4, f(p, age, o) { if (p.role !== 'outline' && p.role !== 'fill') return; const k = exp(-age * 1.3) * (1 - smooth(3, 4, age)); for (let i = 0; i < 3; i++) o[i] += WARM[i] * k } },
+    { name: 'Flowers', about: 'All flowers open at once', beats: 5, f(p, age, o) { if (p.role !== 'flower' && p.role !== 'tree') return; const k = (p.role === 'tree' ? .4 : p.rad < smooth(0, 1.5, age) ? 1 : 0) * smooth(0, .3, age) * (1 - smooth(1.5, 5, age)); for (let i = 0; i < 3; i++) o[i] += ROSE[i] * k } },
+  ],
+  build(p, k) { // the light climbs up the legs of the pyramid, and all else steps back
+    const rest = p.role === 'pole' ? 1 - p.u <= k ? 1.9 : .12 : STEADY[p.role] ? 1 - .5 * k : 1 - .94 * k; return 1 + (rest - 1) * smooth(0, .12, k)
+  },
+  safe: { name: 'Safe light', plain: true, tent: [0xffb870, 0xffb870, 0xffb870], proj: .12, speed: 0, f(p, t, o) { set(o, WARM, STEADY[p.role] ?? 0) } },
 }
 
 const laser = (pattern: string, color: string, beams: number, spread: number): Cue => ({ laser: { pattern, color, beams, spread } })
@@ -87,5 +112,5 @@ const flight = (sky: Sky): FlightPlan => {
 
 export const show: Show = {
   programs: [OWN['Like the picture'], OWN['Slow drift'], PROGRAMS['Warm-up'], PROGRAMS['Golden hour'], OWN['Star wakes up'], PROGRAMS.Rainbow, PROGRAMS.Heartbeat, OWN['Triangles'], OWN['Desert storm'], PROGRAMS['Full power'], PROGRAMS['Deep night'], PROGRAMS['First light'], PROGRAMS['Pixel test'], PROGRAMS['Lights off']],
-  flight,
+  live, flight,
 }

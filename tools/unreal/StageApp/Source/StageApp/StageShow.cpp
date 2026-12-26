@@ -112,15 +112,18 @@ void AStageShow::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	if (bPaused || !Receiver) return;
+	if (bPlayed && Looks.Picks() != PatternPicks) PlayLive(false); // somebody picked a pattern, and takes over
+	Looks.Follow(bPlayed ? Playing.Bpm : 0);
 	Looks.Send(*Player);
 	if (Receiver->Newest(Newest))
 	{
+		PlayLive(false);
 		if (!bLive) Player->Play(-1);
 		bLive = true;
 		bPainted = false;
 		Show(Newest);
 	}
-	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video)) Show(Newest);
+	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing)) Show(Newest);
 }
 
 const TArray<FText>& AStageShow::Demos()
@@ -130,8 +133,29 @@ const TArray<FText>& AStageShow::Demos()
 	return DemoNames;
 }
 
+void AStageShow::PlayLive(bool bOn)
+{
+	if (bOn == bPlayed || !Player) return;
+	bPlayed = bOn;
+	Player->PlayLive(bOn);
+	if (!bOn) return;
+	Picking++; // the demo flight sees that and ends
+	PatternPicks = Looks.Picks();
+	bLive = bPainted = false;
+	if (Choice < 0) Choice = 0; // what comes back when it is over
+	Player->Play(bPaused ? -1 : Choice);
+}
+
+void AStageShow::Press(Stage::Press What, double Value)
+{
+	if (!Player) return;
+	if (What != Stage::Press::Tap && What != Stage::Press::Bpm && What != Stage::Press::Times && What != Stage::Press::Auto) PlayLive(true);
+	Player->Give(What, Value);
+}
+
 void AStageShow::Pick(int32 Demo)
 {
+	PlayLive(false);
 	Choice = Demo;
 	Picking++;
 	bLive = bPainted = false;
@@ -223,6 +247,7 @@ double AStageShow::TakeLightMs()
 FString AStageShow::LightName()
 {
 	if (bLive) return TEXT("light data");
+	if (bPlayed) return FString(TEXT("played live"));
 	const int32 Shows = Player && Choice >= 0 ? Player->Showing() : -1;
 	return Demos().IsValidIndex(Shows) ? TEXT("demo ") + Demos()[Shows].ToString() : bPainted ? TEXT("colours of an agent") : TEXT("still");
 }
@@ -232,6 +257,7 @@ FString AStageShow::Shader() const { return OneShader ? OneShader->About() : FSt
 FText AStageShow::LookNote() const
 {
 	if (IsDataArriving()) return LOCTEXT("LookLive", "Live light data runs the lights now. This is for the light demos");
+	if (bPlayed) return LOCTEXT("LookPlayed", "Somebody plays live, with the patterns of the programs. Pick one to take over");
 	if (Looks.IsLed()) return LOCTEXT("LookLed", "The demo flight runs the patterns. Pick one to take over");
 	return Choice < 0 ? LOCTEXT("LookIdle", "No light demo plays now. N plays one") : FText();
 }
@@ -249,6 +275,7 @@ FText AStageShow::Status(bool& bGood)
 		if (!Wrong.IsEmpty()) return FText::Format(LOCTEXT("DemoProblem", "The light demos cannot play. {0}"), FText::FromString(Wrong));
 		const int32 Shows = Player ? Player->Showing() : -1;
 		bGood = true;
+		if (bPlayed) return LOCTEXT("Played", "Played live. Light data from MadMapper takes over when it arrives.");
 		return Demos().IsValidIndex(Shows) ? FText::Format(LOCTEXT("Demo", "Demo: {0}. Light data from MadMapper takes over when it arrives."), Demos()[Shows]) : LOCTEXT("DemoSoon", "The light demo starts.");
 	}
 	if (bPainted) return LOCTEXT("Painted", "An agent chose these colours. N plays a demo, and light data takes over when it arrives.");

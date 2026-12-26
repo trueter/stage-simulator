@@ -60,6 +60,7 @@ private:
 	void LaserStatus(FJsonObject& Out) const;
 	void TentStatus(FJsonObject& Out) const;
 	void LooksStatus(FJsonObject& Out) const;
+	void LiveStatus(FJsonObject& Out) const;
 	void CrowdStatus(FJsonObject& Out) const;
 	void AnimalsStatus(FJsonObject& Out) const;
 	void FlightStatus(FJsonObject& Out) const;

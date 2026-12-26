@@ -212,7 +212,7 @@ private:
 
 namespace Stage
 {
-	DemoScript::DemoScript(const std::string& Script, size_t InSize) : Frame(InSize + sizeof(Tent) + sizeof(Choices))
+	DemoScript::DemoScript(const std::string& Script, size_t InSize) : Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Choices))
 	{
 		Own = std::make_unique<Engine>(Problem);
 		if (!Problem.empty() || !Own->Run(Script)) return;

@@ -9,6 +9,18 @@ enum class ELightPart : uint8 { Bright, Speed, WireSpeed, Turn, SignSpeed };
 /** What can have a pattern of its own: the spirals and poles, where it runs along the wire, and the two parts of the sign. */
 enum class ELightPlace : uint8 { Spirals, Poles, Logo, Edge };
 
+/** The buttons for playing live, in the words of the page and in the order that the light programs count them. */
+struct FLivePlan
+{
+	struct FEntry
+	{
+		FText Name, About;
+		TArray<FText> Looks; // of a level: its programs
+	};
+	TArray<FEntry> Levels, Moments, Accents;
+	double Slowest = 50, Fastest = 200; // beats a minute
+};
+
 class FLightLook
 {
 public:
@@ -24,7 +36,11 @@ public:
 
 	/** The demo flight runs the lights, as the page does: every program with its own patterns and at the usual speed. Only the brightness counts. */
 	void Lead(bool bIt) { bLed = bIt; }
-	bool IsLed() const { return bLed; }
+	/** Somebody plays live to this many beats a minute: every program with its own patterns again, and everything that moves goes with the music. 0 when it is over. */
+	void Follow(double InBeats) { Beats = InBeats; }
+	/** Whether one of the two runs the lights. */
+	bool IsLed() const { return bLed || Beats > 0; }
+	const FLivePlan& Live() const { return Plan; }
 	/** How often a pattern or a direction was picked, which ends the demo flight. */
 	uint32 Picks() const { return Picking; }
 
@@ -46,8 +62,14 @@ public:
 	/** Stays within the range, and on its steps. */
 	void Set(ELightPart Part, double Value);
 
-	/** How fast everything moves that goes with the lights: also the laser, the mirror balls, the video on the tent and the dancers. */
-	double Pace() const { return bLed ? 1 : Get(ELightPart::Speed); }
+	/** The most flashes in a second that any part of the stage may have, whatever a light demo does. */
+	int32 Flashes() const { return MostFlashes; }
+	void SetFlashes(int32 Number) { MostFlashes = FMath::Clamp(Number, FewestAllowed, MostAllowed); }
+	int32 FewestFlashes() const { return FewestAllowed; }
+	int32 HighestFlashes() const { return MostAllowed; }
+
+	/** How fast everything moves that goes with the lights: also the laser, the mirror balls, the video on the tent and the dancers. Programs are made for 120 beats a minute. */
+	double Pace() const { return Beats > 0 ? Beats / 120 : bLed ? 1 : Get(ELightPart::Speed); }
 	/** Tells the light demos what counts now. */
 	void Send(Stage::DemoPlayer& To) const;
 
@@ -60,4 +82,7 @@ private:
 	bool bClockwise[Places] = {true, true, true, false};
 	uint32 Picking = 0;
 	bool bLed = false;
+	FLivePlan Plan;
+	double Beats = 0;
+	int32 FewestAllowed = 1, MostAllowed = 3, MostFlashes = 3;
 };

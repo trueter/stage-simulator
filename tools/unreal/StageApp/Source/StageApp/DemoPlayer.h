@@ -2,6 +2,8 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
+#include <deque>
 #include <mutex>
 #include <thread>
 
@@ -28,8 +30,12 @@ namespace Stage
 		void Hold(bool bOn) { Held = bOn; }
 		/** What people want of all programs. The three times in it are not theirs, those run in here. */
 		void Choose(const Choices& What, const DemoSpeeds& How);
-		/** Fills both and returns true, if there is a new frame. */
-		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent);
+		/** Somebody plays live, in place of the program, or stops that. */
+		void PlayLive(bool bOn);
+		/** What the one who plays live has pressed just now. Forgotten during a rest. */
+		void Give(Press What, double Value);
+		/** Fills all three and returns true, if there is a new frame. */
+		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive);
 		/** Empty until the script has been read, which takes a moment. */
 		std::vector<std::string> Names();
 		std::string Problem();
@@ -45,6 +51,15 @@ namespace Stage
 		Tent Video;
 		Choices Chosen;
 		DemoSpeeds Fast;
+		struct Given
+		{
+			Press What;
+			double Value;
+			std::chrono::steady_clock::time_point At;
+		};
+		std::deque<Given> Pressed; // one for each frame, so that none is lost
+		LiveNow Playing;
+		bool bPlayed = false;
 		std::vector<std::string> Known;
 		std::string Wrong;
 		bool News = false;

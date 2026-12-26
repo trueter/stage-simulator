@@ -43,6 +43,8 @@ namespace Stage
 			if (Wanted < 0)
 			{
 				Now = Drawn = -1;
+				std::lock_guard<std::mutex> Hold(Lock);
+				Pressed.clear();
 				continue;
 			}
 			Choices Asked;
@@ -51,6 +53,15 @@ namespace Stage
 				std::lock_guard<std::mutex> Hold(Lock);
 				Asked = Chosen;
 				How = Fast;
+				Asked.Live = bPlayed;
+				if (!Pressed.empty())
+				{
+					const Given& First = Pressed.front();
+					Asked.Pressed = double(First.What);
+					Asked.Value = First.Value;
+					Asked.Ago = std::max(0., std::chrono::duration<double>(T - First.At).count());
+					Pressed.pop_front();
+				}
 			}
 			const bool bHeld = Held;
 			if (!bHeld)
@@ -73,6 +84,7 @@ namespace Stage
 			if (Shows < 0) break;
 			Frame.assign(Demo.Frame.begin(), Demo.Frame.begin() + std::ptrdiff_t(Size));
 			std::memcpy(&Video, Demo.Frame.data() + Size, sizeof(Tent));
+			std::memcpy(&Playing, Demo.Frame.data() + Size + sizeof(Tent), sizeof(LiveNow));
 			News = true;
 			Now = Shows;
 		}
@@ -86,13 +98,26 @@ namespace Stage
 		Fast = How;
 	}
 
-	bool DemoPlayer::Newest(std::vector<uint8_t>& Out, Tent& OnTent)
+	void DemoPlayer::PlayLive(bool bOn)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		bPlayed = bOn;
+	}
+
+	void DemoPlayer::Give(Press What, double Value)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		Pressed.push_back({What, Value, std::chrono::steady_clock::now()});
+	}
+
+	bool DemoPlayer::Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive)
 	{
 		std::lock_guard<std::mutex> Hold(Lock);
 		if (!News) return false;
 		News = false;
 		Out = Frame;
 		OnTent = Video;
+		OfLive = Playing;
 		return true;
 	}
 

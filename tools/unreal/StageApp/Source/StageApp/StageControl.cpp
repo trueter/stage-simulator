@@ -228,9 +228,65 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			double Value = 0;
 			if (Ask.TryGetNumberField(LookWords[I], Value)) Look.Set(ELightPart(I), Value);
 		}
+		int32 Flashes = 0;
+		if (Ask.TryGetNumberField(TEXT("flashes"), Flashes)) Look.SetFlashes(Flashes);
 		ToStage();
 		Overlay->GoOn();
 		LooksStatus(Out);
+		return FString();
+	});
+	On(TEXT("live"), TEXT("Playing the lights live"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid() || !Show->Look().IsThere()) return FString(TEXT("The app cannot be played live. Its window says why"));
+		if (Show->IsDataArriving()) return FString(TEXT("Light data is arriving and would take over at once. Stop it first"));
+		const FLivePlan& Buttons = Show->Look().Live();
+		FString Missing;
+		/** The number of a button that is asked for by its name, or -1. */
+		const auto Find = [&Ask, &Missing](const TCHAR* Word, const TArray<FLivePlan::FEntry>& Among)
+		{
+			FString Wanted;
+			if (!Ask.TryGetStringField(Word, Wanted)) return int32(INDEX_NONE);
+			const int32 Found = Among.IndexOfByPredicate([&Wanted](const FLivePlan::FEntry& One) { return One.Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
+			if (Found == INDEX_NONE) Missing = FString::Printf(TEXT("There is no %s \"%s\" for playing live. The status lists them"), Word, *Wanted);
+			return Found;
+		};
+		int32 Level = Find(TEXT("level"), Buttons.Levels), Look = INDEX_NONE;
+		const int32 Moment = Find(TEXT("moment"), Buttons.Moments), Accent = Find(TEXT("accent"), Buttons.Accents);
+		if (FString Wanted; Missing.IsEmpty() && Ask.TryGetStringField(TEXT("look"), Wanted))
+		{
+			for (int32 L = 0; L < Buttons.Levels.Num() && Look == INDEX_NONE; L++)
+			{
+				if (Level != INDEX_NONE && L != Level) continue;
+				Look = Buttons.Levels[L].Looks.IndexOfByPredicate([&Wanted](const FText& Name) { return Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
+				if (Look != INDEX_NONE) Level = L; // a look belongs to its level
+			}
+			if (Look == INDEX_NONE) Missing = FString::Printf(TEXT("There is no look \"%s\" on that level. The status lists them"), *Wanted);
+		}
+		if (!Missing.IsEmpty()) return Missing;
+
+		using Stage::Press;
+		double Number = 0;
+		bool bIt = false;
+		ToStage();
+		Overlay->GoOn();
+		if (Ask.TryGetNumberField(TEXT("tempo"), Number)) Show->Press(Press::Bpm, Number);
+		if (Ask.TryGetNumberField(TEXT("times"), Number)) Show->Press(Press::Times, Number);
+		if (Ask.TryGetBoolField(TEXT("tap"), bIt) && bIt) Show->Press(Press::Tap);
+		if (Ask.TryGetBoolField(TEXT("changeLooks"), bIt)) Show->Press(Press::Auto, bIt);
+		if (Level != INDEX_NONE) Show->Press(Press::Level, Level);
+		if (Look != INDEX_NONE) Show->Press(Press::Look, Look);
+		if (Moment != INDEX_NONE) Show->Press(Press::Moment, Moment);
+		if (Ask.TryGetBoolField(TEXT("safe"), bIt)) Show->Press(Press::Safe, bIt);
+		if (Ask.TryGetBoolField(TEXT("build"), bIt)) Show->Press(Press::Build, bIt);
+		if (Ask.TryGetBoolField(TEXT("drop"), bIt) && bIt) Show->Press(Press::Drop);
+		if (Accent != INDEX_NONE) Show->Press(Press::Accent, Accent);
+		if (Ask.TryGetBoolField(TEXT("play"), bIt))
+		{
+			if (!bIt) Show->PlayLive(false);
+			else if (!Show->IsPlayedLive()) Show->Press(Press::Level, FMath::Min(1, Buttons.Levels.Num() - 1)); // as the button does
+		}
+		if (Show->IsPlayedLive() && Flight.IsValid()) Flight->Stop(); // it would end by itself, but only after this answer
+		LiveStatus(Out);
 		return FString();
 	});
 	On(TEXT("people"), TEXT("Changing how many people are out"), [this](const FJsonObject& Ask, FJsonObject& Out)
@@ -559,6 +615,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	LaserStatus(Out);
 	TentStatus(Out);
 	LooksStatus(Out);
+	LiveStatus(Out);
 	CrowdStatus(Out);
 	AnimalsStatus(Out);
 	FlightStatus(Out);
@@ -594,7 +651,7 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	if (!Laser.IsValid() || !Laser->IsThere()) return;
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
-	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
 	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread, tilt and rotation now. Those here come back when it ends, or when somebody changes one"));
 	const int32 Shown = Laser->PatternNow();
 	Its->SetStringField(TEXT("shows"), Shown < 0 ? FString(TEXT("nothing")) : Laser->Patterns()[Shown].ToString());
@@ -639,9 +696,53 @@ void FStageControl::LooksStatus(FJsonObject& Out) const
 		for (const FText& One : Look.Patterns(Place)) Names.Add(MakeShared<FJsonValueString>(One.ToString()));
 		Its->SetArrayField(Name, Names);
 	};
+	Its->SetNumberField(TEXT("flashesASecondAtMost"), Look.Flashes());
+	Its->SetNumberField(TEXT("flashLimitHoldsBackPercent"), FMath::RoundToInt(Show->PlayNow().Held * 100));
 	List(TEXT("wirePatterns"), ELightPlace::Spirals);
 	List(TEXT("signPatterns"), ELightPlace::Logo);
 	Out.SetObjectField(TEXT("lightSettings"), Its);
+}
+
+void FStageControl::LiveStatus(FJsonObject& Out) const
+{
+	if (!Show.IsValid() || !Show->Look().IsThere()) return;
+	const FLivePlan& Buttons = Show->Look().Live();
+	const Stage::LiveNow& Now = Show->PlayNow();
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	const bool bPlayed = Show->IsPlayedLive() && Now.On > 0;
+	Its->SetBoolField(TEXT("playing"), Show->IsPlayedLive());
+	Its->SetNumberField(TEXT("tempo"), FMath::RoundToDouble(Now.Bpm * 10) / 10);
+	Its->SetBoolField(TEXT("tempoIsKnown"), Now.Known > 0);
+	Its->SetBoolField(TEXT("changesLooks"), Now.Auto > 0);
+	if (const int32 Level = int32(Now.Level), Look = int32(Now.Look), Moment = int32(Now.Moment); bPlayed && Buttons.Levels.IsValidIndex(Level))
+	{
+		Its->SetNumberField(TEXT("beatOfTheBar"), int32(Now.Beat) + 1);
+		Its->SetStringField(TEXT("level"), Buttons.Levels[Level].Name.ToString());
+		if (Now.Safe > 0) Its->SetStringField(TEXT("shows"), TEXT("the safe light"));
+		else if (Buttons.Moments.IsValidIndex(Moment)) Its->SetStringField(TEXT("shows"), Buttons.Moments[Moment].Name.ToString());
+		else if (Buttons.Levels[Level].Looks.IsValidIndex(Look)) Its->SetStringField(TEXT("shows"), Buttons.Levels[Level].Looks[Look].ToString());
+		Its->SetBoolField(TEXT("building"), Now.Building > 0);
+		Its->SetNumberField(TEXT("buildPercent"), FMath::RoundToInt(Now.Build * 100));
+	}
+	const auto List = [&Its](const TCHAR* Name, const TArray<FLivePlan::FEntry>& All)
+	{
+		TArray<TSharedPtr<FJsonValue>> Entries;
+		for (const FLivePlan::FEntry& One : All)
+		{
+			const TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+			Entry->SetStringField(TEXT("name"), One.Name.ToString());
+			Entry->SetStringField(TEXT("about"), One.About.ToString());
+			TArray<TSharedPtr<FJsonValue>> Looks;
+			for (const FText& Look : One.Looks) Looks.Add(MakeShared<FJsonValueString>(Look.ToString()));
+			if (!Looks.IsEmpty()) Entry->SetArrayField(TEXT("looks"), Looks);
+			Entries.Add(MakeShared<FJsonValueObject>(Entry));
+		}
+		Its->SetArrayField(Name, Entries);
+	};
+	List(TEXT("levels"), Buttons.Levels);
+	List(TEXT("moments"), Buttons.Moments);
+	List(TEXT("accents"), Buttons.Accents);
+	Out.SetObjectField(TEXT("playLive"), Its);
 }
 
 void FStageControl::CrowdStatus(FJsonObject& Out) const
