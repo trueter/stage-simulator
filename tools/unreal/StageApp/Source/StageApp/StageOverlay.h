@@ -10,6 +10,7 @@
 
 class AStageCamera;
 class AStageFire;
+class FStageUpdate;
 class AStageFlight;
 class AStageWorms;
 class AStageLaser;
@@ -32,12 +33,16 @@ public:
 		SLATE_ARGUMENT(AStageFlight*, Flight)
 		SLATE_ARGUMENT(AStageWorms*, Worms)
 		SLATE_ARGUMENT(AStageFire*, Fire)
+		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
 
 	/** The world stands still, and only the last picture of it is there. */
 	bool IsPaused() const { return bPaused; }
+
+	/** Live light data arrives, so nothing may come up by itself. */
+	bool IsShowRunning() const;
 
 	void TogglePause();
 	/** Ends a pause. */
@@ -92,7 +97,7 @@ public:
 
 private:
 	/** Lit: whether it is the one that is on. */
-	TSharedRef<SWidget> Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
+	TSharedRef<SWidget> Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
 	/** A card with one large number: figures of the machine, not to be mistaken for something to press. */
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
 	/** Opens a panel and closes the others, or closes it if it is open. */
@@ -101,6 +106,8 @@ private:
 	void StepDemo(int32 By);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
+	/** Says that there is a newer version, with a way to get it. */
+	TSharedRef<SWidget> News();
 	void Go(int32 Number);
 	void Steer();
 	void Measure(double Now);
@@ -113,11 +120,12 @@ private:
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;
+	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
 	FText Line;
 	FButtonStyle Look;
 	FSlateBrush Panel;
-	TSharedPtr<SWidget> Note, Corner, Bar;
+	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
 	FSlateBrush StillBrush;

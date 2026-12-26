@@ -3,17 +3,20 @@
 //   node tools/release/release.ts 0.1.0    this one
 //   node tools/release/release.ts 0.1.0 build     only builds and packs it, to try it out first
 //   node tools/release/release.ts 0.1.0 upload    uploads what build has packed
+//   node tools/release/release.ts 0.1.0 try       builds and packs the code that is in this folder, tag or not, under this number. It cannot be uploaded
 // With mise: mise exec -- node tools/release/release.ts
 // It changes to the tag, so give it a folder of its own: git worktree add --detach ../stage-release origin/main
 // It needs what the app needs to be built, see tools/unreal/StageApp/README.md, and a GitHub login that may write to the repo: GITHUB_TOKEN, gh, or the one git uses.
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { findDotnet } from '../unreal/StageApp/engine.ts'
+import { fetchBefore, pack, sha256 } from './pack.ts'
 import { upload } from './upload.ts'
-import { brokenOff, FILES, isComplete, systemOf, versionOf, waitingFor } from './parts.ts'
+import { brokenOff, FILES, has, isComplete, releaseBefore, systemOf, versionOf, waitingFor } from './parts.ts'
 import type { Release } from './parts.ts'
 
+const TAR = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe') // Windows brings one that reads and writes zip files
 const REPO = 'trueter/stage-simulator', here = import.meta.dirname, root = path.join(here, '../..'), app = path.join(root, 'tools/unreal/StageApp')
 function stop(why: string): never { console.error(why); process.exit(1) }
 
@@ -39,53 +42,72 @@ async function github<T>(where: string, token?: string, method = 'GET', body?: s
 }
 
 const [wanted, how] = process.argv.slice(2), system = systemOf(process.platform) ?? stop('The app can be built on a Mac or on Windows.')
-if (wanted && !versionOf(wanted) || how && how !== 'build' && how !== 'upload') stop('node tools/release/release.ts [version such as 0.1.0] [build or upload]')
+if (wanted && !versionOf(wanted) || how && !['build', 'upload', 'try'].includes(how)) stop('node tools/release/release.ts [version such as 0.1.0] [build, upload or try]')
 let release: Release | undefined
-if (how !== 'build') {
-  const releases = await github<Release[]>('releases?per_page=30')
+const releases = await github<Release[]>('releases?per_page=30')
+if (how !== 'build' && how !== 'try') {
   release = wanted ? releases.find(r => versionOf(r.tag_name) === versionOf(wanted)) : waitingFor(system, releases)
   if (!release) { if (wanted) stop(`There is no release ${wanted} yet. README.md says how to make one.`); console.log('Nothing to build.'); process.exit() }
+  if (has(release, system)) stop(`${wanted} already has its file for ${system}. Take it away on GitHub first if it has to be replaced.`)
 }
 const token = release && login(), version = versionOf(release?.tag_name ?? wanted)!, tag = `v${version}` // the login is checked before the long build
-const name = 'Why Not Stage', folder = path.join(app, 'Saved/Release'), inside = path.join(folder, name), zip = path.join(folder, FILES[system]), note = path.join(folder, 'packed.json')
+const name = 'Why Not Stage', folder = path.join(app, 'Saved/Release'), inside = path.join(folder, name), packages = path.join(folder, 'Packages'), zip = path.join(folder, FILES[system]), note = path.join(folder, 'packed.json')
 
 if (how !== 'upload') {
-  if (run('git', ['symbolic-ref', '-q', 'HEAD'])) stop('This folder is on a branch. Use a folder of its own for releases: git worktree add --detach ../stage-release origin/main')
-  if (git('status', '--porcelain')) stop('This folder has changes that are not committed.')
-  git('fetch', '--quiet', 'origin', 'main', '--tags')
-  if (run('git', ['merge-base', '--is-ancestor', `refs/tags/${tag}`, 'origin/main']) === undefined) stop(`The tag ${tag} is not on main, so it is not built.`)
-  git('checkout', '--quiet', '--detach', `refs/tags/${tag}`)
+  const dotnet = findDotnet() // before the long build too
+  if (how !== 'try') {
+    if (run('git', ['symbolic-ref', '-q', 'HEAD'])) stop('This folder is on a branch. Use a folder of its own for releases: git worktree add --detach ../stage-release origin/main')
+    if (git('status', '--porcelain')) stop('This folder has changes that are not committed.')
+    git('fetch', '--quiet', 'origin', 'main', '--tags')
+    if (run('git', ['merge-base', '--is-ancestor', `refs/tags/${tag}`, 'origin/main']) === undefined) stop(`The tag ${tag} is not on main, so it is not built.`)
+    git('checkout', '--quiet', '--detach', `refs/tags/${tag}`)
+  }
 
   console.log(`Building ${version} for ${system}…`)
   const env = { STAGE_VERSION: version }
   show('pnpm', ['install', '--frozen-lockfile'], { shell: system === 'Windows' })
+  show(process.execPath, [path.join(app, 'velopack.ts')])
   if (system === 'Mac') {
     for (const mode of ['simple', 'material']) show('sh', [path.join(app, '../StageTest/run.sh'), mode]) // app.sh does not notice when the stage has changed, windows.ts does
     show('sh', [path.join(app, 'app.sh')], { env })
   } else show(process.execPath, [path.join(app, 'windows.ts')], { env })
 
   fs.rmSync(folder, { recursive: true, force: true }); fs.mkdirSync(inside, { recursive: true })
-  fs.copyFileSync(path.join(here, 'licence.txt'), path.join(inside, 'Licence.txt'))
+  const earlier = releaseBefore(version, system, releases)
+  console.log(earlier ? `An update from ${earlier.tag_name} will load only what has changed.` : 'No earlier release has packages, so an update loads the whole app.')
+  if (earlier) await fetchBefore(earlier, system, packages)
+  const more = { system, version, out: packages, tools: path.join(app, 'Saved'), dotnet }
+  let updates: string[]
   if (system === 'Mac') { // ditto keeps the signature and the links inside an app
-    show('ditto', [path.join(app, 'App', `${name}.app`), path.join(inside, `${name}.app`)])
-    const its = path.join(inside, `${name}.app`) // Unreal writes its own version there, and Finder shows it. A change needs a new signature
-    for (const key of ['CFBundleShortVersionString', 'CFBundleVersion']) show('plutil', ['-replace', key, '-string', version, path.join(its, 'Contents/Info.plist')])
-    show('codesign', ['--force', '--sign', '-', '--preserve-metadata=identifier,entitlements,flags', its]); show('codesign', ['--verify', '--deep', '--strict', its])
-    show('ditto', ['-c', '-k', '--keepParent', inside, zip])
+    const its = path.join(folder, 'Plain', `${name}.app`), done = path.join(inside, `${name}.app`), plist = path.join(its, 'Contents/Info.plist')
+    show('ditto', [path.join(app, 'App', `${name}.app`), its])
+    for (const key of ['CFBundleShortVersionString', 'CFBundleVersion']) show('plutil', ['-replace', key, '-string', version, plist]) // Unreal writes its own version there, and Finder shows it. A change needs a new signature
+    show('codesign', ['--force', '--sign', '-', '--preserve-metadata=identifier,entitlements,flags', its])
+    const packed = await pack({ ...more, from: its, program: run('plutil', ['-extract', 'CFBundleExecutable', 'raw', plist]) ?? stop('The app does not say what its program is called.') }); updates = packed.updates
+    const open = path.join(folder, 'Open'); show('ditto', ['-x', '-k', packed.portable, open])
+    show('ditto', [path.join(open, fs.readdirSync(open).find(file => file.endsWith('.app')) ?? stop('The packer made no app.')), done])
+    show('codesign', ['--verify', '--deep', '--strict', done])
   } else {
-    fs.cpSync(path.join(app, 'App', name), inside, { recursive: true }) // Windows brings a tar that writes zip files
-    show(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe'), ['-a', '-c', '-f', zip, '-C', folder, name])
+    const packed = await pack({ ...more, from: path.join(app, 'App', name), program: 'StageApp.exe', icon: path.join(app, 'Build/Windows/Application.ico') }); updates = packed.updates
+    show(TAR, ['-x', '-f', packed.portable, '-C', inside])
+    if (!fs.existsSync(path.join(inside, `${name}.exe`))) stop('The packer made no program to start.')
   }
-  const hash = createHash('sha256'); for await (const part of fs.createReadStream(zip)) hash.update(part)
-  fs.writeFileSync(note, JSON.stringify({ version })) // last, so that it is only there when all went well
-  console.log(`${zip}\n${(fs.statSync(zip).size / 1e6).toFixed()} MB, sha256 ${hash.digest('hex')}`)
+  fs.copyFileSync(path.join(here, 'licence.txt'), path.join(inside, 'Licence.txt'))
+  if (system === 'Mac') show('ditto', ['-c', '-k', '--keepParent', inside, zip]); else show(TAR, ['-a', '-c', '-f', zip, '-C', folder, name])
+  const files = [...updates.map(file => path.relative(folder, file)), FILES[system]] // people's file last: see brokenOff
+  for (const file of files) console.log(`${path.join(folder, file)}\n  ${(fs.statSync(path.join(folder, file)).size / 1e6).toFixed(1)} MB, sha256 ${await sha256(path.join(folder, file))}`)
+  if (how !== 'try') fs.writeFileSync(note, JSON.stringify({ version, files })) // last, so that it is only there when all went well
+  console.log(`To try it: ${inside}`)
 } else if (!fs.existsSync(note) || JSON.parse(fs.readFileSync(note, 'utf8')).version !== version) stop(`${version} is not packed here. Run this with "build" first.`)
 
 if (release) {
   console.log('Uploading…')
-  for (const { id } of brokenOff(await github<Release>(`releases/${release.id}`, token), system)) await github(`releases/assets/${id}`, token, 'DELETE')
-  const { status, text } = await upload(`${release.upload_url.replace(/\{.*$/, '')}?name=${FILES[system]}`, zip, { authorization: `Bearer ${token}`, 'user-agent': 'stage-release', 'content-type': 'application/zip' })
-  if (status !== 201) stop(`GitHub says ${status} to the upload: ${text.slice(0, 300)}`)
+  const files = (JSON.parse(fs.readFileSync(note, 'utf8')).files as string[]).map(file => path.join(folder, file))
+  for (const { id } of brokenOff(await github<Release>(`releases/${release.id}`, token), system, files.map(file => path.basename(file)))) await github(`releases/assets/${id}`, token, 'DELETE')
+  for (const file of files) {
+    const { status, text } = await upload(`${release.upload_url.replace(/\{.*$/, '')}?name=${path.basename(file)}`, file, { authorization: `Bearer ${token}`, 'user-agent': 'stage-release', 'content-type': file.endsWith('.zip') ? 'application/zip' : file.endsWith('.json') ? 'application/json' : 'application/octet-stream' })
+    if (status !== 201) stop(`GitHub says ${status} to the upload of ${path.basename(file)}: ${text.slice(0, 300)}`)
+  }
   const now = await github<Release>(`releases/${release.id}`, token)
   if (isComplete(now)) await github(`releases/${release.id}`, token, 'PATCH', JSON.stringify({ prerelease: false, make_latest: 'true' }))
   console.log(`${isComplete(now) ? 'Mac and Windows are both there, so this is the newest release now' : 'Uploaded. The other system is still missing'}: ${release.html_url}`)

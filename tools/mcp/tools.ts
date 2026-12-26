@@ -102,7 +102,7 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())))
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, people, animals, demo flight, sandworms, fire, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, people, animals, demo flight, sandworms, fire, whether there is a newer version, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))))
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
@@ -158,6 +158,10 @@ export function addTools(server: McpServer) {
     description: 'Lights or puts out the two fires of the app: four huge symbols that burn in the sky (Eye of Horus, pentagram, hamsa and two characters of a neon sign), and a wooden heart, 3 metres high, that burns in the middle of the playa, 455 metres from the stage. Both burn when the app starts. The views "Burning sky" and "Burning heart" show them; with at and look, the camera can go anywhere within 60 metres of the heart, whose place get_status has. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({ symbols: z.boolean().optional().describe('The four in the sky'), heart: z.boolean().optional().describe('false takes its wood away too') }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('fire', input))))
+  server.registerTool('look_for_update', {
+    description: 'Lets the app ask GitHub whether there is a newer release than itself. The answer takes a moment: get_status has it under newVersion, with the addresses of the file and of the page that says what is new. The app also asks by itself when it starts. If there is one, the app shows a message with buttons, but not while light data arrives. Nothing is downloaded or changed without go. An agent cannot open the browser with this, so give the person the address.',
+    inputSchema: z.object({ hide: z.boolean().optional().describe('true only takes the message away until the next start, and does not ask'), go: z.boolean().optional().describe('Only if the person wants the update, and newVersion says canReplaceItself: the first time it loads the new version, which get_status follows, and once that is done, it closes the app and starts the new one. Not while light data arrives') }), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('update', input))))
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({

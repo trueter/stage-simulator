@@ -21,6 +21,7 @@ The lines in `events/afrikaburn-2027/site/roads-data.ts`, and the points in `eve
 
 - [three.js](https://threejs.org) and the other packages that `pnpm install` fetches have their own licenses. A built page lists those of the code inside it in `licenses.md`.
 - The formula for the heart in `tools/unreal/StageApp/Shaders/Fire.ush` is by [Inigo Quilez](https://iquilezles.org/articles/distfunctions2d).
+- The app that you can download replaces itself with [Velopack](https://github.com/velopack/velopack), which is under the MIT license. It is not in this repo, `tools/unreal/StageApp/velopack.ts` fetches it.
 - Unreal Engine belongs to Epic Games and is not in this repo. The app that you can download contains parts of it, and has [its own terms](tools/release/licence.txt).
 
 ## If you contribute

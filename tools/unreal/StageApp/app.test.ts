@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import dgram from 'node:dgram'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -56,6 +57,27 @@ test('every number that the app looks for in its data is there', { skip: !python
     for (const [, field] of code[0].matchAll(/(?:->Get\w+Field\(|\bRead\(|\bUnpack\(\w+, )TEXT\("(\w+)"\)/g)) { found++; assert.ok(there.has(field), `${name}.json has no "${field}"`) }
   }
   assert.ok(found > 25, `only ${found} found`)
+})
+
+// node velopack.ts fetches the library. Without it, this only checks that the app is content without it
+test('the app finds a newer version and loads it, whole', { skip: SYSTEMS[0].skip, timeout: 120_000 }, () => {
+  const { file, first } = compile({ ...SYSTEMS[0], more: ['-pthread', '-ldl', '-isystem', path.join(import.meta.dirname, 'ThirdParty/Velopack')] }, 'updater', 'Updater'), folder = newFolder(), place = (...parts: string[]) => path.join(folder, ...parts)
+  const library = path.join(import.meta.dirname, 'ThirdParty/Velopack', process.platform === 'darwin' ? 'velopack.dylib' : 'velopack.so'), manifest = (version: string) => `<?xml version="1.0"?><package><metadata><id>WhyNotStage</id><title>Why Not Stage</title><version>${version}</version><channel>win</channel><mainExe>StageApp.exe</mainExe></metadata></package>`
+  for (const name of ['releases', 'packages', 'current']) fs.mkdirSync(place(name))
+  fs.writeFileSync(place('current/sq.version'), manifest('0.1.2')); fs.writeFileSync(place('current/StageApp.exe'), ''); fs.writeFileSync(place('Update.exe'), '')
+  const bytes = Buffer.from('not a real package'), hash = (kind: string) => createHash(kind).update(bytes).digest('hex').toUpperCase()
+  const look = (version: string, of: Buffer) => {
+    const name = `WhyNotStage-${version}-full.nupkg`; fs.writeFileSync(place('releases', name), of)
+    fs.writeFileSync(place('releases/releases.win.json'), JSON.stringify({ Assets: [{ PackageId: 'WhyNotStage', Version: version, Type: 'Full', FileName: name, SHA1: hash('sha1'), SHA256: hash('sha256'), Size: bytes.length }] }))
+    return spawnSync(file, [...first, library, place('releases'), folder, place('Update.exe'), place('packages'), place('current/sq.version'), place('current')], { encoding: 'utf8' }).stdout.trim().split('\n')
+  }
+  const newest = look('0.1.2', bytes); if (/^not there: /.test(newest[0])) { assert.ok(!fs.existsSync(library), newest[0]); return }
+  assert.deepEqual(newest, ['newest']); assert.deepEqual(look('0.1.3', bytes), [`found 0.1.3, ${bytes.length} bytes, all`, 'loaded'])
+  assert.match(look('0.1.4', Buffer.from('NOT a real package'))[1], /^failed: /, 'a package that was changed on the way is not taken')
+})
+
+test('only a higher number counts as a newer version', { skip: SYSTEMS[0].skip, timeout: 60_000 }, () => {
+  const { file, first } = compile(SYSTEMS[0], 'versions'); assert.equal(spawnSync(file, first, { encoding: 'utf8' }).stdout.trim(), 'ok')
 })
 
 test('the shader for all LEDs gives the light of the stage', { skip: (!python || !anyClang) && 'needs python3 and clang++', timeout: 60_000 }, async t => {

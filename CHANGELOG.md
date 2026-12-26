@@ -6,12 +6,11 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 ## Not released yet
 
+- The app says when there is a newer version, and a button puts it in place of the old one and starts it. The first update loads the whole app, later ones only what has changed. It asks GitHub once after the start, never while light data arrives, and changes nothing until you press the button.
+- On Windows the program to start is now called `Why Not Stage.exe`.
+- The help is as wide as its longest line, so nothing is cut off in a window of 1280 x 720.
 - The code is under the [MIT license](LICENSE). [NOTICE.md](NOTICE.md) says what it leaves out.
 - The cats fly, between the people and over their heads, with the rainbow behind them. Before, they ran on the ground.
-
-**Known**
-
-- Windows: in a window of 1280 x 720, one line of the help is cut off at the end.
 
 ## 0.1.1, 26 December 2026
 
