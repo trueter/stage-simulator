@@ -232,6 +232,10 @@ export function addTools(server: McpServer) {
       look: z.boolean().optional().describe('Turns the camera to it from where it stands'),
     }).refine(o => Object.values(o).some(v => v !== undefined), 'Say what to check'), annotations: CHANGES,
   }, ({ light, alone, chase, pixels_per_second: pace, look }) => answer(async () => say(await ask('fixture', { light: light === undefined ? undefined : light.trim().toLowerCase() === 'none' ? '' : oneLight(await stage(), light).id, alone, chase, pace, look }))))
+  server.registerTool('mark_favourite', {
+    description: 'Marks a view or a light demo of the app as a favourite, or takes the mark away. Favourites come first in the list of buttons the next time it opens, and stay when the app opens again. They belong to the person at the computer: change them only when asked to. get_status lists them.',
+    inputSchema: z.object({ view: z.string().optional().describe('Name of a view'), demo: z.string().optional().describe('Name of a light demo'), on: z.boolean().default(true).describe('false: no longer a favourite') }).refine(o => o.view || o.demo, 'Name a view or a light demo'), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('favourite', input))))
   server.registerTool('show_parts', {
     description: 'Hides parts of the stage in the app, or shows them again: people, trees, tent, containers and so on, by the names under "parts" in get_status. Hidden LEDs still light what is round them. A view can hide a part itself, such as the tent from above, and shows it again when the camera goes to another view.',
     inputSchema: z.object({ show: z.array(z.string()).optional().describe('Names of parts, or ["all"]'), hide: z.array(z.string()).optional().describe('Names of parts, or ["all"]. Goes over show: show ["all"] and hide ["Tent"] hides only the tent') }).refine(o => o.show?.length || o.hide?.length, 'Name a part to show or to hide'), annotations: CHANGES,

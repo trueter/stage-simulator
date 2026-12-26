@@ -38,6 +38,8 @@ Each of the two has its own job.
 | Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
 | Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |
 | Changing the sizes of the stage | Setup > Sizes | No | The app's stage is built beforehand |
+| Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |
+| Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
 | Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
 | Cats and bunnies: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
@@ -47,12 +49,6 @@ Each of the two has its own job.
 
 ## It differs today, and will be the same
 
-The project lead agreed to these proposals on 27 December 2026. The work is a guess: medium is a pull request of its own, large is several. When one is done its line goes, or what is left of the difference moves to a list above with its reason. The numbers are those of the first list. What is missing there is done.
+Nothing at the moment. On 27 December 2026 the project lead agreed to a proposal for each of the 14 differences that were left then, and they are built. What was split stands in the lists above.
 
-| | What | Web page | Unreal app | Agreed | Work |
-| --- | --- | --- | --- | --- | --- |
-| 6 | Favourites, pictures on the views and light programs | Yes | Names only | **Split it.** Favourites come to the app. Pictures stay on the page, where people choose without knowing the names | Medium |
-| 10 | Less motion, if the computer asks for it | The camera does not fly, lights stand still at first, one flash a second at most | No difference | **Bring to the app**, except that light data from MadMapper always plays as it arrives | Medium |
-| 12 | Glow round the laser in the haze | Yes | No | **Bring to the app**, if it costs no more than 2 frames a second on the Mac. If it does, list it as meant to be different | Medium |
-
-**Order:** 6, 10, 12.
+One of them is tied to a condition: the glow of the haze round the laser may cost the app no more than 2 frames a second on the Mac. Nobody has measured it there yet. `STAGE_TRY="stage.LaserGlow=0" ./app.sh compare` does. If it costs more, it goes, and gets a line under "It is meant to be different".

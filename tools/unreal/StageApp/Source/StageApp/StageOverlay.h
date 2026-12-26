@@ -64,6 +64,11 @@ public:
 	const FString& ViewNow() const { return ViewName; }
 	/** Chooses a light by its number in the light list, or none with -1. */
 	void ChooseLight(int32 Number);
+	/** The favourites come first in their list, as on the page. */
+	enum class EShelf { Views, Demos };
+	bool IsStarred(EShelf Shelf, const FString& Name) const { return Stars[int32(Shelf)].Contains(Name); }
+	/** Makes one a favourite, or takes that away. Stays when the app opens again. */
+	void Star(EShelf Shelf, const FString& Name, bool bIt);
 	/** Turns the camera towards the light that is chosen. */
 	void LookAtLight();
 	/** Lets agents in, or out again. */
@@ -106,7 +111,13 @@ private:
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
 	/** Opens a panel and closes the others, or closes it if it is open. */
 	void Open(bool& bPanel);
+	/** With a star beside it. */
+	TSharedRef<SWidget> Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its);
+	/** The names come a moment after the start. */
 	void ListDemos();
+	/** Favourites first. Not while somebody is choosing them, or the buttons would jump away under the hand. */
+	void FillViews();
+	void FillDemos();
 	void StepDemo(int32 By);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
@@ -138,6 +149,8 @@ private:
 	FSlateBrush Panel;
 	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox;
 	TSharedPtr<class SVerticalBox> DemoList;
+	TSharedPtr<class SWrapBox> ViewList, MoreList;
+	TArray<FString> Stars[2]; // in the order of EShelf
 	TSharedPtr<class SLivePanel> Live;
 	TSharedPtr<class SFixturesPanel> Fixtures;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
@@ -157,7 +170,7 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bFixtures = false, bParts = false, bMore = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bFixtures = false, bParts = false, bMore = false, bSort = false;
 };
 
 /** Between a window and the whole screen. */

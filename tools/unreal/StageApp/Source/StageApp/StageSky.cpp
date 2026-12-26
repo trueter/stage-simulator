@@ -15,6 +15,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "LessMotion.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -153,6 +154,11 @@ void AStageSky::SetHour(double Hour)
 
 void AStageSky::GlideTo(double Hour)
 {
+	if (Stage::WantsLessMotion())
+	{
+		SetHour(Hour);
+		return;
+	}
 	From = Clock;
 	Way = Hour - From - FMath::FloorToDouble((Hour - From) / 24) * 24;
 	if (Way > 12) Way -= 24;

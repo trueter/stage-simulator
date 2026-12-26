@@ -30,10 +30,13 @@ The app and the stage page work the same, except for [what this list says](../..
 | Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
 | Fixtures, or a click on a light | [Checks one light](#checking-the-patch): its address, only this one, a pixel that runs along it, and whether its light data arrives |
 | Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and shows them again. Lit buttons are what shows |
+| The star beside a view or a light demo | Makes it a favourite. Favourites come first the next time the list opens, and stay when the app opens again |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
+
+If the computer asks for less motion (Reduce motion on a Mac, Animation effects off on Windows), nothing moves by itself: the camera is at once where it is to go, the demo flight leaves it where it is, people, animals and fire stand still, light demos wait until you give them a speed under Light settings, and one flash a second is the most until you pick another number. Light data always plays as it arrives. The app asks once, at the start; `-StageLessMotion` tries it on any computer.
 
 ## Plan mode
 
@@ -96,6 +99,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
 | `engine_setting` | Reads or changes any setting of Unreal, such as `stage.LedShader`. On purpose without limits, for finding out what makes the app faster. A change lasts until the app closes |
 | `plan_mode`, `draw_measurement`, `correct_size` | Opens [plan mode](#plan-mode) on a sheet or with the card of a size, draws a measurement into it, and writes down a real size. What people have measured and corrected stays |
+| `mark_favourite` | Marks a view or a light demo as a favourite, or takes that away |
 | `show_parts` | Hides parts of the stage, or shows them again |
 | `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
 
@@ -222,7 +226,7 @@ Seen on 25 December 2026, on the M1 Max, with the demos:
 
 ### Finding out more
 
-- `STAGE_TRY="stage.Crowd=0 stage.CrowdShadow=2 stage.Animals=0 stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the people, their shadows from the stage's own lights (2 turns them on), the animals, the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
+- `STAGE_TRY="stage.Crowd=0 stage.CrowdShadow=2 stage.Animals=0 stage.Ground=0 stage.Grass=0 stage.Balls=0 stage.Sparkle=0 stage.LaserGlow=0 stage.LedShader=0" ./app.sh compare` finds out what single parts of the picture cost: the people, their shadows from the stage's own lights (2 turns them on), the animals, the sand, patches and streets on the ground (without them it has the wrong colour), the dry grass, the mirror balls themselves, their spots together with the light of the candles, and the shader for the LEDs. An agent can turn them off and on in the running app with `engine_setting`.
 - `./app.sh compare` tries the settings listed in `app.sh` one at a time, `./app.sh compare run` the same without packaging. `STAGE_SET=r.One=1+r.Two=0 ./app.sh test` tries your own. Close other programs first: builds and simulators in the background made single runs up to three times slower. Each result first says which value the engine really used, or that it has no such setting. Settings that the engine reads only while it starts, such as `rhi.Metal.*`, come too late this way.
 - Let the app run for some seconds before recording a frame: at the start bounced light is still being built up, which looks like a slow app.
 
@@ -266,6 +270,7 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 
 - `Source/StageLight/LaserBeams.h` has the patterns and finds out what stops each beam: the ground, any part of the stage, or the tent. Where a beam lands, there is a spot. `laser.ts` writes what the beams can hit into `Content/Data/laser.json`, together with the patterns, colours and limits of the page, whose own code for this is `packages/renderer/src/laser-beams.ts`.
 - `Shaders/Laser.ush` is the light of a beam in drifting dust, brightest when it comes towards you. `Source/StageLight/LaserPass.cpp` draws everything in one step after Unreal's haze. Before it, the haze would dim a beam by whatever is far behind it.
+- The haze round the laser glows in its colour, by the same formula as on the page (`haze.ts` there, `LaserHaze` here). `stage.LaserGlow 0` leaves it out, to find out what it costs.
 - By day it hardly shows, as on the page.
 - **Rotation** turns the whole pattern round its middle. The slider is off in the middle. To the right the pattern turns clockwise as the audience sees it, to the left the other way, up to half a turn a second. Off brings it back to level, and a new pattern begins level. Until somebody moves the slider, Cone and Cross turn and the others do not. After that, all patterns turn as it says. The speed does not change it, the speed in the light settings does. A Tunnel is round, so only its rainbow shows the turning.
 - Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) and [playing live](#playing-live) do.

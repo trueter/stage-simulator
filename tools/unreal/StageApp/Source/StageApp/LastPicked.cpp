@@ -7,7 +7,7 @@
 
 static const TCHAR* const PickedSection = TEXT("LastPicked"); // in GameUserSettings.ini, beside the size of the window
 
-static bool IsATest()
+bool FLastPicked::IsATest()
 {
 	for (const TCHAR* Test : {TEXT("StageTest"), TEXT("StageDay"), TEXT("StagePlanTest")})
 		if (FParse::Param(FCommandLine::Get(), Test)) return true;

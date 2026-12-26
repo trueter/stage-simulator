@@ -32,6 +32,7 @@
 #include "StageMarks.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageStar.h"
 #include "StageUpdate.h"
 #include "StageWorms.h"
 #include "TentPanel.h"
@@ -100,13 +101,11 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))
 		.SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
 
-	const TSharedRef<SWrapBox> Views = SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
-	for (int32 I = 0; I < Data->Views.Num(); I++)
-		Views->AddSlot()[Button(FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), FText::FromString(Data->Views[I].Name)), [this, I] { Go(I); })];
-	const TSharedRef<SWrapBox> More = SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
-	for (const FStageView& View : Data->MoreViews) More->AddSlot()[Button(FText::FromString(View.Name), [this, &View] { LookFrom(View); })];
-	if (!Data->MoreViews.IsEmpty()) Views->AddSlot()[Button(LOCTEXT("More", "More views"), [this] { bMore = true; })];
-	More->AddSlot()[Button(LOCTEXT("First", "Back to 1 to 9"), [this] { bMore = false; })];
+	FLastPicked::Read(FLastPicked::ViewStars).ParseIntoArray(Stars[int32(EShelf::Views)], TEXT("|"));
+	FLastPicked::Read(FLastPicked::DemoStars).ParseIntoArray(Stars[int32(EShelf::Demos)], TEXT("|"));
+	const TSharedRef<SWrapBox> Views = SAssignNew(ViewList, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
+	const TSharedRef<SWrapBox> More = SAssignNew(MoreList, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
+	FillViews();
 	Views->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; }));
 	More->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }));
 
@@ -304,11 +303,69 @@ void SStageOverlay::Open(bool& bPanel)
 	const bool bOpen = !bPanel;
 	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFire = bFixtures = bParts = false;
 	bPanel = bOpen;
+	bSort = true;
 	Awake();
 }
 
+// ---- Favourites ----
+TSharedRef<SWidget> SStageOverlay::Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its)
+{
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[Its]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0, 0, 0)
+		[
+			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(6, 8)).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
+			.ToolTipText(FText::Format(LOCTEXT("Star", "Favourite: {0}"), FText::FromString(Name)))
+			.OnClicked_Lambda([this, Shelf, Name] { Awake(); Star(Shelf, Name, !IsStarred(Shelf, Name)); return FReply::Handled().SetUserFocus(AsShared()); })
+			[
+				SNew(SStageStar).Lit_Lambda([this, Shelf, Name] { return IsStarred(Shelf, Name); })
+			]
+		];
+}
+
+void SStageOverlay::Star(EShelf Shelf, const FString& Name, bool bIt)
+{
+	TArray<FString>& All = Stars[int32(Shelf)];
+	if (bIt) All.AddUnique(Name);
+	else All.Remove(Name);
+	FLastPicked::Keep(Shelf == EShelf::Views ? FLastPicked::ViewStars : FLastPicked::DemoStars, FString::Join(All, TEXT("|")));
+}
+
+/** All favourites are on the first page, also those that are otherwise among the other views. */
+void SStageOverlay::FillViews()
+{
+	ViewList->ClearChildren();
+	MoreList->ClearChildren();
+	const int32 Keys = Data->Views.Num(), Count = Keys + Data->MoreViews.Num();
+	int32 Others = 0;
+	for (const bool bStars : {true, false})
+		for (int32 I = 0; I < Count; I++)
+		{
+			const FStageView* View = I < Keys ? &Data->Views[I] : &Data->MoreViews[I - Keys];
+			if (IsStarred(EShelf::Views, View->Name) != bStars) continue;
+			const bool bLater = !bStars && I >= Keys;
+			const FText Name = FText::FromString(View->Name), Words = I < Keys ? FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), Name) : Name;
+			(bLater ? MoreList : ViewList)->AddSlot()[Starred(EShelf::Views, View->Name, Button(Words, [this, View] { LookFrom(*View); }))];
+			if (bLater) Others++;
+		}
+	if (Others) ViewList->AddSlot()[Button(LOCTEXT("More", "More views"), [this] { bMore = bSort = true; })];
+	MoreList->AddSlot()[Button(LOCTEXT("First", "Back to 1 to 9"), [this] { bMore = false; bSort = true; })];
+}
+
+void SStageOverlay::FillDemos()
+{
+	if (!Show.IsValid()) return;
+	const TArray<FText>& Names = Show->Demos();
+	DemoList->ClearChildren();
+	for (const bool bStars : {true, false})
+		for (int32 I = 0; I < Names.Num(); I++)
+		{
+			const FString Name = Names[I].ToString();
+			if (IsStarred(EShelf::Demos, Name) == bStars) DemoList->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 5)[Starred(EShelf::Demos, Name, Button(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; }))];
+		}
+}
+
 // ---- Light demos ----
-/** The names come a moment after the start, when the script has been read. */
 void SStageOverlay::ListDemos()
 {
 	if (DemoList->NumSlots() || !Show.IsValid()) return;
@@ -318,8 +375,7 @@ void SStageOverlay::ListDemos()
 	const FString Before = FParse::Value(FCommandLine::Get(), TEXT("StageDemo="), Given) ? FString() : FLastPicked::Read(FLastPicked::Demo); // here, because the names were not there before
 	const int32 Last = Names.IndexOfByPredicate([&Before](const FText& Name) { return Name.ToString() == Before; });
 	if (Last >= 0 && Show->Picks() == PicksAtStart) Show->Pick(Last);
-	for (int32 I = 0; I < Names.Num(); I++)
-		DemoList->AddSlot().AutoHeight().Padding(0, 0, 0, 5)[Button(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; })];
+	FillDemos();
 }
 
 void SStageOverlay::StepDemo(int32 By)
@@ -563,6 +619,12 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Log();
 	if (Flight.IsValid() && Flight->Clock().IsFollowing()) ViewName = TEXT("Demo flight");
 	else if (Worms.IsValid() && Worms->Leads()) ViewName = TEXT("Dune");
+	if (bSort) // not where the button was pressed, which goes away with this
+	{
+		bSort = false;
+		FillViews();
+		FillDemos();
+	}
 	Asked += Seconds;
 	if (Asked < .5) return;
 	Asked = 0;

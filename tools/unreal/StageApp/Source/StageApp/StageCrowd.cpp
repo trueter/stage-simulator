@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "LessMotion.h"
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -153,7 +154,7 @@ void AStageCrowd::Tick(float Seconds)
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);
 	const double Step = FMath::Min(double(Seconds), Stage::CrowdLongestStep);
 	Passed += Step * (Show.IsValid() ? Show->Look().Pace() : 1); // they dance to it, but walk at their own speed
-	Folk->Update(Step, Passed * Stage::CrowdBeats, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
+	Folk->Update(Stage::WantsLessMotion() ? 0 : Step, Passed * Stage::CrowdBeats, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
 	if (Folk->TakeChanged()) Dress();
 	const std::vector<float>& Now = Folk->Cells();
 	if (Before.size() != Now.size()) Before = Now;

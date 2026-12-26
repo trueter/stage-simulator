@@ -195,6 +195,9 @@ void AStageLaser::Tick(float Seconds)
 		Now.Time = float(FMath::Fmod(Passed, 10000.));
 		Now.InDust = Stage::DustLight(L, Night) * Sky->Candela();
 		Now.OnThings = Stage::SpotLight(L, Night) * Sky->Candela();
+		float Glow[3];
+		Stage::GlowLight(L, Passed, Night, Sky->High() < 1 ? Sky->Haze() : 0, Glow);
+		Now.Glow = FVector3f(Glow[0], Glow[1], Glow[2]) * Sky->Candela();
 	}
-	Pass->Show(MoveTemp(Now));
+	Pass->Show(MoveTemp(Now), Sky->NoisePicture());
 }

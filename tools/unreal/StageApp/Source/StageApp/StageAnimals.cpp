@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "LessMotion.h"
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -132,7 +133,7 @@ void AStageAnimals::Tick(float Seconds)
 
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);
-	const double Step = FMath::Min(double(Seconds), Stage::CrowdLongestStep);
+	const double Step = Stage::WantsLessMotion() ? 0 : FMath::Min(double(Seconds), Stage::CrowdLongestStep);
 	Passed += Step * (Show.IsValid() ? Show->Look().Pace() : 1); // they dance to it, but run at their own speed
 	const double Out = .4 + .6 * Crowd->Folks()->HowBusy(Sky->Hour()); // by day fewer people come, and not quite as many fewer animals
 	Herd->Update(Step, Passed * Stage::CrowdBeats, Wanted * Out, Crowd->Places(), Eye.X, Eye.Z, Eye.Y);

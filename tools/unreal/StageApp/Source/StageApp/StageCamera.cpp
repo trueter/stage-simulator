@@ -3,6 +3,7 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "LessMotion.h"
 #include "StageData.h"
 #include "StageShow.h"
 
@@ -82,6 +83,7 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 
 void AStageCamera::Fly(const FStageView& View, bool bAtOnce)
 {
+	bAtOnce |= Stage::WantsLessMotion();
 	bLed = false;
 	const FVector Way = View.Look - View.At;
 	const FRotator Facing = Way.Rotation();

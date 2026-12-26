@@ -13,6 +13,7 @@
 #include "ImageUtils.h"
 #include "Input/Events.h"
 #include "InputCoreTypes.h"
+#include "LessMotion.h"
 #include "Misc/Base64.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -404,6 +405,31 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		FixtureStatus(Out);
 		return FString();
 	});
+	On(TEXT("favourite"), TEXT("Marking a favourite"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		FString View, Demo;
+		bool bIt = true;
+		Ask.TryGetBoolField(TEXT("on"), bIt);
+		if (Ask.TryGetStringField(TEXT("view"), View))
+		{
+			const auto IsIt = [&View](const FStageView& One) { return One.Name.Equals(View, ESearchCase::IgnoreCase); };
+			const FStageView* Found = Data.Views.FindByPredicate(IsIt);
+			if (!Found) Found = Data.MoreViews.FindByPredicate(IsIt);
+			if (!Found) return FString::Printf(TEXT("There is no view \"%s\". The status lists them"), *View);
+			View = Found->Name;
+		}
+		if (Ask.TryGetStringField(TEXT("demo"), Demo))
+		{
+			const FText* Found = Show.IsValid() ? Show->Demos().FindByPredicate([&Demo](const FText& One) { return One.ToString().Equals(Demo, ESearchCase::IgnoreCase); }) : nullptr;
+			if (!Found) return FString::Printf(TEXT("There is no light demo \"%s\". The status lists them"), *Demo);
+			Demo = Found->ToString();
+		}
+		if (View.IsEmpty() && Demo.IsEmpty()) return FString(TEXT("Name a view or a light demo"));
+		if (!View.IsEmpty()) Overlay->Star(SStageOverlay::EShelf::Views, View, bIt);
+		if (!Demo.IsEmpty()) Overlay->Star(SStageOverlay::EShelf::Demos, Demo, bIt);
+		StarStatus(Out);
+		return FString();
+	});
 	On(TEXT("parts"), TEXT("Showing and hiding parts"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
@@ -679,6 +705,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	Out.SetStringField(TEXT("speed"), Overlay->SpeedNow().ToString());
 	Out.SetStringField(TEXT("shader"), Show->Shader());
 	Out.SetBoolField(TEXT("paused"), Overlay->IsPaused());
+	if (Stage::WantsLessMotion()) Out.SetBoolField(TEXT("lessMotion"), true);
 	Out.SetBoolField(TEXT("windowCanBeSeen"), Stage::IsWindowInSight());
 	FVector2D Window = FVector2D::ZeroVector;
 	if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Window);
@@ -723,6 +750,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	for (const FText& Name : Show->Demos()) Demos.Add(MakeShared<FJsonValueString>(Name.ToString()));
 	Out.SetArrayField(TEXT("views"), Views);
 	Out.SetArrayField(TEXT("demos"), Demos);
+	StarStatus(Out);
 	return FString();
 }
 
@@ -760,6 +788,21 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	Its->SetArrayField(TEXT("patterns"), Patterns);
 	Its->SetArrayField(TEXT("colours"), Colours);
 	Out.SetObjectField(TEXT("laser"), Its);
+}
+
+void FStageControl::StarStatus(FJsonObject& Out) const
+{
+	TArray<TSharedPtr<FJsonValue>> Views, Demos;
+	for (const TArray<FStageView>* Some : {&Data.Views, &Data.MoreViews})
+		for (const FStageView& View : *Some)
+			if (Overlay->IsStarred(SStageOverlay::EShelf::Views, View.Name)) Views.Add(MakeShared<FJsonValueString>(View.Name));
+	if (Show.IsValid())
+		for (const FText& Name : Show->Demos())
+			if (Overlay->IsStarred(SStageOverlay::EShelf::Demos, Name.ToString())) Demos.Add(MakeShared<FJsonValueString>(Name.ToString()));
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetArrayField(TEXT("views"), Views);
+	Its->SetArrayField(TEXT("demos"), Demos);
+	Out.SetObjectField(TEXT("favourites"), Its);
 }
 
 void FStageControl::PartsStatus(FJsonObject& Out) const

@@ -1,6 +1,7 @@
 #include "LightLook.h"
 
 #include "LastPicked.h"
+#include "LessMotion.h"
 
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
@@ -31,6 +32,7 @@ FString FLightLook::Begin()
 		Ranges[I].Step = One->GetNumberField(TEXT("step"));
 		Set(ELightPart(I), One->GetNumberField(TEXT("opens")));
 	}
+	if (Stage::WantsLessMotion()) Set(ELightPart::Speed, 0); // the lights stand still until somebody wants them to move
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("signPatterns"))) SignPatterns.Add(FText::FromString(V->AsString()));
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("wirePatterns"))) WirePatterns.Add(FText::FromString(V->AsString()));
 
@@ -38,7 +40,7 @@ FString FLightLook::Begin()
 	FewestAllowed = int32(Limit->GetNumberField(TEXT("min")));
 	MostAllowed = int32(Limit->GetNumberField(TEXT("max")));
 	const FString Before = FLastPicked::Read(FLastPicked::Flashes);
-	MostFlashes = FMath::Clamp(Before.IsEmpty() ? int32(Limit->GetNumberField(TEXT("opens"))) : FCString::Atoi(*Before), FewestAllowed, MostAllowed);
+	MostFlashes = FMath::Clamp(Before.IsEmpty() ? Stage::WantsLessMotion() ? FewestAllowed : int32(Limit->GetNumberField(TEXT("opens"))) : FCString::Atoi(*Before), FewestAllowed, MostAllowed);
 	Plan.Slowest = Tempo->GetNumberField(TEXT("min"));
 	Plan.Fastest = Tempo->GetNumberField(TEXT("max"));
 	const auto Read = [&Buttons](const TCHAR* Kind, TArray<FLivePlan::FEntry>& Into)

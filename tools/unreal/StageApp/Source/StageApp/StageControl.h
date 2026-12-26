@@ -69,6 +69,7 @@ private:
 	void FireStatus(FJsonObject& Out) const;
 	void FixtureStatus(FJsonObject& Out) const;
 	void PartsStatus(FJsonObject& Out) const;
+	void StarStatus(FJsonObject& Out) const;
 	void UpdateStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
 	bool IsPlanOpen() const;
