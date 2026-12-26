@@ -76,6 +76,17 @@ public:
 	const TArray<FHappened>& LastEvents() const { return Happened; }
 	/** How many there have been. */
 	uint32 EventCount() const { return Events; }
+	/** Something that held for a while when somebody played live: a level, a moment or the safe light. */
+	struct FChapter
+	{
+		double At = 0; // when it began, in seconds of FPlatformTime
+		FString Name;
+		int32 Mood = 0;
+		FLinearColor Colours[3];
+		bool bBuild = false; // something built up in it
+	};
+	/** The chapters since playing live began, the newest at the end. */
+	const TArray<FChapter>& Chapters() const { return Story; }
 	/** The debug view of HearsView.h is open. */
 	bool bDebugs = false;
 	/** The steady light to walk and work by shows. The laser is dark meanwhile, as on the stage page. */
@@ -109,6 +120,7 @@ public:
 
 private:
 	void Show(const std::vector<uint8_t>& Plain);
+	void Remember();
 
 	const FStageData* Data = nullptr;
 	TUniquePtr<Stage::Receiver> Receiver;
@@ -123,6 +135,7 @@ private:
 	Stage::SoundFrom Source = Stage::SoundFrom::Nothing;
 	FText SoundTrouble;
 	TArray<FHappened> Happened;
+	TArray<FChapter> Story;
 	uint32 Events = 0;
 	FLightLook Looks;
 	TArray<FText> DemoNames;

@@ -23,3 +23,7 @@ test('silence is silence, also when Windows fills it with tiny numbers', () => {
   }
   const { listener } = setUp(), quiet = createTestBeat(48_000).next(48_000 * 6).map(v => v * 1e-4); listener.begin('this computer', 0); for (let i = 1; i <= 250; i++) listener.feed(quiet.subarray(i * 1024 - 1024, i * 1024), 48_000, i * 1024 / 48_000); assert.equal(listener.deaf(5.3), false)
 })
+
+test('whoever begins to listen sees the rest at once, not the light program from before', () => {
+  const { live, listener } = setUp(); listener.begin('the test beat', 0); live.step(.1); assert.equal(live.now.program, show.live!.levels[0].looks[0].name); assert.deepEqual(live.now.colours, show.live!.moods[0].rest)
+})

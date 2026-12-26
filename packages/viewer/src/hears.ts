@@ -1,11 +1,15 @@
 // The debug view of the Live panel: what sound arrives, what the page makes of it, and what the lights do and why. It lies over the picture and only shows, it changes nothing.
 import { BANDS, STEPS, SURE } from '@stage/lights'
-import type { Heard, LiveNow, Note } from '@stage/lights'
+import type { Heard, LaserNow, LiveNow, Note } from '@stage/lights'
 
 /** Seconds that the curves go back. */
-const BACK = 10
+const BACK = 10, SONG = 240 // the second one for the chapters
 const COLOURS = { bass: '#ff8a2b', mid: '#ff5fa2', high: '#7fd4ff', ink: '#ffeadb', soft: '#dcae9d', line: '#5a2a3f', held: '#ff4d4d', good: '#7be0a0', light: '#ffd76a' }
-export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; heard: Heard | null; levels: string[]; zones: { name: string; light: number }[]; lost: number; flashes: number }
+/** Something that held for a while: a level, a moment or the safe light, from second `at` on. build: something built up in it. */
+export interface Chapter { at: number; name: string; mood: number; colours: string[]; build: boolean }
+/** A colour from 0 to 1 as the page writes it. */
+export const webColour = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`
+export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; heard: Heard | null; /** The chapters so far, the newest at the end, and the name of the colours that they have now. */ story: Chapter[]; mood: string; laser: LaserNow | null; zones: { name: string; light: number }[]; lost: number; flashes: number }
 interface Moment { t: number; bass: number; mid: number; high: number; kick: boolean; beat: boolean; level: number; light: number; lost: number; mark: string }
 
 export function debugView(box: HTMLElement) {
@@ -20,10 +24,10 @@ export function debugView(box: HTMLElement) {
       const line = document.createElement('li'), time = document.createElement('time'), by = document.createElement('b'); time.textContent = new Date().toTimeString().slice(0, 8); by.textContent = who; by.className = who; line.append(time, by, what); list.prepend(line); while (list.children.length > 7) list.lastChild!.remove(); if (sign) mark = sign
     },
     clear() { past = [] },
-    draw(now: number, { live, on, linked, heard, levels, zones, lost, flashes }: DebugNow) {
+    draw(now: number, { live, on, linked, heard, story, mood, laser, zones, lost, flashes }: DebugNow) {
       const light = zones.reduce((s, z) => s + z.light, 0); brightest = Math.max(light, brightest * .9995, .5); const whole = Math.floor(live.beat)
       past.push({ t: now, bass: heard?.sound.bass ?? 0, mid: heard?.sound.mid ?? 0, high: heard?.sound.high ?? 0, kick, beat: on && whole !== lastBeat, level: on ? live.level : -1, light: light / brightest, lost, mark }); kick = false; mark = ''; lastBeat = whole; while (past.length && past[0].t < now - BACK) past.shift()
-      const room = (box.parentElement?.clientHeight ?? 999) - 142, W = box.clientWidth - 24, H = room < 300 ? 222 : 300 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
+      const room = (box.parentElement?.clientHeight ?? 999) - 142, W = box.clientWidth - 24, H = room < 360 ? 222 : 364 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
       const half = Math.floor(W * .5) - 8, right = half + 16, rest = W - right
 
       // what arrives
@@ -34,7 +38,7 @@ export function debugView(box: HTMLElement) {
       word('What it understands', right, 11, COLOURS.ink, 'left', true)
       word(linked ? `${live.bpm.toFixed(1)} beats, from Link` : heard?.follows ? `${heard.follows.toFixed(1)} beats a minute` : live.known ? `${live.bpm.toFixed(1)} beats, by hand` : 'no beat yet', right, 28, linked || heard?.follows ? COLOURS.good : COLOURS.soft); word(heard && !linked ? `${Math.round(heard.sure * 100)} % sure` : '', W, 28, heard && heard.sure >= SURE ? COLOURS.good : COLOURS.soft, 'right')
       for (let i = 0; i < 4; i++) { g.fillStyle = on && i === whole ? COLOURS.bass : '#ffeadb1f'; g.fillRect(right + i * rest / 4, 34, rest / 4 - 3, 6) }
-      word(`Strength ${Math.round((heard?.strength ?? 0) * 100)} %`, right, 55, COLOURS.ink); word(on ? levels[live.level] : 'not playing', W, 55, COLOURS.ink, 'right', true); bar(right, 60, rest, 7, heard?.strength ?? 0, COLOURS.bass); g.fillStyle = COLOURS.ink; for (const s of STEPS) g.fillRect(right + s * rest - .5, 58, 1.5, 11)
+      word(`Strength ${Math.round((heard?.strength ?? 0) * 100)} %`, right, 55, COLOURS.ink); word(on ? story.at(-1)?.name ?? '' : 'not playing', W, 55, COLOURS.ink, 'right', true); bar(right, 60, rest, 7, heard?.strength ?? 0, COLOURS.bass); g.fillStyle = COLOURS.ink; for (const s of STEPS) g.fillRect(right + s * rest - .5, 58, 1.5, 11)
       if (heard) { const p = heard.parts; word(`loud ${Math.round(p.loudness * 100)}  bass ${Math.round(p.bass * 100)}  treble ${Math.round(p.treble * 100)}`, right, 81, COLOURS.soft); if (heard.gap > 0) word(`no bass for ${heard.gap.toFixed(1)} s`, W, 81, COLOURS.held, 'right') }
 
       // the last seconds
@@ -45,9 +49,18 @@ export function debugView(box: HTMLElement) {
       for (const m of past) { if (m.kick) { g.fillStyle = COLOURS.ink; g.fillRect(x(m.t) - 1, 92, 3, 5) } if (m.mark) word(m.mark, Math.min(W - 24, x(m.t)), 108, COLOURS.ink, 'left', true) }
       curve(178, 38, `${COLOURS.light}b0`, m => m.light); word('Light on the stage', 2, 188, COLOURS.ink); g.fillStyle = COLOURS.held; for (const m of past) if (m.lost > .02) g.fillRect(x(m.t), 178, 2, m.lost * 38)
 
+      // the chapters of the last minutes, with their colours
+      const newest = story.at(-1), bars = Math.floor(live.since / 4); word('The song so far', 0, 238, COLOURS.ink, 'left', true); word(on && newest ? `${newest.name} for ${bars} bar${bars === 1 ? '' : 's'}${live.building ? ', building up' : ''}` : '', W, 238, COLOURS.soft, 'right')
+      story.forEach((c, i) => {
+        const until = story[i + 1]?.at ?? now, left = Math.max(0, W - (now - c.at) / SONG * W), wide = W - (now - until) / SONG * W - left; if (wide <= 0) return
+        c.colours.forEach((colour, n) => { g.fillStyle = colour; g.fillRect(left, 245 + [0, 12, 18][n], Math.max(1, wide - 1), [12, 6, 4][n]) }); g.font = '700 11px system-ui,sans-serif'; if (wide > g.measureText(c.name).width + 8) { g.lineWidth = 3; g.strokeStyle = '#1a0914'; g.textAlign = 'left'; g.strokeText(c.name, left + 4, 256); g.fillStyle = COLOURS.ink; g.fillText(c.name, left + 4, 256) }
+        if (c.build) { g.fillStyle = COLOURS.ink; g.fillRect(left + wide - 4, 245, 2, 22) }
+      })
+      word(on ? live.moment >= 0 || live.safe ? live.program : `${live.program}, colours ${mood}` : '', 0, 282, COLOURS.soft); word(!on ? '' : laser ? `Laser: ${laser.pattern}, ${laser.pattern === 'Liquid sky' || laser.pattern === 'Tunnel' ? '' : `${laser.beams} beams, `}${Math.round(laser.bright * 100)} %` : 'Laser dark', W, 282, COLOURS.soft, 'right')
+
       // what the lights do
-      word('What the lights do', 0, 238, COLOURS.ink, 'left', true); word(lost > .02 ? `The flash limit of ${flashes} a second takes ${Math.round(lost * 100)} % away` : `Within the flash limit of ${flashes} a second`, W, 238, lost > .02 ? COLOURS.held : COLOURS.soft, 'right')
-      const cols = 4, w = W / cols; zones.slice(0, 8).forEach((z, i) => { const zx = i % cols * w, zy = 246 + Math.floor(i / cols) * 27; word(z.name, zx, zy + 9, COLOURS.soft); bar(zx, zy + 13, w - 8, 6, Math.sqrt(z.light / 3), COLOURS.light) })
+      word('What the lights do', 0, 302, COLOURS.ink, 'left', true); word(lost > .02 ? `The flash limit of ${flashes} a second takes ${Math.round(lost * 100)} % away` : `Within the flash limit of ${flashes} a second`, W, 302, lost > .02 ? COLOURS.held : COLOURS.soft, 'right')
+      const cols = 4, w = W / cols; zones.slice(0, 8).forEach((z, i) => { const zx = i % cols * w, zy = 310 + Math.floor(i / cols) * 27; word(z.name, zx, zy + 9, COLOURS.soft); bar(zx, zy + 13, w - 8, 6, Math.sqrt(z.light / 3), COLOURS.light) })
     },
   }
 }

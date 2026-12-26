@@ -169,7 +169,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 11)).Visibility_Lambda([this] { return Show.IsValid() && Show->bDebugs ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
-					SNew(SHearsView, InShow)
+					SNew(SHearsView, InShow).Laser(Args._Laser)
 				]
 			]
 		]

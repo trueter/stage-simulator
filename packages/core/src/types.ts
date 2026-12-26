@@ -170,45 +170,44 @@ export interface Program {
   tentAt?(t: number, i: number): number[];
   proj: number;
   speed: number;
-  /** Played live: how many of its seconds make one beat of the music, so that its movement falls on the beat. Default: .5, its usual speed at 120 beats a minute. */
-  beat?: number;
-  /** It pulses by itself, so nothing else jumps on the beat while it plays live. */
-  pulses?: boolean;
   /** Shows exactly these colours: no patterns on top. */
   plain?: boolean;
 }
 
-/** How strongly each role shines, 1 being as the program wants it. A role that is not listed shines with all. */
-export type RoleLight = Partial<Record<Role, number>>
-
-/** One step of energy that somebody picks while playing live. */
-export interface LiveLevel {
+/** The only colours of a mood, each red, green and blue from 0 to 1: the main one, a second one beside it, and one for highlights. */
+export type Colours = [main: number[], second: number[], light: number[]]
+/** Colours that go together. They hold for a whole chapter of the music: one set for rest and breaks, one for playing on, one for the peak. */
+export interface LiveMood { name: string; about: string; rest: Colours; play: Colours; peak: Colours }
+/** What the music gives to a look. pulse: 1 on the beat and then falling, weaker while the kick is weak. swell: how full the middle and the treble are, 0 to 1. It changes over seconds, never at once. */
+export interface Feel { pulse: number; swell: number }
+/** What the laser does in a look. rate: how far its pattern moves in a beat, .25 being its usual speed. turn: degrees a beat. pulse: how much of its light comes and goes with the beat, 0 to 1. */
+export interface LiveLaser { pattern: string; beams: number; spread: number; tilt: number; rate: number; bright: number; turn?: number; pulse?: number }
+/** One picture of the whole stage for playing live: lights, tent and laser together. */
+export interface LiveLook {
   name: string;
-  /** What it is for, in a few words. */
-  about: string;
-  /** Names of its programs. The first one comes first. */
-  looks: string[];
-  /** How strong all of it is, 1 being as the programs want it, and then each role. */
-  strength: number;
-  light: RoleLight;
-  /** How strong the video on the tent is, 1 being as the program wants it. */
+  /** How much of each of the three colours one pixel gets, written into o. It doesn't know the colours, so nothing in it can change them. beat: beats since the beginning, with their fractions. */
+  f(p: any, beat: number, feel: Feel, o: number[]): void;
+  /** How strong the video on the tent is. */
   tent: number;
-  /** These roles jump a little on every beat, 0 to 1. */
-  pulse?: RoleLight;
+  /** Without it the laser is dark. Its colour is the second one. */
+  laser?: LiveLaser;
+  /** Its own colours, in place of those of the mood. */
+  colours?: Colours;
 }
-/** Something that comes once, on top of what shows: adds light to the colour of a pixel. age: beats since it began. */
+/** One step of energy that somebody picks while playing live. The first of its looks comes first. */
+export interface LiveLevel { name: string; /** What it is for, in a few words. */ about: string; looks: LiveLook[] }
+/** Something that comes once, on top of what shows: adds to how much of each colour a pixel gets. age: beats since it began. */
 export interface Accent { name: string; about: string; beats: number; f(p: any, age: number, o: number[]): void }
 /** How strong the bass, the middle and the treble of the music are right now, each 0 to 1 between its quiet and its loud moments. */
 export interface Sound { bass: number; mid: number; high: number }
 /** What can be played live on a stage. */
 export interface LivePlan {
-  /** From the calmest to the strongest. */
+  /** From the calmest to the strongest: rest, groove, lift and peak. Music that somebody listens to picks from these four. */
   levels: LiveLevel[];
-  /** Named moments of the night: a program of their own, on one of the levels, counted from 0. */
-  moments: { name: string; about: string; look: string; level: number }[];
+  /** Named moments of the night, each on one of the levels, counted from 0. The first one also comes with a break in the music. */
+  moments: { name: string; about: string; look: LiveLook; level: number }[];
+  moods: LiveMood[];
   accents: Accent[];
-  /** While the lights hear music: changes the colour of a pixel, so that everybody sees what sounds. seconds: for what twinkles. Without it only level and beat follow the music. */
-  sound?(p: any, s: Sound, seconds: number, o: number[]): void;
   /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
   build(p: any, k: number): number;
   /** Light to work and walk by: always the same, and never dark. */

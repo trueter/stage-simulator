@@ -30,13 +30,13 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 			{
 				if (Laser.IsValid()) Laser->SetPattern(I);
 				OnUse.ExecuteIfBound();
-			}, [this, I] { return Laser.IsValid() && !Laser->IsLed() && Laser->Pattern() == I; })];
+			}, [this, I] { return Laser.IsValid() && !Laser->IsLed() && !Laser->IsPlayed() && Laser->Pattern() == I; })];
 		for (int32 I = 0; I < InLaser->Colours().Num(); I++)
 			Colours->AddSlot()[Args._Button(InLaser->Colours()[I].Name, [this, I]
 			{
 				if (Laser.IsValid()) Laser->SetColour(I);
 				OnUse.ExecuteIfBound();
-			}, [this, I] { return Laser.IsValid() && !Laser->IsLed() && Laser->Colour() == I; })];
+			}, [this, I] { return Laser.IsValid() && !Laser->IsLed() && !Laser->IsPlayed() && Laser->Colour() == I; })];
 	}
 
 	const auto Degrees = [](double V) { return FText::Format(LOCTEXT("Degrees", "{0}\u00b0"), FText::AsNumber(FMath::RoundToInt(V))); };
@@ -67,6 +67,7 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 							{
 								if (!Laser.IsValid()) return FText();
 								if (Laser->IsHeldBack()) return LOCTEXT("Held", "Dark while light data arrives, the safe light shows or other lights show alone");
+								if (Laser->IsPlayed()) return LOCTEXT("Played", "The live show runs it, dark in calm parts. Pick a pattern to take over");
 								return Laser->IsLed() ? LOCTEXT("Led", "The demo flight picks the pattern. Pick one to take over") : FText();
 							})
 						]

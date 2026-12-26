@@ -32,6 +32,19 @@ From version 0.1.2 on, the app says when there is a newer one, and a button in i
 
 Then open the address it prints. `pnpm build afrikaburn-2027` writes a page that any web server can host to `events/afrikaburn-2027/dist/`.
 
+## Open and bundle
+
+On a Mac and on Windows, anywhere in this folder:
+
+| Command | What it does |
+| --- | --- |
+| `pnpm web` | Opens the stage page in the browser. It always runs the code as it is now, and follows changes while it is open |
+| `pnpm app` | Opens the Unreal app that was bundled last, at once. If the code is newer than the app, it says so |
+| `pnpm app latest` | Bundles the app first if the code is newer, then opens it |
+| `pnpm bundle` | Makes the Unreal app from the code. Needs [Unreal](tools/unreal/StageApp/README.md#two-ways-to-run-it). `pnpm bundle full` starts from the beginning, if something seems stale |
+
+Light data from MadMapper is live and never needs a new bundle. After `git pull`, or a change of the stage, its light programs or the app, the app needs one. After a change of a size, first do steps 3 and 4 under [Record a fact](AGENTS.md#record-a-fact): the bundle takes the model from those files, and stops if the lights no longer fit it.
+
 ## Add a stage or an event
 
     pnpm new event desert-party
@@ -93,6 +106,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `pnpm check [event] [stage]` | Finds lights without a zone, overlapping addresses, a demo flight that comes too close to something, and exports that no longer match. |
 | `pnpm bridge [event] [stage]` | Receives sACN or Art-Net for the stage page and for Unreal. A test page shows the pixel colours: http://localhost:8090. |
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
+| `pnpm rekordbox ["part of a name"] [--out songs.json]` | Shows the parts that rekordbox found in the songs on this computer: intro, up, down, chorus, outro, with times and loudness. It only reads. Keep the file it writes out of the repo, it holds the names of your songs. |
 | `node tools/mcp/server.ts` | Lets AI agents use the [Unreal app](tools/unreal/StageApp/README.md#agents). Claude Code starts it by itself. |
 | `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
@@ -130,11 +144,12 @@ Then switch on Fixtures > Live light data > Show what the bridge receives. The L
 
 `packages/lights/src/live-play.ts` turns what somebody presses into light. The page and the Unreal app share it and only bring the buttons.
 
-- The programs run on the beat of the music instead of on seconds. `beat` in a program says how many of its seconds make one beat.
+- **Beat and colour are separate.** A look says how much of three colours each light gets, and how that moves with the beat. A mood says which three colours those are. So a beat changes how bright the light is, never its colour. The colours hold for a whole chapter of the song, and new ones come only in a calm part, after 512 beats.
+- **The laser belongs to the show.** Each look says what the laser does: its pattern, how many beams and how fast, in the second colour of the mood. It is dark in calm looks.
 - `tempo.ts` counts the beats. When a tap shows that the count is early or late, it runs up to half as fast again or half as slow until it fits, so the lights never jump.
-- The levels, moments and accents of a stage are its `live` part in `show.ts`. How bright each part is on which level is our choice so far. Nobody has tried it with music on the real lights.
-- Buttons are one source. Whatever hears or knows the music can call `hear()` with what it knows: tempo and beat, a level, a moment, an accent, a build or a drop. It leaves out the rest, and the last source to say something counts.
-- `spectrum.ts` and `ear.ts` are such a source: they take sound apart and look for the beat, the strength, a build and a drop. They were set with made-up music (`test-beat.ts`) and have not been tried with real songs. A tempo can be heard twice or half as fast: ÷2 and ×2 put it right. What sounds right now reaches the lights through `sound()` in the `live` part of a stage. `listen.ts` puts it all together and keeps the list of what happened, for the page and [the Unreal app](tools/unreal/StageApp/README.md#listening-to-music).
+- The levels, looks, moods, moments and accents of a stage are its `live` part in `show.ts`. How bright each part is on which level is our choice so far. Nobody has tried it with music on the real lights.
+- Buttons are one source. Whatever hears or knows the music can call `hear()` with what it knows: tempo and beat, a level, a moment, an accent, a build or a drop. A list of a song's parts from a music program would fit there too. It leaves out the rest, and the last source to say something counts.
+- `spectrum.ts` and `ear.ts` are such a source: they take sound apart and look for the beat, the strength, a build and a drop. They were set with made-up music (`test-beat.ts`) and have not been tried with real songs. A tempo can be heard twice or half as fast: ÷2 and ×2 put it right. `chapters.ts` makes the parts of a song from that: rest, groove, lift, peak and break. A part lasts at least 8 bars, so a fill or one quiet bar changes nothing. Only a drop comes at once, and a break after six beats without bass. `listen.ts` puts it all together and keeps the list of what happened, for the page and [the Unreal app](tools/unreal/StageApp/README.md#listening-to-music).
 - Listening to the computer needs Chrome or Edge, at localhost: pick the whole screen, or the tab with the music, and switch on its sound in the sharing window. A Mac asks once for permission to record the screen and the system's sound. The page saves nothing and sends nothing anywhere.
 - Ableton Link is another source, for tempo and beat only: `tools/link` reads what rekordbox, Ableton Live and others share, and `pnpm dev` passes it on to the page, which can't read the network itself. So it works only while `pnpm dev` runs the page. Meanwhile the ear's own tempo doesn't count. [How it behaves](tools/unreal/StageApp/README.md#ableton-link), the same as in the app.
 - `limit.ts` is the flash limiter. It comes after all of this, so no source gets round it. It looks at each kind of light in each zone, at each zone and at the whole stage, separately for red, green and blue, and counts light that rises by a tenth of its full strength. The limit of three in a second and the tenth follow [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), which is written for screens. Lights that take turns within one kind, as in a chase, do not count.
