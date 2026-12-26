@@ -18,7 +18,7 @@ The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs 
 | Mac with an Apple chip, macOS 14 or newer | [Why-Not-Stage-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
 | Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Why-Not-Stage-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip) | Unpack all of it, then start `StageApp.exe`. Windows warns because the app is not signed |
 
-The help in the app (H) says which version it is. A version below 1.0.0 can still change in any way.
+While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way. The [change log](CHANGELOG.md) says what is new.
 
 ## Start
 
@@ -87,18 +87,20 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `node tools/mcp/server.ts` | Lets AI agents use the [Unreal app](tools/unreal/StageApp/README.md#agents). Claude Code starts it by itself. |
 | `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
+| `pnpm lint` | Finds likely mistakes in the TypeScript. The rules are in `oxlint.config.ts`. |
 
 Without names, commands use AfrikaBurn and its first stage; `check` looks at everything.
 
-Before a push, run `mise run check`. It does all the checks in one go: types, tests, `pnpm check` and a build of every event. GitHub runs the same checks on Linux, Mac and Windows for every pull request.
+Before a push, run `mise run check`. It does all the checks in one go: types, the linter, tests, `pnpm check` and a build of every event. GitHub runs the same checks on Linux, Mac and Windows for every pull request.
 
 MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac.
 
 ### Make a release
 
-1. [Start a release](https://github.com/trueter/stage-simulator/releases/new?prerelease=1) and type a new tag: `v` and the version, such as `v0.2.0`, on `main`. Leave "pre-release" on. The third number goes up for repairs, the second for anything new.
-2. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`.
-3. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
+1. In the [change log](CHANGELOG.md), move the lines under "Not released yet" under the new version and its date, and merge that.
+2. [Start a release](https://github.com/trueter/stage-simulator/releases/new?prerelease=1) and type a new tag: `v` and the version, such as `v0.2.0`, on `main`. Leave "pre-release" on. The third number goes up for repairs, the second for anything new. The change log's lines fit as its description.
+3. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`.
+4. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
 
 Only code on `main` is built. The folder is made once with `git worktree add --detach ../stage-release origin/main`.
 
@@ -120,3 +122,7 @@ Then switch on Fixtures > Live light data > Show what the bridge receives. The L
 `exports/madmapper-lights.svg` brings a stage's lights into MadMapper 6.1 or newer with File > Import Fixtures..., with their places, pixels and addresses. Before the import, switch on sACN under Preferences > Project > DMX, as an output: MadMapper counts sACN universes from 1, as our light list does, and we believe it counts from 0 for Art-Net, or with no output. The laser is not in the file, single lights are one RGB pixel, and strips that run into the next universe are cut in two.
 
 Three Python scripts in `events/afrikaburn-2027/site/` worked out the streets and mountains. The one for the streets needs the aerial photo as `src.jpg`, which is not in this repo.
+
+## License
+
+The code is under the [MIT license](LICENSE). The designs of the stages, the pictures and the traced streets are not: [NOTICE.md](NOTICE.md) says what is left out. The downloaded app has [its own terms](tools/release/licence.txt).

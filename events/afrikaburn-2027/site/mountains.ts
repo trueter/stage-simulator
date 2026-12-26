@@ -1,13 +1,13 @@
 // The mountains round Tankwa Town: outlines traced from two photos of the plain, as [compass degrees, degrees above the horizon].
 // Photo widths are estimated (69 degrees for the sunrise, 104 for the wide one). The sunrise photo is turned so that its sun sits on the
 // real late-April sun path; that path comes up behind the sloping edge. The wide photo's direction (136 degrees at its centre) comes from matching three of its landmarks to terrain data.
-import type { Point2, Range } from '@stage/core';
+import type { Point2, Range } from '@stage/core'
 
-const rad = Math.PI / 180;
-const trace = (pts: number[][], f: number, hor: number, y0: number, ky: number, az0: number, x0: number): Point2[] => pts.map(([x, y]) => [az0 + (Math.atan((x * 1.008 - 1008) / f) - Math.atan((x0 - 1008) / f)) / rad, Math.atan((hor - y0 - y * ky) / f * Math.cos(Math.atan((x * 1.008 - 1008) / f))) / rad]);
+const rad = Math.PI / 180
+const trace = (pts: number[][], f: number, hor: number, y0: number, ky: number, az0: number, x0: number): Point2[] => pts.map(([x, y]) => [az0 + (Math.atan((x * 1.008 - 1008) / f) - Math.atan((x0 - 1008) / f)) / rad, Math.atan((hor - y0 - y * ky) / f * Math.cos(Math.atan((x * 1.008 - 1008) / f))) / rad])
 
 export function skyline(morningSun: (height: number) => number): Range[] {
-  const sunPhoto = morningSun(17.7), rise = (p: number[][]) => trace(p, 1467, 1032, 780, .504, sunPhoto, 1085), wide = (p: number[][]) => trace(p, 787, 823, 740, .336, 136, 1008);
+  const sunPhoto = morningSun(17.7), rise = (p: number[][]) => trace(p, 1467, 1032, 780, .504, sunPhoto, 1085), wide = (p: number[][]) => trace(p, 787, 823, 740, .336, 136, 1008)
   return [ // far to near: haze, outline
     [.86, rise([[660, 330], [700, 303], [800, 282], [870, 286], [930, 300], [1000, 330]])],
     [.72, [...rise([[-500, 440], [-200, 330], [60, 285], [150, 272], [240, 267], [290, 278], [350, 285], [420, 270], [480, 275], [570, 285], [640, 290], [700, 303], [780, 305], [900, 305], [1040, 293], [1150, 292], [1250, 287], [1350, 300], [1500, 400]])]],
@@ -18,5 +18,5 @@ export function skyline(morningSun: (height: number) => number): Range[] {
     [.74, [[222, 0], [229, 1.1], [237, 1.5], [245, 1.4], [250, 2.1], [258, 2.2], [262, 1.3], [271, 1.1], [283, .5], [300, .7], [312, 0]]],
     [.34, wide([[530, 247], [560, 225], [590, 200], [640, 190], [700, 191], [870, 188], [895, 192], [920, 173], [945, 190], [955, 200], [975, 178], [1010, 175], [1050, 158], [1085, 150], [1105, 122], [1180, 120], [1230, 110], [1280, 105], [1290, 92], [1313, 75], [1340, 85], [1360, 104], [1385, 100], [1410, 122], [1450, 120], [1470, 132], [1525, 132], [1555, 148], [1600, 145], [1680, 141], [1725, 152], [1760, 190], [1800, 232], [1850, 247]])],
     [.82, [[318, 0], [326, .9], [338, 1.3], [345, 1.2], [352, 1.8], [364, 1.7], [371, 1], [382, 1.2], [392, 0]]],
-  ];
+  ]
 }

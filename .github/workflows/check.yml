@@ -47,6 +47,7 @@ jobs:
           echo 'C:\msys64\clang64\bin' >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm test
       - name: pnpm check
         if: ${{ !cancelled() }}

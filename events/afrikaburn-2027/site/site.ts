@@ -1,7 +1,7 @@
 // Tankwa Karoo in late April, at the festival's streets. All distances on the map count from the Why Not stage.
-import type { Site } from '@stage/core';
-import { skyline } from './mountains.ts';
-import { PHOTO } from './roads-data.ts';
+import type { Site } from '@stage/core'
+import { skyline } from './mountains.ts'
+import { PHOTO } from './roads-data.ts'
 
 export const tankwa: Site = {
   latitude: -32.51, longitude: 19.96,
@@ -10,4 +10,4 @@ export const tankwa: Site = {
   skyline,
   streets: { lines: PHOTO, centre: [-380, -380] },
   grass: true,
-};
+}

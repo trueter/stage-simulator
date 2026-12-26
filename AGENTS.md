@@ -101,10 +101,13 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 
 ## Rules
 
-- **Run `mise run check` before every push.** It checks types, tests, exports and builds. GitHub runs the same for every pull request, on Linux, Mac and Windows (`.github/workflows/check.yml`). That is free because the repo is public, as long as it uses only GitHub's standard machines. Never connect a computer of your own to this repo as a runner: a stranger's pull request could run code on it. A change to Markdown files alone does not need it.
+- **Run `mise run check` before every push.** It checks types, tests, exports and builds, and runs the linter. GitHub runs the same for every pull request, on Linux, Mac and Windows (`.github/workflows/check.yml`). That is free because the repo is public, as long as it uses only GitHub's standard machines. Never connect a computer of your own to this repo as a runner: a stranger's pull request could run code on it. A change to Markdown files alone does not need it.
 - **Work on a branch and open a pull request against `main`.** Say what became a fact, with its source, and what is still assumed.
 - **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.
+- **The code is MIT, the designs, pictures and traced streets are not.** [NOTICE.md](NOTICE.md) says which is which. What you contribute to the code comes under MIT too. Code, pictures or data from someone else need a license that allows it, and a line in that file.
+- **Keep the [change log](CHANGELOG.md).** A pull request that changes something a user of the app notices adds a line under "Not released yet", in plain words.
 - `packages/` never imports from `events/`. A test checks this.
 - Use TypeScript for new code where possible.
+- **`pnpm lint` must stay clean.** It finds likely mistakes in the TypeScript, not in the C++ or Python. The rules are in `oxlint.config.ts`, which also lists the ones to turn on later. Look at what `pnpm lint --fix` changed before you keep it: it can break types. If a rule is wrong in one place, turn it off for that line and say why.
 - **Never run `pnpm fake-madmapper sacn` on a network with real lights** without `--interface 127.0.0.1`. It would light them.
 - The addresses in the light list are placeholders until the controllers are chosen. Do not wire or label anything after them yet.

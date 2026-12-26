@@ -1,6 +1,6 @@
 // The smallest stage there is: one box with one LED strip. `pnpm new stage <event> <name>` copies this folder.
 // Metres, y up, x to the right as the audience sees it, z towards the audience.
-import { box, defineStage, at, V } from '@stage/core';
+import { box, defineStage, at, V } from '@stage/core'
 
 export default defineStage({
   id: 'starter',
@@ -15,12 +15,12 @@ export default defineStage({
   pixelsPerMetre: 60,
 
   build({ prop, line }, { width, height }) {
-    prop('box', { group: 'Box', material: 'box', shape: box(width, height, 2), at: at(0, height / 2, 0) });
-    line('edge', { label: 'Front edge', group: 'Lights', role: 'edge', zone: 'front', color: 0xff8a2b, path: [V(-width / 2, height, 1.02), V(width / 2, height, 1.02)] });
+    prop('box', { group: 'Box', material: 'box', shape: box(width, height, 2), at: at(0, height / 2, 0) })
+    line('edge', { label: 'Front edge', group: 'Lights', role: 'edge', zone: 'front', color: 0xff8a2b, path: [V(-width / 2, height, 1.02), V(width / 2, height, 1.02)] })
   },
 
   views: {
     Front: { at: [0, 1.7, 9], look: [0, 1.2, 0], fov: 50 },
     Side: { at: [7, 2.2, 6], look: [0, .8, 0], fov: 46 },
   },
-});
+})

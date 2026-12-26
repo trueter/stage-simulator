@@ -21,12 +21,14 @@ private:
 	void Key(const FKey& Which, bool bDown);
 	void Tap(const FKey& Which);
 	void Write(const FString& Text);
+	/** Gives the keys to the stage if they go nowhere, because another app was active. */
+	void Focus();
 	void Point(const Stage::Plan::Spot& At);
 	/** Moves the pointer to a place on the desktop. */
 	void Reach(const FVector2D& To);
 	void Press(bool bDown);
 	void Click();
-	/** Moves the pointer sideways in small steps, by so many pixels. */
+	/** Moves the pointer sideways in small steps, by so many pixels, and writes down whether Slate gave us the mouse for it. It does not while another app is active. */
 	void Drag(double Pixels);
 	void Say(const FString& Line);
 	/** While somebody uses the computer, only what the test itself does may count. */

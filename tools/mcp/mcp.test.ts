@@ -1,127 +1,128 @@
-import { spawn, spawnSync } from 'node:child_process';
-import fs from 'node:fs';
-import net from 'node:net';
-import os from 'node:os';
-import path from 'node:path';
-import { createInterface } from 'node:readline';
-import { once } from 'node:events';
-import { test } from 'node:test';
-import type { TestContext } from 'node:test';
-import assert from 'node:assert/strict';
-import { Client } from '@modelcontextprotocol/client';
-import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { lightList } from '../bridge/light-list.ts';
-import { runsOf } from '../unreal/StageApp/app.ts';
-import { colourRuns, distance, lightsFor, sizes, slowFrames, timeOf } from './tools.ts';
+import { spawn, spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import { createInterface } from 'node:readline'
+import { once } from 'node:events'
+import { test } from 'node:test'
+import type { TestContext } from 'node:test'
+import assert from 'node:assert/strict'
+import { Client } from '@modelcontextprotocol/client'
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
+import { lightList } from '../bridge/light-list.ts'
+import { runsOf } from '../unreal/StageApp/app.ts'
+import { colourRuns, distance, lightsFor, sizes, slowFrames, timeOf } from './tools.ts'
 
-const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not');
-const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder; };
-const text = (result: any): string => result.content.find((c: any) => c.type === 'text').text;
+const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
+const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder }
+const text = (result: any): string => result.content.find((c: any) => c.type === 'text').text
 
 /** Starts the MCP server as an agent does. */
 async function agent(t: TestContext, folder: string) {
-  const client = new Client({ name: 'test', version: '1' });
-  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(import.meta.dirname, 'server.ts')], env: { ...process.env, STAGE_CONTROL: folder } as Record<string, string> }));
-  t.after(() => client.close()); return client;
+  const client = new Client({ name: 'test', version: '1' })
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [path.join(import.meta.dirname, 'server.ts')], env: { ...process.env, STAGE_CONTROL: folder } }))
+  t.after(() => client.close()); return client
 }
 
 /** Stands in for the app and remembers what it was asked. */
 async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => object | undefined, whos = new Set<string>()) {
-  const asked: any[] = [], server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => { if (!known) { known = line === 'secret'; if (!known) socket.destroy(); return; } const { who, ...ask } = JSON.parse(line); assert.ok(who); whos.add(who); asked.push(ask); const back = reply(ask); if (back) socket.write(JSON.stringify(back) + '\n'); else socket.destroy(); }); });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
-  fs.writeFileSync(path.join(folder, 'control.json'), JSON.stringify({ port: (server.address() as net.AddressInfo).port, token: 'secret' })); return asked;
+  const asked: any[] = [], server = net.createServer(socket => { let known = false; createInterface(socket).on('line', line => { if (!known) { known = line === 'secret'; if (!known) socket.destroy(); return } const { who, ...ask } = JSON.parse(line); assert.ok(who); whos.add(who); asked.push(ask); const back = reply(ask); if (back) socket.write(JSON.stringify(back) + '\n'); else socket.destroy() }) })
+  server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close())
+  fs.writeFileSync(path.join(folder, 'control.json'), JSON.stringify({ port: (server.address() as net.AddressInfo).port, token: 'secret' })); return asked
 }
 
 test('the app knows every question that a tool asks, and the other way round', () => {
-  const names = (file: string, what: RegExp) => [...new Set([...fs.readFileSync(file, 'utf8').matchAll(what)].map(m => m[1]))].sort();
-  const app = names(path.join(APP, 'Source/StageApp/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = names(path.join(import.meta.dirname, 'tools.ts'), /\bask\('(\w+)'/g);
-  assert.ok(app.length > 5); assert.deepEqual(tools, app);
-});
+  const names = (file: string, what: RegExp) => [...new Set([...fs.readFileSync(file, 'utf8').matchAll(what)].map(m => m[1]))].sort()
+  const app = names(path.join(APP, 'Source/StageApp/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = names(path.join(import.meta.dirname, 'tools.ts'), /\bask\('(\w+)'/g)
+  assert.ok(app.length > 5); assert.deepEqual(tools, app)
+})
 
 test('an agent can use the app through the MCP server', async t => {
-  const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args });
-  const { tools } = await client.listTools(); assert.ok(tools.every(tool => tool.description)); assert.ok(tools.some(tool => tool.name === 'take_picture'));
+  const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args })
+  const { tools } = await client.listTools(); assert.ok(tools.every(tool => tool.description)); assert.ok(tools.some(tool => tool.name === 'take_picture'))
 
-  const gone = await call('get_status'); assert.equal(gone.isError, true); assert.match(text(gone), /Control and K/);
-  const jpeg = Buffer.from('a picture').toString('base64');
-  const asked = await fakeApp(t, folder, ask => ask.do === 'picture' ? { ok: true, jpeg, wide: 16, high: 9 } : ask.do === 'demo' ? { error: 'There is no light demo' } : { ok: true, speed: '120 fps' });
-  assert.match(text(await call('get_status')), /120 fps/);
-  const picture = await call('take_picture', { view: 'Crowd' }); assert.deepEqual(picture.content[0], { type: 'image', data: jpeg, mimeType: 'image/jpeg' });
-  await call('begin_work', { name: 'Tester', goal: 'Look at M2', steps: ['Open it'] }); assert.deepEqual(asked.pop(), { do: 'begin', name: 'Tester', goal: 'Look at M2', steps: ['Open it'] });
-  await call('next_step', { step: 1 }); assert.deepEqual(asked.pop(), { do: 'step', step: 1 }); await call('finish_work'); assert.deepEqual(asked.pop(), { do: 'end' });
-  await call('plan_mode', { open: true, sheet: 'front', code: 'M2' }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: 'front', code: 'M2' });
-  await call('plan_mode', { open: true, sheet: '3d', whole: true }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: '3d', whole: true });
-  assert.equal((await call('plan_mode', { open: true, sheet: 'back' })).isError, true);
-  await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true });
-  await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true });
-  await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 });
-  await call('set_animals', { percent: 50 }); assert.deepEqual(asked.pop(), { do: 'animals', share: .5 });
-  await call('set_people', { percent: 25 }); assert.deepEqual(asked.pop(), { do: 'people', share: .25 }); assert.equal((await call('set_people', { percent: 101 })).isError, true);
-  await call('set_laser', { pattern: 'Cone', beams: 20, brightness: .5 }); assert.deepEqual(asked.pop(), { do: 'laser', pattern: 'Cone', beams: 20, brightness: .5 }); assert.equal((await call('set_laser', { beams: 41 })).isError, true);
-  await call('set_laser', { rotation: -45 }); assert.deepEqual(asked.pop(), { do: 'laser', rotation: -45 }); assert.equal((await call('set_laser', { rotation: 200 })).isError, true);
-  await call('set_light_settings', { flowers: 'Chase', in_turn: 0, edge_clockwise: true }); assert.deepEqual(asked.pop(), { do: 'looks', flowers: 'Chase', inTurn: 0, edgeClockwise: true }); assert.equal((await call('set_light_settings', { logo: 'Ripple' })).isError, true);
-  await call('play_demo', { tent_video: .5 }); assert.deepEqual(asked.pop(), { do: 'tent', brightness: .5 }); assert.equal((await call('play_demo', {})).isError, true);
-  await call('demo_flight', { play: true, second: 40, still: true }); assert.deepEqual(asked.pop(), { do: 'flight', play: true, second: 40, still: true });
-  await call('play_dune', { play: true, second: 19 }); assert.deepEqual(asked.pop(), { do: 'dune', play: true, second: 19 }); assert.equal((await call('play_dune', { second: -1 })).isError, true);
-  await call('set_fire', { heart: false }); assert.deepEqual(asked.pop(), { do: 'fire', heart: false }); assert.equal((await call('set_fire', { heart: 'big' })).isError, true);
-  const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/);
-  await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true });
-  assert.deepEqual(asked.map(a => a.do), ['status', 'picture', 'demo', 'colours']); assert.equal(asked[1].view, 'Crowd'); assert.equal(asked[3].keep, false); assert.equal(asked[3].runs.length, 2);
-});
+  const gone = await call('get_status'); assert.equal(gone.isError, true); assert.match(text(gone), /Control and K/)
+  const jpeg = Buffer.from('a picture').toString('base64')
+  const asked = await fakeApp(t, folder, ask => ask.do === 'picture' ? { ok: true, jpeg, wide: 16, high: 9 } : ask.do === 'demo' ? { error: 'There is no light demo' } : { ok: true, speed: '120 fps' })
+  assert.match(text(await call('get_status')), /120 fps/)
+  const picture = await call('take_picture', { view: 'Crowd' }); assert.deepEqual(picture.content[0], { type: 'image', data: jpeg, mimeType: 'image/jpeg' })
+  await call('begin_work', { name: 'Tester', goal: 'Look at M2', steps: ['Open it'] }); assert.deepEqual(asked.pop(), { do: 'begin', name: 'Tester', goal: 'Look at M2', steps: ['Open it'] })
+  await call('next_step', { step: 1 }); assert.deepEqual(asked.pop(), { do: 'step', step: 1 }); await call('finish_work'); assert.deepEqual(asked.pop(), { do: 'end' })
+  await call('plan_mode', { open: true, sheet: 'front', code: 'M2' }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: 'front', code: 'M2' })
+  await call('plan_mode', { open: true, sheet: '3d', whole: true }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: '3d', whole: true })
+  assert.equal((await call('plan_mode', { open: true, sheet: 'back' })).isError, true)
+  await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true })
+  await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true })
+  await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 })
+  await call('set_animals', { percent: 50 }); assert.deepEqual(asked.pop(), { do: 'animals', share: .5 })
+  await call('set_people', { percent: 25 }); assert.deepEqual(asked.pop(), { do: 'people', share: .25 }); assert.equal((await call('set_people', { percent: 101 })).isError, true)
+  await call('set_laser', { pattern: 'Cone', beams: 20, brightness: .5 }); assert.deepEqual(asked.pop(), { do: 'laser', pattern: 'Cone', beams: 20, brightness: .5 }); assert.equal((await call('set_laser', { beams: 41 })).isError, true)
+  await call('set_laser', { rotation: -45 }); assert.deepEqual(asked.pop(), { do: 'laser', rotation: -45 }); assert.equal((await call('set_laser', { rotation: 200 })).isError, true)
+  await call('set_light_settings', { flowers: 'Chase', in_turn: 0, edge_clockwise: true }); assert.deepEqual(asked.pop(), { do: 'looks', flowers: 'Chase', inTurn: 0, edgeClockwise: true }); assert.equal((await call('set_light_settings', { logo: 'Ripple' })).isError, true)
+  await call('play_demo', { tent_video: .5 }); assert.deepEqual(asked.pop(), { do: 'tent', brightness: .5 }); assert.equal((await call('play_demo', {})).isError, true)
+  await call('demo_flight', { play: true, second: 40, still: true }); assert.deepEqual(asked.pop(), { do: 'flight', play: true, second: 40, still: true })
+  await call('play_dune', { play: true, second: 19 }); assert.deepEqual(asked.pop(), { do: 'dune', play: true, second: 19 }); assert.equal((await call('play_dune', { second: -1 })).isError, true)
+  await call('set_fire', { heart: false }); assert.deepEqual(asked.pop(), { do: 'fire', heart: false }); assert.equal((await call('set_fire', { heart: 'big' })).isError, true)
+  await call('look_for_update'); assert.deepEqual(asked.pop(), { do: 'update' }); await call('look_for_update', { hide: true }); assert.deepEqual(asked.pop(), { do: 'update', hide: true })
+  const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/)
+  await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true })
+  assert.deepEqual(asked.map(a => a.do), ['status', 'picture', 'demo', 'colours']); assert.equal(asked[1].view, 'Crowd'); assert.equal(asked[3].keep, false); assert.equal(asked[3].runs.length, 2)
+})
 
 test('taking its own access away is no error', async t => {
-  const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args }); await fakeApp(t, folder, () => undefined);
-  const out = await call('press_key', { key: 'k', control: true }); assert.ok(!out.isError); assert.match(text(out), /no access/); assert.equal((await call('get_status')).isError, true);
-});
+  const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args }); await fakeApp(t, folder, () => undefined)
+  const out = await call('press_key', { key: 'k', control: true }); assert.ok(!out.isError); assert.match(text(out), /no access/); assert.equal((await call('get_status')).isError, true)
+})
 
 test('an agent that is gone gives up control', async t => {
-  const folder = newFolder(t), asked = await fakeApp(t, folder, () => ({ ok: true })), client = await agent(t, folder);
-  await client.callTool({ name: 'begin_work', arguments: { name: 'Tester', goal: 'Leave' } }); await client.close(); assert.deepEqual(asked.map(a => a.do), ['begin', 'end']);
-  const other = await agent(t, folder); await other.callTool({ name: 'get_status', arguments: {} }); await other.close(); assert.equal(asked.at(-1).do, 'status');
-});
+  const folder = newFolder(t), asked = await fakeApp(t, folder, () => ({ ok: true })), client = await agent(t, folder)
+  await client.callTool({ name: 'begin_work', arguments: { name: 'Tester', goal: 'Leave' } }); await client.close(); assert.deepEqual(asked.map(a => a.do), ['begin', 'end'])
+  const other = await agent(t, folder); await other.callTool({ name: 'get_status', arguments: {} }); await other.close(); assert.equal(asked.at(-1).do, 'status')
+})
 
 test('two agents have different names, and one keeps its own', async t => {
-  const folder = newFolder(t), whos = new Set<string>(); await fakeApp(t, folder, () => ({ ok: true }), whos);
-  const [a, b] = await Promise.all([agent(t, folder), agent(t, folder)]); for (const one of [a, b, a]) await one.callTool({ name: 'get_status', arguments: {} });
-  assert.equal(whos.size, 2);
-});
+  const folder = newFolder(t), whos = new Set<string>(); await fakeApp(t, folder, () => ({ ok: true }), whos)
+  const [a, b] = await Promise.all([agent(t, folder), agent(t, folder)]); for (const one of [a, b, a]) await one.callTool({ name: 'get_status', arguments: {} })
+  assert.equal(whos.size, 2)
+})
 
 test('colours go to the channels of the right lights', () => {
-  const { size } = runsOf(patch.fixtures), all = colourRuns(built, [{ lights: 'all', colour: '#010203' }]); assert.equal(all.size, size);
-  for (const [from, pixels] of all.runs) assert.ok(from + pixels * 3 <= size);
-  const [first, second] = built.fixtures, part = colourRuns(built, [{ lights: second.id, colour: '#0a0b0c', first_pixel: 3, last_pixel: 4 }]);
-  assert.deepEqual(part.runs, [[first.channels + 6, 2, 10, 11, 12]]);
-  assert.ok(lightsFor(built, 'trees').every(f => f.zone === 'trees')); assert.throws(() => colourRuns(built, [{ lights: 'no such light', colour: '#000000' }]), /No light fits/);
-});
+  const { size } = runsOf(patch.fixtures), all = colourRuns(built, [{ lights: 'all', colour: '#010203' }]); assert.equal(all.size, size)
+  for (const [from, pixels] of all.runs) assert.ok(from + pixels * 3 <= size)
+  const [first, second] = built.fixtures, part = colourRuns(built, [{ lights: second.id, colour: '#0a0b0c', first_pixel: 3, last_pixel: 4 }])
+  assert.deepEqual(part.runs, [[first.channels + 6, 2, 10, 11, 12]])
+  assert.ok(lightsFor(built, 'trees').every(f => f.zone === 'trees')); assert.throws(() => colourRuns(built, [{ lights: 'no such light', colour: '#000000' }]), /No light fits/)
+})
 
 test('sizes say how sure they are, and distances are right', () => {
-  const { sizes: found } = sizes(built, 'M2'); assert.ok(found.some(s => s.code === 'M2' && s.metres > 0 && s.how_sure && s.source));
-  assert.equal(distance(built, [0, 0, 0], [3, 4, 0]).metres, 5); assert.equal(distance(built, built.fixtures[0].id, built.fixtures[0].id).metres, 0);
-});
+  const { sizes: found } = sizes(built, 'M2'); assert.ok(found.some(s => s.code === 'M2' && s.metres > 0 && s.how_sure && s.source))
+  assert.equal(distance(built, [0, 0, 0], [3, 4, 0]).metres, 5); assert.equal(distance(built, built.fixtures[0].id, built.fixtures[0].id).metres, 0)
+})
 
 test('a time is a clock time or a moment', () => {
-  assert.deepEqual(timeOf('18:30'), { hour: 18.5 }); assert.deepEqual(timeOf(' Sunset '), { moment: 'Sunset' }); assert.throws(() => timeOf('25:00'), /not a clock time/);
-});
+  assert.deepEqual(timeOf('18:30'), { hour: 18.5 }); assert.deepEqual(timeOf(' Sunset '), { moment: 'Sunset' }); assert.throws(() => timeOf('25:00'), /not a clock time/)
+})
 
-test('a log of slow frames is cut down to the slow ones', () => assert.equal(slowFrames('clock,second,kind\n1,1,before\n1,2,DROP\n1,3,after\n'), 'clock,second,kind\n1,2,DROP'));
+test('a log of slow frames is cut down to the slow ones', () => assert.equal(slowFrames('clock,second,kind\n1,1,before\n1,2,DROP\n1,3,after\n'), 'clock,second,kind\n1,2,DROP'))
 
-const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32';
+const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32'
 test('only one agent controls the app at a time', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, t => {
-  const program = path.join(newFolder(t), 'turn'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/turn.cpp'), path.join(APP, 'Source/StageApp/ControlTurn.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr);
-  const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout);
-});
+  const program = path.join(newFolder(t), 'turn'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/turn.cpp'), path.join(APP, 'Source/StageApp/ControlTurn.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
+  const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout)
+})
 
 test('the door of the app opens only with the token', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, async t => {
-  const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageApp'), file = path.join(folder, 'control.json');
-  const { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/control.cpp'), path.join(source, 'ControlDoor.cpp'), path.join(source, 'LightSockets.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr);
-  const app = spawn(program, [folder]), ended = once(app, 'exit'); t.after(() => app.kill()); await once(app.stdout, 'data');
-  const { port, token } = JSON.parse(fs.readFileSync(file, 'utf8')); assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageApp'), file = path.join(folder, 'control.json')
+  const { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/control.cpp'), path.join(source, 'ControlDoor.cpp'), path.join(source, 'LightSockets.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
+  const app = spawn(program, [folder]), ended = once(app, 'exit'); t.after(() => app.kill()); await once(app.stdout, 'data')
+  const { port, token } = JSON.parse(fs.readFileSync(file, 'utf8')); assert.equal(fs.statSync(file).mode & 0o777, 0o600)
   /** Everything that comes back until enough lines are there or the app hangs up. */
-  const talk = (words: string, lines = Infinity) => new Promise<string>((done, fail) => { let got = ''; const s = net.connect(port, '127.0.0.1', () => s.write(words)); s.setTimeout(10_000, () => s.destroy(new Error('no answer'))); s.on('data', d => { got += d; if (got.split('\n').length > lines) { s.destroy(); done(got); } }); s.on('error', fail); s.on('close', () => done(got)); });
-  assert.equal(await talk(`${token}\none\ntwo ü\n`, 2), 'heard one\nheard two ü\n');
-  assert.equal(await talk('wrong\none\n'), ''); assert.equal(await talk(`POST / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n${token}\none\n`).catch(() => ''), '');
-  assert.equal((await talk(`${token}\nlong\n`, 1)).length, (1 << 20) + 1);
-  const elsewhere = Object.values(os.networkInterfaces()).flat().find(a => a?.family === 'IPv4' && !a.internal)?.address;
-  if (elsewhere) await assert.rejects(new Promise((done, fail) => { net.connect(port, elsewhere, () => done(0)).on('error', fail); }), /ECONNREFUSED/);
-  await talk(`${token}\nend\n`).catch(() => ''); assert.equal((await ended)[0], 0); assert.ok(!fs.existsSync(file), 'control.json is still there');
-});
+  const talk = (words: string, lines = Infinity) => new Promise<string>((done, fail) => { let got = ''; const s = net.connect(port, '127.0.0.1', () => s.write(words)); s.setTimeout(10_000, () => s.destroy(new Error('no answer'))); s.on('data', d => { got += d; if (got.split('\n').length > lines) { s.destroy(); done(got) } }); s.on('error', fail); s.on('close', () => done(got)) })
+  assert.equal(await talk(`${token}\none\ntwo ü\n`, 2), 'heard one\nheard two ü\n')
+  assert.equal(await talk('wrong\none\n'), ''); assert.equal(await talk(`POST / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n${token}\none\n`).catch(() => ''), '')
+  assert.equal((await talk(`${token}\nlong\n`, 1)).length, (1 << 20) + 1)
+  const elsewhere = Object.values(os.networkInterfaces()).flat().find(a => a?.family === 'IPv4' && !a.internal)?.address
+  if (elsewhere) await assert.rejects(new Promise((done, fail) => { net.connect(port, elsewhere, () => done(0)).on('error', fail) }), /ECONNREFUSED/)
+  await talk(`${token}\nend\n`).catch(() => ''); assert.equal((await ended)[0], 0); assert.ok(!fs.existsSync(file), 'control.json is still there')
+})

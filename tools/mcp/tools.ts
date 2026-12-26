@@ -1,140 +1,140 @@
 // Everything agents can do with the stage. A tool that needs the app sends a question to Source/StageApp/StageControl.cpp.
-import fs from 'node:fs';
-import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
-import { channelText, findFixtures, readings } from '@stage/core';
-import type { Fixture } from '@stage/core';
-import { LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TENT_RANGE } from '@stage/lights';
-import * as z from 'zod/v4';
-import { lightList } from '../bridge/light-list.ts';
-import { ask, Closed, start } from './app.ts';
+import fs from 'node:fs'
+import type { CallToolResult, McpServer } from '@modelcontextprotocol/server'
+import { channelText, findFixtures, readings } from '@stage/core'
+import type { Fixture } from '@stage/core'
+import { LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TENT_RANGE } from '@stage/lights'
+import * as z from 'zod/v4'
+import { lightList } from '../bridge/light-list.ts'
+import { ask, Closed, start } from './app.ts'
 
-const stage = async () => (await lightList('afrikaburn-2027', 'why-not')).built;
-type Built = Awaited<ReturnType<typeof stage>>;
-type Place = [x: number, y: number, z: number];
-const round = (v: number, digits = 2) => +v.toFixed(digits), COLOUR = /^#[0-9a-f]{6}$/i;
+const stage = async () => (await lightList('afrikaburn-2027', 'why-not')).built
+type Built = Awaited<ReturnType<typeof stage>>
+type Place = [x: number, y: number, z: number]
+const round = (v: number, digits = 2) => +v.toFixed(digits), COLOUR = /^#[0-9a-f]{6}$/i
 
 /** The lights that a text means: "all", a zone, or what the search on the stage page finds. */
 export function lightsFor(st: Built, text: string): Fixture[] {
-  const wanted = text.trim().toLowerCase(); if (wanted === 'all') return st.fixtures;
-  const zone = st.fixtures.filter(f => f.zone.toLowerCase() === wanted);
-  return zone.length ? zone : wanted ? findFixtures(st.fixtures, wanted) : [];
+  const wanted = text.trim().toLowerCase(); if (wanted === 'all') return st.fixtures
+  const zone = st.fixtures.filter(f => f.zone.toLowerCase() === wanted)
+  return zone.length ? zone : wanted ? findFixtures(st.fixtures, wanted) : []
 }
 
 export interface Colouring { lights: string; colour: string; first_pixel?: number; last_pixel?: number }
 /** Turns colours for lights into channels of a frame, as [first channel, pixels, red, green, blue]. A frame has the channels of all lights in light-list order. */
 export function colourRuns(st: Built, colours: Colouring[]) {
-  const from = new Map<Fixture, number>(); let size = 0; for (const f of st.fixtures) { from.set(f, size); size += f.channels; }
-  const runs: number[][] = []; let count = 0;
+  const from = new Map<Fixture, number>(); let size = 0; for (const f of st.fixtures) { from.set(f, size); size += f.channels }
+  const runs: number[][] = []; let count = 0
   for (const { lights, colour, first_pixel = 1, last_pixel = Infinity } of colours) {
-    const found = lightsFor(st, lights).filter(f => f.kind !== 'laser'), rgb = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
-    if (!found.length) throw new Error(`No light fits "${lights}". find_lights shows what there is. The laser has its own tool, set_laser.`);
+    const found = lightsFor(st, lights).filter(f => f.kind !== 'laser'), rgb = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16))
+    if (!found.length) throw new Error(`No light fits "${lights}". find_lights shows what there is. The laser has its own tool, set_laser.`)
     for (const f of found) {
-      const pixels = f.kind === 'line' ? f.px : 1, last = Math.min(last_pixel, pixels); if (first_pixel > last) continue;
-      runs.push([from.get(f)! + (first_pixel - 1) * 3, last - first_pixel + 1, ...rgb]); count++;
+      const pixels = f.kind === 'line' ? f.px : 1, last = Math.min(last_pixel, pixels); if (first_pixel > last) continue
+      runs.push([from.get(f)! + (first_pixel - 1) * 3, last - first_pixel + 1, ...rgb]); count++
     }
   }
-  if (!count) throw new Error('These lights have fewer pixels than that.');
-  return { runs, size, count };
+  if (!count) throw new Error('These lights have fewer pixels than that.')
+  return { runs, size, count }
 }
 
 /** The points of a light, or a place as it is. */
 const pointsOf = (st: Built, at: string | number[]): { name: string; points: Place[] } => {
-  if (typeof at !== 'string') return { name: `(${at.join(', ')})`, points: [at as Place] };
-  const f = st.fixtures.find(l => l.id === at); if (!f) throw new Error(`There is no light with the id "${at}". find_lights shows the ids.`);
-  return { name: f.label, points: f.pts.map(p => [p.x, p.y, p.z]) };
-};
+  if (typeof at !== 'string') return { name: `(${at.join(', ')})`, points: [at as Place] }
+  const f = st.fixtures.find(l => l.id === at); if (!f) throw new Error(`There is no light with the id "${at}". find_lights shows the ids.`)
+  return { name: f.label, points: f.pts.map(p => [p.x, p.y, p.z]) }
+}
 export function distance(st: Built, from: string | number[], to: string | number[]) {
-  const a = pointsOf(st, from), b = pointsOf(st, to); let metres = Infinity, ends: Place[] = [];
-  for (const p of a.points) for (const q of b.points) { const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (d < metres) { metres = d; ends = [p, q]; } }
-  const [p, q] = ends;
-  return { from: a.name, to: b.name, metres: round(metres), across: round(Math.abs(p[0] - q[0])), up: round(Math.abs(p[1] - q[1])), deep: round(Math.abs(p[2] - q[2])), between: ends.map(e => e.map(v => round(v))) };
+  const a = pointsOf(st, from), b = pointsOf(st, to); let metres = Infinity, ends: Place[] = []
+  for (const p of a.points) for (const q of b.points) { const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (d < metres) { metres = d; ends = [p, q] } }
+  const [p, q] = ends
+  return { from: a.name, to: b.name, metres: round(metres), across: round(Math.abs(p[0] - q[0])), up: round(Math.abs(p[1] - q[1])), deep: round(Math.abs(p[2] - q[2])), between: ends.map(e => e.map(v => round(v))) }
 }
 
-const SURE = { given: 'given: measured or written on a plan, the source says which', est: 'assumed', clash: 'conflict: two sources disagree' };
+const SURE = { given: 'given: measured or written on a plan, the source says which', est: 'assumed', clash: 'conflict: two sources disagree' }
 export function sizes(st: Built, search = '') {
-  const drawing = st.def.drawing!, words = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const all = readings(drawing.measure(st, st.sizes)).map(({ code, name, part, kind, why, v, text }) => ({ code, name, part, metres: round(v), written: text, how_sure: SURE[kind], source: why }));
-  return { date: drawing.date, sizes: all.filter(s => words.every(w => `${s.code} ${s.name} ${s.part}`.toLowerCase().includes(w))) };
+  const drawing = st.def.drawing!, words = search.toLowerCase().split(/\s+/).filter(Boolean)
+  const all = readings(drawing.measure(st, st.sizes)).map(({ code, name, part, kind, why, v, text }) => ({ code, name, part, metres: round(v), written: text, how_sure: SURE[kind], source: why }))
+  return { date: drawing.date, sizes: all.filter(s => words.every(w => `${s.code} ${s.name} ${s.part}`.toLowerCase().includes(w))) }
 }
 
-const NAMES: Record<string, string> = { 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', ',': 'Comma', '.': 'Period', '+': 'Equals', '-': 'Hyphen', ' ': 'SpaceBar', Space: 'SpaceBar' };
+const NAMES: Record<string, string> = { 0: 'Zero', 1: 'One', 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', ',': 'Comma', '.': 'Period', '+': 'Equals', '-': 'Hyphen', ' ': 'SpaceBar', Space: 'SpaceBar' }
 /** What Unreal calls a key. */
-export const keyName = (key: string) => NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
+export const keyName = (key: string) => NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key)
 
 /** A clock time in hours, or else the name of a moment. */
 export function timeOf(text: string): { hour: number } | { moment: string } {
-  const clock = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(text); if (!clock) return { moment: text.trim() };
-  const [hour, minutes] = [+clock[1], +clock[2]]; if (hour > 24 || minutes > 59) throw new Error(`"${text}" is not a clock time.`);
-  return { hour: hour + minutes / 60 };
+  const clock = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(text); if (!clock) return { moment: text.trim() }
+  const [hour, minutes] = [+clock[1], +clock[2]]; if (hour > 24 || minutes > 59) throw new Error(`"${text}" is not a clock time.`)
+  return { hour: hour + minutes / 60 }
 }
 
 /** The slow frames in a log, newest last. */
 export function slowFrames(csv: string, most = 40) {
-  const [head, ...rows] = csv.trim().split(/\r?\n/), kind = head.split(',').indexOf('kind');
-  return [head, ...rows.filter(row => row.split(',')[kind] === 'DROP').slice(-most)].join('\n');
+  const [head, ...rows] = csv.trim().split(/\r?\n/), kind = head.split(',').indexOf('kind')
+  return [head, ...rows.filter(row => row.split(',')[kind] === 'DROP').slice(-most)].join('\n')
 }
 
-const say = (what: unknown): CallToolResult => ({ content: [{ type: 'text', text: typeof what === 'string' ? what : JSON.stringify(what, null, 1) }] });
+const say = (what: unknown): CallToolResult => ({ content: [{ type: 'text', text: typeof what === 'string' ? what : JSON.stringify(what, null, 1) }] })
 /** What went wrong is an answer too, so that the agent can do something about it. */
-const answer = (work: () => Promise<CallToolResult>) => work().catch((e: Error): CallToolResult => ({ isError: true, content: [{ type: 'text', text: e.message }] }));
+const answer = (work: () => Promise<CallToolResult>) => work().catch((e: unknown): CallToolResult => ({ isError: true, content: [{ type: 'text', text: e instanceof Error ? e.message : String(e) }] }))
 
 /** A key or a click can take the agent's own access away. Then the app hangs up before it can answer. */
 const byHand = async (how: 'key' | 'click', input: Record<string, unknown>, done: string) => {
-  try { await (how === 'key' ? ask('key', input) : ask('click', input)); return say(done); } catch (e) { if (!(e instanceof Closed)) throw e; }
-  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K. Otherwise the app was closed.');
-};
+  try { await (how === 'key' ? ask('key', input) : ask('click', input)); return say(done) } catch (e) { if (!(e instanceof Closed)) throw e }
+  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K. Otherwise the app was closed.')
+}
 
-const place = (what: string) => z.array(z.number()).length(3).describe(`${what}, as [x, y, z] in metres`);
+const place = (what: string) => z.array(z.number()).length(3).describe(`${what}, as [x, y, z] in metres`)
 const camera = {
   view: z.string().optional().describe('One of the views that get_status lists, such as "Crowd". By day some of them, such as "Sunrise", also set the clock'),
   at: place('Where the camera stands. It stays within 60 metres of what it looks at, which is near the stage or near the burning heart. More than 60 metres up it sees the whole city instead, looks down at 43 degrees or more, and can be 2,600 metres away').optional(), look: place('What it looks at').optional(),
   fov: z.number().min(10).max(100).optional().describe('Angle from top to bottom in degrees, 50 without it'),
-};
-const pixel = z.array(z.number()).length(2).describe('[x, y] in the last picture, from its top left');
-const HELD = { shift: z.boolean().optional(), control: z.boolean().optional(), alt: z.boolean().optional().describe('Option on a Mac') };
-const spot = z.union([z.string(), z.array(z.number()).length(3)]).describe('The id of a light, or [x, y, z] in metres');
-const sheet = z.enum(['plan', 'front', 'side', '3d']).describe('From above, from the front, from the side, or in 3D');
-const laserNumber = (what: keyof typeof LASER_RANGES, about: string) => z.number().min(LASER_RANGES[what].min).max(LASER_RANGES[what].max).optional().describe(about);
-const lightNumber = (what: keyof typeof LIGHT_RANGES, about: string) => z.number().min(LIGHT_RANGES[what].min).max(LIGHT_RANGES[what].max).optional().describe(about);
-const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+}
+const pixel = z.array(z.number()).length(2).describe('[x, y] in the last picture, from its top left')
+const HELD = { shift: z.boolean().optional(), control: z.boolean().optional(), alt: z.boolean().optional().describe('Option on a Mac') }
+const spot = z.union([z.string(), z.array(z.number()).length(3)]).describe('The id of a light, or [x, y, z] in metres')
+const sheet = z.enum(['plan', 'front', 'side', '3d']).describe('From above, from the front, from the side, or in 3D')
+const laserNumber = (what: keyof typeof LASER_RANGES, about: string) => z.number().min(LASER_RANGES[what].min).max(LASER_RANGES[what].max).optional().describe(about)
+const lightNumber = (what: keyof typeof LIGHT_RANGES, about: string) => z.number().min(LIGHT_RANGES[what].min).max(LIGHT_RANGES[what].max).optional().describe(about)
+const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
 
 export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
-    () => answer(async () => say(await start())));
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, people, animals, demo flight, sandworms, fire, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
-    () => answer(async () => say(await ask('status'))));
+    () => answer(async () => say(await start())))
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, people, animals, demo flight, sandworms, fire, whether there is a newer version, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+    () => answer(async () => say(await ask('status'))))
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
     inputSchema: z.object({
       name: z.string().min(1).max(40).describe('Who you are, for the person who watches, such as "Plan mode agent"'), goal: z.string().min(1).max(160).describe('What you want to find out or do, in a few words'),
       steps: z.array(z.string().min(1).max(160)).max(20).optional().describe('What you are about to do, one short line each, such as "Check that the card of M2 opens". The box starts with the first'),
     }), annotations: CHANGES,
-  }, input => answer(async () => { await ask('begin', input); return say('You control the app now. Call next_step whenever you go on to another step, and finish_work at the end.'); }));
+  }, input => answer(async () => { await ask('begin', input); return say('You control the app now. Call next_step whenever you go on to another step, and finish_work at the end.') }))
   server.registerTool('next_step', {
     description: 'Shows the person in the app that you have gone on to another of the steps from begin_work. What you do within a step shows by itself.',
     inputSchema: z.object({ step: z.number().int().min(1).describe('Counted from 1') }), annotations: CHANGES,
-  }, input => answer(async () => { await ask('step', input); return say('Shown.'); }));
+  }, input => answer(async () => { await ask('step', input); return say('Shown.') }))
   server.registerTool('finish_work', { description: 'Gives up control of the app, so that other agents can use it. Leave the app as you would like to find it.', annotations: CHANGES },
-    () => answer(async () => { await ask('end'); return say('Done.'); }));
+    () => answer(async () => { await ask('end'); return say('Done.') }))
   server.registerTool('take_picture', {
     description: 'A picture of the stage from the app. With a view, or with at and look, the camera goes there first and stays there, and a pause or plan mode ends. Without them it shows what the window shows now, also the drawing if plan mode is open, and do not need begin_work.',
     inputSchema: z.object({ ...camera, buttons: z.boolean().optional().describe('With the buttons and panels of the app, to see how those look'), wait: z.number().min(0).max(20).optional().describe('Seconds until the picture is taken, 1.5 without it. Light and shadows need a moment after a change') }), annotations: CHANGES,
   }, input => answer(async () => {
-    const { jpeg, wide, high } = await ask('picture', input);
-    return { content: [{ type: 'image', data: jpeg, mimeType: 'image/jpeg' }, { type: 'text', text: `${wide} x ${high}` }] };
-  }));
+    const { jpeg, wide, high } = await ask('picture', input)
+    return { content: [{ type: 'image', data: jpeg, mimeType: 'image/jpeg' }, { type: 'text', text: `${wide} x ${high}` }] }
+  }))
   server.registerTool('set_camera', {
     description: 'Moves the camera of the app to one of its views, or to any place. Ends a pause.',
     inputSchema: z.object({ ...camera, at_once: z.boolean().optional().describe('Jump instead of flying there') }), annotations: CHANGES,
-  }, ({ at_once: atOnce, ...input }) => answer(async () => { await ask('camera', { ...input, atOnce }); return say('Done.'); }));
+  }, ({ at_once: atOnce, ...input }) => answer(async () => { await ask('camera', { ...input, atOnce }); return say('Done.') }))
   server.registerTool('play_demo', {
     description: 'Plays one of the light demos that get_status lists. "off" shows every light in its planned colour. Light data from MadMapper takes over as soon as it arrives. The demos also project a video on the inner side of the tent, which shows when it is dark. What is left out stays as it is.',
     inputSchema: z.object({ name: z.string().optional(), tent_video: z.number().min(TENT_RANGE.min).max(TENT_RANGE.max).optional().describe('How bright the video on the tent is: 0 for none, 1 as the demo wants it') }), annotations: CHANGES,
   }, ({ name, tent_video: brightness }) => answer(async () => {
-    if (name === undefined && brightness === undefined) throw new Error('Name a light demo, or say how bright the video on the tent is to be');
-    if (name !== undefined) await ask('demo', { name }); return say(brightness === undefined ? 'Done.' : await ask('tent', { brightness }));
-  }));
+    if (name === undefined && brightness === undefined) throw new Error('Name a light demo, or say how bright the video on the tent is to be')
+    if (name !== undefined) await ask('demo', { name }); return say(brightness === undefined ? 'Done.' : await ask('tent', { brightness }))
+  }))
   server.registerTool('set_light_settings', {
     description: 'Changes how all light demos look in the app: brightness, speed, the pattern that runs along the wire of the flowers and of the pyramid legs, and the pattern of the Why Not sign. They count for every demo until someone changes them, but not for live light data. During the demo flight only the brightness counts; a new pattern or direction ends the flight. Ends a pause or plan mode. What is left out stays as it is. Put back what you changed: everything 1, in_turn 0.5, all patterns "With the program", logo clockwise, edge not. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
@@ -142,37 +142,41 @@ export function addTools(server: McpServer) {
       flowers: z.enum(PATTERN_MODES).optional(), pyramids: z.enum(PATTERN_MODES).optional(), wire_speed: lightNumber('wires', 'How fast the patterns of flowers and pyramids run'), in_turn: lightNumber('turn', 'How far each flower and each leg is behind the one before. 0 runs all of them together'),
       logo: z.enum(SIGN_MODES).optional().describe('The inner part of the sign'), edge: z.enum(SIGN_MODES).optional().describe('Its outer edge'), logo_clockwise: z.boolean().optional(), edge_clockwise: z.boolean().optional(), sign_speed: lightNumber('sign', 'How fast the patterns of the sign run'),
     }), annotations: CHANGES,
-  }, ({ wire_speed: wireSpeed, in_turn: inTurn, logo_clockwise: logoClockwise, edge_clockwise: edgeClockwise, sign_speed: signSpeed, ...input }) => answer(async () => say(await ask('looks', { ...input, wireSpeed, inTurn, logoClockwise, edgeClockwise, signSpeed }))));
+  }, ({ wire_speed: wireSpeed, in_turn: inTurn, logo_clockwise: logoClockwise, edge_clockwise: edgeClockwise, sign_speed: signSpeed, ...input }) => answer(async () => say(await ask('looks', { ...input, wireSpeed, inTurn, logoClockwise, edgeClockwise, signSpeed }))))
   server.registerTool('demo_flight', {
     description: 'Runs the demo flight: one whole day in about three and a half minutes without a cut, with the camera, the time of day, a light demo and a laser pattern for each part, which get_status lists. Ends a pause or plan mode. Meanwhile set_camera takes only the camera, set_laser only the laser, and play_demo, a new time of day or a new pattern from set_light_settings end the flight. For a picture of one place: play, second and still, then take_picture without a view. What is left out stays as it is.',
     inputSchema: z.object({
       play: z.boolean().optional().describe('true starts it, or goes on where it was stopped. false stops it and leaves everything as it is'), part: z.number().int().min(1).optional().describe('Flies to the beginning of a part, counted from 1'),
       second: z.number().min(0).optional().describe('Is there at once'), still: z.boolean().optional().describe('Flight, day, light demo and laser stand still. The camera can still move'), follow: z.boolean().optional().describe('Whether the camera flies along'),
     }), annotations: CHANGES,
-  }, input => answer(async () => say(await ask('flight', input))));
+  }, input => answer(async () => say(await ask('flight', input))))
   server.registerTool('play_dune', {
     description: 'Brings sandworms to the plain around the stage, a joke from the stage page, or sends them away. One is beside the stage: it stands up between second 5 and 11, leaps between 17 and 22, and begins again after 26. A herd is further out. The camera flies there and drifts past them until somebody moves it. Ends the demo flight, and a pause or plan mode; the demo flight sends the worms away. For a picture of one moment: play, second, then set the camera or take_picture with a view or a place.',
     inputSchema: z.object({ play: z.boolean().optional().describe('true lets them come, false sends them away'), second: z.number().min(0).optional().describe('Is there at once, and goes on from there') }), annotations: CHANGES,
-  }, input => answer(async () => say(await ask('dune', input))));
+  }, input => answer(async () => say(await ask('dune', input))))
   server.registerTool('set_fire', {
     description: 'Lights or puts out the two fires of the app: four huge symbols that burn in the sky (Eye of Horus, pentagram, hamsa and two characters of a neon sign), and a wooden heart, 3 metres high, that burns in the middle of the playa, 455 metres from the stage. Both burn when the app starts. The views "Burning sky" and "Burning heart" show them; with at and look, the camera can go anywhere within 60 metres of the heart, whose place get_status has. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({ symbols: z.boolean().optional().describe('The four in the sky'), heart: z.boolean().optional().describe('false takes its wood away too') }), annotations: CHANGES,
-  }, input => answer(async () => say(await ask('fire', input))));
+  }, input => answer(async () => say(await ask('fire', input))))
+  server.registerTool('look_for_update', {
+    description: 'Lets the app ask GitHub whether there is a newer release than itself. The answer takes a moment: get_status has it under newVersion, with the addresses of the file and of the page that says what is new. The app also asks by itself when it starts. If there is one, the app shows a message with buttons that open those pages in the browser, but not while light data arrives. Nothing is downloaded or changed without go. An agent cannot open the browser with this, so give the person the address.',
+    inputSchema: z.object({ hide: z.boolean().optional().describe('true only takes the message away until the next start, and does not ask'), go: z.boolean().optional().describe('Only if the person wants the update, and newVersion says canReplaceItself: the first time it loads the new version, which get_status follows, and once that is done, it closes the app and starts the new one. Not while light data arrives') }), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('update', input))))
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({
       time: z.string().optional().describe('A clock time such as 18:30, or one of the moments that get_status lists, such as Sunset'),
       clouds: z.number().min(0).max(100).optional().describe('Percent'), haze: z.number().min(0).max(100).optional().describe('Percent. The light of the LEDs shows in it at night'),
     }), annotations: CHANGES,
-  }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))));
+  }, ({ time, clouds, haze }) => answer(async () => say(await ask('sky', { ...(time === undefined ? {} : timeOf(time)), clouds: clouds === undefined ? undefined : clouds / 100, haze: haze === undefined ? undefined : haze / 100 }))))
   server.registerTool('set_people', {
     description: 'Changes how many people are around the stage in the app. By itself there are as many as the time of day brings, most at night. They come from the plain and leave the same way, so it takes a while until as many are there; get_status says how many. Only with 0 all are gone at once. Ends a pause or plan mode.',
     inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those who would be out at this time of day') }), annotations: CHANGES,
-  }, ({ percent }) => answer(async () => say(await ask('people', { share: percent / 100 }))));
+  }, ({ percent }) => answer(async () => say(await ask('people', { share: percent / 100 }))))
   server.registerTool('set_animals', {
     description: 'Changes how many animals run and dance between the people in the app: cats with a rainbow behind them, and bunnies. By itself most are out at night. They come from the plain and leave the same way, so it takes a while until as many are there. Only with 0 all are gone at once. get_status says where every one is, as [x, 0, z] in metres. Ends a pause or plan mode.',
     inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those that would be out at this time of day') }), annotations: CHANGES,
-  }, ({ percent }) => answer(async () => say(await ask('animals', { share: percent / 100 }))));
+  }, ({ percent }) => answer(async () => say(await ask('animals', { share: percent / 100 }))))
   server.registerTool('set_laser', {
     description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives. This only changes the picture: nothing is sent to a real laser.',
     inputSchema: z.object({
@@ -180,7 +184,7 @@ export function addTools(server: McpServer) {
       beams: laserNumber('beams', 'How many. Liquid sky and Tunnel are one sheet of light and take no notice'), spread: laserNumber('spread', 'Degrees from the first beam to the last'), tilt: laserNumber('tilt', 'Degrees up, or down if negative'), rotation: laserNumber('turn', 'Degrees a second that the pattern turns round its middle: clockwise as the audience sees it, the other way round if negative, 0 is off. Until somebody sets it, Cone and Cross turn and the others do not'),
       speed: laserNumber('speed', 'How fast it moves apart from its rotation. 0 stands still'), brightness: laserNumber('bright', '1 is full'),
     }), annotations: CHANGES,
-  }, input => answer(async () => say(await ask('laser', input))));
+  }, input => answer(async () => say(await ask('laser', input))))
   server.registerTool('set_light_colours', {
     description: 'Gives lights in the app a fixed colour, until a demo or light data takes over. Later entries go over earlier ones. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
@@ -192,66 +196,66 @@ export function addTools(server: McpServer) {
       others_off: z.boolean().optional().describe('Turn all other lights off. Otherwise they keep the colour they have now'),
     }), annotations: CHANGES,
   }, ({ colours, others_off }) => answer(async () => {
-    const { runs, size, count } = colourRuns(await stage(), colours); await ask('colours', { runs, size, keep: !others_off }); return say(`${count} lights have a new colour.`);
-  }));
+    const { runs, size, count } = colourRuns(await stage(), colours); await ask('colours', { runs, size, keep: !others_off }); return say(`${count} lights have a new colour.`)
+  }))
   server.registerTool('pause', { description: 'Pauses the scene, so that the graphics chip has nothing to do, or goes on.', inputSchema: z.object({ on: z.boolean().describe('true pauses, false goes on') }), annotations: CHANGES },
-    input => answer(async () => { await ask('pause', input); return say(input.on ? 'Paused.' : 'Goes on.'); }));
+    input => answer(async () => { await ask('pause', input); return say(input.on ? 'Paused.' : 'Goes on.') }))
   server.registerTool('log_slow_frames', {
     description: 'Starts or ends the log of frames that took much longer than usual. Ending it gives back the slow frames with the likely reason of each. Use the app for a while in between.',
     inputSchema: z.object({ on: z.boolean().describe('true starts the log, false ends it') }), annotations: { ...CHANGES, idempotentHint: false },
   }, input => answer(async () => {
-    const { file, slowFrames: count } = await ask('log', input); if (input.on) return say(`The log is on: ${file}`);
-    return say(file ? `${count} slow frames. The whole log: ${file}\n${slowFrames(fs.readFileSync(file, 'utf8'))}` : 'There was no log.');
-  }));
+    const { file, slowFrames: count } = await ask('log', input); if (input.on) return say(`The log is on: ${file}`)
+    return say(file ? `${count} slow frames. The whole log: ${file}\n${slowFrames(fs.readFileSync(file, 'utf8'))}` : 'There was no log.')
+  }))
   server.registerTool('engine_setting', {
     description: 'Reads an Unreal engine setting such as r.ScreenPercentage, or changes it until the app ends. stage.LedShader is 1 for one shader for all LEDs and 0 for Unreal\'s own lights. Put a changed setting back when you are done.',
     inputSchema: z.object({ name: z.string(), value: z.string().optional().describe('Leave it out to only read') }), annotations: CHANGES,
-  }, input => answer(async () => say(await ask('setting', input))));
+  }, input => answer(async () => say(await ask('setting', input))))
 
   server.registerTool('plan_mode', {
     description: 'Opens plan mode in the app, the measured drawing for the builders, or closes it. take_picture then shows it. The stage stands still behind it. It opens on the 3d sheet, from the place where the camera of the stage is, with everything at the same place in the picture: so set_camera first chooses what it shows. get_status says where it is seen from. If the 3d sheet has been dragged or zoomed since, the camera of the stage stays there when this closes; with whole it does not move.',
     inputSchema: z.object({ open: z.boolean(), sheet: sheet.optional(), whole: z.boolean().optional().describe('Shows the whole sheet, as the button Fit does. The 3d sheet is then no longer seen from the camera'), code: z.string().optional().describe('Opens the card of a size, such as M2, on a sheet that has it. Empty closes the card. list_sizes has the codes') }), annotations: CHANGES,
-  }, input => answer(async () => { await ask('plan', input); return say(input.open ? 'Plan mode is open.' : 'The stage is back.'); }));
+  }, input => answer(async () => { await ask('plan', input); return say(input.open ? 'Plan mode is open.' : 'The stage is back.') }))
   server.registerTool('draw_measurement', {
     description: 'Draws a measurement between two places into plan mode and says how long it is, or removes one by its number. They stay on this computer until someone removes them. get_status lists them; do not remove any that you did not draw unless the person asks. To only know a distance, use measure_distance.',
     inputSchema: z.object({ from: place('One end').optional(), to: place('The other end').optional(), sheet: sheet.optional().describe('3d without it. On a flat sheet only the part that can be seen there counts'), remove: z.number().int().optional().describe('The number of the measurement to remove, instead of from and to') }), annotations: { ...CHANGES, idempotentHint: false },
-  }, input => answer(async () => say(await ask('measure', input))));
+  }, input => answer(async () => say(await ask('measure', input))))
   server.registerTool('correct_size', {
     description: 'Writes down the real size of something in plan mode, as someone measured it, and gives back the text to send. Only for a number that a person gave you, never for a guess. It does not change the model: AGENTS.md says how a fact gets into the repo.',
     inputSchema: z.object({ code: z.string().describe('Such as M2, see list_sizes'), metres: z.number().gt(0).lt(100).optional().describe('Leave it out to take the correction away') }), annotations: { ...CHANGES, destructiveHint: true },
-  }, input => answer(async () => say(await ask('correct', input))));
+  }, input => answer(async () => say(await ask('correct', input))))
 
   // ---- As with a hand, to test the app itself ----
   server.registerTool('press_key', {
     description: 'Presses a key in the app, to test its keys. For anything that has a tool of its own, use that. Control and K takes your own access away.',
     inputSchema: z.object({ key: z.string().describe('A letter, a digit, or a name such as Escape, Enter, Delete, Comma or Up'), ...HELD }), annotations: { ...CHANGES, idempotentHint: false },
-  }, ({ key, ...held }) => answer(() => byHand('key', { key: keyName(key), ...held }, 'Pressed.')));
+  }, ({ key, ...held }) => answer(() => byHand('key', { key: keyName(key), ...held }, 'Pressed.')))
   server.registerTool('click', {
     description: 'Clicks or drags in the window of the app, to test its buttons and plan mode. Take a picture with buttons first and name pixels in it.',
     inputSchema: z.object({
       at: pixel, to: pixel.optional().describe('Drags to this pixel'), right: z.boolean().optional().describe('With the right button'),
       only_point: z.boolean().optional().describe('Moves the pointer there without pressing'), ...HELD,
     }), annotations: { ...CHANGES, idempotentHint: false },
-  }, ({ only_point: onlyPoint, ...input }) => answer(() => byHand('click', { ...input, onlyPoint }, 'Done. Take a picture to see what it did.')));
+  }, ({ only_point: onlyPoint, ...input }) => answer(() => byHand('click', { ...input, onlyPoint }, 'Done. Take a picture to see what it did.')))
   server.registerTool('type_text', {
     description: 'Types into the field of the app that has been clicked, such as the real size on a card in plan mode. Press Enter afterwards with press_key.',
     inputSchema: z.object({ text: z.string().min(1) }), annotations: { ...CHANGES, idempotentHint: false },
-  }, input => answer(async () => { await ask('type', input); return say('Typed.'); }));
+  }, input => answer(async () => { await ask('type', input); return say('Typed.') }))
 
   // ---- Without the app ----
   server.registerTool('find_lights', {
     description: 'Finds lights of the stage by name, group, id, zone, or address ("u12" for a universe, "12.100" for a channel in it). Says where they are, how many pixels they have and their DMX address. The addresses are placeholders until the controllers are chosen. Works without the app.',
     inputSchema: z.object({ search: z.string().describe('"all" for every light') }), annotations: READS,
   }, ({ search }) => answer(async () => {
-    const st = await stage(), found = lightsFor(st, search);
-    return say({ zones: [...new Set(st.fixtures.map(f => f.zone))], count: found.length, lights: found.map(f => ({ id: f.id, name: f.label, group: f.group, zone: f.zone, pixels: f.kind === 'line' ? f.px : 1, address: channelText(f), at: [f.pts[0].x, f.pts[0].y, f.pts[0].z].map(v => round(v)) })) });
-  }));
+    const st = await stage(), found = lightsFor(st, search)
+    return say({ zones: [...new Set(st.fixtures.map(f => f.zone))], count: found.length, lights: found.map(f => ({ id: f.id, name: f.label, group: f.group, zone: f.zone, pixels: f.kind === 'line' ? f.px : 1, address: channelText(f), at: [f.pts[0].x, f.pts[0].y, f.pts[0].z].map(v => round(v)) })) })
+  }))
   server.registerTool('list_sizes', {
     description: 'Sizes of the stage from the measured drawing, in metres, each with how sure it is and where it comes from. Always pass that on: most are assumed. Works without the app.',
     inputSchema: z.object({ search: z.string().optional().describe('A code such as M2, or words from the name') }), annotations: READS,
-  }, ({ search }) => answer(async () => say(sizes(await stage(), search))));
+  }, ({ search }) => answer(async () => say(sizes(await stage(), search))))
   server.registerTool('measure_distance', {
     description: 'The distance in the model between two lights or places. A light counts with its nearest point. The model is only as exact as the sizes it was built from, see list_sizes. Works without the app.',
     inputSchema: z.object({ from: spot, to: spot }), annotations: READS,
-  }, ({ from, to }) => answer(async () => say(distance(await stage(), from, to))));
+  }, ({ from, to }) => answer(async () => say(distance(await stage(), from, to))))
 }

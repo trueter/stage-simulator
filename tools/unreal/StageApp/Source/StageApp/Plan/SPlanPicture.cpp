@@ -189,23 +189,37 @@ static Stage::Plan::Spot HandAt(const FGeometry& Geometry, const FPointerEvent& 
 
 FReply SPlanPicture::Join(const FPointerEvent& Event)
 {
-	if (bDeaf || !Expected.IsValid()) return FReply::Unhandled();
-	const FKey Its = Expected;
+	if (bDeaf) return FReply::Unhandled();
+	const bool bNew = !Button.IsValid();
+	if (bNew) Button = Expected;
 	Expected = FKey();
-	if (!Event.IsMouseButtonDown(Its)) return FReply::Unhandled();
-	Button = Its;
+	if (!Button.IsValid()) return FReply::Unhandled();
+	if (!Event.IsMouseButtonDown(Button)) // it came up where this did not hear of it
+	{
+		Drop();
+		return FReply::Unhandled();
+	}
 	const FGeometry& Geometry = GetTickSpaceGeometry();
-	Board->Grab(SpotAt(Geometry, FVector2D(Event.GetLastScreenSpacePosition())), Its == EKeys::LeftMouseButton && !Event.IsShiftDown()); // with Shift the stage moves sideways, so this does too
+	if (bNew) Board->Grab(SpotAt(Geometry, FVector2D(Event.GetLastScreenSpacePosition())), Button == EKeys::LeftMouseButton && !Event.IsShiftDown()); // with Shift the stage moves sideways, so this does too
 	Board->Move(HandAt(Geometry, Event), Event.IsAltDown(), Event.IsShiftDown());
 	return FReply::Handled().CaptureMouse(AsShared());
 }
 
 FKey SPlanPicture::LetGo()
 {
-	const FKey Its = Button.IsValid() ? Button : Expected;
+	const bool bHeld = Button.IsValid();
+	const FKey Its = bHeld ? Button : Expected;
 	Expected = FKey();
-	if (Button.IsValid()) FSlateApplication::Get().ReleaseAllPointerCapture(); // OnMouseCaptureLost does the rest
+	if (!bHeld) return Its;
+	Drop();
+	FSlateApplication::Get().ReleaseAllPointerCapture();
 	return Its;
+}
+
+void SPlanPicture::Drop()
+{
+	Button = FKey();
+	Board->Cancel();
 }
 
 FReply SPlanPicture::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
@@ -231,7 +245,7 @@ FReply SPlanPicture::OnMouseButtonUp(const FGeometry& Geometry, const FPointerEv
 FReply SPlanPicture::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	if (bDeaf) return FReply::Handled();
-	if (Expected.IsValid()) return Join(Event);
+	if (!HasMouseCapture() && Join(Event).IsEventHandled()) return FReply::Handled().CaptureMouse(AsShared());
 	Board->Move(HandAt(Geometry, Event), Event.IsAltDown(), Event.IsShiftDown());
 	return FReply::Handled();
 }
@@ -242,11 +256,7 @@ void SPlanPicture::OnMouseLeave(const FPointerEvent& Event)
 	if (!Button.IsValid() && !bDeaf) Board->Leave();
 }
 
-void SPlanPicture::OnMouseCaptureLost(const FCaptureLostEvent& Event)
-{
-	Button = FKey();
-	Board->Cancel();
-}
+void SPlanPicture::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Drop(); }
 
 FReply SPlanPicture::OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)
 {

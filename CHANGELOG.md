@@ -1,0 +1,45 @@
+# Change log
+
+What changed for people who use the Why Not stage as an app, newest version first. The files are on the [releases page](https://github.com/trueter/stage-simulator/releases).
+
+Whoever changes something that a user of the app notices adds a line under "Not released yet", in the same pull request. For a release, those lines move under its number and date.
+
+## Not released yet
+
+- The app says when there is a newer version, with a button to download it. It asks GitHub once after the start, never while light data arrives, and changes nothing by itself.
+- The help is as wide as its longest line, so nothing is cut off in a window of 1280 x 720.
+- The code is under the [MIT license](LICENSE). [NOTICE.md](NOTICE.md) says what it leaves out.
+
+## 0.1.1, 26 December 2026
+
+**New**
+
+- People dance around the stage, up to 110, depending on the time of day. Cats with rainbows and bunnies run between them. Two sliders under Time of day (T) change how many.
+- Four symbols burn in the sky, and a wooden heart burns on the playa. The button Fire switches them, and More views has a view of each.
+- Light settings: brightness, speed and patterns for the light demos. They do nothing to live light data.
+- The laser can turn, one way or the other.
+- Play Dune, in the panel of the demo flight: sandworms. And a Moop level under Time of day.
+- While the help is open (H), the version stands at the bottom left.
+- Agents can use all of this over MCP too, except the Moop level, which does nothing.
+
+**Repaired**
+
+- The stage has the right size in windows that are not 16:9. Before, it was drawn too large on many screens.
+- G in the middle of a drag no longer stops the turning.
+- Back from the 3D drawing, the camera stays where you have turned it.
+- A drag by an agent goes on while another program is active.
+
+**Known**
+
+- Mac: started in full screen while the screen is locked, the app hangs. 0.1.0 does the same.
+
+## 0.1.0, 25 December 2026
+
+The first release, for Macs with an Apple chip and for Windows.
+
+- Receives sACN and Art-Net. Without light data it plays the light demos of the stage page.
+- Sky, sun and mountains for every hour, the streets and the dry grass of the plain
+- Laser, disco balls, candles, and the video on the tent
+- The demo flight through a whole day
+- Plan mode: the measured drawing, where you can measure too
+- Control by AI agents over MCP, off until you allow it
