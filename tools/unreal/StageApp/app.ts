@@ -4,6 +4,8 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
+import { aboutLight, channelsOf, channelText, outline } from '@stage/core'
+import type { Fixture } from '@stage/core'
 import { channelMap, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
 import type { ListedLight } from '../../bridge/light-list.ts'
@@ -40,6 +42,15 @@ export function runsOf(fixtures: ListedLight[]) {
   return { runs, size: out }
 }
 
+/** Every light as the panel Fixtures shows it, in light-list order, see Source/StageApp/Fixtures.h. along: the corners of its line. */
+export function fixturesData(fixtures: Fixture[]) {
+  let out = 0
+  return fixtures.map(f => {
+    const its = { id: f.id, name: f.label, group: f.group, strip: f.run ?? '', about: aboutLight(f), channels: channelText(f), laser: f.kind === 'laser', out, pixels: f.kind === 'line' ? f.px : 1, at: channelsOf(f).map(c => [c.universe, c.from, c.to]), along: outline(f).map(p => p.toArray().map(v => +v.toFixed(3))) }
+    out += f.channels; return its
+  })
+}
+
 export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
   const { built, patch } = await lightList('afrikaburn-2027', 'why-not'), fixtures = patch.fixtures as (ListedLight & { kind: string })[]
   const { live, exposure, candelaPerUnit } = JSON.parse(fs.readFileSync(path.join(here, '../StageTest/Scene/scene.json'), 'utf8'))
@@ -63,7 +74,7 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
     return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: v.home ?? [0, 0, 0], hide: [...new Set(built.meshes.filter(m => v.hide?.includes(m.group)).map(m => m.name))] }
   }
   const views = VIEW_KEYS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEW_KEYS.includes(name)).map(viewOf)
-  return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
+  return { settings, size, runs, fixtures: fixturesData(built.fixtures), picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
 }
 
 /** What the light programs want to know about every pixel, one entry for each light. */

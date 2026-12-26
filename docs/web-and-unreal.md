@@ -40,6 +40,7 @@ Each of the two has its own job.
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
 | Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
 | Cats and bunnies: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
+| Fixtures: smaller points | The chosen light shines white itself | A white line over the picture marks it, and the panel says whether light data arrives for this light | In the app a light is made of materials that all lights share. Only the app sees each universe by itself |
 | What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
 | Debug view in a small window | Leaves out the list of events | Shows everything | A phone has no room for it |
 
@@ -49,10 +50,9 @@ The project lead agreed to these proposals on 27 December 2026. The work is a gu
 
 | | What | Web page | Unreal app | Agreed | Work |
 | --- | --- | --- | --- | --- | --- |
-| 4 | Fixtures: search a light, tap it, show it alone, run a pixel along it | Yes | Only for agents, in part (`find_lights`, `set_light_colours`) | **Bring to the app.** It helps most where MadMapper is connected: which light is this, and does its data arrive? | Large |
 | 5 | Setup: change sizes, show and hide parts | Yes | No | **Split it.** Show and hide parts comes to the app. Changing sizes stays on the page, because the app's stage is built beforehand | Medium |
 | 6 | Favourites, pictures on the views and light programs | Yes | Names only | **Split it.** Favourites come to the app. Pictures stay on the page, where people choose without knowing the names | Medium |
 | 10 | Less motion, if the computer asks for it | The camera does not fly, lights stand still at first, one flash a second at most | No difference | **Bring to the app**, except that light data from MadMapper always plays as it arrives | Medium |
 | 12 | Glow round the laser in the haze | Yes | No | **Bring to the app**, if it costs no more than 2 frames a second on the Mac. If it does, list it as meant to be different | Medium |
 
-**Order:** first what helps with the light show (4, 5), then the rest (6, 10, 12).
+**Order:** first what helps with the light show (5), then the rest (6, 10, 12).

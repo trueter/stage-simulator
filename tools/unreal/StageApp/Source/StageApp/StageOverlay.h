@@ -62,6 +62,10 @@ public:
 	/** The figures of Control and R, also while they are hidden. */
 	const FText& SpeedNow() const { return Speed; }
 	const FString& ViewNow() const { return ViewName; }
+	/** Chooses a light by its number in the light list, or none with -1. */
+	void ChooseLight(int32 Number);
+	/** Turns the camera towards the light that is chosen. */
+	void LookAtLight();
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
 	/** Shows the buttons, which go when nobody touches anything for a while. */
@@ -108,6 +112,10 @@ private:
 	TSharedRef<SWidget> Help();
 	/** Says that there is a newer version, with a way to get it. */
 	TSharedRef<SWidget> News();
+	/** The light that is chosen, while its panel is closed, and what is dark because of it. */
+	TSharedRef<SWidget> Tag();
+	/** The light that shows at a place of the window, or -1. */
+	int32 LightAt(const FGeometry& Geometry, const FVector2D& Screen) const;
 	void Go(int32 Number);
 	/** Some views belong to an hour of the night. */
 	void TakeHour(const FStageView& View, bool bAtOnce);
@@ -131,11 +139,14 @@ private:
 	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TSharedPtr<class SLivePanel> Live;
+	TSharedPtr<class SFixturesPanel> Fixtures;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
 	FSlateBrush StillBrush;
 	FDelegateHandle Captured;
 	TSet<FKey> Held;
 	FKey Dragging, Expected; // the button that moves the camera, and the one that will, because the hand came from plan mode with it down
+	FVector2D Touched = FVector2D::ZeroVector; // on the screen, where the button went down
+	bool bTaps = false; // it has hardly moved since
 	FFrameLog DropLog;
 	FString ViewName;
 	uint32 PicksAtStart = 0; // of light demos: if it is still the same, nobody has picked one yet
@@ -146,7 +157,7 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bMore = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bFixtures = false, bMore = false;
 };
 
 /** Between a window and the whole screen. */

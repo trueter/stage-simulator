@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Fixtures.h"
 #include "LightReceiver.h"
 
 struct FStageView
@@ -42,6 +43,8 @@ struct FStageData
 	int32 Size = 0, Wide = 0, Tall = 0;
 	std::vector<Stage::Run> Runs;
 	TArray<FStageDots> Dots;
+	std::vector<Stage::Fixture> Fixtures; // in the order of the light list, which the channels of a frame have too
+	TArray<TArray<FVector>> Along;      // for each of them the corners of its line, or the one place where it is
 	TArray<FStageLight> Lights;
 	TArray<FStageView> Views, MoreViews; // the first nine have keys
 	FString Marker;                     // what stands over the stage in a high view

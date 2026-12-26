@@ -104,6 +104,16 @@ void AStageCamera::Join(const FStageView& Place)
 	GoTo(View, true);
 }
 
+void AStageCamera::LookAt(const FVector& Place, double Closest)
+{
+	FStageView View = Now();
+	const FVector Way = View.At - Place;
+	if (Way.Size() < Closest) View.At = Place + Way.GetSafeNormal(UE_SMALL_NUMBER, FVector(0, 1, 0)) * Closest;
+	View.Look = Place;
+	View.Hide = Away;
+	GoTo(View);
+}
+
 /** Takes away what would be in the way, such as the tent from above, until the next view. */
 void AStageCamera::Hide(const TArray<FString>& Names)
 {

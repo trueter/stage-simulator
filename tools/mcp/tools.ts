@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server'
 import { channelText, findFixtures, readings } from '@stage/core'
 import type { Fixture } from '@stage/core'
-import { FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
+import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
 import { ask, Closed, start } from './app.ts'
@@ -35,6 +35,13 @@ export function colourRuns(st: Built, colours: Colouring[]) {
   }
   if (!count) throw new Error('These lights have fewer pixels than that.')
   return { runs, size, count }
+}
+
+/** The one light that an id or a search means. */
+export function oneLight(st: Built, text: string): Fixture {
+  const found = st.fixtures.filter(f => f.id === text.trim()), all = found.length ? found : lightsFor(st, text)
+  if (all.length !== 1) throw new Error(all.length ? `${all.length} lights fit "${text}", such as ${all.slice(0, 5).map(f => f.id).join(', ')}. Name one by its id.` : `No light fits "${text}". find_lights shows what there is.`)
+  return all[0]
 }
 
 /** The points of a light, or a place as it is. */
@@ -216,6 +223,15 @@ export function addTools(server: McpServer) {
   }, ({ colours, others_off }) => answer(async () => {
     const { runs, size, count } = colourRuns(await stage(), colours); await ask('colours', { runs, size, keep: !others_off }); return say(`${count} lights have a new colour.`)
   }))
+  server.registerTool('check_light', {
+    description: 'Chooses one light in the app, as the panel Fixtures does, to check the patch: shows it alone, runs a white pixel along it, turns the camera to it, and says whether light data arrives for its universes. A line marks it in the window, which take_picture shows only with the buttons. Give no light to change the check of the one that is chosen. The check lies on top of the demo or the light data until light is "none". This only changes the picture: nothing is sent to real lights.',
+    inputSchema: z.object({
+      light: z.string().optional().describe('The id of a light, or words that fit only one, as for find_lights. "none" ends the check'),
+      alone: z.enum(['nothing', 'light', 'group']).optional().describe('What stays on while everything else is dark. nothing: no light goes dark'),
+      chase: z.boolean().optional().describe('Runs one white pixel along the light, or along its group while that shows alone'), pixels_per_second: z.number().min(CHASE.min).max(CHASE.max).optional().describe(`How fast it runs, ${CHASE.usual} at first`),
+      look: z.boolean().optional().describe('Turns the camera to it from where it stands'),
+    }).refine(o => Object.values(o).some(v => v !== undefined), 'Say what to check'), annotations: CHANGES,
+  }, ({ light, alone, chase, pixels_per_second: pace, look }) => answer(async () => say(await ask('fixture', { light: light === undefined ? undefined : light.trim().toLowerCase() === 'none' ? '' : oneLight(await stage(), light).id, alone, chase, pace, look }))))
   server.registerTool('pause', { description: 'Pauses the scene, so that the graphics chip has nothing to do, or goes on.', inputSchema: z.object({ on: z.boolean().describe('true pauses, false goes on') }), annotations: CHANGES },
     input => answer(async () => { await ask('pause', input); return say(input.on ? 'Paused.' : 'Goes on.') }))
   server.registerTool('log_slow_frames', {

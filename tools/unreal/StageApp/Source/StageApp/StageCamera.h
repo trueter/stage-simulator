@@ -28,6 +28,8 @@ public:
 	void Put(const FStageView& View);
 	/** Is at once where a hand has moved the drawing of plan mode to. What the view hides stays hidden. */
 	void Join(const FStageView& Place);
+	/** Turns towards a place from where it stands, but no closer to it than that. What the view hides stays hidden. */
+	void LookAt(const FVector& Place, double Closest);
 	/** All in shares of the height of the window. */
 	void Turn(const FVector2D& By);
 	void Move(const FVector2D& By);

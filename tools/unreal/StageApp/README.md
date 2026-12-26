@@ -28,6 +28,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | Space, or Demo flight | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. The button opens its panel, which also has Play Dune, for [the sandworms](#the-sandworms) |
 | L, or the button Laser | Opens the panel for [the laser](#the-laser): on or off, pattern, colour and how it moves |
 | Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
+| Fixtures, or a click on a light | [Checks one light](#checking-the-patch): its address, only this one, a pixel that runs along it, and whether its light data arrives |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
@@ -53,6 +54,18 @@ It opens in 3D, from the place where the camera is, and everything lies at the s
 
 A click on a number or on a line of the list opens its card. The real size, typed there, becomes part of a text for a message: Copy corrections. Measurements and corrections stay in `Saved/Plan.txt` on this computer. The stage is not drawn meanwhile and its light stands still.
 
+## Checking the patch
+
+For the question "which light is this, and does its data arrive?". It does the same as the tab Fixtures of the stage page.
+
+- Click a light on the stage, or search for it in the panel Fixtures: by name, `u12` for a universe, `ch 100` for a channel, or `12.100` for both. A white line marks it, also through what stands in front of it.
+- **Light data** says whether anything arrives for the universes of this light, and which one is missing.
+- **Only this light**, or only its group, turns everything else dark, the laser and the picture on the tent too.
+- **Pixel chase** runs one white pixel along it, 1 to 60 pixels a second, and says its universe and channels.
+- **Look at it** turns the camera there.
+
+All of it lies on top of the light demo or the light data and changes only the picture: nothing is sent to a light. The addresses are the suggestions of the light list. Agents have `find_lights` and `check_light`. `Source/StageApp/Fixtures.h` does the searching and checking, and `fixtures.test.ts` compares it with the page's `find.ts` and `check.ts`.
+
 ## Agents
 
 AI agents such as Claude Code can use the running app through an MCP server, `tools/mcp`. For example: "Show me the booth at sunset with only the pyramids lit."
@@ -61,6 +74,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, a box at the bottom left says so, in plan mode at the bottom in the middle. Its Stop button takes the access away, as Control and K does.
 3. The agent says who it is, what it wants and in which steps. The box shows that, the step it is at, and what it does right now.
 
+| `check_light` | [One light](#checking-the-patch): alone, with a pixel that runs along it, and whether its light data arrives |
 | Tool | What it does |
 | --- | --- |
 | `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |

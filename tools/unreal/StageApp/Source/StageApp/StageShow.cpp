@@ -36,6 +36,7 @@ AStageShow::AStageShow()
 void AStageShow::Begin(const FStageData& InData)
 {
 	Data = &InData;
+	Checks.Begin(Data->Fixtures);
 
 	Leds = UTexture2D::CreateTransient(Data->Wide, Data->Tall, PF_B8G8R8A8, TEXT("LEDs"));
 	Leds->SRGB = true;
@@ -118,15 +119,17 @@ void AStageShow::Tick(float Seconds)
 	if (bPlayed && Looks.Picks() != PatternPicks) PlayLive(false); // somebody picked a pattern, and takes over
 	Looks.Follow(bPlayed ? Playing.Bpm : 0);
 	Looks.Send(*Player);
+	bool bAgain = Checks.Tick(Seconds);
 	if (Receiver->Newest(Newest))
 	{
 		PlayLive(false);
 		if (!bLive) Player->Play(-1);
 		bLive = true;
 		bPainted = false;
-		Show(Newest);
+		bAgain = true;
 	}
-	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing, Hears)) Show(Newest);
+	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing, Hears)) bAgain = true;
+	if (bAgain) Show(Newest);
 	for (const Stage::DemoPlayer::Event& One : Player->Events())
 	{
 		if (Happened.Num() >= 7) Happened.RemoveAt(0);
@@ -252,9 +255,48 @@ void AStageShow::Pause(bool bOn)
 	if (Player && !bLive) Player->Play(bOn ? -1 : Choice);
 }
 
-void AStageShow::Show(const std::vector<uint8_t>& Frame)
+FText AStageShow::DataSays() const
+{
+	const Stage::Fixture* Its = Checks.Its();
+	if (!Its || !Receiver) return FText();
+	if (!IsDataArriving()) return LOCTEXT("NoData", "None arrives now.");
+	FString Missing;
+	int32 Gone = 0;
+	for (const Stage::ChannelsOf& One : Its->At)
+	{
+		if (Receiver->Arrives(One.Universe)) continue;
+		Missing += (Gone++ ? TEXT(", ") : TEXT("")) + FString::FromInt(One.Universe);
+	}
+	if (!Gone) return LOCTEXT("ItsData", "Arrives for this light.");
+	return FText::Format(Gone == int32(Its->At.size()) ? LOCTEXT("OthersData", "Arrives, but not for this light. Missing: universe {0}.") : LOCTEXT("PartData", "Arrives for a part of it. Missing: universe {0}."), FText::FromString(Missing));
+}
+
+FText AStageShow::ChaseSays() const
+{
+	const Stage::LightCheck::Place Now = Checks.Now();
+	if (Now.Light < 0) return FText();
+	const Stage::Fixture& Its = Data->Fixtures[size_t(Now.Light)];
+	const FString Where = FString::Printf(TEXT("ixel %d of %d: universe %d, channels %d to %d"), Now.Pixel + 1, Its.Pixels, Now.Universe, Now.Channel, Now.Channel + 2);
+	return FText::FromString(Checks.ShownAlone() == Stage::LightCheck::Alone::Group ? FString(UTF8_TO_TCHAR(Its.Name.c_str())) + TEXT(", p") + Where : TEXT("P") + Where);
+}
+
+FText AStageShow::CheckSays() const
+{
+	if (!Checks.IsOn()) return FText();
+	const Stage::Fixture* Its = Checks.Its();
+	const FText What = FText::FromString(UTF8_TO_TCHAR((Checks.ShownAlone() == Stage::LightCheck::Alone::Group ? Its->Group : Its->Name).c_str()));
+	return FText::Format(Checks.IsChasing() ? LOCTEXT("Chases", "Pixel chase: {0}") : LOCTEXT("Alone", "Only: {0}"), What);
+}
+
+void AStageShow::Show(const std::vector<uint8_t>& Plain)
 {
 	const double Began = FPlatformTime::Seconds();
+	if (Checks.IsOn())
+	{
+		Checked = Plain;
+		Checks.Apply(Checked);
+	}
+	const std::vector<uint8_t>& Frame = Checks.IsOn() ? Checked : Plain;
 	const int32 Pitch = Data->Wide * 4;
 	uint8* Picture = static_cast<uint8*>(FMemory::MallocZeroed(Pitch * Data->Tall));
 	for (const FStageDots& D : Data->Dots)

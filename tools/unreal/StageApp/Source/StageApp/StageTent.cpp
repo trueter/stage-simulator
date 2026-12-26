@@ -52,6 +52,7 @@ void AStageTent::SetBright(double Value) { Wanted = FMath::Clamp(Least + FMath::
 
 FText AStageTent::Dark() const
 {
+	if (Show.IsValid() && Show->Check().HidesTent()) return LOCTEXT("Checking", "Dark while some lights show alone");
 	if (!Show.IsValid() || !Show->OnTent()) return LOCTEXT("NoDemo", "None now, as only the light demos bring one");
 	if (Sky.IsValid() && Sky->Light().Night <= Dusk) return LOCTEXT("Day", "It shows when it gets dark");
 	return FText();

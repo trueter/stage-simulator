@@ -1,7 +1,7 @@
 // The page's own parts, in plain HTML: the same frame for every stage. The viewer fills in the buttons and hides what a stage does not have.
 // Round the picture: title and clock at the top left, a free corner at the top right, full screen at the bottom left, play buttons at the bottom right. Extras add to the corner and the play buttons.
 import { wordsOf } from '@stage/core'
-import { LASER_RANGES, LIGHT_RANGES, TEMPO, TENT_RANGE } from '@stage/lights'
+import { CHASE, LASER_RANGES, LIGHT_RANGES, TEMPO, TENT_RANGE } from '@stage/lights'
 import type { EventDefinition, StageDefinition, Words } from '@stage/core'
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -47,7 +47,7 @@ ${laserSlider('Beams', 'beams', 14)}${laserSlider('Spread', 'spread', 70)}${lase
 <section id="p-patch" inert hidden><div id="find"><input type="search" id="q" placeholder="Name, u12, ch 100 or 12.100" aria-label="Find a light by its name, universe or channel" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><output id="found" for="q"></output></div>
 <div id="pick" hidden><div id="pk-top"><b id="pk-name"></b><button id="pk-prev" aria-label="Light before">${icon('<path d="m15 5-7 7 7 7"/>')}</button><button id="pk-next" aria-label="Light after">${icon('<path d="m9 5 7 7-7 7"/>')}</button><button id="pk-x" aria-label="Clear the selection">${icon('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div><dl id="pk-facts"></dl>
 <div class="chips" id="pk-do"><button id="pk-one" aria-pressed="false">Only this light</button><button id="pk-group" aria-pressed="false"></button><button id="pk-chase" aria-pressed="false">Pixel chase</button><button id="pk-look">Look at it</button></div>
-<div id="pk-run" hidden>${slider('Pixels', 'pk-pace', 60, 1, 8, { min: 1, unit: ' a s' })}<p id="pk-at"></p></div></div>
+<div id="pk-run" hidden>${slider('Pixels', 'pk-pace', CHASE.max, 1, CHASE.usual, { min: CHASE.min, unit: ' a s' })}<p id="pk-at"></p></div></div>
 <details id="livebox"><summary>Live light data<small id="live-is" role="status"></small></summary><label class="sw"><input type="checkbox" id="live-on"> Show what the bridge receives</label><p id="live-text"></p><label class="sl" id="live-where">Port <input type="number" id="live-port" min="1" max="65535" step="1" inputmode="numeric"></label><p>For Art-Net and sACN from MadMapper or a lighting desk. The page only listens. The laser and the tent video are not part of the light data and stay off meanwhile.</p></details>
 <div id="rows"></div><p>What you check here changes only this page. Nothing is sent to a light.</p></section>
 <section id="p-setup" inert hidden><div class="chips" id="setup"></div>

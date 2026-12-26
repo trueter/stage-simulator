@@ -367,6 +367,42 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		FireStatus(Out);
 		return FString();
 	});
+	On(TEXT("fixture"), TEXT("Checking a light"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
+		using Stage::LightCheck;
+		static const TCHAR* const Alones[] = {TEXT("nothing"), TEXT("light"), TEXT("group")}; // in the order of LightCheck::Alone
+		LightCheck& Check = Show->Check();
+		int32 Light = Check.Light(), Only = INDEX_NONE;
+		FString Wanted;
+		bool bIt = false;
+		double Pace = 0;
+		if (Ask.TryGetStringField(TEXT("light"), Wanted))
+		{
+			const std::string Id = TCHAR_TO_UTF8(*Wanted);
+			Light = -1;
+			for (size_t I = 0; I < Data.Fixtures.size(); I++)
+				if (Data.Fixtures[I].Id == Id) Light = int32(I);
+			if (Light < 0 && !Wanted.IsEmpty()) return FString::Printf(TEXT("This app has no light \"%s\". It may be older than the light list: build it again"), *Wanted);
+		}
+		if (Ask.TryGetStringField(TEXT("alone"), Wanted))
+		{
+			for (int32 I = 0; I < UE_ARRAY_COUNT(Alones); I++)
+				if (Wanted == Alones[I]) Only = I;
+			if (Only == INDEX_NONE) return FString(TEXT("The light, its group or nothing can show alone"));
+		}
+		const bool bChase = Ask.TryGetBoolField(TEXT("chase"), bIt);
+		if (Light < 0 && (Only > 0 || (bChase && bIt) || Ask.HasField(TEXT("look")))) return FString(TEXT("Name a light first"));
+		if (bChase && bIt && Data.Fixtures[size_t(Light)].bLaser) return FString(TEXT("The laser has no pixels"));
+		ToStage();
+		Overlay->ChooseLight(Light);
+		if (Only != INDEX_NONE) Check.ShowAlone(LightCheck::Alone(Only));
+		if (bChase) Check.Chase(bIt);
+		if (Ask.TryGetNumberField(TEXT("pace"), Pace)) Check.SetPace(Pace);
+		if (Ask.TryGetBoolField(TEXT("look"), bIt) && bIt) Overlay->LookAtLight();
+		FixtureStatus(Out);
+		return FString();
+	});
 	On(TEXT("update"), TEXT("Looking for a new version"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		bool bHide = false, bGo = false;
@@ -523,7 +559,7 @@ void FStageControl::Answer(const Stage::ControlDoor::Question& Q)
 	}
 	if (!Says.IsEmpty())
 	{
-		for (const TCHAR* Field : {TEXT("view"), TEXT("name"), TEXT("key"), TEXT("code")}) // "Moving the camera: Crowd"
+		for (const TCHAR* Field : {TEXT("view"), TEXT("name"), TEXT("key"), TEXT("code"), TEXT("light")}) // "Moving the camera: Crowd"
 		{
 			FString More;
 			if (Ask->TryGetStringField(Field, More) && !More.IsEmpty()) Says += TEXT(": ") + More.Left(LongestWords);
@@ -647,6 +683,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	FlightStatus(Out);
 	DuneStatus(Out);
 	FireStatus(Out);
+	FixtureStatus(Out);
 	UpdateStatus(Out);
 	PlanStatus(Out);
 
@@ -678,7 +715,7 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	if (!Laser.IsValid() || !Laser->IsThere()) return;
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
-	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->Check().HidesLaser() ? TEXT("Dark while other lights show alone, see check_light") : Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
 	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread, tilt and rotation now. Those here come back when it ends, or when somebody changes one"));
 	const int32 Shown = Laser->PatternNow();
 	Its->SetStringField(TEXT("shows"), Shown < 0 ? FString(TEXT("nothing")) : Laser->Patterns()[Shown].ToString());
@@ -691,6 +728,28 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	Its->SetArrayField(TEXT("patterns"), Patterns);
 	Its->SetArrayField(TEXT("colours"), Colours);
 	Out.SetObjectField(TEXT("laser"), Its);
+}
+
+/** Only while a light is chosen. */
+void FStageControl::FixtureStatus(FJsonObject& Out) const
+{
+	const Stage::Fixture* Light = Show.IsValid() ? Show->Check().Its() : nullptr;
+	if (!Light) return;
+	const Stage::LightCheck& Check = Show->Check();
+	const auto Text = [](const std::string& Words) { return FString(UTF8_TO_TCHAR(Words.c_str())); };
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetStringField(TEXT("id"), Text(Light->Id));
+	Its->SetStringField(TEXT("name"), Text(Light->Name));
+	Its->SetStringField(TEXT("group"), Text(Light->Group));
+	Its->SetStringField(TEXT("channels"), Text(Light->Channels));
+	Its->SetStringField(TEXT("lightData"), Show->DataSays().ToString());
+	Its->SetStringField(TEXT("showsAlone"), Check.ShownAlone() == Stage::LightCheck::Alone::Light ? TEXT("light") : Check.ShownAlone() == Stage::LightCheck::Alone::Group ? TEXT("group") : TEXT("nothing"));
+	if (Check.IsChasing())
+	{
+		Its->SetNumberField(TEXT("pixelsPerSecond"), Check.Pace());
+		Its->SetStringField(TEXT("chase"), Show->ChaseSays().ToString());
+	}
+	Out.SetObjectField(TEXT("fixture"), Its);
 }
 
 void FStageControl::TentStatus(FJsonObject& Out) const

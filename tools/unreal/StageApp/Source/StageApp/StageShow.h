@@ -40,7 +40,7 @@ public:
 	/** The frame that shows now. */
 	const std::vector<uint8_t>& Shown() const { return Newest; }
 	/** What the light demo projects on the tent, or null if none plays. Light data has nothing for it. */
-	const Stage::Tent* OnTent() const { return bLive || Choice < 0 ? nullptr : &Video; }
+	const Stage::Tent* OnTent() const { return bLive || Choice < 0 || Checks.HidesTent() ? nullptr : &Video; }
 	/** What was picked last, or -1. */
 	int32 Picked() const { return Choice; }
 	/** How often something was picked: whoever picked something can see that somebody else did since. */
@@ -80,6 +80,15 @@ public:
 	bool bDebugs = false;
 	/** The steady light to walk and work by shows. The laser is dark meanwhile, as on the stage page. */
 	bool IsSafeLight() const { return bPlayed && Playing.Safe > 0; }
+	/** The light that somebody checks, and what of it shows, on top of everything else. */
+	Stage::LightCheck& Check() { return Checks; }
+	const Stage::LightCheck& Check() const { return Checks; }
+	/** Whether light data arrives for that light, for people. Empty if none is chosen. */
+	FText DataSays() const;
+	/** Where the pixel is that runs along it, for people. */
+	FText ChaseSays() const;
+	/** What is dark or runs because of it, for people, or empty. */
+	FText CheckSays() const;
 	/** Why some of that has nothing to do now, for people, or empty. */
 	FText LookNote() const;
 	/** Leaves the light as it is until it is called with false. */
@@ -99,14 +108,15 @@ public:
 	FString Shader() const;
 
 private:
-	void Show(const std::vector<uint8_t>& Frame);
+	void Show(const std::vector<uint8_t>& Plain);
 
 	const FStageData* Data = nullptr;
 	TUniquePtr<Stage::Receiver> Receiver;
 	TUniquePtr<Stage::DemoPlayer> Player;
 	TUniquePtr<Stage::SoundIn> Sound; // hands what it hears to the Player, so it ends first
 	TUniquePtr<Stage::LinkIn> Link;   // the same
-	std::vector<uint8_t> Newest;
+	std::vector<uint8_t> Newest, Checked; // what plays or arrives, and the same with the check on top
+	Stage::LightCheck Checks;
 	Stage::Tent Video;
 	Stage::LiveNow Playing;
 	Stage::Heard Hears;
