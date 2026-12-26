@@ -1,4 +1,4 @@
-// The animals that run about between the people, such as cats with a rainbow behind them. Only the app has them, not the page. animals.ts draws them.
+// The animals that are about between the people, such as cats that fly with a rainbow behind them. Only the app has them, not the page. animals.ts draws them.
 // Knows nothing about Unreal, so Tests/animals.cpp can let them run. Shaders/Animals.ush bends a shape by the table that comes out of here.
 // Places are as on the page: metres, x to the audience's right, y up, z towards the audience. An animal looks towards -z until it turns.
 #pragma once
@@ -7,13 +7,13 @@
 
 namespace Stage
 {
-/** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 the joints from Pitch to FootUp of the last foot, 4 the light of their LEDs, 5 ears and tail, 6 top, 7 bottom, 8 fur, 9 detail, 10 extra, 13 place, turn and size, and in 11, 12, 14 and 15 the way that the rainbow takes, eight places on the ground from the animal backwards. The last number of 6 says how the rainbow hops. 4 and 13 are as for the people, whose shadow under the feet they share. */
-static constexpr int AnimalsMost = 16, AnimalCells = 16, AnimalTrail = 8;
+/** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 the joints from Pitch to FootUp of the last foot, 4 the light of their LEDs, 5 ears and tail, 6 top, 7 bottom, 8 fur, 9 detail, 10 extra, 13 place, turn and size, and in 11, 12, 14 and 15 the way that the rainbow takes, eight places from the animal backwards, whose heights are in 16 and 17. The last number of 6 says how the rainbow hops, that of 7 how many metres above the ground the animal is, and that of 8 is 1 if its feet go where its body goes, as in the air. 4, 7 and 13 are as for the people, whose shadow under the feet they share. */
+static constexpr int AnimalsMost = 16, AnimalCells = 18, AnimalTrail = 8;
 
-enum class AnimalStep { Trot, Hop };
-enum class AnimalDance { Knead, Beckon, Circle, Leap, Sit, Twist };
+enum class AnimalStep { Trot, Hop, Fly };
+enum class AnimalDance { Knead, Beckon, Circle, Leap, Sit, Twist, Float, Swing };
 
-/** Angles in radians, lengths in metres for an animal of size 1. The feet are front left, front right, back left and back right, and stay where they are told to, whatever the body does. */
+/** Angles in radians, lengths in metres for an animal of size 1. The feet are front left, front right, back left and back right, and stay where they are told to, whatever the body does. Only those of an animal that flies go along with it. */
 struct AnimalPose
 {
 	enum { Pitch, Roll, Lift, Squash, Nod, Turn, Tilt, EarsBack, FootZ, FootUp, EarLeft = 16, EarRight, TailUp, TailSwing, Spin, Joints };
@@ -85,6 +85,18 @@ public:
 			J[P::EarLeft] = .3 + .5 * Up1(S); J[P::EarRight] = .3 + .5 * Up1(-S);
 			break;
 		}
+		case AnimalDance::Float: // treads the air, up on every beat, and its head comes after
+		{
+			J[P::Lift] = .045 * Bob; J[P::Pitch] = .05 * std::sin(T * Pi * 2); J[P::Roll] = .1 * Slow; J[P::Nod] = -.1 * std::cos(T * Pi * 2 - .9); J[P::Tilt] = .12 * S; J[P::EarsBack] = .1; J[P::TailUp] = -.2 + .1 * Bob;
+			for (int I = 0; I < 4; I++) Tread(J, I, T);
+			break;
+		}
+		case AnimalDance::Swing: // rocks like a boat
+		{
+			J[P::Lift] = .1 * std::abs(Slow) - .05; J[P::Pitch] = .34 * std::sin(T * Pi * .5 + .8); J[P::Roll] = .16 * S; J[P::Nod] = -.6 * J[P::Pitch]; J[P::Turn] = .2 * S; J[P::EarsBack] = .15; J[P::TailUp] = -.2 - J[P::Pitch];
+			for (int I = 0; I < 4; I++) Tread(J, I, T * .5);
+			break;
+		}
 		default: // kneads the ground with its front paws
 			J[P::Lift] = -.015 + .015 * Bob; J[P::Roll] = .07 * S; J[P::Nod] = .1 * Bob; J[P::Tilt] = .17 * S; J[P::Turn] = .3 * std::sin(T * .5 + K * 6); J[P::TailUp] = .15;
 			J.Foot(0, -.05 * Up1(S), .11 * Up1(S)); J.Foot(1, -.05 * Up1(-S), .11 * Up1(-S));
@@ -94,7 +106,7 @@ public:
 	}
 
 	/** Metres from one step with a foot to the next one with the same. V: metres a second. */
-	static double Stride(AnimalStep Step, double V) { return Step == AnimalStep::Trot ? .32 + .16 * V : .5 + .22 * V; }
+	static double Stride(AnimalStep Step, double V) { return Step == AnimalStep::Trot ? .32 + .16 * V : .5 + .22 * V; } // in the air it only says how fast the feet go
 
 	/** Phase: of the step, 1 for each. Long: the stride, for an animal of size 1. A foot on the ground goes back as fast as the animal goes ahead, so it does not slide. */
 	static AnimalPose Walk(AnimalStep Step, double Phase, double Long)
@@ -104,6 +116,13 @@ public:
 		const double Down = bTrots ? .5 : .35; // so much of a step a foot is on the ground
 		constexpr double Trots[] = {0, .5, .5, 0}, Hops[] = {.2, .24, 0, .02};
 		AnimalPose J;
+		if (Step == AnimalStep::Fly)
+		{
+			const double Goes = std::sin(Phase * Pi * 2);
+			for (int I = 0; I < 4; I++) Tread(J, I, Phase);
+			J[P::Lift] = .018 * Goes; J[P::Pitch] = .03 * std::cos(Phase * Pi * 2); J[P::Nod] = -.05 * Goes; J[P::EarsBack] = .45; J[P::TailUp] = -.45; J[P::TailSwing] = .25 * std::sin(Phase * Pi);
+			return J;
+		}
 		for (int I = 0; I < 4; I++)
 		{
 			const double At = Part(Phase + (bTrots ? Trots[I] : Hops[I]));
@@ -127,6 +146,12 @@ public:
 	}
 
 private:
+	/** The short legs of one that flies: front and back against each other, and left a little after right. Phase: 1 for each time. */
+	static void Tread(AnimalPose& J, int I, double Phase)
+	{
+		const double Way = (Phase + (I < 2 ? 0 : .5) + (I % 2 ? 0 : .12)) * Pi * 2;
+		J.Foot(I, (I < 2 ? -.045 : .045) + .075 * std::sin(Way), .055 + .03 * std::cos(Way));
+	}
 	static double Part(double V) { return V - std::floor(V); }
 	static double Up1(double V) { return std::max(0., V); }
 	/** An ear stands up for one beat and hangs down for the next. */
@@ -136,8 +161,30 @@ private:
 class Animals
 {
 public:
-	Animals(std::vector<AnimalKind> InKinds, std::vector<CrowdSpot> InSpots, double InFocusX, double InFocusZ, const CrowdMap& InMap)
-		: Kinds(std::move(InKinds)), Spots(std::move(InSpots)), FocusX(InFocusX), FocusZ(InFocusZ), Map(InMap), Herd(size_t(AnimalsMost)), Table(size_t(AnimalsMost * AnimalCells * 4)) {}
+	/** Covered: one for every cell of the walking map, and not 0 where something hangs or stands above the heads of the people, such as the tent. */
+	Animals(std::vector<AnimalKind> InKinds, std::vector<CrowdSpot> InSpots, double InFocusX, double InFocusZ, const CrowdMap& InMap, const std::vector<uint8_t>& Covered)
+		: Kinds(std::move(InKinds)), Spots(std::move(InSpots)), FocusX(InFocusX), FocusZ(InFocusZ), Map(InMap), Above(size_t(CrowdMap::Side * CrowdMap::Side), 1e3f), Herd(size_t(AnimalsMost)), Table(size_t(AnimalsMost * AnimalCells * 4))
+	{
+		// How far it is from each cell to the next one that is covered, in cells: once from the top left, once back
+		constexpr int Side = CrowdMap::Side;
+		for (size_t C = 0; C < std::min(Covered.size(), Above.size()); C++)
+			if (Covered[C]) Above[C] = 0;
+		const auto Nearer = [this](int I, int J, int DI, int DJ, float Far)
+		{
+			if (I + DI < 0 || I + DI >= Side || J + DJ < 0 || J + DJ >= Side) return;
+			float& Here = Above[size_t(J * Side + I)];
+			Here = std::min(Here, Above[size_t((J + DJ) * Side + I + DI)] + Far);
+		};
+		for (const int Way : {-1, 1})
+			for (int N = 0; N < Side * Side; N++)
+			{
+				const int C = Way < 0 ? N : Side * Side - 1 - N, I = C % Side, J = C / Side;
+				Nearer(I, J, Way, 0, 1);
+				Nearer(I, J, 0, Way, 1);
+				Nearer(I, J, Way, Way, 1.414f);
+				Nearer(I, J, -Way, Way, 1.414f);
+			}
+	}
 
 	/** Dt: seconds, 0 while time stands still. Beat: how many beats they have danced. Share: how many of them are out, from 0 to 1. People: where they are, whom they run round. EyeX, EyeY and EyeZ: the camera, which they make way for. */
 	void Update(double Dt, double Beat, double Share, const std::vector<CrowdPoint>& People, double EyeX, double EyeY, double EyeZ)
@@ -165,28 +212,41 @@ public:
 	/** Which kind an animal is. */
 	int Kind(int I) const { return I % int(Kinds.size()); }
 	CrowdPoint Place(int I) const { return {Herd[size_t(I)].X, Herd[size_t(I)].Z}; }
+	/** Metres above the ground. */
+	double High(int I) const { return Herd[size_t(I)].Y; }
 
 private:
 	struct Past
 	{
-		double Time, X, Z;
+		double Time, X, Y, Z;
 	};
 	struct Animal
 	{
 		bool bOn = false, bLeaves = false, bStays = false; // bStays: is where it wanted to go
 		double X = 0, Z = 0, GoesX = 0, GoesZ = 0, VX = 0, VZ = 0, Speed = 0, Yaw = 0, Walks = 0, Phase = 0, Grown = 0, Stay = 0, Next = 0, Mix = 1, Slow = 0;
 		double Size = 1, K = 0, Pace = 1, Lag = 0, Room = 0; // Room: metres to the nearest person when it came here
+		double Y = 0, GoesY = 0, VY = 0, Bank = 0, Long = Streams; // how high it flies, how far it leans into a turn, and how long its rainbow can be where it stays
 		double MiddleX = 0, MiddleZ = 0, Round = 0, Angle = 0; // the circle that it runs in, 0 metres wide if it doesn't
 		AnimalDance Now = AnimalDance::Knead, Was = AnimalDance::Knead;
 		std::vector<CrowdPoint> Path; // empty: none yet
 		std::vector<Past> Ways; // where its back has just been
 	};
 
-	static constexpr double Remembers = .9, Behind = .4; // seconds of its way that the rainbow is long, and metres when it stands still
+	static constexpr double Remembers = .9, Behind = .4, Streams = 1.5; // seconds of its way that the rainbow is long, metres that are added to it, and how many there are when the animal stays where it is and nothing is behind it
+	static constexpr double Under = 1, Over = 1.95, Rises = .4; // metres: so high it may fly below the tent and other things, at that height nobody is in its way, and so much higher it may be with every metre from the tent
 
 	double Chance() { return double(Seed = Seed * 16807 % 2147483647) / 2147483647; }
 	float* CellsOf(int I) { return Table.data() + I * AnimalCells * 4; }
 	const AnimalKind& KindOf(int I) const { return Kinds[size_t(Kind(I))]; }
+	bool Flies(int I) const { return KindOf(I).Step == AnimalStep::Fly; }
+	/** How high it may fly there. Things that hang begin above 1.95 m, see animals.ts, and a cat is not .9 m tall. */
+	double Ceiling(double X, double Z) const
+	{
+		const int C = CrowdMap::At(X, Z);
+		return C < 0 ? 4 : Under + Rises * std::max(0., double(Above[size_t(C)]) * CrowdMap::Cell - .9);
+	}
+	/** Low between the people, or over their heads. Below the tent it can only be low. */
+	double Height() { return Chance() < .45 ? .4 + .55 * Chance() : 2.1 + 1.1 * Chance(); }
 	bool IsFree(double X, double Z) const
 	{
 		for (const double DX : {-.3, 0., .3})
@@ -220,6 +280,12 @@ private:
 		A.Round = 0;
 	}
 
+	void Elsewhere(Animal& A, int I, const std::vector<CrowdPoint>& People)
+	{
+		Choose(A, People);
+		if (Flies(I)) A.GoesY = Height();
+	}
+
 	CrowdPoint Gate()
 	{
 		const double Way = .15 + 2.8 * Chance(), Far = 46 + 8 * Chance();
@@ -240,6 +306,7 @@ private:
 		Herd[size_t(I)] = A;
 		Animal& Here = Herd[size_t(I)];
 		Choose(Here, People);
+		if (Flies(I)) Here.GoesY = Height();
 		if (Here.GoesX > 1e5)
 		{
 			Here.GoesX = Spots[0].X;
@@ -251,6 +318,7 @@ private:
 			Here.X = From.X;
 			Here.Z = From.Z;
 			Here.Yaw = std::atan2(Here.X - Here.GoesX, Here.Z - Here.GoesZ);
+			Here.Y = Here.GoesY;
 		}
 		else // at the start they are simply there
 		{
@@ -258,6 +326,7 @@ private:
 			Here.Z = Here.GoesZ;
 			Here.Yaw = Facing(Here);
 			Here.Grown = 1;
+			Here.Y = std::min(Here.GoesY, Ceiling(Here.X, Here.Z));
 			Arrive(Here, I);
 			Here.Stay *= Chance();
 		}
@@ -285,6 +354,7 @@ private:
 		A.bStays = true;
 		A.Path.clear();
 		A.Stay = 7 + 14 * Chance();
+		if (Flies(I)) A.Stay *= .55; // it is there to fly
 		Perform(A, I);
 		A.Was = A.Now;
 	}
@@ -300,7 +370,7 @@ private:
 		A.Round = 0;
 		if (A.Now != AnimalDance::Circle) return;
 		// It runs round a place beside it, if there is room
-		const double Wide = std::min(.8, (A.Room - .35) / 2), Side = A.K < .5 ? 1 : -1;
+		const double Wide = std::min(Flies(I) ? 1.3 : .8, (A.Room - .35) / 2), Side = A.K < .5 ? 1 : -1;
 		A.MiddleX = A.X + std::cos(A.Yaw) * Wide * Side;
 		A.MiddleZ = A.Z - std::sin(A.Yaw) * Wide * Side;
 		bool bFree = Wide > .4;
@@ -354,7 +424,7 @@ private:
 			{
 				A.Slow = 0;
 				if (A.bLeaves) A.Path.clear();
-				else Choose(A, People);
+				else Elsewhere(A, I, People);
 			}
 		}
 		else
@@ -373,7 +443,7 @@ private:
 			VX += (ToX - A.X) * Pull;
 			VZ += (ToZ - A.Z) * Pull;
 			A.Stay -= Dt;
-			if (A.Stay < 0) Choose(A, People);
+			if (A.Stay < 0) Elsewhere(A, I, People);
 		}
 
 		// Round the people, each other and the camera, and never through a wall
@@ -387,10 +457,11 @@ private:
 			PushX += (DX - DZ * Aside) * F;
 			PushZ += (DZ + DX * Aside) * F;
 		};
-		for (const CrowdPoint& P : People) Avoid(P.X, P.Z, .62, A.bStays ? 2.5 : 6);
+		if (A.Y < Over)
+			for (const CrowdPoint& P : People) Avoid(P.X, P.Z, .62, A.bStays ? 2.5 : 6);
 		for (const Animal& Other : Herd)
-			if (&Other != &A && Other.bOn) Avoid(Other.X, Other.Z, .8, 3);
-		if (EyeY < 1.8) Avoid(EyeX, EyeZ, 1.1, 5);
+			if (&Other != &A && Other.bOn && std::abs(Other.Y - A.Y) < .9) Avoid(Other.X, Other.Z, .8, 3);
+		if (EyeY < A.Y + 1.8 && EyeY > A.Y - 1) Avoid(EyeX, EyeZ, 1.1, 5);
 		A.VX += (VX + PushX - A.VX) * std::min(1., Dt * 7);
 		A.VZ += (VZ + PushZ - A.VZ) * std::min(1., Dt * 7);
 		const double Limit = std::min(1., 3 / (std::hypot(A.VX, A.VZ) + 1e-3));
@@ -414,8 +485,15 @@ private:
 		}
 		A.X = X;
 		A.Z = Z;
+		if (Flies(I)) // up and down, a little like on waves. It looks ahead, to be low enough when it comes to the tent
+		{
+			const double Wave = .09 * std::sin(Time * 1.3 + A.K * 40), To = std::min(A.GoesY, std::min(Ceiling(X, Z), Ceiling(X + A.VX * .5, Z + A.VZ * .5))) + Wave;
+			A.VY += (std::min(1.2, std::max(-1.2, (To - A.Y) * 2)) - A.VY) * std::min(1., Dt * 5);
+			A.Y += A.VY * Dt;
+		}
 		const double Wish = A.Walks > .5 ? std::atan2(-A.VX, -A.VZ) : Facing(A), Off = std::atan2(std::sin(Wish - A.Yaw), std::cos(Wish - A.Yaw));
 		A.Yaw += Off * std::min(1., Dt * (A.Walks > .5 ? 8 : 3));
+		A.Bank += (std::min(1., std::max(-1., Off * 1.6)) * A.Walks - A.Bank) * std::min(1., Dt * 5);
 
 		// The dance, blended with the last one and with running
 		if (A.bStays && (A.Next -= Dt) < 0) Perform(A, I);
@@ -425,19 +503,43 @@ private:
 		if (A.Mix < 1) J.Blend(AnimalMoves::Dance(A.Was, T, A.K), 1 - A.Mix * A.Mix * (3 - 2 * A.Mix));
 		if (A.Walks > .001) J.Blend(AnimalMoves::Walk(Its.Step, A.Phase, AnimalMoves::Stride(Its.Step, A.Speed) / A.Size), A.Walks);
 
+		if (Flies(I)) // its nose goes where it flies, and it leans into a turn
+		{
+			J[AnimalPose::Pitch] += .8 * std::atan2(A.VY, std::max(A.Speed, 1.));
+			J[AnimalPose::Roll] += A.Bank;
+		}
+
 		const double Turned = A.Yaw + J[AnimalPose::Spin], Size = A.Size * A.Grown * A.Grown * (3 - 2 * A.Grown), BackX = std::sin(Turned), BackZ = std::cos(Turned);
 		float* Cell = CellsOf(I);
 		for (int N = 0; N < 16; N++) Cell[N] = float(J[N]);
 		for (int N = 0; N < 4; N++) Cell[5 * 4 + N] = float(J[AnimalPose::EarLeft + N]);
 		Cell[6 * 4 + 3] = float(std::sin(T * AnimalMoves::Pi));
+		Cell[7 * 4 + 3] = float(A.Y);
+		Cell[8 * 4 + 3] = Flies(I) ? 1 : 0;
 		Cell[13 * 4] = float(A.X);
 		Cell[13 * 4 + 1] = float(A.Z);
 		Cell[13 * 4 + 2] = float(Turned);
 		Cell[13 * 4 + 3] = float(Size);
 
-		// The way of the rainbow
+		// The way of the rainbow. It streams out behind an animal that stays in one place, as far as nobody is there
+		if (Flies(I))
+		{
+			double Free = Streams;
+			if (A.Y < Over)
+			{
+				for (const CrowdPoint& P : People)
+				{
+					const double DX = P.X - A.X, DZ = P.Z - A.Z, Along = DX * BackX + DZ * BackZ;
+					if (Along > .2 && std::abs(DX * BackZ - DZ * BackX) < .35) Free = std::min(Free, Along - .4);
+				}
+				for (double D = .4; D < Free + .2; D += .2)
+					if (Map.IsSolid(CrowdMap::At(A.X + BackX * D, A.Z + BackZ * D))) Free = D - .3;
+			}
+			A.Long += (std::max(.5, Free) - A.Long) * std::min(1., Dt * 3);
+		}
+		const double Trails = (Flies(I) ? A.Long + (Behind - A.Long) * A.Walks : Behind) * Size;
 		std::vector<Past>& Ways = A.Ways;
-		if (Dt > 0 || Ways.empty()) Ways.push_back({Time, A.X + BackX * .17 * Size, A.Z + BackZ * .17 * Size});
+		if (Dt > 0 || Ways.empty()) Ways.push_back({Time, A.X + BackX * .17 * Size, A.Y + J[AnimalPose::Lift] * .5 * Size, A.Z + BackZ * .17 * Size});
 		size_t Old = 0;
 		while (Old + 1 < Ways.size() && Ways[Old + 1].Time < Time - Remembers) Old++;
 		Ways.erase(Ways.begin(), Ways.begin() + ptrdiff_t(Old));
@@ -450,8 +552,9 @@ private:
 			const double Between = Two.Time > One.Time ? std::min(1., std::max(0., (When - One.Time) / (Two.Time - One.Time))) : 0;
 			constexpr int Cells[] = {11, 12, 14, 15};
 			float* To = Cell + Cells[N / 2] * 4 + N % 2 * 2;
-			To[0] = float(One.X + (Two.X - One.X) * Between + BackX * Share * Behind * Size);
-			To[1] = float(One.Z + (Two.Z - One.Z) * Between + BackZ * Share * Behind * Size);
+			To[0] = float(One.X + (Two.X - One.X) * Between + BackX * Share * Trails);
+			To[1] = float(One.Z + (Two.Z - One.Z) * Between + BackZ * Share * Trails);
+			Cell[16 * 4 + N] = float(One.Y + (Two.Y - One.Y) * Between);
 		}
 	}
 
@@ -459,6 +562,7 @@ private:
 	std::vector<CrowdSpot> Spots;
 	double FocusX, FocusZ;
 	CrowdMap Map;
+	std::vector<float> Above; // for each cell of the map, how many cells it is to the next one that is covered
 	std::vector<Animal> Herd;
 	std::vector<float> Table;
 	int64_t Seed = 20262027;
