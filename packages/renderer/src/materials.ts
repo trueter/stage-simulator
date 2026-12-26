@@ -1,22 +1,22 @@
 // Materials: standard surfaces that also receive the LED light worked out in bake.ts.
-import * as T from 'three';
-import { SPIRAL_START } from '@stage/core';
-import { FLAME } from './candles.ts';
-import { BODY_GLSL } from './crowd.ts';
-import { HAZE, hazeUniforms } from './haze.ts';
-import { SPOTS } from './mirror-shader.ts';
-import { GROUND_FLAT, GROUND_HEAD, GROUND_PAINT, NO_ROAD_GLSL, ROAD_GLSL } from './ground-shader.ts';
-import { CLEAN } from './sky-shaders.ts';
-import { TENT_CLOTH, TENT_PAINT, TENT_VIDEO } from './tent-shader.ts';
-import { brushes, galaxyTexture, noiseTexture } from './textures.ts';
-import type { Brushes, Textures } from './textures.ts';
+import * as T from 'three'
+import { SPIRAL_START } from '@stage/core'
+import { FLAME } from './candles.ts'
+import { BODY_GLSL } from './crowd.ts'
+import { HAZE, hazeUniforms } from './haze.ts'
+import { SPOTS } from './mirror-shader.ts'
+import { GROUND_FLAT, GROUND_HEAD, GROUND_PAINT, NO_ROAD_GLSL, ROAD_GLSL } from './ground-shader.ts'
+import { CLEAN } from './sky-shaders.ts'
+import { TENT_CLOTH, TENT_PAINT, TENT_VIDEO } from './tent-shader.ts'
+import { brushes, galaxyTexture, noiseTexture } from './textures.ts'
+import type { Brushes, Textures } from './textures.ts'
 
 /**
  * How a surface shows light: '' only receives it. glow, soft and fill shine in the colour of their own light, petal shows an LED spiral
  * through the cloth, cloud glows from below, tent takes the projection. flag is thin cloth that hangs from its own LED; ink shines in its
  * own colours wherever black light falls on it. ground and crowd belong to the page itself.
  */
-export type Kind = '' | 'glow' | 'soft' | 'fill' | 'petal' | 'cloud' | 'tent' | 'flag' | 'ink' | 'ground' | 'crowd';
+export type Kind = '' | 'glow' | 'soft' | 'fill' | 'petal' | 'cloud' | 'tent' | 'flag' | 'ink' | 'ground' | 'crowd'
 export interface MaterialTools {
   lit(options: T.MeshStandardMaterialParameters, kind?: Kind): T.Material;
   /** A copy of a texture, repeated x by y times. */
@@ -35,29 +35,29 @@ export interface Look {
 }
 
 export function createUniforms() {
-  const F = hazeUniforms();
-  const skyU = { ...F, zen: { value: new T.Vector3() }, nearC: { value: new T.Vector3() }, farC: { value: new T.Vector3() }, sunC: { value: new T.Vector3() }, sunD: { value: new T.Vector3(0, 1, 0) }, moonD: { value: new T.Vector3(0, 1, 0) }, sunI: { value: 0 }, night: { value: 0 }, clouds: { value: .55 }, drift: { value: 0 }, toGal: { value: new T.Matrix3() }, milky: { value: 0 }, galT: { value: galaxyTexture() }, clear: { value: 1 }, noiseT: { value: noiseTexture() } };
-  F.hazeN.value = skyU.noiseT.value;
-  const U = { ...F, uFolk: { value: null as T.Texture | null }, uShow: { value: 0 }, uC: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uPix: { value: null as T.Texture | null }, uGlow: { value: 1 }, uUnder: { value: new T.Color() }, uProj: { value: 0 }, uP: { value: [new T.Color(), new T.Color(), new T.Color()] }, uT: { value: 0 }, uHit: { value: -1 }, uCloth: { value: new T.Vector4(1, 0, 0, 0) }, uCan: { value: new T.Vector3() }, uTurns: { value: 5 }, uBall: { value: [new T.Vector3(), new T.Vector3()] }, uBallC: { value: new T.Vector3() }, uSpin: { value: 0 } };
-  return { F, skyU, U };
+  const F = hazeUniforms()
+  const skyU = { ...F, zen: { value: new T.Vector3() }, nearC: { value: new T.Vector3() }, farC: { value: new T.Vector3() }, sunC: { value: new T.Vector3() }, sunD: { value: new T.Vector3(0, 1, 0) }, moonD: { value: new T.Vector3(0, 1, 0) }, sunI: { value: 0 }, night: { value: 0 }, clouds: { value: .55 }, drift: { value: 0 }, toGal: { value: new T.Matrix3() }, milky: { value: 0 }, galT: { value: galaxyTexture() }, clear: { value: 1 }, noiseT: { value: noiseTexture() } }
+  F.hazeN.value = skyU.noiseT.value
+  const U = { ...F, uFolk: { value: null as T.Texture | null }, uShow: { value: 0 }, uC: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uPix: { value: null as T.Texture | null }, uGlow: { value: 1 }, uUnder: { value: new T.Color() }, uProj: { value: 0 }, uP: { value: [new T.Color(), new T.Color(), new T.Color()] }, uT: { value: 0 }, uHit: { value: -1 }, uCloth: { value: new T.Vector4(1, 0, 0, 0) }, uCan: { value: new T.Vector3() }, uTurns: { value: 5 }, uBall: { value: [new T.Vector3(), new T.Vector3()] }, uBallC: { value: new T.Vector3() }, uSpin: { value: 0 } }
+  return { F, skyU, U }
 }
-export type Uniforms = ReturnType<typeof createUniforms>;
+export type Uniforms = ReturnType<typeof createUniforms>
 
-export const FETCH = 'vec3 px(float i){return i<0.?vec3(0.):pow(texelFetch(uPix,ivec2(int(i+.5)%64,int(i+.5)/64),0).rgb,vec3(2.2));}';
+export const FETCH = 'vec3 px(float i){return i<0.?vec3(0.):pow(texelFetch(uPix,ivec2(int(i+.5)%64,int(i+.5)/64),0).rgb,vec3(2.2));}'
 
 export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Record<string, T.IUniform> } | null, look: Look, paint: Record<string, number>, textures: () => Textures) {
   function lit(o: T.MeshStandardMaterialParameters & { side?: T.Side }, kind: Kind = '') {
-    const m = new T.MeshStandardMaterial({ roughness: .85, ...o });
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+    const m = new T.MeshStandardMaterial({ roughness: .85, ...o })
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, U)
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       ${kind === 'crowd' ? '' : 'attribute vec4 aE0,aE1;attribute vec2 aSky;attribute float aPx;'}uniform vec3 uCan;uniform vec3 uC[8];uniform sampler2D uPix;varying vec3 vLed,vGlow,vW;varying float vSky;${kind === 'petal' ? 'attribute float aSp;varying vec2 vSp;' : ''}${FETCH}${kind === 'crowd' ? BODY_GLSL : ''}`)
       .replace('#include <beginnormal_vertex>', kind === 'crowd' ? 'vec3 pp,pn;person(position,normal,pp,pn);vec3 objectNormal=pn;' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vLed=uC[0]*aE0.x+uC[1]*aE0.y+uC[2]*aE0.z+uC[3]*aE0.w+uC[4]*aE1.x+uC[5]*aE1.y+uC[6]*aE1.z+uC[7]*aE1.w+uCan*aSky.y;${kind === 'flag' ? 'vLed*=.25;' : ''}vSky=aSky.x;vGlow=px(aPx);${kind === 'petal' ? 'vSp=vec2(aPx,aSp);' : ''}
       ${kind === 'crowd' ? 'transformed=pp;{vec3 on=pn;on/=length(on)+1e-4;vLed*=.16+1.5*pow(max(dot(on,vec3(0.,.33,-.944)),0.),1.4)+.3*max(on.y,0.);}' : ''}
-      vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;`);
-      if (kind === 'ground') { s.uniforms.noiseT = skyU.noiseT; if (streets) Object.assign(s.uniforms, streets.uniforms); s.fragmentShader = GROUND_HEAD + (streets ? ROAD_GLSL : NO_ROAD_GLSL) + s.fragmentShader.replace('#include <map_fragment>', GROUND_PAINT).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GROUND_FLAT); }
-      if (kind === 'crowd') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vCol;');
+      vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;`)
+      if (kind === 'ground') { s.uniforms.noiseT = skyU.noiseT; if (streets) Object.assign(s.uniforms, streets.uniforms); s.fragmentShader = GROUND_HEAD + (streets ? ROAD_GLSL : NO_ROAD_GLSL) + s.fragmentShader.replace('#include <map_fragment>', GROUND_PAINT).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GROUND_FLAT) }
+      if (kind === 'crowd') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vCol;')
       s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb=min(clean(gl_FragColor.rgb+haze(cameraPosition,vW)),24.);' /* a bump map can give no number or an endless one at the edge of a triangle, and the glow would make a white flash of that one pixel */).replace('#include <common>', `#include <common>
       ${CLEAN}${HAZE}${kind === 'crowd' ? 'varying vec3 vCol,vLamp;' : ''}
       uniform vec4 uCloth;uniform vec3 uUnder,uP[3];uniform float uGlow,uProj,uT;varying vec3 vLed,vGlow,vW;varying float vSky;
@@ -84,31 +84,31 @@ export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Reco
       ${kind === 'ink' ? 'totalEmissiveRadiance+=pow(diffuseColor.rgb,vec3(1.25))*max(vGlow.r,max(vGlow.g,vGlow.b))*uGlow*.5;' : ''}
       ${kind === 'cloud' ? `vec3 cn=normalize(cross(dFdx(vW),dFdy(vW)));vec3 wn=inverseTransformDirection(normal,viewMatrix);float low=smoothstep(.75,-.9,wn.y),k=.5+.5*nn(vW*9.);
         totalEmissiveRadiance+=vGlow*uGlow*(.04+1.9*low*low)*(.35+.9*k*k)+dot(vGlow,vec3(.4))*uGlow*vec3(.16,.09,.24)*(1.-low)*(.6+.4*k);diffuseColor.rgb*=.86+.14*nn(vW*21.);` : ''}
-      ${kind === 'tent' ? `if(uProj>.001&&gl_FrontFacing){${TENT_VIDEO}totalEmissiveRadiance+=c*uProj*diffuseColor.rgb;}` : ''}`);
-    };
-    m.customProgramCacheKey = () => 'stage-' + kind; m.userData.kind = kind; return m;
+      ${kind === 'tent' ? `if(uProj>.001&&gl_FrontFacing){${TENT_VIDEO}totalEmissiveRadiance+=c*uProj*diffuseColor.rgb;}` : ''}`)
+    }
+    m.customProgramCacheKey = () => 'stage-' + kind; m.userData.kind = kind; return m
   }
-  let X: Textures; const made: Record<string, T.Material> = {};
-  const repeat = (tex: T.Texture, x: number, y: number) => { const k = tex.clone(); k.repeat.set(x, y); k.needsUpdate = true; return k; };
+  let X: Textures; const made: Record<string, T.Material> = {}
+  const repeat = (tex: T.Texture, x: number, y: number) => { const k = tex.clone(); k.repeat.set(x, y); k.needsUpdate = true; return k }
   function create(name: string): T.Material {
-    const c = paint[name] ?? 0xffffff; if (name === 'crowd') return lit({ roughness: .9, side: T.DoubleSide }, 'crowd');
-    if (!X) { X = textures(); Object.assign(X, look.paint?.(brushes)); }
-    const own = look.materials?.[name]; if (own) return own({ lit, repeat, textures: X }, c);
+    const c = paint[name] ?? 0xffffff; if (name === 'crowd') return lit({ roughness: .9, side: T.DoubleSide }, 'crowd')
+    if (!X) { X = textures(); Object.assign(X, look.paint?.(brushes)) }
+    const own = look.materials?.[name]; if (own) return own({ lit, repeat, textures: X }, c)
     switch (name) {
-      case 'wood': return lit({ color: 0xffffff, map: X.wood, bumpMap: X.wood, bumpScale: 1.2, roughness: .72 });
-      case 'wood_dark': return lit({ color: 0x8a6a58, map: X.wood, bumpMap: X.wood, bumpScale: 1.2, roughness: .8 });
-      case 'tent': return lit({ color: TENT_PAINT, map: X.cloth, side: T.DoubleSide, roughness: .95 }, 'tent');
-      case 'floor': return lit({ map: X.sand, bumpMap: X.sandBump, bumpScale: .4, roughness: 1 }, 'ground');
-      case 'deck': return lit({ map: X.planks, bumpMap: X.planks, bumpScale: 1.5, roughness: .75 });
-      case 'flame': return new T.MeshBasicMaterial({ color: new T.Color(...FLAME), fog: false });
-      case 'cloud': return lit({ color: 0xf3ecf4, roughness: 1 }, 'cloud');
-      case 'speaker': return lit({ color: 0x4a4346, map: repeat(X.sandBump, 2, 2), roughness: .75 });
-      case 'grille': return lit({ color: 0x3a3538, map: repeat(X.cloth, 3, 3), roughness: .6, metalness: .3 });
-      case 'person': return lit({ color: 0x3a2f38, roughness: 1 });
-      case 'gear': case 'steel': case 'laser_glass': return lit({ color: name === 'laser_glass' ? c : 0x3c383c, roughness: .42, metalness: .4 });
-      default: return lit({ color: c });
+      case 'wood': return lit({ color: 0xffffff, map: X.wood, bumpMap: X.wood, bumpScale: 1.2, roughness: .72 })
+      case 'wood_dark': return lit({ color: 0x8a6a58, map: X.wood, bumpMap: X.wood, bumpScale: 1.2, roughness: .8 })
+      case 'tent': return lit({ color: TENT_PAINT, map: X.cloth, side: T.DoubleSide, roughness: .95 }, 'tent')
+      case 'floor': return lit({ map: X.sand, bumpMap: X.sandBump, bumpScale: .4, roughness: 1 }, 'ground')
+      case 'deck': return lit({ map: X.planks, bumpMap: X.planks, bumpScale: 1.5, roughness: .75 })
+      case 'flame': return new T.MeshBasicMaterial({ color: new T.Color(...FLAME), fog: false })
+      case 'cloud': return lit({ color: 0xf3ecf4, roughness: 1 }, 'cloud')
+      case 'speaker': return lit({ color: 0x4a4346, map: repeat(X.sandBump, 2, 2), roughness: .75 })
+      case 'grille': return lit({ color: 0x3a3538, map: repeat(X.cloth, 3, 3), roughness: .6, metalness: .3 })
+      case 'person': return lit({ color: 0x3a2f38, roughness: 1 })
+      case 'gear': case 'steel': case 'laser_glass': return lit({ color: name === 'laser_glass' ? c : 0x3c383c, roughness: .42, metalness: .4 })
+      default: return lit({ color: c })
     }
   }
-  return { lit, get: (name: string) => made[name] ??= create(name) };
+  return { lit, get: (name: string) => made[name] ??= create(name) }
 }
-export type Materials = ReturnType<typeof createMaterials>;
+export type Materials = ReturnType<typeof createMaterials>

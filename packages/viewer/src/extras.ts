@@ -1,7 +1,7 @@
 // What an event can add to the page: something that moves in the scene, a button, a joke.
-import type { Cue, Sky, Stage, View } from '@stage/core';
-import type { Quality, StageScene } from '@stage/renderer';
-import type { Scene, Texture } from 'three';
+import type { Cue, Sky, Stage, View } from '@stage/core'
+import type { Quality, StageScene } from '@stage/renderer'
+import type { Scene, Texture } from 'three'
 
 export interface Page {
   scene: StageScene;
@@ -48,4 +48,4 @@ export interface Extra {
   quality?(quality: Quality): void;
 }
 /** Called twice: first add things to the scene, then join the page. */
-export type MakeExtra = (scene: Scene, noise: { value: Texture }) => (page: Page) => Extra;
+export type MakeExtra = (scene: Scene, noise: { value: Texture }) => (page: Page) => Extra

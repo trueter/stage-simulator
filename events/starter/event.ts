@@ -1,6 +1,6 @@
 // The smallest event there is. `pnpm new event <name>` copies this folder.
-import { defineEvent } from '@stage/core';
-import starter from './stages/starter/stage.ts';
+import { defineEvent } from '@stage/core'
+import starter from './stages/starter/stage.ts'
 
 export default defineEvent({
   id: 'starter',
@@ -9,4 +9,4 @@ export default defineEvent({
   stages: [
     { stage: starter, at: [0, 0], heading: 270 },
   ],
-});
+})

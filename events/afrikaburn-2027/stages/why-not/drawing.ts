@@ -1,12 +1,12 @@
 // The measured drawing of Why Not for the people who build it: what to measure, where each number comes from and what to draw.
-import * as T from 'three';
-import type { Vector3 } from 'three';
-import { V } from '@stage/core';
-import type { Drawing, DrawingLine, DrawingRow as Row, DrawingSolid, Sizes, Stage } from '@stage/core';
+import * as T from 'three'
+import type { Vector3 } from 'three'
+import { V } from '@stage/core'
+import type { Drawing, DrawingLine, DrawingRow as Row, DrawingSolid, Sizes, Stage } from '@stage/core'
 
 function measure(st: Stage, S: Sizes): Row[] {
-  const p = st.plan, fx = S.gapF / 2, bx = S.gapB / 2, dz = p.dz, a = S.aW / 2, top: Vector3 = p.apex, h = S.postH, st0 = V(p.sx0, S.sH, p.sz), deckF = p.deck1, inner = p.sx0 - p.sB / 2;
-  const n = V(Math.cos(p.th), 0, -Math.sin(p.th)), w = 2.44, rf = V(fx, 0, 0), rb = V(bx, 0, -dz), off = (v: Vector3, k: number) => v.clone().multiplyScalar(k), PLAN = 'Written on the SketchUp plan';
+  const p = st.plan, fx = S.gapF / 2, bx = S.gapB / 2, dz = p.dz, a = S.aW / 2, top: Vector3 = p.apex, h = S.postH, st0 = V(p.sx0, S.sH, p.sz), deckF = p.deck1, inner = p.sx0 - p.sB / 2
+  const n = V(Math.cos(p.th), 0, -Math.sin(p.th)), w = 2.44, rf = V(fx, 0, 0), rb = V(bx, 0, -dz), off = (v: Vector3, k: number) => v.clone().multiplyScalar(k), PLAN = 'Written on the SketchUp plan'
   return [
     ['C', 'Containers'],
     ['C1', 'Apart at the audience end', 'given', PLAN + '.', { plan: [V(-fx, 0, 0), V(fx, 0, 0), V(0, 0, 3.4)] }],
@@ -55,19 +55,19 @@ function measure(st: Stage, S: Sizes): Row[] {
     ['L2', 'Pyramid top to a front container post', 'clash', 'The notes say 8.50 m, which points the same way as L1.', { '3d': [top, V(fx, h, 0), V(0, 0, 0)] }, undefined, 8.5],
     ['L3', 'Pyramid top to a small pyramid top', 'est', 'Worked out from our heights. The notes say 11.70 m.', { '3d': [top, V(-p.sx0, S.sH, p.sz), V(0, 0, 0)] }],
     ['L4', 'Front container post to a small pyramid top', 'est', 'Worked out from our heights. The notes say 10 m.', { '3d': [V(fx, h, 0), st0, V(0, 0, 0)] }],
-  ];
+  ]
 }
 
 // The two containers as plain boxes, square to their walls as in the 3D model
 const solids = ({ plan: G }: Stage, S: Sizes): DrawingSolid[] => [-1, 1].map(sx => {
-  const a = V(sx * S.gapF / 2, 0, 0), b = V(sx * S.gapB / 2, 0, -G.dz), n = V(sx * Math.cos(G.th), 0, -Math.sin(G.th)), shape = new T.Shape([a, b, b.clone().addScaledVector(n, 2.44), a.clone().addScaledVector(n, 2.44)].map(p => new T.Vector2(p.x, -p.z)));
-  return { geo: new T.ExtrudeGeometry(shape, { depth: S.cH, bevelEnabled: false }).rotateX(-Math.PI / 2), tone: 'box', side: sx, width: 1.6 };
-});
+  const a = V(sx * S.gapF / 2, 0, 0), b = V(sx * S.gapB / 2, 0, -G.dz), n = V(sx * Math.cos(G.th), 0, -Math.sin(G.th)), shape = new T.Shape([a, b, b.clone().addScaledVector(n, 2.44), a.clone().addScaledVector(n, 2.44)].map(p => new T.Vector2(p.x, -p.z)))
+  return { geo: new T.ExtrudeGeometry(shape, { depth: S.cH, bevelEnabled: false }).rotateX(-Math.PI / 2), tone: 'box', side: sx, width: 1.6 }
+})
 
 // The tent's edges, and the lines from the pyramid top to its corners, which also carry the light garland
 function lines({ plan }: Stage): DrawingLine[] {
-  const tent: number[] = [], R: Vector3[] = plan.rim, F: Vector3[] = plan.flap, seg = (a: Vector3, b: Vector3) => tent.push(...a.toArray(), ...b.toArray());
-  R.forEach((p, i) => { seg(p, R[(i + 1) % 6]); seg(plan.apex, p); }); seg(F[0], F[2]); seg(F[1], F[3]); seg(F[2], F[3]); seg(F[0], F[1]); return [{ points: tent, width: 1.1, color: 0x5f7486, dash: .22 }];
+  const tent: number[] = [], R: Vector3[] = plan.rim, F: Vector3[] = plan.flap, seg = (a: Vector3, b: Vector3) => tent.push(...a.toArray(), ...b.toArray())
+  R.forEach((p, i) => { seg(p, R[(i + 1) % 6]); seg(plan.apex, p) }); seg(F[0], F[2]); seg(F[1], F[3]); seg(F[2], F[3]); seg(F[0], F[1]); return [{ points: tent, width: 1.1, color: 0x5f7486, dash: .22 }]
 }
 
 export const drawing: Drawing = {
@@ -77,4 +77,4 @@ export const drawing: Drawing = {
   parts: [[/^container_.*_post/, 'wood'], [/^main_pyramid.*(pole|cap)/, 'wood', 'whole'], [/^small_pyramid.*(pole|cap)/, 'wood'], [/^front_deck|^deck_edge|^deck_leg/, 'deck'], [/^booth_body/, 'wood'], [/^speaker_(sub|top)_/, 'gear'], [/^why_not_(back|fills)/, 'sign']],
   names: { plan: [['Container', -7, 0, -2], ['Container', 7, 0, -2], ['Booth', 0, 2, .1], ['Deck', -3, 2, 8.4], ['Audience', 0, 0, 5]], side: [['Audience', 0, 1, 4.6]], '3d': [['Audience', 0, 0, 4.6]] },
   box: { plan: [-10.4, 10.4, -14, 13.4], front: [-11.2, 11.4, -2.6, 6.5], side: [-11.6, 13, -2, 5.9], '3d': [-10.6, 10.6, -9, 9.5] },
-};
+}
