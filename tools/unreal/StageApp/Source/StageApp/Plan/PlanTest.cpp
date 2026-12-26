@@ -165,15 +165,50 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Drag(50);
 		Press(false);
 	}});
+	// The same while another app is active, as for an agent. Slate only has to believe it, so this needs no other app
+	Steps.Add({TEXT("inactive"), [this]
+	{
+		Say(TEXT("A drag from start to end on the stage ") + Turned(Faced, StageFaces(), 50));
+		FSlateApplication::Get().ProcessApplicationActivationEvent(false);
+		Faced = StageFaces();
+		const FSlateRect All = Window();
+		Reach(FVector2D(FMath::Lerp(All.Left, All.Right, .9f), FMath::Lerp(All.Top, All.Bottom, .5f)));
+		Press(true);
+		Drag(-50);
+	}});
+	Steps.Add({TEXT("entered"), [this]
+	{
+		Say(TEXT("Not active, on the stage it ") + Turned(Faced, StageFaces(), -50));
+		Focus();
+		Tap(EKeys::G);
+	}});
+	Steps.Add({TEXT("left"), [this]
+	{
+		const double Before = DrawingFaces();
+		Drag(-60);
+		Say(TEXT("Not active, over the list it ") + Turned(Before, DrawingFaces(), -60));
+		Tap(EKeys::G);
+	}});
+	Steps.Add({TEXT("dropped"), [this]
+	{
+		Faced = StageFaces();
+		Drag(100);
+		Press(false);
+	}});
 	// In a window of another shape, which the first match does not see
 	Steps.Add({TEXT("narrow"), [this]
 	{
-		Say(TEXT("A drag from start to end on the stage ") + Turned(Faced, StageFaces(), 50));
+		Say(TEXT("Not active, back on the stage it ") + Turned(Faced, StageFaces(), 100));
+		FSlateApplication::Get().ProcessApplicationActivationEvent(true);
 		Size = FIntPoint(GSystemResolution.ResX, GSystemResolution.ResY);
 		Kind = GSystemResolution.WindowMode;
 		FSystemResolution::RequestResolutionChange(1000, 700, EWindowMode::Windowed);
 	}});
-	Steps.Add({TEXT("fitting"), [this] { Tap(EKeys::G); }});
+	Steps.Add({TEXT("fitting"), [this]
+	{
+		Focus();
+		Tap(EKeys::G);
+	}});
 	Steps.Add({TEXT("end"), [this]
 	{
 		Say(Match());
@@ -265,6 +300,12 @@ void FPlanTest::Tap(const FKey& Which)
 {
 	Key(Which, true);
 	Key(Which, false);
+}
+
+void FPlanTest::Focus()
+{
+	FSlateApplication& App = FSlateApplication::Get();
+	if (!App.GetKeyboardFocusedWidget()) App.SetAllUserFocus(Mode.Overlay, EFocusCause::SetDirectly);
 }
 
 /** As from the system: after each key its letter, also if somebody took the key. A text field takes both. */

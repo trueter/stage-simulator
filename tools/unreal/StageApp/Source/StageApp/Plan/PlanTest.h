@@ -21,6 +21,8 @@ private:
 	void Key(const FKey& Which, bool bDown);
 	void Tap(const FKey& Which);
 	void Write(const FString& Text);
+	/** Gives the keys to the stage if they go nowhere, because another app was active. */
+	void Focus();
 	void Point(const Stage::Plan::Spot& At);
 	/** Moves the pointer to a place on the desktop. */
 	void Reach(const FVector2D& To);
