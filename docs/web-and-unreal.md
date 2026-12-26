@@ -51,4 +51,4 @@ Each of the two has its own job.
 
 Nothing at the moment. On 27 December 2026 the project lead agreed to a proposal for each of the 14 differences that were left then, and they are built. What was split stands in the lists above.
 
-One of them is tied to a condition: the glow of the haze round the laser may cost the app no more than 2 frames a second on the Mac. Nobody has measured it there yet. `STAGE_TRY="stage.LaserGlow=0" ./app.sh compare` does. If it costs more, it goes, and gets a line under "It is meant to be different".
+One of them is tied to a condition: the glow of the haze round the laser may cost the app no more than 2 frames a second on the Mac. Nobody has measured it there yet. `STAGE_SIGNAL=none STAGE_TRY="stage.LaserGlow=0" ./app.sh compare` does: without the test signal, because the laser is dark while light data arrives. If it costs more, it goes, and gets a line under "It is meant to be different".
