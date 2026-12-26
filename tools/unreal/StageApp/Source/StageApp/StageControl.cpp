@@ -55,7 +55,7 @@ static FString ControlFolder()
 }
 
 /** What agents call the numbers of the laser, in the order of ELaserPart. */
-static const TCHAR* const LaserWords[AStageLaser::Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("speed"), TEXT("brightness")};
+static const TCHAR* const LaserWords[AStageLaser::Parts] = {TEXT("beams"), TEXT("spread"), TEXT("tilt"), TEXT("rotation"), TEXT("speed"), TEXT("brightness")};
 /** And the light settings, in the order of ELightPart and ELightPlace. Only the sign has directions. */
 static const TCHAR* const LookWords[FLightLook::Parts] = {TEXT("brightness"), TEXT("speed"), TEXT("wireSpeed"), TEXT("inTurn"), TEXT("signSpeed")};
 static const TCHAR* const LookPlaces[FLightLook::Places] = {TEXT("flowers"), TEXT("pyramids"), TEXT("logo"), TEXT("edge")};
@@ -595,7 +595,7 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
 	if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), TEXT("Dark while live light data arrives, which has nothing for the laser"));
-	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread and tilt now. Those here come back when it ends, or when somebody changes one"));
+	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread, tilt and rotation now. Those here come back when it ends, or when somebody changes one"));
 	const int32 Shown = Laser->PatternNow();
 	Its->SetStringField(TEXT("shows"), Shown < 0 ? FString(TEXT("nothing")) : Laser->Patterns()[Shown].ToString());
 	Its->SetStringField(TEXT("pattern"), Laser->Patterns()[Laser->Pattern()].ToString());

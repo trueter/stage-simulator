@@ -18,6 +18,7 @@ struct LaserSettings
 	bool bRainbow = false;
 	float Colour[3] = {0, 1, 0}; // unless it is a rainbow. As light, not as in a web colour
 	double Beams = 14, Spread = 70, Tilt = -4, Speed = .5, Bright = .8; // spread and tilt in degrees
+	double Rotation = 0; // degrees a second, clockwise as the audience sees it
 };
 
 /** A box that stops beams: Back leads from a place on the stage into the box, column by column. */
@@ -90,17 +91,24 @@ inline double Land(const LaserRoom& Room, const double (&Way)[3])
 	return Far;
 }
 
-/** Every beam at this moment, in seconds. */
-inline std::vector<LaserBeam> BeamsNow(const LaserSettings& L, double Time, const LaserRoom& Room)
+/** How far a pattern has turned after some seconds, in radians. Without a rotation it goes back to level, the shorter way. */
+inline double TurnFurther(double Turned, double Rotation, double Seconds)
+{
+	constexpr double Round = 2 * 3.14159265358979;
+	return Rotation != 0 ? std::fmod(Turned + Rotation * Round / 360 * Seconds, Round) : (Turned - Round * std::floor(Turned / Round + .5)) * std::exp(-4 * Seconds);
+}
+
+/** Every beam at this moment, in seconds. Turned: how far the pattern has turned round its middle, in radians. */
+inline std::vector<LaserBeam> BeamsNow(const LaserSettings& L, double Time, double Turned, const LaserRoom& Room)
 {
 	const bool bSheet = IsSheet(L.Pattern);
 	const int Count = bSheet ? MostBeams : std::clamp(int(std::floor(L.Beams + .5)), 1, MostBeams), Half = (Count + 1) / 2;
-	const double Degree = 3.14159265358979 / 180, Wide = L.Spread * Degree, Up = L.Tilt * Degree, S = Time * L.Speed;
+	const double Degree = 3.14159265358979 / 180, Wide = L.Spread * Degree, Up = L.Tilt * Degree, S = Time * L.Speed, Ahead = std::cos(Turned), Across = std::sin(Turned);
 	const auto Share = [](int I, int Of) { return Of > 1 ? double(I) / (Of - 1) - .5 : 0; }; // from -.5 to .5
 	std::vector<LaserBeam> Out;
 	for (int I = 0; I < Count; I++)
 	{
-		double Side = 0, Lift = Up;
+		double Side = 0, Lift = 0, High = 1; // High: a pattern that is less high than wide keeps its outline while it turns
 		switch (L.Pattern)
 		{
 		case LaserPattern::Fan:
@@ -108,36 +116,39 @@ inline std::vector<LaserBeam> BeamsNow(const LaserSettings& L, double Time, cons
 			break;
 		case LaserPattern::Wave:
 			Side = Share(I, Count) * Wide;
-			Lift += .13 * std::sin(I * .7 + S * 3);
+			Lift = .13 * std::sin(I * .7 + S * 3);
 			break;
 		case LaserPattern::Cone:
-			Side = std::cos(double(I) / Count * Turn + S) * Wide / 2;
-			Lift += std::sin(double(I) / Count * Turn + S) * Wide / 2 * .6;
+			High = .6;
+			Side = std::cos(double(I) / Count * Turn) * Wide / 2;
+			Lift = std::sin(double(I) / Count * Turn) * Wide / 2 * High;
 			break;
 		case LaserPattern::Scissors:
 		{
 			const int Way = I % 2 ? 1 : -1;
 			Side = Share(I / 2, Half) * Wide * .45 + Way * std::sin(S * 1.6) * Wide * .4;
-			Lift += Way * .06 * std::cos(S);
+			Lift = Way * .06 * std::cos(S);
 			break;
 		}
 		case LaserPattern::Cross:
 		{
-			const double Along = Share(I % Half, Half) * Wide, Round = S * .8 + (I < Half ? 0 : 3.14159265358979 / 2);
-			Side = std::cos(Round) * Along;
-			Lift += std::sin(Round) * Along * .6;
+			const double Along = Share(I % Half, Half) * Wide;
+			High = .6;
+			(I < Half ? Side : Lift) = I < Half ? Along : Along * High;
 			break;
 		}
 		case LaserPattern::LiquidSky:
 			Side = Share(I, Count) * Wide * 1.25;
-			Lift += .05 * std::sin(S * 1.4) + .012 * std::sin(I * .35 + S * 4);
+			Lift = .05 * std::sin(S * 1.4) + .012 * std::sin(I * .35 + S * 4);
 			break;
 		case LaserPattern::Tunnel:
+			High = .75;
 			Side = std::cos(double(I) / (Count - 1) * Turn) * Wide / 3;
-			Lift += std::sin(double(I) / (Count - 1) * Turn) * Wide / 3 * .75;
+			Lift = std::sin(double(I) / (Count - 1) * Turn) * Wide / 3 * High;
 			break;
 		}
-		const double Way[3] = {std::sin(Side) * std::cos(Lift), std::sin(Lift), std::cos(Side) * std::cos(Lift)}, Far = Land(Room, Way);
+		const double Right = Side * Ahead + Lift / High * Across, Rise = Up + (Lift / High * Ahead - Side * Across) * High;
+		const double Way[3] = {std::sin(Right) * std::cos(Rise), std::sin(Rise), std::cos(Right) * std::cos(Rise)}, Far = Land(Room, Way);
 		LaserBeam B{{Room.From[0] + Way[0] * Far, Room.From[1] + Way[1] * Far, Room.From[2] + Way[2] * Far}, Far < BeamFar - 1, {L.Colour[0], L.Colour[1], L.Colour[2]}};
 		if (L.bRainbow)
 		{

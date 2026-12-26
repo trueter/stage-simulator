@@ -55,8 +55,10 @@ function lean(o: Colour, b: number, q: number, g: number) { // mixes in a second
 /** What the laser can draw; packages/renderer/src/laser-beams.ts has their shapes. */
 export const LASER_PATTERNS = ['Fan', 'Wave', 'Cone', 'Scissors', 'Cross', 'Liquid sky', 'Tunnel'];
 export const LASER_COLORS: [string, string][] = [['#30ff60', 'Green'], ['#ff2030', 'Red'], ['#2a5aff', 'Blue'], ['#ff2ad0', 'Pink'], ['#20e0d0', 'Turquoise'], ['#ffb020', 'Amber'], ['#ffffff', 'White'], ['rainbow', 'Rainbow']];
-/** How far its sliders go. */
-export const LASER_RANGES = { beams: { min: 1, max: 40, step: 1 }, spread: { min: 5, max: 150, step: 1 }, tilt: { min: -35, max: 35, step: 1 }, speed: { min: 0, max: 3, step: .1 }, bright: { min: 0, max: 1.5, step: .05 } };
+/** Patterns that turn until somebody picks another rotation. The others don't. */
+export const LASER_TURNS: Record<string, number> = { Cone: -30, Cross: -25 };
+/** How far its sliders go. turn: degrees a second that a pattern turns round its middle, clockwise as the audience sees it. */
+export const LASER_RANGES = { beams: { min: 1, max: 40, step: 1 }, spread: { min: 5, max: 150, step: 1 }, tilt: { min: -35, max: 35, step: 1 }, turn: { min: -180, max: 180, step: 5 }, speed: { min: 0, max: 3, step: .1 }, bright: { min: 0, max: 1.5, step: .05 } };
 
 /** How far the sliders for the light programs go, and where they stand at first. wires: spirals and poles. turn: how far one of them is behind the one before. */
 export const LIGHT_RANGES = { bright: { min: 0, max: 1, step: .01, opens: 1 }, speed: { min: 0, max: 2, step: .05, opens: 1 }, wires: { min: 0, max: 3, step: .05, opens: 1 }, turn: { min: 0, max: 1, step: .05, opens: .5 }, sign: { min: 0, max: 3, step: .05, opens: 1 } };
