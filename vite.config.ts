@@ -5,5 +5,5 @@ import { shell } from './tools/shell/shell.ts';
 export default defineConfig({
   base: './',
   plugins: [shell()],
-  build: { outDir: 'dist', emptyOutDir: true, target: 'es2023', chunkSizeWarningLimit: 1500, assetsInlineLimit: 0 },
+  build: { outDir: 'dist', emptyOutDir: true, target: 'es2023', chunkSizeWarningLimit: 1500, assetsInlineLimit: 0, license: { fileName: 'licenses.md' } },
 });

@@ -120,3 +120,7 @@ Then switch on Fixtures > Live light data > Show what the bridge receives. The L
 `exports/madmapper-lights.svg` brings a stage's lights into MadMapper 6.1 or newer with File > Import Fixtures..., with their places, pixels and addresses. Before the import, switch on sACN under Preferences > Project > DMX, as an output: MadMapper counts sACN universes from 1, as our light list does, and we believe it counts from 0 for Art-Net, or with no output. The laser is not in the file, single lights are one RGB pixel, and strips that run into the next universe are cut in two.
 
 Three Python scripts in `events/afrikaburn-2027/site/` worked out the streets and mountains. The one for the streets needs the aerial photo as `src.jpg`, which is not in this repo.
+
+## License
+
+The code is under the [MIT license](LICENSE). The designs of the stages, the pictures and the traced streets are not: [NOTICE.md](NOTICE.md) says what is left out. The downloaded app has [its own terms](tools/release/licence.txt).
