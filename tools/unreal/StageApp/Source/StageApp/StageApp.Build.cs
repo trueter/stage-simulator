@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class StageApp : ModuleRules
@@ -12,5 +13,12 @@ public class StageApp : ModuleRules
 			PublicSystemLibraries.AddRange(new string[] { "ws2_32.lib", "iphlpapi.lib", "dwmapi.lib", "gdi32.lib" });
 		}
 		if (Target.Platform == UnrealTargetPlatform.Mac) PublicFrameworks.AddRange(new string[] { "AppKit", "JavaScriptCore" });
+		// velopack.ts fetches it. Without it the app is the same, but cannot replace itself. Updater.cpp loads the library when the app runs
+		string Velopack = Path.Combine(ModuleDirectory, "..", "..", "ThirdParty", "Velopack");
+		if (File.Exists(Path.Combine(Velopack, "Velopack.h")))
+		{
+			PublicSystemIncludePaths.Add(Velopack);
+			RuntimeDependencies.Add("$(ProjectDir)/ThirdParty/Velopack/" + (Target.Platform == UnrealTargetPlatform.Win64 ? "velopack.dll" : "velopack.dylib"), StagedFileType.NonUFS);
+		}
 	}
 }

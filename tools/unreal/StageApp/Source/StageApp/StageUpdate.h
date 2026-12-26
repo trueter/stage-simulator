@@ -1,8 +1,10 @@
-// Asks GitHub at the start whether there is a newer release. It only says so: nothing is downloaded or changed by itself.
+// Asks at the start whether there is a newer release. It only says so: nothing is loaded or changed until somebody asks for it.
+// An app that Velopack has packed can load it and replace itself (Updater). Any other opens the download in the browser.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "Interfaces/IHttpRequest.h"
+#include "Updater.h"
 
 class FStageUpdate : public TSharedFromThis<FStageUpdate>
 {
@@ -23,6 +25,13 @@ public:
 	/** In a few words, for agents. */
 	const FString& State() const { return Its; }
 
+	/** The app can replace itself. */
+	bool CanReplace() const { return Updater && Updater->IsThere(); }
+	/** One step further: loads the new version, or, once that is done, closes the app and starts the new one. Gives back what is wrong. */
+	FString Go();
+	/** The words of the button for that, such as "Update (29 MB)", "41%" or "Restart now". */
+	FText GoWords() const;
+
 	/** What is new in it. */
 	static FString Page();
 	/** The file for this system. */
@@ -33,8 +42,11 @@ public:
 private:
 	void Answered(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWorked);
 	void Found(const FString& Tag);
+	void Follow();
 
 	FHttpRequestPtr Asking;
+	TUniquePtr<Stage::Updater> Updater;
+	Stage::Updater::Status Last;
 	FString Newest, Its = TEXT("not asked yet");
 	double Began = 0;
 	bool bAsked = false, bPutOff = false, bQuiet = false;

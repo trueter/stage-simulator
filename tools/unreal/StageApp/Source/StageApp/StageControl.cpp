@@ -301,8 +301,13 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	});
 	On(TEXT("update"), TEXT("Looking for a new version"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
-		bool bHide = false;
-		if (Ask.TryGetBoolField(TEXT("hide"), bHide) && bHide) Update->PutOff();
+		bool bHide = false, bGo = false;
+		if (Ask.TryGetBoolField(TEXT("go"), bGo) && bGo)
+		{
+			const FString Wrong = Update->Go();
+			if (!Wrong.IsEmpty()) return Wrong;
+		}
+		else if (Ask.TryGetBoolField(TEXT("hide"), bHide) && bHide) Update->PutOff();
 		else Update->Check();
 		UpdateStatus(Out);
 		return FString();
@@ -723,6 +728,7 @@ void FStageControl::UpdateStatus(FJsonObject& Out) const
 		Its->SetStringField(TEXT("version"), Update->Newer());
 		Its->SetStringField(TEXT("download"), FStageUpdate::File());
 		Its->SetStringField(TEXT("whatIsNew"), FStageUpdate::Page());
+		Its->SetBoolField(TEXT("canReplaceItself"), Update->CanReplace());
 		Its->SetBoolField(TEXT("shown"), Update->IsToSay());
 	}
 	Out.SetObjectField(TEXT("newVersion"), Its);

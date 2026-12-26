@@ -15,6 +15,7 @@ import type { StdioOptions } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { findEngine } from './engine.ts'
 
 const here = import.meta.dirname, at = (...parts: string[]) => path.join(here, ...parts), project = at('StageApp.uproject'), saved = at('Saved'), app = at('App', 'Why Not Stage')
 const stage = path.join(here, '..', 'StageTest'), built = path.join(stage, 'Content'), config = process.env.STAGE_CONFIG || 'Shipping'
@@ -37,21 +38,7 @@ function run(program: string, words: string[], log?: string, env: NodeJS.Process
   return status
 }
 
-function findEngine() {
-  const places = [process.env.UNREAL_ENGINE ?? '']
-  try { // the list of the Epic Games Launcher until version 20
-    const { InstallationList } = JSON.parse(fs.readFileSync(path.join(process.env.ProgramData || 'C:\\ProgramData', 'Epic', 'UnrealEngineLauncher', 'LauncherInstalled.dat'), 'utf8'))
-    for (const { AppName, InstallLocation } of InstallationList) if (AppName === 'UE_5.9') places.push(path.join(InstallLocation, 'Engine'))
-  } catch { /* no such launcher here */ }
-  try { // the one of its successor: a line for each installation, the last one counts
-    const lines = fs.readFileSync(path.join(process.env.LOCALAPPDATA ?? '', 'com.epicgames.eglv2', 'installations.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean)
-    const last = lines.map(line => JSON.parse(line)).findLast(({ artifactId }) => artifactId === 'UE_5.9')
-    if (last?.complete) places.push(path.join(last.dir, 'Engine')); else if (last && !process.env.UNREAL_ENGINE) stop('The Epic Games Launcher is still installing Unreal Engine 5.9.')
-  } catch { /* no such launcher here */ }
-  places.push(path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Epic Games', 'UE_5.9', 'Engine'))
-  const engine = places.find(place => place && fs.existsSync(path.join(place, 'Binaries', 'Win64', 'UnrealEditor.exe')))
-  return engine ?? stop('Unreal Engine 5.9 not found. Install it with the Epic Games Launcher, or put the path of its folder Engine in UNREAL_ENGINE.')
-}
+function engineHere() { try { return findEngine() } catch (e) { return stop((e as Error).message) } }
 
 /** A fingerprint of files and folders, to see whether something has to be made again. */
 function print(...places: string[]) {
@@ -142,7 +129,7 @@ const TRIES = {
   day: { as: '-StageDay', light: 'none', says: 'Going through a day, about five minutes' },
 }
 function test(packaged: boolean, what: keyof typeof TRIES) {
-  const program = packaged ? path.join(app, 'StageApp.exe') : path.join(findEngine(), 'Binaries', 'Win64', 'UnrealEditor.exe')
+  const program = packaged ? path.join(app, 'StageApp.exe') : path.join(engineHere(), 'Binaries', 'Win64', 'UnrealEditor.exe')
   if (!fs.existsSync(program)) stop(`Package the app first: run this without "${what}".`)
   const { as, light, says } = TRIES[what], { STAGE_SET: set, STAGE_HOUR: hour } = process.env, signal = what !== 'plan' && process.env.STAGE_SIGNAL || light, began = Date.now(), log = fs.openSync(path.join(saved, 'signal.log'), 'w')
   const demo = signal === 'none' ? 'off' : signal === 'demo' ? '0' : undefined // as in app.sh: the colours of the plan, or the light demos
@@ -182,7 +169,7 @@ fs.mkdirSync(saved, { recursive: true })
 if (mode === 'drops') drops(how)
 else if (mode in TRIES && how !== 'run') test(true, mode as keyof typeof TRIES)
 else {
-  const engine = findEngine(), editor = path.join(engine, 'Binaries', 'Win64', 'UnrealEditor.exe')
+  const engine = engineHere(), editor = path.join(engine, 'Binaries', 'Win64', 'UnrealEditor.exe')
   if (mode === 'full') remove(at('Content'), at('Intermediate'), at('Binaries'), path.join(saved, 'Cooked'), path.join(saved, 'StagedBuilds'), ...['stage', 'level', 'editor', `code-${config}`].map(madeFile))
   fs.mkdirSync(at('Content'), { recursive: true }); settings(here)
   makeStage(editor); buildEditor(engine); makeLevel(engine)
