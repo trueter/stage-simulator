@@ -19,7 +19,9 @@ const HOLDS = 4, PEAKS = 40
 /** How much stronger than in the last quarter of a minute the music has to get for the highest level. */
 const RISES = .12
 /** Quieter than this is silence, in dB. The microphone's own noise lies above it, which SILENT_BELOW takes care of: this far below the loudest. */
-const SILENT = -62, SILENT_BELOW = 40
+const SILENT = -70, SILENT_BELOW = 40
+/** How loud a song gets, nobody knows at its beginning, so the ear starts with a guess for loud music. Once it has the beat and this many kicks, it takes what it has heard, and as many dB more for what may come. */
+const KNOWS = 6, MORE = 6
 /** dB that the bass must be missing, and seconds, before its return is a drop. */
 const GAP = 11, GAP_LASTS = 2.5
 /** The attack shows in a look before its sound is in the middle of it. Seconds from the attack to the end of the look that shows it most, measured with clicks. */
@@ -62,9 +64,9 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
   const dt = 1 / pace, size = Math.round(BACK * pace), attacks = [new Float32Array(size), new Float32Array(size)] /* below and above 200 Hz: a kick and a hat that take turns are not two beats */; let count = 0
   const ranges = PARTS.map(() => new Range(dt, 7)), falls = [.16, .22, .1].map(s => Math.exp(-dt / s)), sound: Sound = { bass: 0, mid: 0, high: 0 }, names = ['bass', 'mid', 'high'] as const
   let was: Float32Array[] = [], hardest = 6, kicks = 0, lastKick = -Infinity, sinceSearch = 0, first = -Infinity
-  let silent = true, quietFor = 0, loudest = -30, bpm = 0, sure = 0, follows = 0, others: Heard['others'] = [], rival = 0, rivalFor = 0, beatAt = 0, middle = 122, width = .7
+  let silent = true, quietFor = 0, loudest = SILENT, bpm = 0, sure = 0, follows = 0, others: Heard['others'] = [], rival = 0, rivalFor = 0, beatAt = 0, middle = 122, width = .7
   // how strong it is
-  let level = 0, levelAt = -Infinity, strength = 0, slowAll = -90, slowBass = -90, slowHigh = -90, fastBass = -90, bestAll = -14, bestBass = -14, bestHigh = -42, heardFor = 0, gap = 0, building = false, before = -90, beforeHigh = -90, usual = 0, risen = -Infinity, lastDrop = -Infinity
+  let level = 0, levelAt = -Infinity, strength = 0, slowAll = -90, slowBass = -90, slowHigh = -90, fastBass = -90, bestAll = -14, bestBass = -14, bestHigh = -42, knows = false, heardFor = 0, gap = 0, building = false, before = -90, beforeHigh = -90, usual = 0, risen = -Infinity, lastDrop = -Infinity
   let parts = { loudness: 0, bass: 0, treble: 0 }
 
   /** The tempo at which the attacks repeat best, from the sums of attacks that lie a beat, two and four beats apart. */
@@ -124,12 +126,13 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
       if (!silent) {
         heardFor += dt; slowAll = slowAll < -80 ? all : ease(slowAll, all, 1.2); slowBass = slowBass < -80 ? bass : ease(slowBass, bass, 1.2); slowHigh = slowHigh < -80 ? high : ease(slowHigh, high, 1.2); fastBass = ease(fastBass, bass, .25)
         const forget = heardFor < 25 ? 1 : .04; bestAll = Math.max(slowAll, bestAll - forget * dt); bestBass = Math.max(slowBass, bestBass - forget * dt); bestHigh = Math.max(slowHigh, bestHigh - forget * dt)
+        if (!knows && follows > 0 && kicks >= KNOWS) { knows = true; bestAll = Math.min(bestAll, slowAll + MORE); bestBass = Math.min(bestBass, slowBass + MORE); bestHigh = Math.min(bestHigh, slowHigh + MORE) } // or quiet music would stay weak, and its bass seem to be missing
         parts = { loudness: between(slowAll, bestAll - 16, bestAll - 1), bass: between(slowBass, bestBass - 20, bestBass - 2), treble: between(slowHigh, bestHigh - 20, bestHigh - 2) }
         strength = .45 * parts.loudness + .35 * parts.bass + .2 * parts.treble; before = ease(before, slowAll, 3); beforeHigh = ease(beforeHigh, slowHigh, 3)
-      } else { strength = Math.max(0, strength - dt * .5); heardFor = 0; slowAll = slowBass = slowHigh = -90; if (quietFor > 4) { follows = bpm = 0; bestAll = bestBass = -14; bestHigh = -42; others = []; kicks = 0 } } // the next song begins anew
+      } else { strength = Math.max(0, strength - dt * .5); heardFor = 0; slowAll = slowBass = slowHigh = -90; if (quietFor > 4) { follows = bpm = 0; bestAll = bestBass = -14; bestHigh = -42; knows = false; others = []; kicks = 0 } } // the next song begins anew
 
       // the bass goes away, something builds up, and it comes back
-      const missing = !silent && follows > 0 && kicks > 7 && fastBass < bestBass - GAP; if (missing) gap += dt; else if (!silent) {
+      const missing = !silent && knows && kicks > 7 && fastBass < bestBass - GAP; if (missing) gap += dt; else if (!silent) {
         if (gap >= GAP_LASTS && at - lastDrop > 6 && slowAll > bestAll - 9) { signal.drop = true; lastDrop = risen = at; level = 3; levelAt = at; told('drop', `The bass is back after ${gap.toFixed(1)} s`, at) }
         gap = 0
       }
