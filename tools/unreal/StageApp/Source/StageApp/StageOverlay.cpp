@@ -304,6 +304,7 @@ void SStageOverlay::Open(bool& bPanel)
 	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFire = bFixtures = bParts = false;
 	bPanel = bOpen;
 	bSort = true;
+	if (bOpen) bHelp = false; // it would lie over the panel
 	Awake();
 }
 
@@ -608,6 +609,9 @@ TSharedRef<SWidget> SStageOverlay::Help()
 void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const float Seconds)
 {
 	SCompoundWidget::Tick(Geometry, Now, Seconds);
+	const bool bDebugs = Show.IsValid() && Show->bDebugs;
+	if (bDebugs && !bDebugged) bHelp = false; // also when an agent opens it
+	bDebugged = bDebugs;
 	Idle = bHelp ? 0 : Idle + Seconds;
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);

@@ -132,7 +132,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   /** Opens a panel, or closes it if it is open already. Without a panel the picture has all the room. */
   function tab(id: string | null) {
     if (id && full.on) void full.set(false) // which shows the picture alone
-    open = id === open ? null : id; if (open) last = open; else tall(false); for (const b of tabs) { const p = b.getAttribute('aria-controls'), on = p === open; b.setAttribute('aria-expanded', String(on)); $(p).hidden = !on }
+    open = id === open ? null : id; if (open) { last = open; help(false) } else tall(false); for (const b of tabs) { const p = b.getAttribute('aria-controls'), on = p === open; b.setAttribute('aria-expanded', String(on)); $(p).hidden = !on }
     document.body.classList.toggle('folded', !open); $('fold').setAttribute('aria-expanded', String(!!open)); $('fold').setAttribute('aria-label', open ? 'Hide the panel' : 'Show the panel'); if (open === 'p-view' || open === 'p-light') { const s = shelves[open === 'p-view' ? 'views' : 'programs']; s.sort(); s.reveal() }
   }
   /** On an upright screen a panel is a sheet at the bottom that can be pulled up, which turns the row of cards into a grid. */
@@ -252,7 +252,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
         case 'laser': if (has('p-laser')) tab('p-laser'); break
         case 'live': if (live) tab('p-live'); break
         case 'help': help($('help').hidden); break
-        case 'debug': live!.toggleDebug(); break
+        case 'debug': live!.toggleDebug(); if ($('v-debug').checked) help(false); break
         case 'tap': goOn(); live!.press('tap', 1, e); break
         case 'build': goOn(); live!.press('build', +!live!.live.now.building, e); break
         case 'drop': goOn(); live!.press('drop', 1, e); break

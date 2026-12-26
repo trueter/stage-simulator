@@ -2,6 +2,7 @@
 
 #include "Brushes/SlateNoResource.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "HAL/PlatformTime.h"
 #include "StageShow.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
@@ -62,9 +63,14 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 			.OnTextCommitted_Lambda([this, Use = Args._OnUse, Done = Args._OnTyped](const FText& Text, ETextCommit::Type How)
 			{
 				const double Beats = FCString::Atod(*Text.ToString().Replace(TEXT(","), TEXT(".")));
-				const bool bAgain = How == ETextCommit::OnUserMovedFocus && Text.ToString() == Entered;
-				Entered = How == ETextCommit::OnEnter ? Text.ToString() : FString();
-				if (!bAgain && How != ETextCommit::OnCleared && Beats > 0 && FMath::Abs(Beats - Now().Bpm) > .06 && Show.IsValid()) Show->Press(Stage::Press::Bpm, Beats);
+				const double Clock = FPlatformTime::Seconds();
+				const bool bAgain = FMath::Abs(Beats - Entered) < .06 && Clock - EnteredAt < 1; // Now() knows of it only some frames later
+				if (!bAgain && How != ETextCommit::OnCleared && Beats > 0 && FMath::Abs(Beats - Now().Bpm) > .06 && Show.IsValid())
+				{
+					Entered = Beats;
+					EnteredAt = Clock;
+					Show->Press(Stage::Press::Bpm, Beats);
+				}
 				if (How == ETextCommit::OnUserMovedFocus) return;
 				Use.ExecuteIfBound();
 				Done.ExecuteIfBound();
