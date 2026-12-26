@@ -25,7 +25,6 @@ private:
 	FStageData Data;
 	TSharedPtr<class SStageOverlay> Overlay;
 	TSharedPtr<class FPlanMode> Plan;
-	TSharedPtr<class FStageUpdate> Update;
 	TSharedPtr<class FStageControl> Control;
 	TArray<float> Times;
 	FString Result;

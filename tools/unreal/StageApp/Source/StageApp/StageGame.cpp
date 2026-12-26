@@ -28,7 +28,6 @@
 #include "StageSky.h"
 #include "StageSparkle.h"
 #include "StageTent.h"
-#include "StageUpdate.h"
 #include "StageWorms.h"
 #include "UnrealClient.h"
 #include "WindowSight.h"
@@ -74,8 +73,7 @@ void AStageGame::BeginPlay()
 	AStageFire* Fire = GetWorld()->SpawnActor<AStageFire>();
 	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), Sparkle->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky), Crowd->Begin(Show, Sky), Animals->Begin(Show, Sky, Crowd), Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle, Crowd, Animals, Fire}), Worms->Begin(Camera, Sky, Sparkle, Flight), Fire->Begin(Sky)}) // the stage shows without them too
 		if (Problem.IsEmpty()) Problem = Missing;
-	Update = MakeShared<FStageUpdate>();
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Update(Update);
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
@@ -87,7 +85,7 @@ void AStageGame::BeginPlay()
 	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
 	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser, Show, Flight, Worms);
 	Began = FPlatformTime::Seconds();
-	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Overlay.ToSharedRef(), Plan, Update.ToSharedRef());
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Overlay.ToSharedRef(), Plan);
 }
 
 void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
@@ -106,7 +104,6 @@ void AStageGame::Tick(float Seconds)
 	const float Most = Plan && Plan->IsOpen() ? (bInSight ? 60 : 10) : Overlay && Overlay->IsPaused() ? 10 : bInSight || Pictures >= 0 || bDay ? 0 : 30;
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
 	if (Control) Control->Tick();
-	if (Update && Overlay) Update->Tick(Overlay->IsShowRunning());
 	if (Pictures >= 0) Test();
 	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more, and leaves a picture of the pause
 	if (!FParse::Value(FCommandLine::Get(), TEXT("StagePauseAt="), At) || !Overlay) return;

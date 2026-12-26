@@ -28,7 +28,6 @@
 #include "StageMarks.h"
 #include "StageShow.h"
 #include "StageSky.h"
-#include "StageUpdate.h"
 #include "StageWorms.h"
 #include "TentPanel.h"
 #include "WindowSight.h"
@@ -38,7 +37,6 @@
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/Layout/SGridPanel.h"
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -71,7 +69,6 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Flight = Args._Flight;
 	Worms = Args._Worms;
 	Fire = Args._Fire;
-	Update = Args._Update;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
@@ -125,7 +122,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
 		[
-			SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+			SNew(SVerticalBox).Visibility(EVisibility::HitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 			[
 				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
@@ -147,7 +144,6 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 					})
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[News()]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
 		[
@@ -338,7 +334,7 @@ void SStageOverlay::Freeze(int32 Width, int32 Height, const TArray<FColor>& Pict
 	GEngine->GameViewport->bDisableWorldRendering = true;
 }
 
-TSharedRef<SWidget> SStageOverlay::Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit)
+TSharedRef<SWidget> SStageOverlay::Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit)
 {
 	return SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
 		.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
@@ -346,25 +342,6 @@ TSharedRef<SWidget> SStageOverlay::Button(const TAttribute<FText>& Words, TFunct
 			SNew(STextBlock).Font(Font(12)).Text(Words).ColorAndOpacity_Lambda([Lit = MoveTemp(Lit)] { return FSlateColor(Lit && Lit() ? FLinearColor(1, .73f, .01f) : FLinearColor::White); })
 		];
 }
-
-TSharedRef<SWidget> SStageOverlay::News()
-{
-	return SAssignNew(NewsBox, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9))
-		.Visibility_Lambda([this] { return Update && Update->IsToSay() && Clear > 0 ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
-			[
-				SNew(STextBlock).Font(Font(12, "Bold")).ColorAndOpacity(FLinearColor(1, .73f, .01f))
-				.Text_Lambda([this] { return FText::Format(LOCTEXT("Newer", "{0} is available"), FText::FromString(Update ? Update->Newer() : FString())); })
-			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(TAttribute<FText>::CreateLambda([this] { return Update ? Update->GoWords() : FText(); }), [this] { if (Update && Update->CanReplace()) Update->Go(); else FStageUpdate::Open(FStageUpdate::File()); })]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("WhatIsNew", "What is new"), [] { FStageUpdate::Open(FStageUpdate::Page()); })]
-			+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("NotNow", "Not now"), [this] { if (Update) Update->PutOff(); })]
-		];
-}
-
-bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && Show->IsDataArriving(); }
 
 TSharedRef<SWidget> SStageOverlay::Help()
 {
@@ -391,13 +368,13 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
 		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
 	};
-	const TSharedRef<SGridPanel> Table = SNew(SGridPanel); // as wide as its longest words, whatever the size of the window makes of the letters
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Rows); I++)
-	{
-		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(Font(13, "Bold")).Text(Rows[I].Key)];
-		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(Font(13)).Text(Rows[I].Value)];
-	}
-	Lines->AddSlot().AutoHeight()[Table];
+	for (const auto& Row : Rows)
+		Lines->AddSlot().AutoHeight().Padding(0, 4)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(400)[SNew(STextBlock).Font(Font(13, "Bold")).Text(Row.Key)]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(STextBlock).Font(Font(13)).Text(Row.Value)]
+		];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(FLinearColor::White)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage
 }
@@ -409,7 +386,6 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
-	NewsBox->SetRenderOpacity(Clear);
 	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
 	Measure(Now);
 	LogShown = FMath::Max(0., LogShown - Seconds);
