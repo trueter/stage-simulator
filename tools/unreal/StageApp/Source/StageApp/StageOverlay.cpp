@@ -497,9 +497,9 @@ void SStageOverlay::LookAtLight()
 	GoOn();
 	const TArray<FVector>& Corners = Data->Along[Its];
 	FVector Middle = FVector::ZeroVector;
-	for (const FVector& Corner : Corners) Middle += Corner / Corners.Num();
+	for (const FVector& Place : Corners) Middle += Place / Corners.Num();
 	double Away = 120; // centimetres, as on the page
-	for (const FVector& Corner : Corners) Away = FMath::Max(Away, FVector::Dist(Corner, Middle) * 1.5);
+	for (const FVector& Place : Corners) Away = FMath::Max(Away, FVector::Dist(Place, Middle) * 1.5);
 	Camera->LookAt(Middle, Away);
 }
 
