@@ -1,6 +1,7 @@
 // Measuring by hand in the drawing: click two points. Points snap to the stage's corners, the middles of its edges, and a grid.
 // Alt takes any point. Shift keeps the line straight, and in the 3D drawing goes straight up from a spot. The panel at the top right says so, and its keys are buttons for screens without a keyboard.
-import { Mesh, Raycaster, Vector3 } from 'three';
+import type { Mesh } from 'three';
+import { Raycaster, Vector3 } from 'three';
 import type { DrawingSheet } from '@stage/core';
 import { faceAxes, gridStep, heightAt, onGrid, straight } from './snap.ts';
 

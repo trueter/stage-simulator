@@ -29,7 +29,7 @@ export interface AnimalKind {
 
 function sheet() {
   const parts: Part[] = [];
-  const add = (shape: T.BufferGeometry, bone: keyof typeof BONES, paint: Paint, { side = 0, along = 0 as Part['along'], block = 0 } = {}) => { parts.push({ shape, bone: BONES[bone](side), paint, along, block }); };
+  const add = (shape: T.BufferGeometry, bone: keyof typeof BONES, paint: Paint, { side = 0, along = 0, block = 0 }: { side?: number; along?: Part['along']; block?: number } = {}) => { parts.push({ shape, bone: BONES[bone](side), paint, along, block }); };
   return { parts, add };
 }
 const ball = (x: number, y: number, z: number, wide: number, high = wide, deep = wide, fine = 14) => new T.SphereGeometry(1, fine, Math.ceil(fine * .7)).scale(wide, high, deep).translate(x, y, z);
@@ -93,7 +93,7 @@ function cat(): AnimalKind {
 
 /** A bunny in the jacket and the wide skirt of a hanbok, with lights along its ears, which flip up and down in time like those of the hats that are sold in Korea. */
 function bunny(): AnimalKind {
-  const all = sheet(), { add, parts } = all, y = .45, z = -.29, out = face(all, y, z, [.122, .112, .13], .017);
+  const all = sheet(), { add, parts } = all, y = .45, z = -.29; face(all, y, z, [.122, .112, .13], .017);
   for (const side of SIDES) {
     const x = side * .062, tip = (a: number, r: number): Rgb => [x + Math.sin(a) * .041 * r, .7 + Math.cos(a) * .165 * r, -.262];
     add(ball(x, .7, -.25, .041, .165, .022), 'ear', 'fur', { side }); add(ball(x, .7, -.263, .024, .125, .014), 'ear', 'detail', { side });

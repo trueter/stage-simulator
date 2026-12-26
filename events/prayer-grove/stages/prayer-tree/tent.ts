@@ -1,5 +1,5 @@
 // The prayer tent: a round tent of hand-written flags round a tree, lit by black light, open towards the drums.
-import { at, box, merge, V } from '@stage/core';
+import { box, merge, V } from '@stage/core';
 import type { Kit } from '@stage/core';
 import * as T from 'three';
 import { inside, lantern, limb, sheet, sitting } from './shapes.ts';

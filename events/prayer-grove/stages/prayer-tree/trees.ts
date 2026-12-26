@@ -1,7 +1,7 @@
 // The trees: trunk, crown and leaves, and the LED strips wound round the trunk and laid along the branches.
 import { at, V } from '@stage/core';
 import type { Kit } from '@stage/core';
-import * as T from 'three';
+import type * as T from 'three';
 import { curve, leaves, limb, random } from './shapes.ts';
 import type { Vec } from './shapes.ts';
 

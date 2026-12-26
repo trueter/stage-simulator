@@ -76,7 +76,7 @@ export function slowFrames(csv: string, most = 40) {
 
 const say = (what: unknown): CallToolResult => ({ content: [{ type: 'text', text: typeof what === 'string' ? what : JSON.stringify(what, null, 1) }] });
 /** What went wrong is an answer too, so that the agent can do something about it. */
-const answer = (work: () => Promise<CallToolResult>) => work().catch((e: Error): CallToolResult => ({ isError: true, content: [{ type: 'text', text: e.message }] }));
+const answer = (work: () => Promise<CallToolResult>) => work().catch((e: unknown): CallToolResult => ({ isError: true, content: [{ type: 'text', text: e instanceof Error ? e.message : String(e) }] }));
 
 /** A key or a click can take the agent's own access away. Then the app hangs up before it can answer. */
 const byHand = async (how: 'key' | 'click', input: Record<string, unknown>, done: string) => {
