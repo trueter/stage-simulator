@@ -97,7 +97,7 @@ public:
 
 private:
 	/** Lit: whether it is the one that is on. */
-	TSharedRef<SWidget> Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
+	TSharedRef<SWidget> Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
 	/** A card with one large number: figures of the machine, not to be mistaken for something to press. */
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
 	/** Opens a panel and closes the others, or closes it if it is open. */

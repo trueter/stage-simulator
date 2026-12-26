@@ -338,7 +338,7 @@ void SStageOverlay::Freeze(int32 Width, int32 Height, const TArray<FColor>& Pict
 	GEngine->GameViewport->bDisableWorldRendering = true;
 }
 
-TSharedRef<SWidget> SStageOverlay::Button(const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit)
+TSharedRef<SWidget> SStageOverlay::Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit)
 {
 	return SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
 		.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
@@ -358,7 +358,7 @@ TSharedRef<SWidget> SStageOverlay::News()
 				SNew(STextBlock).Font(Font(12, "Bold")).ColorAndOpacity(FLinearColor(1, .73f, .01f))
 				.Text_Lambda([this] { return FText::Format(LOCTEXT("Newer", "{0} is available"), FText::FromString(Update ? Update->Newer() : FString())); })
 			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("GetNewer", "Download"), [] { FStageUpdate::Open(FStageUpdate::File()); })]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(TAttribute<FText>::CreateLambda([this] { return Update ? Update->GoWords() : FText(); }), [this] { if (Update && Update->CanReplace()) Update->Go(); else FStageUpdate::Open(FStageUpdate::File()); })]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("WhatIsNew", "What is new"), [] { FStageUpdate::Open(FStageUpdate::Page()); })]
 			+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("NotNow", "Not now"), [this] { if (Update) Update->PutOff(); })]
 		];
