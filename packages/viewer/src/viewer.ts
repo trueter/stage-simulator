@@ -115,7 +115,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   watchGrip(gl.domElement, release)
 
   // ---- Play live ----
-  const plays = def.show?.live, live = plays && playLive({ $, plan: plays, programs, showing: () => programs[progB].name, changed: on => { if (on) play(false); else { const i = byName(programs, live!.live.now.program); if (i >= 0) progB = i; progA = progB; fade = 1; shelves.programs.mark(programs[progB].name) } playUi() } })
+  const plays = def.show?.live, live = plays && playLive({ $, plan: plays, programs, showing: () => programs[progB].name, lights: () => ({ zones: scene.stage.zones.map((z, i) => ({ name: z.id, light: scene.spill[i * 3] + scene.spill[i * 3 + 1] + scene.spill[i * 3 + 2] })), lost: scene.lost, flashes }), changed: on => { if (on) play(false); else { const i = byName(programs, live!.live.now.program); if (i >= 0) progB = i; progA = progB; fade = 1; shelves.programs.mark(programs[progB].name) } playUi() } })
 
   // ---- Panels ----
   const press = (id: string, name: string) => { for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.k === name)) }

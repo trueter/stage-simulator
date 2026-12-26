@@ -41,8 +41,8 @@ export function createTempo() {
       const long = taps.reduce((s, p) => s + (p.n - n) * (p.t - m), 0) / taps.reduce((s, p) => s + (p.n - n) ** 2, 0), v = 60 / long
       bpm = fold(v); known = true; meet(n + (t - m) / long, t, bpm === v ? TEMPO.bar : 1)
     },
-    /** A program knows the music: its speed, and how many beats of a bar have passed at second t. */
-    hear(v: number, count: number | undefined, t: number) { if (!(v > 0) || !Number.isFinite(v)) return; to(t); bpm = fold(v); known = true; taps = []; if (count !== undefined) meet(count, t, bpm === v ? TEMPO.bar : 1) },
+    /** A program knows the music: its speed, and how many beats of a bar have passed at second t. any: it only knows that these are beats, not where the bar begins. */
+    hear(v: number, count: number | undefined, t: number, any = false) { if (!(v > 0) || !Number.isFinite(v)) return; to(t); bpm = fold(v); known = true; taps = []; if (count !== undefined) meet(count, t, bpm === v && !any ? TEMPO.bar : 1) },
   }
 }
 export type Tempo = ReturnType<typeof createTempo>

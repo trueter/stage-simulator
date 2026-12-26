@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildStage } from '@stage/core'
-import { BEATS, createLimiter, createLivePlay, lightPoints, pixelMap, PRESSES, run } from '@stage/lights'
+import { BEATS, createEar, createLimiter, createLivePlay, createSpectrum, lightPoints, pixelMap, PRESSES, run, testBeat } from '@stage/lights'
 import type { Press } from '@stage/lights'
 import { mostFlashes } from '../../../../packages/lights/test/flashes.ts'
 import event from '../../event.ts'
@@ -50,7 +50,7 @@ test('looks change by themselves only when asked, and stay on their level', () =
 })
 
 test('a source may know only a part: a beat without a level, or a level without a beat', () => {
-  const p = player(); p.press('level', 1); p.live.hear({ bpm: 126, beat: 0 }, p.t); p.step(4); assert.equal(p.live.now.bpm, 126); assert.equal(p.live.now.level, 1); p.live.hear({ level: 2 }, p.t); p.step(1); assert.deepEqual([p.live.now.level, p.live.now.bpm], [2, 126]); p.live.hear({ drop: true, level: 99 }, p.t); assert.equal(p.live.now.level, 3)
+  const p = player(); p.press('level', 1); p.live.hear({ bpm: 126, beat: 0 }, p.t); p.step(4); assert.equal(p.live.now.bpm, 126); assert.equal(p.live.now.level, 1); p.live.follow(true, p.t); p.live.hear({ level: 2 }, p.t); p.step(1); assert.deepEqual([p.live.now.level, p.live.now.bpm], [2, 126]); p.live.hear({ drop: true, level: 99 }, p.t); assert.equal(p.live.now.level, 3)
 })
 
 test('a source never ends the safe light, but its level counts afterwards', () => {
@@ -76,4 +76,28 @@ test('the flash limiter leaves the programs as they are at their usual speed', (
 test('no one can make the stage flash too often, however wildly they press', () => {
   let seed = 11; const chance = (n: number) => (seed = seed * 16807 % 2147483647) % n
   for (const allowed of [1, 3]) { const live = createLivePlay(plan, show.programs); live.press('bpm', 200, 0); const { most, held } = flashes(20, allowed, t => { if (chance(6) === 0) live.press(PRESSES[chance(PRESSES.length - 3)], chance(4), t); live.step(t); live.draw(px, 1, buf, spill) }); assert.ok(most <= allowed, `${most} flashes`); assert.ok(held > 0) }
+})
+
+test('what sounds moves the lights: bass, middle and treble each in their own place', () => {
+  const sum = (of: (p: typeof px[number]) => boolean) => { let s = 0; for (const p of px) if (of(p)) s += buf[p.id * 4] + buf[p.id * 4 + 1] + buf[p.id * 4 + 2]; return s }
+  const shown = (sound: { bass: number; mid: number; high: number }) => { const p = player(); p.press('level', 2); p.step(4); p.step(1.2, t => p.live.hear({ sound }, t)); assert.equal(p.live.now.hears, true); return { star: sum(p => p.role === 'garland'), flowers: sum(p => p.role === 'flower'), legs: sum(p => p.role === 'pole') } }
+  const none = shown({ bass: 0, mid: 0, high: 0 }), bass = shown({ bass: 1, mid: 0, high: 0 }), mid = shown({ bass: 0, mid: 1, high: 0 }), high = shown({ bass: 0, mid: 0, high: 1 })
+  assert.ok(bass.star > none.star * 2 && bass.flowers > none.flowers * 2 && bass.legs < none.legs * 1.1); assert.ok(mid.legs > none.legs * 3 && mid.star < none.star * 1.1); assert.ok(high.star > none.star * 1.05)
+})
+
+test('without sound the lights go back to the beat', () => { const p = player(), q = player(); for (const x of [p, q]) { x.press('level', 2); x.step(4) } p.step(1, t => p.live.hear({ sound: { bass: 1, mid: 1, high: 1 } }, t)); p.step(2); assert.equal(p.live.now.hears, false); const end = buf.slice(); q.step(3); assert.deepEqual(end, buf.slice()) })
+
+test('a level picked by hand holds until the music may pick again, and the tempo follows all the time', () => {
+  const p = player(); p.live.hear({ level: 2 }, p.t); assert.equal(p.live.now.level, 2); p.press('level', 1); p.live.hear({ level: 3, drop: true, build: true, bpm: 130 }, p.t); assert.deepEqual([p.live.now.level, p.live.now.building, p.live.now.follows, p.live.now.bpm], [1, false, false, 130])
+  p.live.follow(true, p.t, 3); assert.deepEqual([p.live.now.level, p.live.now.follows], [3, true]); p.press('accent', 1); p.press('build'); assert.equal(p.live.now.follows, true, 'an accent or a build by hand changes nothing about that')
+})
+
+test('music never makes the stage flash more often than allowed, and the limit takes little away', () => {
+  for (const bpm of [124, 174]) {
+    const whole = testBeat(24_000, bpm), bar = Math.round(240 / bpm * 24_000), song = whole.subarray(bar * 8, bar * 20) /* half the groove, the break and half the drop */, long = song.length / 24_000, spectrum = createSpectrum(24_000), ear = createEar(spectrum.pace), live = createLivePlay(plan, show.programs); live.begin('Golden hour'); live.follow(true, 0, 0); let next = 0, lost = 0, n = 0
+    const limiter = createLimiter(), seen = zones.map(() => [] as { t: number; v: number }[])
+    const hearTo = (t: number) => { while (next / 24_000 < t && next + 600 <= song.length) { spectrum.feed(song.subarray(next, next + 600), (next + 599) / 24_000, look => live.hear(ear.hear(look).signal, look.at)); next += 600 } }
+    for (let i = 1; i < long * FPS; i++) { const t = i / FPS; hearTo(t); live.step(t); live.draw(px, 1, buf, spill); limiter.apply(px, buf, spill, t, 3); lost += limiter.lost; n++; zones.forEach(z => seen[z].push({ t, v: spill[z * 3] })) }
+    for (const z of zones) { const total = px.reduce((s, p) => s + (p.z8 === z ? p.weight ?? 0 : 0), 0), most = mostFlashes(seen[z].map(({ t, v }) => ({ t, v: v / total }))); assert.ok(most <= 3, `${stage.zones[z].id}: ${most} flashes at ${bpm}`) } assert.ok(lost / n < .12, `${bpm}: ${lost / n}`)
+  }
 })

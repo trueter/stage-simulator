@@ -48,6 +48,13 @@ const live: LivePlan = {
     { name: 'Sign', about: 'The sign lights up and fades', beats: 4, f(p, age, o) { if (p.role !== 'outline' && p.role !== 'fill') return; const k = exp(-age * 1.3) * (1 - smooth(3, 4, age)); for (let i = 0; i < 3; i++) o[i] += WARM[i] * k } },
     { name: 'Flowers', about: 'All flowers open at once', beats: 5, f(p, age, o) { if (p.role !== 'flower' && p.role !== 'tree') return; const k = (p.role === 'tree' ? .4 : p.rad < smooth(0, 1.5, age) ? 1 : 0) * smooth(0, .3, age) * (1 - smooth(1.5, 5, age)); for (let i = 0; i < 3; i++) o[i] += ROSE[i] * k } },
   ],
+  sound(p, s, t, o) { // bass: star, sign and flowers. Middle: the clouds, and the legs of the pyramid and the triangles like the needle of a meter. Treble: sparks in the star and the trees
+    const { bass, mid, high } = s, upTo = (at: number, has: number, soft: number) => 1 - smooth(has, has + soft, at); let k = .55 + .5 * bass
+    if (p.role === 'pole') k = .1 + 1.3 * upTo(1 - p.u, .06 + .94 * mid, .08); else if (p.role === 'figure') k = .15 + 1.15 * upTo(p.nest / 4, mid, .2); else if (p.role === 'edge') k = .3 + .8 * mid
+    else if (p.role === 'flower') k = .16 + 1.2 * upTo(p.rad, .12 + .9 * bass, .12); else if (p.role === 'garland') k = .25 + 1.05 * bass; else if (p.role === 'cloud' || p.role === 'ornament') k = .35 + .8 * mid; else if (p.role !== 'uplight' && p.role !== 'umbrella' && p.role !== 'tree') k = .25 + 1.05 * bass
+    for (let i = 0; i < 3; i++) o[i] *= k
+    if ((p.role === 'garland' || p.role === 'tree') && hash(p.id * 1.7 + floor(t * 9) * 13.1) > 1 - .22 * high) for (let i = 0; i < 3; i++) o[i] += ICE[i] * .9 * high
+  },
   build(p, k) { // the light climbs up the legs of the pyramid, and all else steps back
     const rest = p.role === 'pole' ? 1 - p.u <= k ? 1.9 : .12 : STEADY[p.role] ? 1 - .5 * k : 1 - .94 * k; return 1 + (rest - 1) * smooth(0, .12, k)
   },

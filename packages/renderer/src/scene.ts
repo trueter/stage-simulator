@@ -253,6 +253,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     render: () => comp.render(),
     /** How flags get their light: shares of the strip above them, evenly from behind, from below, and as ink under black light. */
     cloth: U.uCloth.value,
+    /** The share of the light that the flash limiter takes away right now. */
+    get lost() { return limiter.lost },
     /** Light of every zone as it reaches the stage. */
     zoneLight: U.uC.value,
     setClouds(v: number) { skyU.clouds.value = v },

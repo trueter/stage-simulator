@@ -196,6 +196,8 @@ export interface LiveLevel {
 }
 /** Something that comes once, on top of what shows: adds light to the colour of a pixel. age: beats since it began. */
 export interface Accent { name: string; about: string; beats: number; f(p: any, age: number, o: number[]): void }
+/** How strong the bass, the middle and the treble of the music are right now, each 0 to 1 between its quiet and its loud moments. */
+export interface Sound { bass: number; mid: number; high: number }
 /** What can be played live on a stage. */
 export interface LivePlan {
   /** From the calmest to the strongest. */
@@ -203,6 +205,8 @@ export interface LivePlan {
   /** Named moments of the night: a program of their own, on one of the levels, counted from 0. */
   moments: { name: string; about: string; look: string; level: number }[];
   accents: Accent[];
+  /** While the lights hear music: changes the colour of a pixel, so that everybody sees what sounds. seconds: for what twinkles. Without it only level and beat follow the music. */
+  sound?(p: any, s: Sound, seconds: number, o: number[]): void;
   /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
   build(p: any, k: number): number;
   /** Light to work and walk by: always the same, and never dark. */
