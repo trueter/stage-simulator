@@ -16,23 +16,24 @@ let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to =
 const spill = new Float32Array(24)
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer) // what Tent in DemoScript.h holds
 const now = new Float32Array(13), nowBytes = new Uint8Array(now.buffer) // LiveNow
-const heard = new Float32Array(17 + BANDS + 8 + 3), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 2 * LONGEST + SIGN // Heard: numbers, then words
+const heard = new Float32Array(17 + BANDS + 8 + 4), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 3 * LONGEST + SIGN // Heard: numbers, then words
 const look = new Float64Array(16), lookBytes = new Uint8Array(look.buffer) // and what Choices holds, in the same order
-const lot = new Float64Array(4), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
+const lot = new Float64Array(9), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
 const limiter = createLimiter(), live = createLivePlay(show.live!, programs); let wasLive = false
 
 const notes: Note[] = []; let told = 0, kicks = 0, source = 0, beatFrom = 0, song: ReturnType<typeof createTestBeat> | null = null
 const listener = createListener(show.live!, live, n => { notes.push(n) }, () => { kicks++ })
 /** Where sound comes from, in the order of SoundFrom in DemoScript.h. */
-const SOURCES = ['', 'this computer', 'the microphone', 'the test beat'], TEST = 3, RATE = 48_000
+const SOURCES = ['', 'this computer', 'the microphone', 'the test beat'], MIC = 2, TEST = 3, RATE = 48_000
 
 /** Writes words as the UTF-8 of C++, with a zero at the end. */
 function write(words: string, frame: Uint8Array, at: number, size: number) { const bytes = unescape(encodeURIComponent(words)), n = Math.min(bytes.length, size - 1); for (let i = 0; i < size; i++) frame[at + i] = i < n ? bytes.charCodeAt(i) : 0 }
 
 /** Takes the sound in that has come since the last frame. */
 function hear(frame: Uint8Array, from: number, clock: number) {
-  lotBytes.set(frame.subarray(from, from + lotBytes.length)); const [wanted, rate, count, ago] = lot
-  if (wanted !== source) { listener.end(); song = null; source = wanted; if (source) listener.begin(SOURCES[source], clock); if (source === TEST) { song = createTestBeat(RATE); beatFrom = clock } }
+  lotBytes.set(frame.subarray(from, from + lotBytes.length)); const [wanted, rate, count, ago, link, programs, bpm, beat, saidAgo] = lot
+  if (wanted !== source) { listener.end(); song = null; source = wanted; if (source) listener.begin(SOURCES[source], clock, source === MIC); if (source === TEST) { song = createTestBeat(RATE); beatFrom = clock } }
+  listener.takeLink(link > 0, clock); if (link > 0) listener.link({ programs, bpm, beat: beat < 0 ? null : beat }, clock - saidAgo)
   if (song) { const n = Math.min(samples.length, Math.round((clock - beatFrom) * RATE)); beatFrom += n / RATE; if (n > 0) listener.feed(song.next(n), RATE, clock) }
   else if (source && count > 0) { const at = from + lotBytes.length; sampleBytes.set(frame.subarray(at, at + count * 4)); listener.feed(samples.subarray(0, count), rate, clock - ago) }
 }
@@ -42,7 +43,8 @@ function tell(frame: Uint8Array, at: number, clock: number) {
   if (h) heard.set([1, 20 * Math.log10(h.rms + 1e-6), +h.silent, h.sound.bass, h.sound.mid, h.sound.high, kicks, h.follows, h.sure, h.strength, h.parts.loudness, h.parts.bass, h.parts.treble, h.gap]); else heard.set([0, -120, 0, 0, 0, 0, kicks, 0, 0, 0, 0, 0, 0, 0])
   heard.set([+n.follows, +n.hears, limiter.lost], 14); if (h) heard.set(h.db, 17); else heard.fill(-120, 17, 17 + BANDS); for (let z = 0; z < 8; z++) heard[17 + BANDS + z] = spill[z * 3] + spill[z * 3 + 1] + spill[z * 3 + 2]
   const text = at + heardBytes.length, note = notes.shift(); heard[25 + BANDS] = listener.deaf(clock) ? 2 : +wrong; if (note) { heard[26 + BANDS] = ++told; heard[27 + BANDS] = +(note.who === 'hand') }
-  frame.set(heardBytes, at); write(words, frame, text, LONGEST); if (note) { write(note.what, frame, text + LONGEST, LONGEST); write(note.sign, frame, text + 2 * LONGEST, SIGN) }
+  heard[28 + BANDS] = +listener.linked
+  frame.set(heardBytes, at); write(listener.linkSays(clock), frame, text + 2 * LONGEST + SIGN, LONGEST); write(words, frame, text, LONGEST); if (note) { write(note.what, frame, text + LONGEST, LONGEST); write(note.sign, frame, text + 2 * LONGEST, SIGN) }
 }
 
 export function begin(lights: PackedLight[]) {
@@ -60,7 +62,7 @@ export function begin(lights: PackedLight[]) {
 export function draw(choice: number, t: number, frame: Uint8Array): number {
   const end = frame.length - LOT - lookBytes.length - HEARD; lookBytes.set(frame.subarray(end + HEARD, end + HEARD + lookBytes.length)); const [level, spirals, poles, wires, spread, logo, logoWay, edge, edgeWay, sign, clock, flashes, playing, pressed, value, ago] = look // clock: real seconds, however fast the programs run
   if (playing > 0 && !wasLive) live.begin(programs[to].name)
-  if (playing > 0) hear(frame, frame.length - LOT, clock); else if (source) { listener.end(); song = null; source = 0 }
+  if (playing > 0) hear(frame, frame.length - LOT, clock); else if (wasLive) { listener.end(); listener.takeLink(false, clock); song = null; source = 0 }
   if (pressed > 0) listener.press(PRESSES[pressed - 1], value, clock - ago)
   const next = choice > 0 ? choice - 1 : inTurn[Math.floor(clock / LONG) % inTurn.length]; let video
   if (playing > 0) { live.step(clock); video = live.draw(px, level, buf, spill); from = to = Math.max(0, byName(programs, live.now.program)); since = clock - FADE } else {

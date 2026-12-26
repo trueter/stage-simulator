@@ -113,6 +113,8 @@ static void Sounds()
 
 int main(int, char** Words)
 {
-	if (std::string(Words[2]) == "sound") Sounds();
+	const std::string What = Words[2];
+	if (What == "sizes") std::printf("%zu %zu %zu %zu %zu\n", sizeof(Stage::Tent), sizeof(Stage::LiveNow), sizeof(Stage::Heard), sizeof(Stage::Choices), sizeof(Stage::SoundLot));
+	else if (What == "sound") Sounds();
 	else Presses();
 }

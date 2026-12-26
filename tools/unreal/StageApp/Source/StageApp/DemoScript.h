@@ -49,14 +49,26 @@ namespace Stage
 		float Zones[ZoneCount] = {};                      // the light of each zone, in the order of looks.json
 		float Trouble = 0;                                // with the sound: 1 if Words say what, 2 if there is nothing but silence
 		float Told = 0, ByHand = 0;                       // how many things have happened so far, and whether a person did the last one
+		float Linked = 0;                                 // the tempo comes from Ableton Link
 		char Words[160] = {}, What[160] = {}, Sign[16] = {}; // about the sound that comes in, about the last thing that happened, and a short word for it, or nothing
+		char LinkWords[160] = {};                         // about Ableton Link
 	};
 
-	/** The next sound, one channel. demos.ts reads it behind the Choices, in this order. */
+	/** What music programs agree on over Ableton Link, see LinkIn.h. */
+	struct LinkNow
+	{
+		double Programs = 0, Bpm = 0; // how many there are, and beats a minute
+		double Beat = -1;             // where the bar is, 0 to 4, or -1 while only the tempo is known
+	};
+
+	/** The next sound, one channel, and what Link says. demos.ts reads it behind the Choices, in this order. */
 	struct SoundLot
 	{
 		static constexpr size_t Most = 8192;
 		double From = 0, Rate = 0, Count = 0, Ago = 0; // a SoundFrom, samples a second, how many there are, and how many seconds ago the last one was heard
+		double Link = 0;                                // 1 if tempo and beat should come from Ableton Link
+		LinkNow Said;
+		double SaidAgo = 0;                             // seconds
 		float Samples[Most] = {};
 	};
 

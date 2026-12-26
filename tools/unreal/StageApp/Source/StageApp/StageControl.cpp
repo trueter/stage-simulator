@@ -279,6 +279,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		if (Source != INDEX_NONE) Show->Listen(Stage::SoundFrom(Source));
+		if (Ask.TryGetBoolField(TEXT("link"), bIt)) Show->UseLink(bIt);
 		if (Ask.TryGetBoolField(TEXT("debug"), bIt)) Show->bDebugs = bIt;
 		if (Ask.TryGetNumberField(TEXT("tempo"), Number)) Show->Press(Press::Bpm, Number);
 		if (Ask.TryGetNumberField(TEXT("times"), Number)) Show->Press(Press::Times, Number);
@@ -792,6 +793,12 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 	for (const AStageShow::FHappened& One : Show->LastEvents()) Last.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s %s: %s"), *One.Clock, One.bByHand ? TEXT("hand") : TEXT("music"), *One.What)));
 	Sound->SetArrayField(TEXT("lastEvents"), Last);
 	Its->SetObjectField(TEXT("listening"), Sound);
+	const TSharedRef<FJsonObject> Link = MakeShared<FJsonObject>();
+	Link->SetBoolField(TEXT("on"), Show->UsesLink());
+	Link->SetBoolField(TEXT("setsTheTempo"), Show->IsLinked());
+	Link->SetStringField(TEXT("says"), Show->LinkSays(bWrong).ToString());
+	Link->SetBoolField(TEXT("somethingIsWrong"), bWrong);
+	Its->SetObjectField(TEXT("abletonLink"), Link);
 	List(TEXT("levels"), Buttons.Levels);
 	List(TEXT("moments"), Buttons.Moments);
 	List(TEXT("accents"), Buttons.Accents);

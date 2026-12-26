@@ -3,6 +3,7 @@ import type { LivePlan, Program } from '@stage/core'
 import { createListener, createLivePlay, TEMPO } from '@stage/lights'
 import type { Press } from '@stage/lights'
 import { debugView } from './hears.ts'
+import { hearLink } from './link.ts'
 import { listen, SoundProblem } from './sound.ts'
 import type { Listening, SoundKind } from './sound.ts'
 
@@ -23,7 +24,7 @@ const ACCENTS = ['q', 'w', 'e', 'r']
 
 export function playLive({ $, plan, programs, showing, lights, changed }: PlayLiveOptions) {
   const live = createLivePlay(plan, programs), seconds = (e?: Event) => (e ? e.timeStamp : performance.now()) / 1000; let on = false, told = ''
-  function set(want: boolean, first?: Press) { if (want === on) return; on = want; if (on) { live.begin(showing()); if (!first || !['level', 'look', 'moment', 'drop', 'safe'].includes(first)) live.press('level', LEVEL, seconds()) } else hush(); changed(on); say() }
+  function set(want: boolean, first?: Press) { if (want === on) return; on = want; if (on) { live.begin(showing()); if (!first || !['level', 'look', 'moment', 'drop', 'safe'].includes(first)) live.press('level', LEVEL, seconds()) } else { hush(); joinLink(false) } changed(on); say() }
   /** What a button does. Every one but those for the tempo begins to play. */
   function press(what: Press, value = 1, e?: Event) { if (!['tap', 'bpm', 'times', 'auto', 'follow'].includes(what)) set(true, what); listener.press(what, value, seconds(e)); say() }
 
@@ -31,12 +32,18 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
   const debug = debugView($('hears')), listener = createListener(plan, live, n => debug.note(n), () => debug.kick()); let sound: Listening | null = null, asked: SoundKind | null = null, problem = '', begun = 0
   /** Ends listening. */
   function hush() { begun++; sound?.stop(); sound = asked = null; listener.end() }
+  // ---- Ableton Link: only the tempo and the beat, beside any sound ----
+  let link: ReturnType<typeof hearLink> | null = null, linkProblem = ''
+  function joinLink(want: boolean) {
+    if (want === !!link) return; link?.stop(); link = null; linkProblem = ''; listener.takeLink(want, seconds())
+    if (want) { link = hearLink({ says(n, at) { linkProblem = n.problem; listener.link(n, at) }, lost(why) { joinLink(false); linkProblem = why; say() } }); set(true) } say()
+  }
   async function hear(kind: SoundKind, file?: File) {
     const again = asked === kind && kind !== 'file'; hush(); problem = ''; if (again) { say(); return } // a second press ends it
     asked = kind; const mine = begun; say()
     try {
       const got = await listen({ kind, file, ended() { if (mine !== begun) return; hush(); problem = 'The sound has ended. Pick a source to go on.'; say() }, heard(samples, rate, at) { if (mine === begun) listener.feed(samples, rate, at) } })
-      if (mine !== begun) { got.stop(); return } sound = got; set(true, 'level'); listener.begin({ computer: 'this computer', mic: 'the microphone', file: got.name, test: 'the test beat' }[kind], seconds())
+      if (mine !== begun) { got.stop(); return } sound = got; set(true, 'level'); listener.begin({ computer: 'this computer', mic: 'the microphone', file: got.name, test: 'the test beat' }[kind], seconds(), kind === 'mic')
     } catch (e) { if (mine !== begun) return; hush(); problem = e instanceof SoundProblem ? e.message : `That did not work: ${(e as Error).message}` } say()
   }
   /** What the person should know about the sound, in words. */
@@ -47,6 +54,7 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
   }
   for (const b of $('v-sources').children) b.onclick = () => { if (b.dataset.from === 'file') $('v-file').click(); else void hear(b.dataset.from) }
   $('v-file').onchange = () => { const file = $('v-file').files[0]; $('v-file').value = ''; if (file) void hear('file', file) }
+  $('v-link').onclick = () => joinLink(!link)
   $('v-follow').onchange = () => press('follow', +$('v-follow').checked)
   $('v-debug').onchange = () => { $('hears').hidden = !$('v-debug').checked }
 
@@ -79,15 +87,16 @@ export function playLive({ $, plan, programs, showing, lights, changed }: PlayLi
     const n = live.now, dots = $('v-dots').children, bar = Math.floor(n.beat); for (let i = 0; i < dots.length; i++) dots[i].className = on && i === bar ? 'on' : ''
     fill.style.transform = `scaleX(${n.build})`
     const { heard } = listener, [words, bad] = arrives(), p = $('v-hears'); if (p.textContent !== words) p.textContent = words; p.className = bad ? 'bad' : ''; $('v-meter').firstChild.style.transform = `scaleX(${heard ? Math.max(0, Math.min(1, 1 + Math.log10(heard.rms + 1e-6) / 3)) : 0})`
-    const now = JSON.stringify([asked, n.follows, on, n.level, n.look, n.moment, n.building, n.safe, n.auto, n.bpm, n.known, n.taps]); if (now === told) return; told = now
-    pressed($('v-on'), on); $('v-on').textContent = on ? 'Stop playing live' : 'Play live'; levels.forEach((b, i) => pressed(b, on && !n.safe && n.moment < 0 && i === n.level)); pressed(build, on && n.building); moments.forEach((b, i) => pressed(b, on && !n.safe && n.moment === i)); pressed(safe, on && n.safe); $('v-auto').checked = n.auto; $('v-follow').checked = n.follows; for (const b of $('v-sources').children) pressed(b, b.dataset.from === asked)
+    const about = linkProblem || listener.linkSays(seconds()); if ($('v-link-is').textContent !== about) $('v-link-is').textContent = about; $('v-link-is').className = linkProblem ? 'bad' : ''
+    const now = JSON.stringify([!!link, listener.linked, asked, n.follows, on, n.level, n.look, n.moment, n.building, n.safe, n.auto, n.bpm, n.known, n.taps]); if (now === told) return; told = now
+    pressed($('v-on'), on); pressed($('v-link'), !!link); $('v-on').textContent = on ? 'Stop playing live' : 'Play live'; levels.forEach((b, i) => pressed(b, on && !n.safe && n.moment < 0 && i === n.level)); pressed(build, on && n.building); moments.forEach((b, i) => pressed(b, on && !n.safe && n.moment === i)); pressed(safe, on && n.safe); $('v-auto').checked = n.auto; $('v-follow').checked = n.follows; for (const b of $('v-sources').children) pressed(b, b.dataset.from === asked)
     const looks = $('v-looks'), names = plan.levels[n.level].looks; if (looks.dataset.of !== String(n.level)) { looks.dataset.of = String(n.level); looks.replaceChildren(...names.map((name, i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => press('look', i); return b })) }
     ;[...looks.children].forEach((b, i) => pressed(b, on && !n.safe && n.moment < 0 && i === n.look)); if (document.activeElement !== $('v-bpm')) $('v-bpm').value = n.bpm.toFixed(1).replace('.0', '')
-    $('v-hint').textContent = n.taps > 0 && n.taps < 3 ? `Go on tapping: ${3 - n.taps} more.` : n.known ? 'One tap sets where the bar begins. Three or more set the speed.' : `Tap along with the music, or type its speed. Until then it runs at ${TEMPO.opens}.`
+    $('v-hint').textContent = listener.linked ? 'Ableton Link sets the tempo. One tap says where the bar begins.' : n.taps > 0 && n.taps < 3 ? `Go on tapping: ${3 - n.taps} more.` : n.known ? 'One tap sets where the bar begins. Three or more set the speed.' : `Tap along with the music, or type its speed. Until then it runs at ${TEMPO.opens}.`
   }
   for (let i = 0; i < TEMPO.bar; i++) $('v-dots').append(document.createElement('i')); say()
   /** Draws the debug view, if it is open. */
-  function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, heard: listener.heard, levels: plan.levels.map(l => l.name) }) }
+  function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, linked: listener.linked, heard: listener.heard, levels: plan.levels.map(l => l.name) }) }
   return { live, set, press, hear, get heard() { return listener.heard }, get on() { return on }, step(now: number) { if (on) { live.step(now); say() } show(now) } }
 }
 export type PlayLive = ReturnType<typeof playLive>

@@ -38,6 +38,10 @@ namespace Stage
 		void ListenTo(SoundFrom InFrom);
 		/** The next samples, one channel, from any thread. Rate: samples a second. */
 		void Hear(const float* Samples, size_t Count, double Rate);
+		/** Whether tempo and beat should come from Ableton Link while somebody plays live. */
+		void UseLink(bool bOn);
+		/** What Link says now, from any thread. */
+		void TellLink(const LinkNow& Says);
 		/** Fills all four and returns true, if there is a new frame. */
 		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive, Heard& OfSound);
 		/** Something happened while somebody played live. */
@@ -77,6 +81,9 @@ namespace Stage
 		std::vector<float> Waiting; // sound for the next frame
 		double WaitingRate = 0;
 		std::chrono::steady_clock::time_point HeardAt;
+		bool bLink = false;
+		LinkNow Said;
+		std::chrono::steady_clock::time_point SaidAt;
 		bool bPlayed = false;
 		std::vector<std::string> Known;
 		std::string Wrong;

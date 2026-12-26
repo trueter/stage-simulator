@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 #include "DemoPlayer.h"
 #include "LightLook.h"
+#include "LinkIn.h"
 #include "SoundIn.h"
 #include "StageData.h"
 #include "StageShow.generated.h"
@@ -55,6 +56,13 @@ public:
 	/** Lets the lights follow the music that comes from there, and begins to play live. Nothing: they go on with the beat as it was. */
 	void Listen(Stage::SoundFrom From);
 	Stage::SoundFrom ListensTo() const { return Source; }
+	/** Takes tempo and beat from the music programs that share them over Ableton Link, beside any sound, and begins to play live. */
+	void UseLink(bool bOn);
+	bool UsesLink() const { return Link.IsValid(); }
+	/** The tempo comes from there just now. */
+	bool IsLinked() const { return Link.IsValid() && Hears.Linked > 0; }
+	/** What people should know about Link, and whether something is wrong with it. */
+	FText LinkSays(bool& bWrong) const;
 	/** What people should know about the sound, and whether something is wrong with it. */
 	FText SoundSays(bool& bWrong) const;
 	const Stage::Heard& HeardNow() const { return Hears; }
@@ -97,6 +105,7 @@ private:
 	TUniquePtr<Stage::Receiver> Receiver;
 	TUniquePtr<Stage::DemoPlayer> Player;
 	TUniquePtr<Stage::SoundIn> Sound; // hands what it hears to the Player, so it ends first
+	TUniquePtr<Stage::LinkIn> Link;   // the same
 	std::vector<uint8_t> Newest;
 	Stage::Tent Video;
 	Stage::LiveNow Playing;
