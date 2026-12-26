@@ -45,7 +45,7 @@ button{font:inherit;color:inherit;background:none;border:0;min-height:44px;curso
 section{background:var(--panel);max-height:38vh;max-height:38dvh;overflow-y:auto;overscroll-behavior:contain;padding:12px 0 14px;order:2;scrollbar-width:thin}
 section[hidden],div[hidden]{display:none}
 section>*{margin-inline:16px}
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:0;padding-inline:16px;scroll-padding-inline:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:0;padding-inline:16px;scroll-padding-inline:16px}#v-sources{flex-wrap:wrap}
 .chips::-webkit-scrollbar{display:none}
 .chips+.chips,section>.chips+.chips{margin-top:10px}
 .chips button{flex:none;border:1px solid var(--line);border-radius:22px;padding:0 15px;white-space:nowrap}
