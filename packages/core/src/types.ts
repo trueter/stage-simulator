@@ -168,12 +168,51 @@ export interface Program {
   tentAt?(t: number, i: number): number[];
   proj: number;
   speed: number;
+  /** Played live: how many of its seconds make one beat of the music, so that its movement falls on the beat. Default: .5, its usual speed at 120 beats a minute. */
+  beat?: number;
+  /** It pulses by itself, so nothing else jumps on the beat while it plays live. */
+  pulses?: boolean;
   /** Shows exactly these colours: no patterns on top. */
   plain?: boolean;
 }
 
+/** How strongly each role shines, 1 being as the program wants it. A role that is not listed shines with all. */
+export type RoleLight = Partial<Record<Role, number>>
+
+/** One step of energy that somebody picks while playing live. */
+export interface LiveLevel {
+  name: string;
+  /** What it is for, in a few words. */
+  about: string;
+  /** Names of its programs. The first one comes first. */
+  looks: string[];
+  /** How strong all of it is, 1 being as the programs want it, and then each role. */
+  strength: number;
+  light: RoleLight;
+  /** How strong the video on the tent is, 1 being as the program wants it. */
+  tent: number;
+  /** These roles jump a little on every beat, 0 to 1. */
+  pulse?: RoleLight;
+}
+/** Something that comes once, on top of what shows: adds light to the colour of a pixel. age: beats since it began. */
+export interface Accent { name: string; about: string; beats: number; f(p: any, age: number, o: number[]): void }
+/** What can be played live on a stage. */
+export interface LivePlan {
+  /** From the calmest to the strongest. */
+  levels: LiveLevel[];
+  /** Named moments of the night: a program of their own, on one of the levels, counted from 0. */
+  moments: { name: string; about: string; look: string; level: number }[];
+  accents: Accent[];
+  /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
+  build(p: any, k: number): number;
+  /** Light to work and walk by: always the same, and never dark. */
+  safe: Program;
+}
+
 export interface Show {
   programs: Program[];
+  /** Without it the stage has no Play live. */
+  live?: LivePlan;
   /** The demo: a camera flight through one whole day. */
   flight?(sky: Sky): FlightPlan;
 }
