@@ -272,7 +272,8 @@ def crowd():
 
     sheet, node, person, at = moved('M_Feet', shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_ALPHA_COMPOSITE)
     lamp = between(sheet, 'Crowd', 'return CrowdCell(Table, Who, 4).xyz * CrowdCell(Table, Who, 13).w;', output.CMOT_FLOAT3, 'Lamp', **person)
-    dark = sheet.code('return CrowdShadow(Off, Lamp, Light);', output.CMOT_FLOAT4, 'Shadow', 'Crowd', Off=node('TextureCoordinate'), Lamp=lamp, Light=node('ScalarParameter', parameter_name='Light'))
+    high = between(sheet, 'Crowd', 'return CrowdCell(Table, Who, 7).w;', output.CMOT_FLOAT1, 'High', **person)
+    dark = sheet.code('return CrowdShadow(Off, Lamp, Light, High);', output.CMOT_FLOAT4, 'Shadow', 'Crowd', Off=node('TextureCoordinate'), Lamp=lamp, Light=node('ScalarParameter', parameter_name='Light'), High=high)
     sheet.end(
         world_position_offset=sheet.code('return CrowdFeet(Table, Who, At.xy / 100).xzy * 100 - At;', output.CMOT_FLOAT3, 'Feet', 'Crowd', **person, At=at),
         emissive_color=node('ComponentMask', (('', dark),), r=True, g=True, b=True, a=False),

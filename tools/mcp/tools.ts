@@ -170,7 +170,7 @@ export function addTools(server: McpServer) {
     inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those who would be out at this time of day') }), annotations: CHANGES,
   }, ({ percent }) => answer(async () => say(await ask('people', { share: percent / 100 }))))
   server.registerTool('set_animals', {
-    description: 'Changes how many animals run and dance between the people in the app: cats with a rainbow behind them, and bunnies. By itself most are out at night. They come from the plain and leave the same way, so it takes a while until as many are there. Only with 0 all are gone at once. get_status says where every one is, as [x, 0, z] in metres. Ends a pause or plan mode.',
+    description: 'Changes how many animals are about between the people in the app: cats that fly with a rainbow behind them, and bunnies that hop on the ground. By itself most are out at night. They come from the plain and leave the same way, so it takes a while until as many are there. Only with 0 all are gone at once. get_status says where every one is, as [x, y, z] in metres, with y as the height above the ground. Ends a pause or plan mode.',
     inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those that would be out at this time of day') }), annotations: CHANGES,
   }, ({ percent }) => answer(async () => say(await ask('animals', { share: percent / 100 }))))
   server.registerTool('set_laser', {

@@ -282,15 +282,16 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 ## The animals
 
-Up to eight cats and eight bunnies run about between the people, stop, dance on the beat and run on. The page doesn't have them. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come. The bunnies wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
+Up to eight cats and eight bunnies are about between the people, stop, dance on the beat and go on. The page doesn't have them. The cats fly: half a metre to a metre above the ground between the people, or over their heads. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come, up and down too. The bunnies stay on the ground. They wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
 
 - The slider Animals in the panel for the time of day (T) and the tool `set_animals` for agents say how many of those are out who would be at that hour: all at night, about half at midday. Only at 0 all are gone at once.
-- `animals.ts` draws them from simple shapes and writes them into `Content/Data/animals.json`. **To add another one,** write a function like `cat()` there and put it into `ANIMALS`. All have their joints in the same places, so every step and every dance works at once.
-- `Source/StageApp/Animals.h` makes them run round the people, each other, the camera and everything that is in the way, on the walking map of the people. It knows nothing about Unreal. The people take no notice of them.
-- `Shaders/Animals.ush` bends one shape for each kind into all of them, as for the people. A foot on the ground stays where it is, whatever the body does, and the rainbow lies along eight places where the cat has just been.
-- Their LEDs light their own fur, by eye as with the people. Sun and moon give them a shadow. `stage.Animals` is 0 to hide them.
+- `animals.ts` draws them from simple shapes and writes them into `Content/Data/animals.json`. **To add another one,** write a function like `cat()` there and put it into `ANIMALS`. All have their joints in the same places, so every step and every dance works at once. Whoever flies needs the dances for the air, `float`, `swing` and `circle`.
+- `Source/StageApp/Animals.h` makes them go round the people, each other, the camera and everything that is in the way, on the walking map of the people. It knows nothing about Unreal. The people take no notice of them.
+- `animals.ts` also writes down where the tent or anything else is above the heads. There the cats fly at most a metre high, and the further away from it, the higher they may be, up to about three metres.
+- `Shaders/Animals.ush` bends one shape for each kind into all of them, as for the people. A foot on the ground stays where it is, whatever the body does, and the rainbow lies along eight places where the cat has just been. The feet of a cat in the air go along with its body.
+- Their LEDs light their own fur, by eye as with the people. Sun and moon give them a shadow, and the soft one right under them gets wider and fainter the higher they fly. `stage.Animals` is 0 to hide them.
 
-`animals.test.ts` lets them run between the people for 80 seconds. None may go through anything, slide with a foot or jump from one place to another, and all corners have to stay above the ground.
+`animals.test.ts` lets them go about between the people for 80 seconds. None may go through anything, slide with a foot or jump from one place to another. All corners have to stay above the ground, and those of the cats below the tent.
 
 ## The sandworms
 
