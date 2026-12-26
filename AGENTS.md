@@ -111,3 +111,22 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 - **`pnpm lint` must stay clean.** It finds likely mistakes in the TypeScript, not in the C++ or Python. The rules are in `oxlint.config.ts`, which also lists the ones to turn on later. Look at what `pnpm lint --fix` changed before you keep it: it can break types. If a rule is wrong in one place, turn it off for that line and say why.
 - **Never run `pnpm fake-madmapper sacn` on a network with real lights** without `--interface 127.0.0.1`. It would light them.
 - The addresses in the light list are placeholders until the controllers are chosen. Do not wire or label anything after them yet.
+
+## Pull request labels
+
+Pull requests open early, because GitHub's checks and the builds on the PC and the Mac start from the pushed branch. An open pull request is therefore not always finished. **Its labels say what it waits for**, so nobody has to look for "please don't merge yet" in the text.
+
+| Label | Meaning | Who acts next |
+| --- | --- | --- |
+| `in progress` | Still being built or changed | Whoever wrote it |
+| `needs: PC test` | A build or a try on the Windows PC is missing | Whoever can use the PC |
+| `needs: Mac test` | A build or a try on the Mac is missing | Whoever can use the Mac |
+| `needs: other PR` | Another pull request has to merge first. The description says which | Whoever wrote that one |
+| `needs: Torsten` | An answer, a decision or a look is missing. The description asks the question | Torsten |
+| `ready to merge` | Nothing is missing and GitHub's checks are green | Torsten merges |
+
+- Whoever opens a pull request sets its labels at once, and changes them as soon as the state changes. It can have several `needs:` labels.
+- `ready to merge` stands alone. Take it off before you push anything that has to be tested again.
+- A test counts only for the commit that was tested. Write that commit in the description.
+- If something was not tried but need not hold up the merge, say so in the description and leave the `needs:` label off.
+- Someone without the right to set labels writes the state in the first line of the description.
