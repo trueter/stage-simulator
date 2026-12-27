@@ -41,7 +41,8 @@ On a Mac and on Windows, anywhere in this folder:
 | `pnpm web` | Opens the stage page in the browser. It always runs the code as it is now, and follows changes while it is open |
 | `pnpm app` | Opens the Unreal app that was bundled last, at once. If the code is newer than the app, it says so |
 | `pnpm app latest` | Bundles the app first if the code is newer, then opens it |
-| `pnpm bundle` | Makes the Unreal app from the code. Needs [Unreal](tools/unreal/StageApp/README.md#two-ways-to-run-it). `pnpm bundle full` starts from the beginning, if something seems stale |
+| `pnpm app restart "why"` | Asks in the open app for a restart, [as agents do](tools/unreal/StageApp/README.md#a-restart-for-an-agent). A newer app that is ready takes its place |
+| `pnpm bundle` | Makes the Unreal app from the code. Needs [Unreal](tools/unreal/StageApp/README.md#two-ways-to-run-it). `pnpm bundle full` starts from the beginning, if something seems stale. The app can stay open meanwhile |
 
 Light data from MadMapper is live and never needs a new bundle. After `git pull`, or a change of the stage, its light programs or the app, the app needs one. After a change of a size, first do steps 3 and 4 under [Record a fact](AGENTS.md#record-a-fact): the bundle takes the model from those files, and stops if the lights no longer fit it.
 
@@ -136,9 +137,14 @@ The stage page shows what MadMapper or a lighting desk sends as Art-Net or sACN:
 
 Then switch on Fixtures > Live light data > Show what the bridge receives. The LEDs and the light round them come from the same data. The laser and the tent video are not part of it, so they stay off meanwhile. When the source stops, the last light stays and the page says so; when the bridge stops, the page plays its own program again and keeps trying to reach the bridge. Tested on 25 December 2026 with `pnpm fake-madmapper` over both protocols, not yet with MadMapper itself.
 
+**When all lights go dark by themselves**, it may be MadMapper's demo. [MadMapper says](https://docs.madmapper.com/madmapper/6/faqs) that its demo blacks out DMX lights once every 30 seconds. Only a license ends that. The page and the Unreal app say so while it may be the reason. They cannot be sure, because the data looks the same as a dark show:
+
+- Measured on 26 December 2026 by listening to the sACN of MadMapper Demo 6.2.2 on a Mac for 200 seconds: it goes on sending, with every channel of all 60 universes at zero. It was dark for 9 seconds from 4.7, 74.6 and 144.6, and for 20 seconds from 36.4 and 116.4, and dark again from 196.4 until the measurement ended. That is not the 30 seconds of the website. Torsten said on 26 December 2026 that the show itself never goes fully dark, so both rhythms come from the demo.
+- So the message comes when all light has been at zero for half a second and the sender may be MadMapper: over sACN it calls itself "MAD", Art-Net does not name its sender. After 25 seconds it says only how long it has been dark.
+
 - The bridge and the page must have the same stage with the same addresses. After a change of sizes under Setup that moves an address, the page shows no live light until the original sizes are back.
 - The bridge can be reached only from the computer it runs on, and only by pages from that computer. For a stage page on the web, name its address: `pnpm bridge afrikaburn-2027 why-not --allow https://stage.example.com`. Some browsers still refuse, or ask first.
-- To try it without MadMapper, on this computer only: `pnpm bridge afrikaburn-2027 why-not --interface 127.0.0.1` and `pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1`. Never run `fake-madmapper sacn` without `--interface 127.0.0.1` on a network with real lights: it would light them.
+- To try it without MadMapper, on this computer only: `pnpm bridge afrikaburn-2027 why-not --interface 127.0.0.1` and `pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1`. Never run `fake-madmapper sacn` without `--interface 127.0.0.1` on a network with real lights: it would light them. With `--blackouts` it goes dark for 9 of every 30 seconds and calls itself MAD.
 
 ### Playing live
 

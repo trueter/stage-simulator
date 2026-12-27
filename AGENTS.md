@@ -98,6 +98,8 @@ The Unreal app has an MCP server, so that an agent can look at the running app, 
 3. What the app shows about its state goes into `status`.
 4. `tools/mcp/mcp.test.ts` fails if a question has no tool or a tool has no question. It cannot see that a feature has neither, so check that yourself.
 
+**Never close an app that a person has opened, and do not ask them in the chat to do it.** Ask in the app with the tool `restart_app`, or `pnpm app restart "why"`. `pnpm bundle` works while the app is open. A new setting that the app should still have after a restart goes into `Remember` in `StageControl.cpp`.
+
 If a feature makes no sense for an agent, such as dragging with the mouse, say so in the pull request. Nothing an agent can do in the app may send data to real lights.
 
 ## Rules

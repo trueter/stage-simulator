@@ -2,7 +2,7 @@
 
 The Why Not stage on its plain at any time of day, lit by what MadMapper or a lighting desk sends, with a camera that is easy to steer. No Unreal editor, no bridge.
 
-It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, one of your choice or all in turn. It remembers the last one, the last view and the flash limit until the next time, also what an agent has picked. A test neither reads nor changes that. The list also has Pixel test and Lights off, which are not among those that come in turn. Light data takes over at once. When the data stops, the last light stays and the app says so. The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown.
+It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, it plays the light programs of the stage page, one of your choice or all in turn. It remembers the last one, the last view and the flash limit until the next time, also what an agent has picked. A test neither reads nor changes that. The list also has Pixel test and Lights off, which are not among those that come in turn. Light data takes over at once. When the data stops, the last light stays and the app says so. When all of it goes to zero, the app says that [MadMapper's demo may be the reason](../../../README.md#live-light-data). The laser and the video on the tent are dark meanwhile, because the app does not read the laser's channels and the video comes with the light programs. The fourth channel of the sign's filled areas is not shown.
 
 The app and the stage page work the same, except for [what this list says](../../../docs/web-and-unreal.md).
 
@@ -30,7 +30,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
 | Fixtures, or a click on a light | [Checks one light](#checking-the-patch): its address, only this one, a pixel that runs along it, and whether its light data arrives |
 | Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and shows them again. Lit buttons are what shows |
-| The star beside a view or a light demo | Makes it a favourite. Favourites come first the next time the list opens, and stay when the app opens again |
+| The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the light demos the next time it opens, the views after a press on More views or back. They stay when the app opens again |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
@@ -82,6 +82,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | Tool | What it does |
 | --- | --- |
 | `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |
+| `restart_app` | Asks in the open app for [a restart](#a-restart-for-an-agent), for example into a new build |
 | `begin_work`, `next_step`, `finish_work` | Takes control under a name, with a goal and steps, says which step it is at, and gives control up |
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
@@ -107,6 +108,18 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 - It never sends anything to real lights. Colours are refused while light data arrives, because that would take over at once.
 - One agent controls the app at a time. Another one is told who has it, and can only look meanwhile: the status, a picture of what is on the screen, a setting. Control ends when the agent does. After two minutes of silence the next agent may take over. Agents that share one MCP server, such as subagents of one session, count as one.
 - `Source/StageApp/ControlDoor` takes the connections and knows nothing about Unreal, so `tools/mcp/mcp.test.ts` checks it without. So does `ControlTurn`, which knows whose turn it is. `SControlBox` is the box. `StageControl` answers the questions, `tools/mcp/tools.ts` has the tools. New features need both, see [AGENTS.md](../../../AGENTS.md#agents-and-the-app).
+
+### A restart for an agent
+
+An agent never closes an app that a person has opened. It asks in the app with `restart_app`, and anybody can do the same in a terminal with `pnpm app restart "why"`. A box in the middle of the window shows who asks and why:
+
+- **Restart now** closes the app and starts it again at once. **Later** keeps it open, and nobody can ask again for 15 minutes.
+- Without an answer it waits until nobody has touched the app for 5 minutes, then counts down 60 seconds and restarts. Any touch of the app ends the countdown. It never restarts by itself while light data arrives, or while another agent controls the app.
+- It comes back with the same view, time of day, light demo, settings, hidden parts, checked light, demo flight, sandworms, pause or plan mode, and agents have access afterwards if they had it before. Colours that an agent gave to lights are lost.
+
+`pnpm bundle` works while the app is open. The new app then waits in `Saved/New`, and takes the place of the old one at the next restart or start.
+
+The app always listens for this one question on this computer, also when agents have no access. It has a door and a token of its own for that, `restart.json` beside `control.json`, and answers with its version and how the question stands. `RestartAsk` decides when it restarts, and has the times at its top. `tools/mcp/restart.ts` asks, waits until the app has closed, swaps the apps and starts the new one. It does that in a process of its own, and if that ends, the app forgets the question and stays open. `resume.json` keeps what the app showed.
 
 ## Two ways to run it
 
@@ -273,7 +286,7 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 - The haze round the laser glows in its colour, by the same formula as on the page (`haze.ts` there, `LaserHaze` here). `stage.LaserGlow 0` leaves it out, to find out what it costs.
 - By day it hardly shows, as on the page.
 - **Rotation** turns the whole pattern round its middle. The slider is off in the middle. To the right the pattern turns clockwise as the audience sees it, to the left the other way, up to half a turn a second. Off brings it back to level, and a new pattern begins level. Until somebody moves the slider, Cone and Cross turn and the others do not. After that, all patterns turn as it says. The speed does not change it, the speed in the light settings does. A Tunnel is round, so only its rainbow shows the turning.
-- Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) and [playing live](#playing-live) do.
+- The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) and [playing live](#playing-live) do.
 
 `laser.test.ts` runs both on the processor: every beam of all seven patterns ends within a tenth of a millimetre of where the page has it, and four pictures are 0.1 to 0.7% away from the page's (`Tests/laser.png`).
 

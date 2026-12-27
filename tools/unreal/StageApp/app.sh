@@ -88,11 +88,8 @@ package() {
   "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$project" -platform=Mac -clientconfig="${STAGE_CONFIG:-Shipping}" $code -ubtargs=-NoUBA -cook $1 -stage -pak -iostore -compressed -package -archive -archivedirectory="$new" -map=/Game/Show -nop4 -utf8output -unattended >"$saved/package.log" 2>&1 </dev/null || { grep -iE "error" "$saved/package.log" | head -20; echo "Packaging failed, see $saved/package.log"; exit 1; }
   made=$(find "$new" -maxdepth 3 -name '*.app' -prune | head -1)
   [ -n "$made" ] || { echo "Unreal made no app, see $saved/package.log"; exit 1; }
-  mkdir -p "$here/App"
-  rm -rf "$app"
-  mv "$made" "$app"
   now=$codestate; done_with "code-${STAGE_CONFIG:-Shipping}"
-  (cd "$here" && $node bundled.ts done)
+  (cd "$here" && $node bundled.ts done "$made") || exit $? # 3: the old one is open, so the new one waits
   echo "Done: $app"
 }
 

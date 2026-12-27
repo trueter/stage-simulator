@@ -34,7 +34,7 @@ async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => obje
 
 test('the app knows every question that a tool asks, and the other way round', () => {
   const names = (file: string, what: RegExp) => [...new Set([...fs.readFileSync(file, 'utf8').matchAll(what)].map(m => m[1]))].sort()
-  const app = names(path.join(APP, 'Source/StageApp/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = names(path.join(import.meta.dirname, 'tools.ts'), /\bask\('(\w+)'/g)
+  const app = names(path.join(APP, 'Source/StageApp/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = ['tools.ts', 'restart.ts'].flatMap(file => names(path.join(import.meta.dirname, file), /\bask\('(\w+)'/g)).sort()
   assert.ok(app.length > 5); assert.deepEqual(tools, app)
 })
 

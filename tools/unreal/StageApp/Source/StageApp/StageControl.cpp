@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformProcess.h"
@@ -16,13 +17,16 @@
 #include "LessMotion.h"
 #include "Misc/Base64.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "Misc/Paths.h"
 #include "Plan/PlanMode.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "SControlBox.h"
+#include "SRestartBox.h"
 #include "StageCamera.h"
 #include "StageAnimals.h"
 #include "StageCrowd.h"
@@ -42,6 +46,8 @@
 
 static constexpr double Settle = 1.5, LongestSettle = 20, GiveUp = 10; // seconds: bounced light and smoothing need some frames after a change
 static constexpr double HighUp = 6000; // centimetres. Whoever wants to stand higher than that wants to see the city
+static constexpr double Opens = 15; // seconds after the start in which the window comes up, which Slate takes for a touch
+static constexpr double RecallAfter = 1, RecallAtLast = 4; // seconds after the start: the settings, and what stops the picture
 static constexpr int32 OverAll = 20; // plan mode has 10
 static constexpr int32 LongestWords = 160;
 static constexpr int32 WidestPicture = 1600, PictureQuality = 85;
@@ -62,6 +68,9 @@ static const TCHAR* const LaserWords[AStageLaser::Parts] = {TEXT("beams"), TEXT(
 static const TCHAR* const LookWords[FLightLook::Parts] = {TEXT("brightness"), TEXT("speed"), TEXT("wireSpeed"), TEXT("inTurn"), TEXT("signSpeed")};
 static const TCHAR* const LookPlaces[FLightLook::Places] = {TEXT("flowers"), TEXT("pyramids"), TEXT("logo"), TEXT("edge")};
 static const TCHAR* const LookWays[FLightLook::Places] = {nullptr, nullptr, TEXT("logoClockwise"), TEXT("edgeClockwise")};
+
+/** What shows alone, in the order of Stage::LightCheck::Alone. */
+static const TCHAR* const AloneWords[] = {TEXT("nothing"), TEXT("light"), TEXT("group")};
 
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
@@ -373,7 +382,6 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	{
 		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
 		using Stage::LightCheck;
-		static const TCHAR* const Alones[] = {TEXT("nothing"), TEXT("light"), TEXT("group")}; // in the order of LightCheck::Alone
 		LightCheck& Check = Show->Check();
 		int32 Light = Check.Light(), Only = INDEX_NONE;
 		FString Wanted;
@@ -389,8 +397,8 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		}
 		if (Ask.TryGetStringField(TEXT("alone"), Wanted))
 		{
-			for (int32 I = 0; I < UE_ARRAY_COUNT(Alones); I++)
-				if (Wanted == Alones[I]) Only = I;
+			for (int32 I = 0; I < UE_ARRAY_COUNT(AloneWords); I++)
+				if (Wanted == AloneWords[I]) Only = I;
 			if (Only == INDEX_NONE) return FString(TEXT("The light, its group or nothing can show alone"));
 		}
 		const bool bChase = Ask.TryGetBoolField(TEXT("chase"), bIt);
@@ -512,13 +520,32 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	});
 	if (GEngine->GameViewport) GEngine->GameViewport->AddViewportWidgetContent(Box.ToSharedRef(), OverAll);
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageControl"))) Toggle();
+
+	Began = FPlatformTime::Seconds();
+	LastTouch = FSlateApplication::Get().GetLastUserInteractionTime();
+	LastHand = Door ? Began - Stage::RestartAsk::Untouched : Began; // started for agents, so nobody has to be there
+	RestartBox = SNew(SRestartBox).Visibility(EVisibility::Collapsed)
+		.OnGo_Lambda([this] { if (!bAgentsHand) Restart.Go(); Listen(true); })
+		.OnLater_Lambda([this] { Restart.PutOff(FPlatformTime::Seconds()); Listen(true); });
+	if (GEngine->GameViewport) GEngine->GameViewport->AddViewportWidgetContent(RestartBox.ToSharedRef(), OverAll + 1);
+	bool bTest = false;
+	for (const TCHAR* Test : {TEXT("StageTest"), TEXT("StageDay"), TEXT("StagePlanTest")}) bTest |= FParse::Param(FCommandLine::Get(), Test);
+	if (!bTest) RestartDoor = MakeUnique<Stage::ControlDoor>(TCHAR_TO_UTF8(*ControlFolder()), "restart.json"); // without it nobody can ask, and all else works
+	if (!FParse::Param(FCommandLine::Get(), TEXT("StageResume"))) return;
+	const FString File = ControlFolder() / TEXT("resume.json");
+	FString Text;
+	FFileHelper::LoadFileToString(Text, *File);
+	IFileManager::Get().Delete(*File); // once only, whatever it does to the app
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Recalled)) Recalled.Reset();
 }
 
 FStageControl::~FStageControl()
 {
 	UGameViewportClient::OnScreenshotCaptured().Remove(Capturing);
 	Overlay->OnControl = nullptr;
-	if (GEngine && GEngine->GameViewport) GEngine->GameViewport->RemoveViewportWidgetContent(Box.ToSharedRef());
+	if (!GEngine || !GEngine->GameViewport) return;
+	GEngine->GameViewport->RemoveViewportWidgetContent(Box.ToSharedRef());
+	GEngine->GameViewport->RemoveViewportWidgetContent(RestartBox.ToSharedRef());
 }
 
 void FStageControl::Toggle()
@@ -558,6 +585,8 @@ void FStageControl::SayTurn()
 
 void FStageControl::Tick()
 {
+	TickRestart();
+	Recall();
 	Box->SetInPlan(IsPlanOpen()); // also when it says why agents cannot get in
 	if (!Door) return;
 	Stage::ControlDoor::Question Q;
@@ -621,7 +650,11 @@ void FStageControl::Answer(const Stage::ControlDoor::Question& Q)
 		}
 		Turn.Does(Who, TCHAR_TO_UTF8(*Says), FPlatformTime::Seconds());
 	}
+	Quiet(); // a person may have touched the app just before
+	bAgentsHand = true;
 	const FString Problem = bPicture ? BeginPicture(*Ask, Q.From) : Its->Do(*Ask, *Out);
+	bAgentsHand = false;
+	LastTouch = FSlateApplication::Get().GetLastUserInteractionTime(); // that was the agent
 	if (bPicture && Problem.IsEmpty())
 	{
 		PictureBy = Who; // the answer comes later
@@ -633,12 +666,17 @@ void FStageControl::Answer(const Stage::ControlDoor::Question& Q)
 
 void FStageControl::Send(int32 To, const FString& Problem, const TSharedRef<FJsonObject>& Out)
 {
+	if (Door) SendTo(*Door, To, Problem, Out);
+}
+
+void FStageControl::SendTo(Stage::ControlDoor& Through, int32 To, const FString& Problem, const TSharedRef<FJsonObject>& Out)
+{
 	const TSharedRef<FJsonObject> All = Problem.IsEmpty() ? Out : MakeShared<FJsonObject>();
 	if (Problem.IsEmpty()) All->SetBoolField(TEXT("ok"), true);
 	else All->SetStringField(TEXT("error"), Problem);
 	FString Text;
 	FJsonSerializer::Serialize(All, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
-	if (Door) Door->Answer(To, TCHAR_TO_UTF8(*Text));
+	Through.Answer(To, TCHAR_TO_UTF8(*Text));
 }
 
 // ---- Whose turn it is ----
@@ -700,6 +738,8 @@ FString FStageControl::Status(FJsonObject& Out) const
 	In->SetNumberField(TEXT("universesArriving"), S.Arriving);
 	In->SetNumberField(TEXT("universesUsed"), S.Used);
 	if (S.Quiet >= 0) In->SetNumberField(TEXT("secondsSinceLast"), FMath::RoundToDouble(S.Quiet * 10) / 10);
+	if (S.Dark >= 0) In->SetNumberField(TEXT("secondsAllZero"), FMath::RoundToDouble(S.Dark * 10) / 10);
+	In->SetBoolField(TEXT("maybeMadMapperDemoBlackout"), S.IsLikeDemo() && Show->IsDataArriving());
 	Out.SetObjectField(TEXT("lightData"), In);
 
 	Out.SetStringField(TEXT("speed"), Overlay->SpeedNow().ToString());
@@ -742,6 +782,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	FixtureStatus(Out);
 	PartsStatus(Out);
 	UpdateStatus(Out);
+	RestartStatus(Out);
 	PlanStatus(Out);
 
 	TArray<TSharedPtr<FJsonValue>> Views, Demos;
@@ -835,7 +876,7 @@ void FStageControl::FixtureStatus(FJsonObject& Out) const
 	Its->SetStringField(TEXT("group"), Text(Light->Group));
 	Its->SetStringField(TEXT("channels"), Text(Light->Channels));
 	Its->SetStringField(TEXT("lightData"), Show->DataSays().ToString());
-	Its->SetStringField(TEXT("showsAlone"), Check.ShownAlone() == Stage::LightCheck::Alone::Light ? TEXT("light") : Check.ShownAlone() == Stage::LightCheck::Alone::Group ? TEXT("group") : TEXT("nothing"));
+	Its->SetStringField(TEXT("showsAlone"), AloneWords[int32(Check.ShownAlone())]);
 	if (Check.IsChasing())
 	{
 		Its->SetNumberField(TEXT("pixelsPerSecond"), Check.Pace());
@@ -1260,6 +1301,228 @@ void FStageControl::PlanStatus(FJsonObject& Out) const
 	Its->SetArrayField(TEXT("measuredByHand"), Made);
 	if (Board->Fixes()) Its->SetStringField(TEXT("corrections"), UTF8_TO_TCHAR(Board->Letter().c_str()));
 	Out.SetObjectField(TEXT("plan"), Its);
+}
+
+// ---- A restart that an agent asks for ----
+double FStageControl::Quiet()
+{
+	const double Last = FSlateApplication::Get().GetLastUserInteractionTime();
+	if (Last != LastTouch && FPlatformTime::Seconds() - Began > Opens) LastHand = FPlatformTime::Seconds();
+	LastTouch = Last;
+	return FPlatformTime::Seconds() - LastHand;
+}
+
+void FStageControl::TickRestart()
+{
+	const double Now = FPlatformTime::Seconds(), Untouched = Quiet();
+	if (CloseAt > 0 && Now > CloseAt)
+	{
+		CloseAt = 0;
+		FPlatformMisc::RequestExit(false);
+	}
+	if (!RestartDoor) return;
+	if (Now - Reminded > 2)
+	{
+		Reminded = Now;
+		RestartDoor->Remind();
+	}
+	Stage::ControlDoor::Question Q;
+	while (RestartDoor->Next(Q)) AnswerRestart(Q);
+	const std::string Busy = Overlay->IsShowRunning() ? "Waits for you, because the lights are being played" : Turn.IsTaken(Now) && !Turn.Is(Restart.Who()) ? "Waits until another agent is done: " + Turn.Head() : std::string();
+	Restart.Tick(Now, Busy, Untouched);
+	const bool bShown = Restart.IsShown();
+	RestartBox->SetVisibility(bShown ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed);
+	if (!bShown) return;
+	const auto Words = [](const std::string& Text) { return FText::FromString(UTF8_TO_TCHAR(Text.c_str())); };
+	RestartBox->Say(Words(Restart.Head()), Words(Restart.Reason()), Words(Restart.Next(Now)));
+}
+
+void FStageControl::AnswerRestart(const Stage::ControlDoor::Question& Q)
+{
+	using EStep = Stage::RestartAsk::Step;
+	const TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	const double Now = FPlatformTime::Seconds();
+	TSharedPtr<FJsonObject> Ask;
+	FString Name, Called, Why, Problem;
+	bool bCancel = false;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(UTF8_TO_TCHAR(Q.Line.c_str()))), Ask) || !Ask || !Ask->TryGetStringField(TEXT("do"), Name)) Problem = TEXT("This is not a question");
+	else if (Name == TEXT("restart"))
+	{
+		const std::string Who = WhoAsks(*Ask);
+		Ask->TryGetStringField(TEXT("name"), Called);
+		Ask->TryGetStringField(TEXT("why"), Why);
+		if (Ask->TryGetBoolField(TEXT("cancel"), bCancel) && bCancel) Restart.Cancel(Who);
+		else if (Ask->HasField(TEXT("why"))) Problem = UTF8_TO_TCHAR(Restart.Ask(Who, TCHAR_TO_UTF8(*Called.Left(LongestWords)), TCHAR_TO_UTF8(*Why.Left(LongestWords)), Now).c_str()); // without it, it only wants to know
+		if (Problem.IsEmpty() && Restart.Now(Now) == EStep::Agreed && Restart.Who() == Who && CloseAt == 0)
+		{
+			TArray<TSharedPtr<FJsonValue>> Words;
+			for (const FString& Word : FStageUpdate::Words())
+				if (Word != TEXT("-StageControl") && Word != TEXT("-StageResume")) Words.Add(MakeShared<FJsonValueString>(Word));
+			if (Door) Words.Add(MakeShared<FJsonValueString>(TEXT("-StageControl"))); // agents get in afterwards if they do now
+			if (Remember()) Words.Add(MakeShared<FJsonValueString>(TEXT("-StageResume")));
+			Out->SetArrayField(TEXT("words"), Words);
+#if WITH_EDITOR
+			Out->SetStringField(TEXT("project"), FPaths::ConvertRelativePathToFull(FPaths::GetProjectFilePath()));
+#endif
+			CloseAt = Now + 1; // when the answer has arrived
+		}
+	}
+	else Problem = TEXT("This door knows only one question, restart. Control and K in the app opens the other one");
+	static const TCHAR* const Steps[] = {TEXT("nobody"), TEXT("waits"), TEXT("counts"), TEXT("later"), TEXT("agreed")}; // in the order of EStep
+	Out->SetStringField(TEXT("step"), CloseAt > 0 ? TEXT("closes") : Steps[int32(Restart.Now(Now))]);
+	Out->SetStringField(TEXT("next"), UTF8_TO_TCHAR(Restart.Next(Now).c_str()));
+	Out->SetNumberField(TEXT("pid"), FPlatformProcess::GetCurrentProcessId());
+	Out->SetStringField(TEXT("program"), FPaths::ConvertRelativePathToFull(FPlatformProcess::ExecutablePath()));
+	Out->SetStringField(TEXT("version"), FStageData::Version());
+	SendTo(*RestartDoor, Q.From, Problem, Out);
+}
+
+void FStageControl::RestartStatus(FJsonObject& Out) const
+{
+	const double Now = FPlatformTime::Seconds();
+	if (Restart.Now(Now) == Stage::RestartAsk::Step::Nobody) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	if (Restart.IsShown())
+	{
+		Its->SetStringField(TEXT("who"), UTF8_TO_TCHAR(Restart.Head().c_str()));
+		Its->SetStringField(TEXT("why"), UTF8_TO_TCHAR(Restart.Reason().c_str()));
+	}
+	Its->SetStringField(TEXT("next"), UTF8_TO_TCHAR(Restart.Next(Now).c_str()));
+	Out.SetObjectField(TEXT("restart"), Its);
+}
+
+bool FStageControl::Remember() const
+{
+	TArray<TSharedPtr<FJsonValue>> All;
+	const auto Again = [&All](const TCHAR* Name)
+	{
+		const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+		One->SetStringField(TEXT("do"), Name);
+		All.Add(MakeShared<FJsonValueObject>(One));
+		return One;
+	};
+	if (Sky.IsValid() && !Sky->Moments().IsEmpty())
+	{
+		const auto One = Again(TEXT("sky"));
+		One->SetNumberField(TEXT("hour"), Sky->Hour());
+		One->SetNumberField(TEXT("clouds"), Sky->Clouds());
+		One->SetNumberField(TEXT("haze"), Sky->Haze());
+	}
+	if (Laser.IsValid() && Laser->IsThere())
+	{
+		const auto One = Again(TEXT("laser"));
+		One->SetBoolField(TEXT("on"), Laser->IsOn());
+		One->SetStringField(TEXT("pattern"), Laser->Patterns()[Laser->Pattern()].ToString());
+		One->SetStringField(TEXT("colour"), Laser->Colours()[Laser->Colour()].Name.ToString());
+		for (int32 I = 0; I < AStageLaser::Parts; I++) One->SetNumberField(LaserWords[I], Laser->Get(ELaserPart(I)));
+	}
+	if (Tent.IsValid() && Tent->IsThere()) Again(TEXT("tent"))->SetNumberField(TEXT("brightness"), Tent->Bright());
+	if (Show.IsValid() && Show->Look().IsThere())
+	{
+		const FLightLook& Look = Show->Look();
+		const auto One = Again(TEXT("looks"));
+		for (int32 I = 0; I < FLightLook::Parts; I++) One->SetNumberField(LookWords[I], Look.Get(ELightPart(I)));
+		One->SetNumberField(TEXT("flashes"), Look.Flashes());
+		for (int32 I = 0; I < FLightLook::Places; I++)
+		{
+			One->SetStringField(LookPlaces[I], Look.Patterns(ELightPlace(I))[Look.Pattern(ELightPlace(I))].ToString());
+			if (LookWays[I]) One->SetBoolField(LookWays[I], Look.IsClockwise(ELightPlace(I)));
+		}
+	}
+	if (Crowd.IsValid() && Crowd->IsThere()) Again(TEXT("people"))->SetNumberField(TEXT("share"), Crowd->Share());
+	if (Animals.IsValid() && Animals->IsThere()) Again(TEXT("animals"))->SetNumberField(TEXT("share"), Animals->Share());
+	if (Fire.IsValid() && Fire->IsThere())
+	{
+		const auto One = Again(TEXT("fire"));
+		One->SetBoolField(TEXT("symbols"), Fire->HasSky());
+		One->SetBoolField(TEXT("heart"), Fire->HasHeart());
+	}
+	if (Show.IsValid())
+	{
+		const int32 Demo = Show->Picked();
+		if (Demo < 0 || Show->Demos().IsValidIndex(Demo)) Again(TEXT("demo"))->SetStringField(TEXT("name"), Demo < 0 ? FString(TEXT("off")) : Show->Demos()[Demo].ToString());
+	}
+	if (Show.IsValid())
+	{
+		TArray<TSharedPtr<FJsonValue>> Gone;
+		for (int32 I = 0; I < Show->Parts().Num(); I++)
+			if (Show->Parts().IsHiddenByHand(I)) Gone.Add(MakeShared<FJsonValueString>(Show->Parts().Name(I)));
+		if (!Gone.IsEmpty()) Again(TEXT("parts"))->SetArrayField(TEXT("hide"), Gone);
+		const Stage::LightCheck& Check = Show->Check();
+		if (const Stage::Fixture* Light = Check.Its())
+		{
+			const auto One = Again(TEXT("fixture"));
+			One->SetStringField(TEXT("light"), UTF8_TO_TCHAR(Light->Id.c_str()));
+			One->SetStringField(TEXT("alone"), AloneWords[int32(Check.ShownAlone())]);
+			One->SetBoolField(TEXT("chase"), Check.IsChasing());
+			One->SetNumberField(TEXT("pace"), Check.Pace());
+		}
+	}
+	bool bFollowed = false;
+	if (Flight.IsValid() && Flight->IsThere() && Flight->Clock().IsOn())
+	{
+		const Stage::FlightClock& Clock = Flight->Clock();
+		const auto One = Again(TEXT("flight"));
+		One->SetBoolField(TEXT("play"), true);
+		One->SetNumberField(TEXT("second"), Clock.Now());
+		One->SetBoolField(TEXT("still"), Clock.IsPaused());
+		One->SetBoolField(TEXT("follow"), Clock.IsFollowing());
+		bFollowed = Clock.IsFollowing();
+	}
+	if (Worms.IsValid() && Worms->IsThere() && Worms->IsOn())
+	{
+		const auto One = Again(TEXT("dune"));
+		One->SetBoolField(TEXT("play"), true);
+		One->SetNumberField(TEXT("second"), Worms->Seconds());
+		bFollowed |= Worms->Leads();
+	}
+	if (Camera.IsValid() && !bFollowed)
+	{
+		const FStageView Now = Camera->Now();
+		const auto One = Again(TEXT("camera"));
+		One->SetArrayField(TEXT("at"), Metres(Now.At));
+		One->SetArrayField(TEXT("look"), Metres(Now.Look));
+		One->SetNumberField(TEXT("fov"), Now.Fov);
+		One->SetBoolField(TEXT("atOnce"), true);
+	}
+	if (IsPlanOpen())
+	{
+		const auto One = Again(TEXT("plan"));
+		One->SetBoolField(TEXT("open"), true);
+		if (const Stage::Plan::Board* Board = Plan->Drawing())
+		{
+			One->SetStringField(TEXT("sheet"), UTF8_TO_TCHAR(Stage::Plan::NameOf(Board->On())));
+			if (const Stage::Plan::Reading* Picked = Board->Picked()) One->SetStringField(TEXT("code"), UTF8_TO_TCHAR(Picked->Code.c_str()));
+		}
+	}
+	else if (Overlay->IsPaused()) Again(TEXT("pause"))->SetBoolField(TEXT("on"), true);
+	FString Text;
+	FJsonSerializer::Serialize(All, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Text));
+	return FFileHelper::SaveStringToFile(Text, *(ControlFolder() / TEXT("resume.json")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+}
+
+void FStageControl::Recall()
+{
+	if (Recalled.IsEmpty()) return;
+	const double Since = FPlatformTime::Seconds() - Began;
+	if (Since < (bRecallLate ? RecallAtLast : RecallAfter) || (Show.IsValid() && Show->Demos().IsEmpty() && Since < GiveUp)) return; // the light demos have no names yet
+	if (!bRecallLate) Overlay->ClearView(); // the help shows at every other start
+	TArray<TSharedPtr<FJsonValue>> Rest;
+	for (const TSharedPtr<FJsonValue>& One : Recalled)
+	{
+		const TSharedPtr<FJsonObject>* Ask = nullptr;
+		FString Name;
+		if (!One->TryGetObject(Ask) || !(*Ask)->TryGetStringField(TEXT("do"), Name)) continue;
+		if (!bRecallLate && (Name == TEXT("plan") || Name == TEXT("pause")))
+		{
+			Rest.Add(One); // they stop the picture, which first has to show the rest
+			continue;
+		}
+		const TSharedRef<FJsonObject> Ignored = MakeShared<FJsonObject>();
+		if (const FKnown* Its = Known.Find(Name)) Its->Do(**Ask, *Ignored); // a setting that the new version no longer has is left out
+	}
+	Recalled = MoveTemp(Rest);
+	bRecallLate = true;
 }
 
 // ---- Pictures ----
