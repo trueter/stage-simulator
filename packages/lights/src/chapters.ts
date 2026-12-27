@@ -36,7 +36,7 @@ export function createChapters() {
     },
     get now() { return now },
     /** For how many bars it has lasted. */
-    get bars() { return since === -Infinity ? 0 : Math.floor((beat - since) / 4) },
+    get bars() { return Math.floor((beat - Math.max(0, since)) / 4) },
   }
 }
 export type Chapters = ReturnType<typeof createChapters>

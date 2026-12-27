@@ -8,6 +8,7 @@
 class AStageShow;
 class AStageSky;
 class UMaterialInstanceDynamic;
+class URectLightComponent;
 
 UCLASS()
 class AStageTent : public AActor
@@ -31,6 +32,8 @@ public:
 	FText Dark() const;
 	/** What everything under the tent gets of it, in the numbers of the page. For the mirror balls. */
 	FLinearColor Under() const { return Spill; }
+	/** What the LEDs give everything under the tent, in the numbers of the page. StageSparkle.cpp works it out for the mirror balls and hands it on. */
+	void SetLeds(const FLinearColor& Value) { Leds = Value; }
 
 private:
 	TWeakObjectPtr<AStageShow> Show;
@@ -38,7 +41,9 @@ private:
 	double Wanted = 1, Least = 0, Loudest = 1, Step = 1;
 	double Dusk = 0, Full = 0, Pace = 0, Share = 0; // TENT in packages/lights/src/tent.ts
 	double Flowed = 0;
-	FLinearColor Spill = FLinearColor(0, 0, 0);
+	FLinearColor Spill = FLinearColor(0, 0, 0), Leds = FLinearColor(0, 0, 0);
 
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Cloth;
+	/** The light that the video and the LEDs throw down on carpets, floor and people. Unreal's bounced light alone leaves them nearly black. */
+	UPROPERTY() TObjectPtr<URectLightComponent> Down;
 };

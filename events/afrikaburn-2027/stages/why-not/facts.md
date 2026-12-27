@@ -46,6 +46,7 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | Star strips | 5 pixels per metre, 24 V | Documented: the notes |
 | Star, length | 99 m needed and 100 m there, or 103.5 m | **Conflict**: the notes, and the model in straight lines without sag |
 | Containers, trees, front stage | 20 pixels per metre, 203 m together | Assumed: the density is a guess, the length comes from the model |
+| Lights behind the DJ and on the booth | 4 behind, 3 in front of the booth, single RGB lights | Assumed: suggested by the first design picture, 26 December 2026. Not in our notes. Number, places and strength are guesses. The builder and whoever plans the lights would have to agree. |
 | Flowers | 16, with 120 LEDs each | Number of flowers assumed. LEDs documented, see Devices. |
 | Whole stage | 7,826 pixels, 465 m of strip, 60 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
 | Brightness of a white pixel | about 18 lumens | Assumed: a guess for the Unreal picture |
