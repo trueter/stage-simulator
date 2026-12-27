@@ -144,7 +144,7 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		const TSharedRef<SHorizontalBox> With = SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Inside];
 		if (PLATFORM_MAC) With->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 1, 0)[Icon(TEXT("command"), 10, TAttribute<FSlateColor>::CreateLambda(Fainter))];
-		With->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(PLATFORM_MAC ? 0 : 6, 0, 0, 0)
+		With->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(PLATFORM_MAC ? 0 : 4, 0, 0, 0)
 		[
 			SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity_Lambda(Fainter).Text(PLATFORM_MAC ? FText::AsNumber(One.Digit) : FText::Format(LOCTEXT("Ctrl", "Ctrl {0}"), FText::AsNumber(One.Digit)))
 		];
@@ -154,7 +154,7 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Face == EFace::Filled ? StageStyle::On : Face == EFace::White ? StageStyle::Ink : StageStyle::On.CopyWithNewOpacity(.15f)).Edge(Face == EFace::Framed ? StageStyle::On : StageStyle::Ink).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(6, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
+			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(4, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
 			.OnClicked_Lambda([Ui = *this, Press = One.Press] { Press(); return Ui.Done(); })
 			[
 				Inside
@@ -264,12 +264,12 @@ TSharedRef<SWidget> FStageUi::Act(const TAttribute<FText>& Name, TFunction<void(
 {
 	const auto Colour = [Lit] { return FSlateColor(StageUiParts::Is(Lit) ? StageStyle::On : StageStyle::Ink); };
 	const TSharedRef<SHorizontalBox> Inside = SNew(SHorizontalBox);
-	if (Picture) Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[Icon(Picture, 15, TAttribute<FSlateColor>::CreateLambda(Colour))];
+	if (Picture) Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[Icon(Picture, 15, TAttribute<FSlateColor>::CreateLambda(Colour))];
 	Inside->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name).ColorAndOpacity_Lambda(Colour)];
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(5, 6)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(Tip))
+			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(4, 6)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(Tip))
 			.OnClicked_Lambda([Ui = *this, Press = MoveTemp(Press)] { Press(); return Ui.Done(); })
 			[
 				Inside
