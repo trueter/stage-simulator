@@ -1,8 +1,7 @@
 #include "FlightPanel.h"
 
-#include "Brushes/SlateRoundedBoxBrush.h"
+#include "StageStyle.h"
 #include "StageWorms.h"
-#include "Styling/CoreStyle.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -22,8 +21,7 @@ void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight, ASt
 	Flight = InFlight;
 	Worms = InWorms;
 	OnUse = Args._OnUse;
-	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
-	const auto Font = [](int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); };
+	Panel = StageStyle::Panel();
 	const auto Button = [this, &Args](const FText& Words, TFunction<void(AStageFlight&)> Press, TFunction<bool(const Stage::FlightClock&)> Lit)
 	{
 		return Args._Button(Words, [this, Press = MoveTemp(Press)]
@@ -44,19 +42,19 @@ void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight, ASt
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(Font(22, "Bold")).Text(LOCTEXT("Title", "Demo flight"))]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(22, true)).Text(LOCTEXT("Title", "Demo flight"))]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0, 0, 0)
 					[
 						Button(LOCTEXT("Play", "Play"), [](AStageFlight& F) { F.Clock().IsOn() ? F.Stop() : F.Play(); }, [](const Stage::FlightClock& C) { return C.IsOn(); })
 					]
 					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).HAlign(HAlign_Right)
 					[
-						SNew(STextBlock).Font(Font(13)).Text_Lambda([this] { return Flight.IsValid() ? FText::Format(LOCTEXT("At", "{0} of {1}"), MinutesText(Flight->Clock().Now()), MinutesText(Flight->Long())) : FText(); })
+						SNew(STextBlock).Font(StageStyle::Font(13)).Text_Lambda([this] { return Flight.IsValid() ? FText::Format(LOCTEXT("At", "{0} of {1}"), MinutesText(Flight->Clock().Now()), MinutesText(Flight->Long())) : FText(); })
 					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)
 				[
-					SNew(SSlider).IsFocusable(false)
+					SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false)
 					.Value_Lambda([this] { return Flight.IsValid() && Flight->Long() > 0 ? float(Flight->Clock().Now() / Flight->Long()) : 0.f; })
 					.OnValueChanged_Lambda([this](float Value)
 					{
@@ -66,7 +64,7 @@ void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight, ASt
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 10)
 				[
-					SNew(STextBlock).Font(Font(12)).Text_Lambda([this] // what this part shows. Never empty, so that nothing moves
+					SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([this] // what this part shows. Never empty, so that nothing moves
 					{
 						return Flight.IsValid() && Flight->Parts() ? FText::Format(LOCTEXT("Part", "{0} of {1}: {2}"), Flight->Part() + 1, Flight->Parts(), Flight->Shows(Flight->Part())) : LOCTEXT("Missing", "The flight could not be loaded");
 					})
@@ -96,7 +94,7 @@ void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight, ASt
 							OnUse.ExecuteIfBound();
 						}, [this] { return Worms.IsValid() && Worms->IsOn(); })
 					]
-					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 0, 0, 0)[SNew(STextBlock).Font(Font(12)).Text(LOCTEXT("DuneWhat", "Sandworms on the plain"))]
+					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 0, 0, 0)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("DuneWhat", "Sandworms on the plain"))]
 				]
 			]
 		]
