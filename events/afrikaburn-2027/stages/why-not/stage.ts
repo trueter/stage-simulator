@@ -191,13 +191,14 @@ function build(kit: Kit, s: Sizes): Built {
       return { f, long, pixels: pixelsAlong(path, f.count, long), at: [] as number[], normal: [] as number[], glow: [] as number[], away: [] as number[] }
     })
     const all = lines.reduce((t, l) => t + l.long, 0); for (const { f } of lines) f.strength = +(.72 / all).toFixed(3) // together as much light as the single light that a cloud was before
-    // the board, in small pieces that each glow with the pixel next to them, and how far every corner is from the lines, for its paint in look.ts
-    const middles = lines.flatMap(l => l.pixels), away = (q: Vector3) => Math.min(.99, Math.min(...middles.map(m => Math.hypot(m.x - q.x, m.y - q.y))) / .12)
+    // the board, in small pieces that glow with the pixels next to their corners, all of one line, so that the glow blends along it, and how far every corner is from the lines, for its paint in look.ts
+    const dense = lines.flatMap(l => pixelsAlong(outline(l.f), Math.round(l.long * 100), l.long)), away = (q: Vector3) => Math.min(.99, Math.min(...dense.map(m => Math.hypot(m.x - q.x, m.y - q.y))) / .12)
     const rim = pixelsAlong(outline({ pts: face.map(q => P(q, 0)), closed: true }), 120, lines[0].long), RINGS = 10
     const piece = (corners: Vector3[], z: number) => { // four corners, clockwise as the crowd sees them
       const middle = corners.reduce((t, c) => t.add(c), V(0, 0, 0)).divideScalar(4).setZ(p.z + .035); let near = lines[0], pixel = 0, best = Infinity
       for (const l of lines) l.pixels.forEach((q, i) => { const d = q.distanceTo(middle); if (d < best) { best = d; near = l; pixel = i } })
-      const [a, b, c, d] = z > 0 ? corners : [...corners].reverse(); for (const q of a.equals(d) ? [a, c, b] : [a, c, b, a, d, c]) { near.at.push(q.x, q.y, p.z + z); near.normal.push(0, 0, Math.sign(z)); near.glow.push(pixel); near.away.push(away(q), .5) }
+      const beside = (q: Vector3) => { let at = pixel, least = Infinity; for (let i = Math.max(0, pixel - 2); i <= Math.min(near.pixels.length - 1, pixel + 2); i++) { const v = near.pixels[i], d = Math.hypot(v.x - q.x, v.y - q.y); if (d < least) { least = d; at = i } } return at } // not further along, where a curl comes round again
+      const [a, b, c, d] = z > 0 ? corners : [...corners].reverse(); for (const q of a.equals(d) ? [a, c, b] : [a, c, b, a, d, c]) { near.at.push(q.x, q.y, p.z + z); near.normal.push(0, 0, Math.sign(z)); near.glow.push(beside(q)); near.away.push(away(q), .5) }
     }
     rim.forEach((a, i) => {
       const b = rim[(i + 1) % rim.length], at = (q: Vector3, k: number) => p.clone().lerp(q, k / RINGS), l = lines[0], pixel = Math.floor((i + 1) / rim.length * l.pixels.length) % l.pixels.length, out = V(a.y - b.y, b.x - a.x, 0).normalize()
