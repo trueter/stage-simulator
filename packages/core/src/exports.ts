@@ -1,23 +1,25 @@
 // The files a stage hands to other programs.
 import type { Vector3 } from 'three'
 import { outline, pixelsAlong } from './geometry.ts'
-import type { Stage, StageDefinition } from './types.ts'
+import { channelsOf, usesOf } from './find.ts'
+import type { Fixture, Stage, StageDefinition } from './types.ts'
 
 const rgb = (c: number) => '#' + c.toString(16).padStart(6, '0'), n3 = (v: number) => (Math.round(v * 1000) / 1000).toString()
 
+const channelUse = (f: Fixture) => { const uses = usesOf(f), all = uses.join(' '); return f.kind === 'line' ? `${all} for every pixel` : uses.length < f.channels ? `${all} and ${f.channels - uses.length} not decided`.replace(/^ and /, '') : all }
 export function csv(st: Stage) {
-  const head = 'id,name,group,type,x_m,y_m,z_m,end_x_m,end_y_m,end_z_m,length_m,pixels,channels,universe,address,last_universe,colour'
+  const head = 'id,name,group,type,x_m,y_m,z_m,end_x_m,end_y_m,end_z_m,length_m,pixels,channels,universe,address,last_universe,last_channel,channel_use,colour'
   return [head, ...st.fixtures.map(f => {
     const a = f.pts[0], b = f.closed ? a : f.pts[f.pts.length - 1]
-    return [f.id, `"${f.label}"`, f.group, f.spiral ? 'pixel spiral, centre to rim' : f.wrap ? f.note ?? `pixel strip, ${f.wrap} turns round the leg` : f.kind === 'line' ? (f.closed ? 'pixel line, closed' : 'pixel line') : f.kind === 'laser' ? `laser, ${f.channels} channels reserved` : f.note ?? 'single RGB light', ...[a.x, a.y, a.z, b.x, b.y, b.z, f.len].map(n3), f.px, f.channels, f.universe, f.address, f.lastUniverse, rgb(f.color)].map((v, i) => i === 3 ? `"${v}"` : v).join(',')
+    return [f.id, `"${f.label}"`, f.group, f.spiral ? 'pixel spiral, centre to rim' : f.wrap ? f.note ?? `pixel strip, ${f.wrap} turns round the leg` : f.kind === 'line' ? (f.closed ? 'pixel line, closed' : 'pixel line') : f.kind === 'laser' ? `laser, ${f.channels} channels reserved` : f.note ?? (f.kind === 'machine' ? 'machine without light' : 'single RGB light'), ...[a.x, a.y, a.z, b.x, b.y, b.z, f.len].map(n3), f.px, f.channels, f.universe, f.address, f.lastUniverse, channelsOf(f).at(-1)!.to, `"${channelUse(f)}"`, rgb(f.color)].map((v, i) => i === 3 ? `"${v}"` : v).join(',')
   })].join('\n') + '\n'
 }
 
 export function svg(st: Stage) { // unfolded front layout, 100 units per metre
-  const all = st.fixtures.flatMap(f => f.flatPaths ? f.flatPaths.flat() : f.flat), m = 60, xs = all.map(p => p[0] * 100), ys = all.map(p => -p[1] * 100)
+  const lights = st.fixtures.filter(f => f.px), all = lights.flatMap(f => f.flatPaths ? f.flatPaths.flat() : f.flat), m = 60, xs = all.map(p => p[0] * 100), ys = all.map(p => -p[1] * 100)
   const x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m, w = Math.max(...xs) + m - x0, h = Math.max(...ys) + m - y0, r1 = (v: number) => (Math.round(v * 10) / 10)
-  const groups = [...new Set(st.fixtures.map(f => f.group))]
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r1(w)} ${r1(h)}" width="${r1(w)}" height="${r1(h)}">\n` + groups.map(g => `<g id="${g.replace(/\W+/g, '_')}" fill="none" stroke-width="3">\n` + st.fixtures.filter(f => f.group === g).map(f => {
+  const groups = [...new Set(lights.map(f => f.group))]
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r1(w)} ${r1(h)}" width="${r1(w)}" height="${r1(h)}">\n` + groups.map(g => `<g id="${g.replace(/\W+/g, '_')}" fill="none" stroke-width="3">\n` + lights.filter(f => f.group === g).map(f => {
     if (f.flatPaths) return `<g id="${f.id}" stroke="${rgb(f.color)}">` + f.flatPaths.map(q => `<path d="M${q.map(([x, y]) => r1(x * 100 - x0) + ' ' + r1(-y * 100 - y0)).join(' L')}"/>`).join('') + '</g>'
     const p = f.flat.map(([x, y]) => [r1(x * 100 - x0), r1(-y * 100 - y0)])
     return f.kind === 'line' ? `<path id="${f.id}" stroke="${rgb(f.color)}" d="M${p.map(v => v.join(' ')).join(' L')}${f.closed ? ' Z' : ''}"/>` : `<circle id="${f.id}" stroke="${rgb(f.color)}" cx="${p[0][0]}" cy="${p[0][1]}" r="${r1(Math.max(4, (f.size ?? 0) * 100))}"/>`
@@ -53,8 +55,8 @@ export function layout(st: Stage): string {
   return JSON.stringify({
     units: 'metres', up: 'y', towardsAudience: '+z', handedness: 'right', sizes: st.sizes,
     fixtures: st.fixtures.map(f => {
-      const base: Record<string, any> = { id: f.id, name: f.label, group: f.group, kind: f.kind === 'line' ? 'pixels' : f.kind === 'laser' ? 'laser' : 'single', colour: rgb(f.color), universe: f.universe, address: f.address, channels: f.channels }
-      if (f.strength) base.strength = f.strength; if (f.run) base.strip = f.run; if (f.wrap) base.turns = f.wrap; if (f.facing) base.facing = at3(f.facing); if (f.spiral) Object.assign(base, { shape: 'spiral, centre to rim', centre: at3(f.spiral.centre), radius: f.spiral.r, turns: f.spiral.turns })
+      const base: Record<string, any> = { id: f.id, name: f.label, group: f.group, kind: f.kind === 'line' ? 'pixels' : f.kind === 'laser' || f.kind === 'machine' ? f.kind : 'single', colour: rgb(f.color), universe: f.universe, address: f.address, channels: f.channels }
+      if (f.uses) base.uses = f.uses; if (f.strength) base.strength = f.strength; if (f.run) base.strip = f.run; if (f.wrap) base.turns = f.wrap; if (f.facing) base.facing = at3(f.facing); if (f.spiral) Object.assign(base, { shape: 'spiral, centre to rim', centre: at3(f.spiral.centre), radius: f.spiral.r, turns: f.spiral.turns })
       if (f.kind !== 'line') return { ...base, position: at3(f.pts[0]), ...(f.paths ? { outlines: f.paths.map(p => p.map(at3)) } : {}) }
       const p = outline(f)
       return { ...base, length: Math.round(f.len * 1000) / 1000, path: p.map(at3), ...(f.copy ? { copy: outline({ pts: f.copy, closed: f.closed }).map(at3) } : {}), pixels: pixelsAlong(p, f.px, f.len).map(at3) }

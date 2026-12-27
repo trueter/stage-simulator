@@ -1,7 +1,7 @@
 // Everything agents can do with the stage. A tool that needs the app sends a question to Source/StageApp/StageControl.cpp.
 import fs from 'node:fs'
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server'
-import { channelText, findFixtures, readings } from '@stage/core'
+import { aboutLight, channelsOf, channelText, findFixtures, readings, usesOf } from '@stage/core'
 import type { Fixture } from '@stage/core'
 import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
 import * as z from 'zod/v4'
@@ -27,10 +27,10 @@ export function colourRuns(st: Built, colours: Colouring[]) {
   const from = new Map<Fixture, number>(); let size = 0; for (const f of st.fixtures) { from.set(f, size); size += f.channels }
   const runs: number[][] = []; let count = 0
   for (const { lights, colour, first_pixel = 1, last_pixel = Infinity } of colours) {
-    const found = lightsFor(st, lights).filter(f => f.kind !== 'laser'), rgb = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16))
+    const found = lightsFor(st, lights).filter(f => f.kind !== 'laser' && f.px), rgb = [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16))
     if (!found.length) throw new Error(`No light fits "${lights}". find_lights shows what there is. The laser has its own tool, set_laser.`)
     for (const f of found) {
-      const pixels = f.kind === 'line' ? f.px : 1, last = Math.min(last_pixel, pixels); if (first_pixel > last) continue
+      const pixels = f.px, last = Math.min(last_pixel, pixels); if (first_pixel > last) continue
       runs.push([from.get(f)! + (first_pixel - 1) * 3, last - first_pixel + 1, ...rgb]); count++
     }
   }
@@ -240,7 +240,7 @@ export function addTools(server: McpServer) {
     const { runs, size, count } = colourRuns(await stage(), colours); await ask('colours', { runs, size, keep: !others_off }); return say(`${count} lights have a new colour.`)
   }))
   server.registerTool('check_light', {
-    description: 'Chooses one light in the app, as the panel Fixtures does, to check the patch: shows it alone, runs a white pixel along it, turns the camera to it, and says whether light data arrives for its universes. A line marks it in the window, which take_picture shows only with the buttons. Give no light to change the check of the one that is chosen. The check lies on top of the demo or the light data until light is "none". This only changes the picture: nothing is sent to real lights.',
+    description: 'Chooses one light in the app, as the panel Fixtures does, to check the patch: shows it alone, runs a white pixel along it, turns the camera to it, and says where its address begins and ends, what its channels do, and whether light data arrives for its universes. A line marks it in the window, which take_picture shows only with the buttons. Give no light to change the check of the one that is chosen. The check lies on top of the demo or the light data until light is "none". This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
       light: z.string().optional().describe('The id of a light, or words that fit only one, as for find_lights. "none" ends the check'),
       alone: z.enum(['nothing', 'light', 'group']).optional().describe('What stays on while everything else is dark. nothing: no light goes dark'),
@@ -302,11 +302,11 @@ export function addTools(server: McpServer) {
 
   // ---- Without the app ----
   server.registerTool('find_lights', {
-    description: 'Finds lights of the stage by name, group, id, zone, or address ("u12" for a universe, "12.100" for a channel in it). Says where they are, how many pixels they have and their DMX address. The addresses are placeholders until the controllers are chosen. Works without the app.',
+    description: 'Finds lights of the stage by name, group, id, zone, or address ("u12" for a universe, "12.100" for a channel in it). Says where they are, what they are, how many pixels they have, where their DMX address begins and ends, and what their channels do in order (of a strip: the channels of every pixel). channels counts all of them; if it is more than channelUse names, the rest is not decided. A machine without light, such as a smoke machine, has 0 pixels. The addresses are placeholders until the controllers are chosen. Works without the app.',
     inputSchema: z.object({ search: z.string().describe('"all" for every light') }), annotations: READS,
   }, ({ search }) => answer(async () => {
     const st = await stage(), found = lightsFor(st, search)
-    return say({ zones: [...new Set(st.fixtures.map(f => f.zone))], count: found.length, lights: found.map(f => ({ id: f.id, name: f.label, group: f.group, zone: f.zone, pixels: f.kind === 'line' ? f.px : 1, address: channelText(f), at: [f.pts[0].x, f.pts[0].y, f.pts[0].z].map(v => round(v)) })) })
+    return say({ zones: [...new Set(st.fixtures.flatMap(f => f.zone || []))], count: found.length, lights: found.map(f => ({ id: f.id, name: f.label, group: f.group, zone: f.zone, about: aboutLight(f), pixels: f.px, address: channelText(f), from: { universe: f.universe, channel: f.address }, to: { universe: f.lastUniverse, channel: channelsOf(f).at(-1)!.to }, channels: f.channels, channelUse: usesOf(f), at: [f.pts[0].x, f.pts[0].y, f.pts[0].z].map(v => round(v)) })) })
   }))
   server.registerTool('list_sizes', {
     description: 'Sizes of the stage from the measured drawing, in metres, each with how sure it is and where it comes from. Always pass that on: most are assumed. Works without the app.',

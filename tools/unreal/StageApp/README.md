@@ -28,7 +28,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | Space, or Demo flight | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. The button opens its panel, which also has Play Dune, for [the sandworms](#the-sandworms) |
 | L, or the button Laser | Opens the panel for [the laser](#the-laser): on or off, pattern, colour and how it moves |
 | Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
-| Fixtures, or a click on a light | [Checks one light](#checking-the-patch): its address, only this one, a pixel that runs along it, and whether its light data arrives |
+| Fixtures, or a click on a light | [Checks one light](#checking-the-patch): where its address begins and ends, what its channels do, only this one, a pixel that runs along it, and whether its light data arrives |
 | Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and shows them again. Lit buttons are what shows |
 | The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the light demos the next time it opens, the views after a press on More views or back. They stay when the app opens again |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
@@ -78,7 +78,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, a box at the bottom left says so, in plan mode at the bottom in the middle. Its Stop button takes the access away, as Control and K does.
 3. The agent says who it is, what it wants and in which steps. The box shows that, the step it is at, and what it does right now.
 
-| `check_light` | [One light](#checking-the-patch): alone, with a pixel that runs along it, and whether its light data arrives |
+| `check_light` | [One light](#checking-the-patch): its address and channels, alone, with a pixel that runs along it, and whether its light data arrives |
 | Tool | What it does |
 | --- | --- |
 | `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |
