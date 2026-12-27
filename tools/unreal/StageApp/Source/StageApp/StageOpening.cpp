@@ -85,13 +85,13 @@ FString AStageOpening::Play(bool bFirst)
 {
 	if (!bThere) return TEXT("The app has no opening. Its window says why");
 	if (Stage::WantsLessMotion()) return TEXT("The computer is set to less motion, so the app has no opening");
-	if (Show->IsDataArriving()) return TEXT("Light data is arriving and has the lights. Stop it first");
+	if (Show->Runs().Now() == Stage::Runner::MadMapper) return TEXT("MadMapper runs the lights. Give them to the demo first");
 	if (!bFirst && Camera->Now().bHigh) return TEXT("The camera is high above the city, where no light shows");
 	if (Show->Picked() < 0) return TEXT("No light demo plays, so there is nothing to open with. Play one first");
 	End();
 	if (Flight.IsValid()) Flight->Stop();
 	if (Worms.IsValid() && Worms->IsOn()) Worms->Stop();
-	Show->PlayLive(false);
+	Show->Run(Stage::Runner::Demo);
 	if (bFirst) Camera->GoTo(First, true);
 	Goal = Camera->Now();
 	bArrives = bFirst;
@@ -119,7 +119,7 @@ void AStageOpening::End(bool bSettle)
 
 bool AStageOpening::IsInTheWay() const
 {
-	return Show->IsDataArriving() || Show->IsPlayedLive() || Show->Picked() < 0 || (Flight.IsValid() && Flight->Clock().IsOn()) || (Worms.IsValid() && Worms->IsOn());
+	return Show->Runs().Now() != Stage::Runner::Demo || Show->Picked() < 0 || (Flight.IsValid() && Flight->Clock().IsOn()) || (Worms.IsValid() && Worms->IsOn());
 }
 
 void AStageOpening::Tick(float Seconds)

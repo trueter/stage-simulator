@@ -166,11 +166,10 @@ void AStageGame::Test()
 	if (T > 6 && Times.Num())
 	{
 		Times.Sort();
-		bool bGood = false;
 		FString Light, Shader;
 		for (TActorIterator<AStageShow> It(GetWorld()); It; ++It)
 		{
-			Light = It->Status(bGood).ToString();
+			Light = It->StateLine();
 			Shader = It->Shader();
 		}
 		FVector2D Window;

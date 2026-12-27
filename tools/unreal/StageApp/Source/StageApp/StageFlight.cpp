@@ -92,6 +92,7 @@ FText AStageFlight::Shows(int32 Number) const
 void AStageFlight::Play()
 {
 	if (!IsThere() || Its.IsOn()) return;
+	Show->Run(Stage::Runner::Demo); // it brings its own light demos
 	Its.Start(Way);
 	const Stage::FlightMoment Now = Way.At(Its.Now());
 	Its.Follow(!Stage::WantsLessMotion());
@@ -213,7 +214,7 @@ void AStageFlight::Tick(float Seconds)
 		Sky->SetHour(Wanted);
 		Hour = Sky->Hour();
 	}
-	if (Show->IsDataArriving()) Told = -1; // live light data goes first. The light demo comes back when it ends
+	if (Show->Runs().Now() != Stage::Runner::Demo) Told = -1; // light data has taken the lights. The light demo comes back with them
 	else if (Now.Part != Told)
 	{
 		Told = Now.Part;
