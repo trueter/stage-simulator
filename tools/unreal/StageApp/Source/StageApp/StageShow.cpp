@@ -412,7 +412,9 @@ FText AStageShow::Status(bool& bGood)
 	if (bPainted) return LOCTEXT("Painted", "An agent chose these colours. N plays a demo, and light data takes over when it arrives.");
 	if (S.Quiet < 0) return LOCTEXT("None", "No light data yet, so you see the planned colours. Send sACN or Art-Net from MadMapper.");
 	if (S.Quiet > 2) return FText::Format(LOCTEXT("Quiet", "The light data stopped {0} seconds ago. You see the last light. N plays a demo."), FText::AsNumber(int32(S.Quiet)));
+	if (S.IsLikeDemo()) return LOCTEXT("DemoDark", "All light data is at zero. MadMapper's demo does this by itself, for up to 20 seconds at a time. If you have a license, it is your show.");
 	bGood = true;
+	if (S.Dark >= .5) return FText::Format(LOCTEXT("Dark", "Live, but all light data has been at zero for {0} seconds."), FText::AsNumber(int32(S.Dark)));
 	const FText From = S.ArtNet && S.Sacn ? LOCTEXT("Both", "sACN and Art-Net at the same time") : S.ArtNet ? LOCTEXT("ArtNet", "Art-Net") : LOCTEXT("Sacn", "sACN");
 	return FText::Format(LOCTEXT("Live", "Live: {0}, {1} of {2} universes"), From, S.Arriving, S.Used);
 }

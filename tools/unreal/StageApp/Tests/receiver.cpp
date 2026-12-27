@@ -42,7 +42,7 @@ int main(int Count, char** Words)
 		{
 			for (uint8_t V : Frame) std::printf("%02x", V);
 			const Stage::Status S = Receiver.Now();
-			std::printf(" %d/%d %s\n", S.Arriving, S.Used, S.Problem.c_str());
+			std::printf(" %d/%d %s%s\n", S.Arriving, S.Used, S.Problem.c_str(), S.Dark < 0 ? "" : S.IsLikeDemo() ? "demo" : "dark");
 			std::fflush(stdout);
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
