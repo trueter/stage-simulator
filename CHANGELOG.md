@@ -15,6 +15,10 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - The LED strips on the DJ's pyramid and on the two small ones are straight, as in the first design picture, no longer wound round the legs. From the front you see one line on each side. Each strip has fewer LEDs, 100 and 70, so import the light list again. Every light keeps its first address.
 - When all light from MadMapper goes to zero, the app says that MadMapper's demo does this by itself. It cannot tell such a blackout from one in your show for sure, so it only says that it may be the reason.
 
+**Repaired**
+
+- Lights from MadMapper no longer flicker when its data arrives twice, as it can over Wi-Fi. The late copy put old light back for a moment. The app now leaves it out, and so does the bridge for the web page.
+
 ## 0.1.2, 26 December 2026
 
 **New**

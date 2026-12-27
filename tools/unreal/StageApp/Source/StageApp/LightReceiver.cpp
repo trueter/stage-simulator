@@ -31,7 +31,7 @@ namespace Stage
 		if (P[112] & 0xc0) return false; // a preview, or the end of the stream
 		const int Channels = Two(P + 123) - 1;
 		if (Channels < 0) return false;
-		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels), std::memcmp(P + 44, "MAD", 3) == 0};
+		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels), std::memcmp(P + 44, "MAD", 3) == 0, P + 22};
 		return true;
 	}
 
@@ -97,8 +97,12 @@ namespace Stage
 		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
 		Universe& U = Universes[P.Universe];
-		// The same packet can arrive on several sockets
-		if ((P.Sequence || P.Protocol == Packet::Kind::Sacn) && U.Sequence == P.Sequence && U.Protocol == P.Protocol && T - U.At < .005) return;
+		// The same packet can arrive on several sockets, and over Wi-Fi once more after newer ones. Shown again, old light flickers
+		if (U.Protocol == P.Protocol && U.Sequence >= 0)
+		{
+			if (P.Protocol == Packet::Kind::Sacn ? std::memcmp(U.Sender, P.Sender, 16) == 0 && IsLate(P.Sequence, U.Sequence)
+				: P.Sequence && U.Sequence == P.Sequence && T - U.At < .005) return;
+		}
 		std::memcpy(U.Data, P.Data, std::min<size_t>(512, P.Size));
 		const bool bLit = std::any_of(std::begin(U.Data), std::end(U.Data), [](uint8_t V) { return V != 0; }), bBefore = Lit > 0;
 		Lit += int(bLit) - int(U.bLit);
@@ -109,6 +113,7 @@ namespace Stage
 		U.At = T;
 		U.Sequence = P.Sequence;
 		U.Protocol = P.Protocol;
+		if (P.Sender) std::memcpy(U.Sender, P.Sender, 16);
 		Count[P.Protocol == Packet::Kind::Sacn]++;
 		Last = T;
 		News = true;
