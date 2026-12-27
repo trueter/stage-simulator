@@ -64,7 +64,11 @@ public:
 	bool HasIncoming() const { return bIncoming; }
 	void ShowIncoming(bool bIt) { bIncoming = bIt; }
 	/** Only the picture. */
-	void ClosePanel() { bPanel = false; }
+	void ClosePanel()
+	{
+		FStageUi::CloseList();
+		bPanel = false;
+	}
 	/** What the demo flight shows now, or empty. */
 	FText FlightWords() const;
 

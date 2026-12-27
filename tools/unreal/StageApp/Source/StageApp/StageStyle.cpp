@@ -54,7 +54,7 @@ namespace StageStyle
 
 	FEditableTextBoxStyle Field()
 	{
-		const FSlateRoundedBoxBrush Its(Deep, FieldRound, Ink.CopyWithNewOpacity(.18f), 1.f), Typing(Deep, FieldRound, On, 1.5f);
+		const FSlateRoundedBoxBrush Its(Deep, FieldRound), Typing(Deep, FieldRound, On, 1.5f);
 		return FEditableTextBoxStyle(FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox"))
 			.SetBackgroundImageNormal(Its).SetBackgroundImageHovered(Its).SetBackgroundImageFocused(Typing).SetBackgroundImageReadOnly(Its)
 			.SetForegroundColor(Ink).SetFocusedForegroundColor(Ink).SetBackgroundColor(FLinearColor::White);
