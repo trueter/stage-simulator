@@ -197,7 +197,7 @@ function build(kit: Kit, s: Sizes): Built {
     const piece = (corners: Vector3[], z: number) => { // four corners, clockwise as the crowd sees them
       const middle = corners.reduce((t, c) => t.add(c), V(0, 0, 0)).divideScalar(4).setZ(p.z + .035); let near = lines[0], pixel = 0, best = Infinity
       for (const l of lines) l.pixels.forEach((q, i) => { const d = q.distanceTo(middle); if (d < best) { best = d; near = l; pixel = i } })
-      const [a, b, c, d] = z > 0 ? corners : [...corners].reverse(); for (const q of [a, c, b, a, d, c]) { near.at.push(q.x, q.y, p.z + z); near.normal.push(0, 0, Math.sign(z)); near.glow.push(pixel); near.away.push(away(q), .5) }
+      const [a, b, c, d] = z > 0 ? corners : [...corners].reverse(); for (const q of a.equals(d) ? [a, c, b] : [a, c, b, a, d, c]) { near.at.push(q.x, q.y, p.z + z); near.normal.push(0, 0, Math.sign(z)); near.glow.push(pixel); near.away.push(away(q), .5) }
     }
     rim.forEach((a, i) => {
       const b = rim[(i + 1) % rim.length], at = (q: Vector3, k: number) => p.clone().lerp(q, k / RINGS), l = lines[0], pixel = Math.floor((i + 1) / rim.length * l.pixels.length) % l.pixels.length, out = V(a.y - b.y, b.x - a.x, 0).normalize()
