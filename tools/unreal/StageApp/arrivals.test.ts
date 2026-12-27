@@ -58,7 +58,7 @@ test('the app counts as the bridge does, and says the same', { skip: !clang && '
   for (const [name, packets] of Object.entries(CASES)) for (const until of [102.51, END, 109.99, 112.3]) {
     const sent = packets.filter(p => p.t < until), page = counted(sent, until)
     const lines = sent.map(p => { const sacn = p.protocol !== 'artnet'; return ['packet', p.t, p.protocol ?? 'sacn', p.universe ?? 1, p.sequence, sacn ? p.sender ?? 'MAD' : '', sacn ? p.priority ?? 100 : -1, p.from ?? '10.0.0.2', p.port ?? 6454, +(p.here ?? true), p.socket ?? 0, p.channels ?? 512, p.value ?? 0].join('\t') })
-    const said = app.run([], [...lights, ...lines, `look\t${until}`].join('\n') + '\n').toString().split('\n')
+    const said = app.run([], [...lights, ...lines, `look\t${until}`].join('\n') + '\n').toString().split(/\r?\n/) // Windows ends a line with two characters
     assert.deepEqual(said.slice(0, sent.length), page.took.map(took => String(+took)), name)
     const ours = page.now.map(u => `u${u.number}${[u.size, u.quiet, u.data.reduce((a, b) => a + b, 0), u.still[0], u.still[511]].map(number).join('')}${u.senders.map(s => ` [${whoSends(s)}${[s.priority, s.quiet, s.rate, s.packets, s.missing, s.twice, s.late, s.behind, s.steps, s.gap].map(number).join('')}]`).join('')}; `).join('') + page.warnings.map(w => `${w.about}: ${w.says}; `).join('') + arrivingText(page.now, 62)
     assert.equal(said[sent.length], ours, `${name}, second ${until}`); assert.equal(+said[sent.length + 1], sent.length - (name === 'one packet on two sockets' ? sent.filter(p => p.socket).length : name === 'more universes than anybody has' ? Math.max(0, sent.length - 200) : 0), `${name}: the recording has every packet`)
