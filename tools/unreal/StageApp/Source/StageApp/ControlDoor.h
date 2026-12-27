@@ -24,9 +24,9 @@ namespace Stage
 			std::string Line;
 		};
 
-		/** The folder for control.json, UTF-8. It is made if it is not there. */
-		explicit ControlDoor(const std::string& Folder);
-		/** Closes the door and takes control.json away. */
+		/** The folder for control.json, UTF-8. It is made if it is not there. Name: another name for the file, for a door of its own. */
+		explicit ControlDoor(const std::string& Folder, const std::string& Name = "control.json");
+		/** Closes the door and takes the file away. */
 		~ControlDoor();
 		ControlDoor(const ControlDoor&) = delete;
 		ControlDoor& operator=(const ControlDoor&) = delete;
@@ -35,6 +35,8 @@ namespace Stage
 		const std::string& Problem() const { return Wrong; }
 		/** The oldest question that nobody has taken yet. */
 		bool Next(Question& Out);
+		/** Writes the file again if it is gone: another copy of the app that was open for a while takes its own away. */
+		void Remind();
 		/** One line without a line break. Nothing happens if whoever asked has gone. */
 		void Answer(int To, const std::string& Line);
 

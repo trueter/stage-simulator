@@ -43,7 +43,7 @@ namespace Stage
 #endif
 	}
 
-	ControlDoor::ControlDoor(const std::string& Folder) : File(Folder + "/control.json"), Token(NewToken())
+	ControlDoor::ControlDoor(const std::string& Folder, const std::string& Name) : File(Folder + "/" + Name), Token(NewToken())
 	{
 		int Port = 0;
 		Door = Net::OpenDoor(Port, Wrong);
@@ -72,6 +72,12 @@ namespace Stage
 		}
 		std::error_code Ignored;
 		if (!Note.empty() && There == Note) std::filesystem::remove(PathOf(File), Ignored); // not the one of an app that was started later
+	}
+
+	void ControlDoor::Remind()
+	{
+		std::error_code Ignored;
+		if (Wrong.empty() && !std::filesystem::exists(PathOf(File), Ignored)) WriteForMe(File, Note);
 	}
 
 	bool ControlDoor::Next(Question& Out)
