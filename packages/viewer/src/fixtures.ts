@@ -1,4 +1,4 @@
-// The Fixtures panel, for whoever patches the lights: finds a light in the list or in the picture, shows it alone, runs a pixel along it, and shows live light data.
+// DMX, for whoever patches the lights: finds a light in the list or in the picture, shows it alone, runs a pixel along it, and shows live light data.
 // All of it lies on top of the show and changes only this page. When it is over, the show is as it was.
 import { Vector3 } from 'three'
 import { aboutLight, addressText, channelText, outline, patchKey, pixelAddress, findFixtures, usesByChannel } from '@stage/core'
@@ -18,18 +18,18 @@ export interface FixturesOptions {
   storage: Parameters<typeof read>[0];
   /** Somebody else takes the camera: the demo and the extras let go of it. */
   takeCamera(): void;
-  /** Opens this panel. */
+  /** Opens DMX. */
   open(): void;
-  /** Live light data has begun or ended. */
-  live(on: boolean): void;
-  /** It has stopped for now, goes on, or something else about it is new. */
-  liveState(): void;
+  /** Another light is chosen, or none. */
+  picked?(): void;
+  /** Something about the light data from outside is new. */
+  changed(): void;
 }
 const SHORT: Record<LiveState, string> = { off: 'Off', connecting: 'Connecting…', waiting: 'Waiting for light', live: 'Live', dark: 'Dark: MadMapper demo?', quiet: 'No new light', mismatch: 'Another patch', lost: 'No bridge' }
 const KEY = 'stage/bridge'
 
-export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, open, live: liveChanged, liveState }: FixturesOptions) {
-  let selected: string | null = null, solo: 'light' | 'group' | null = null, chase = false, step = 0, shown = '', isLive = false, was: LiveState = 'off', camera: { at: Vector3; look: Vector3; fov: number } | null = null, found: Fixture[] = []
+export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, open, picked, changed }: FixturesOptions) {
+  let selected: string | null = null, solo: 'light' | 'group' | null = null, chase = false, step = 0, shown = '', camera: { at: Vector3; look: Vector3; fov: number } | null = null, found: Fixture[] = []
   const at = (id: string | null) => id === null ? -1 : scene.stage.fixtures.findIndex(f => f.id === id), chosen = (): Fixture | null => scene.stage.fixtures[at(selected)] ?? null, press = (id: string, on: boolean) => $(id).setAttribute('aria-pressed', String(on))
 
   // ---- The list ----
@@ -47,15 +47,15 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
   /** Chooses a light in the list, in the picture and in the details, or none. */
   function select(id: string | null) {
     if (id !== selected) step = 0; selected = at(id) < 0 ? null : id; if (selected === null) { solo = null; chase = false } draw()
-    const r = row(); if (r && !$('p-patch').hidden) r.scrollIntoView({ block: 'nearest' })
+    const r = row(); if (r && !$('p-dmx').hidden) r.scrollIntoView({ block: 'nearest' })
   }
   function draw() {
     const f = chosen(); scene.mark(f); for (const r of $('rows').querySelectorAll('.row')) r.setAttribute('aria-pressed', String(r.dataset.id === selected)); $('pick').hidden = !f; shown = ''
     $('tag').hidden = !f; if (f) {
-      const b = document.createElement('b'), more = document.createElement('button'); b.textContent = f.label; more.textContent = 'Check this light'; more.onclick = open; $('tag').replaceChildren(b, `${aboutLight(f)}. Suggested address: ${addressText(f)}. `, more)
+      const b = document.createElement('b'), more = document.createElement('button'); b.textContent = f.label; more.textContent = 'Check it in DMX'; more.onclick = open; $('tag').replaceChildren(b, `${aboutLight(f)}. `, more)
       $('pk-name').textContent = f.label; $('pk-facts').innerHTML = ([['Is', aboutLight(f)], ['Address', addressText(f)], ...(usesByChannel(f) ? [['Channels', usesByChannel(f)]] : []), ['Group', f.group], ...(f.run ? [['Strip', f.run]] : [])]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); $('pk-group').textContent = `Only ${f.group}`; $('pk-chase').disabled = f.kind === 'laser' || !f.px
     }
-    press('pk-one', solo === 'light'); press('pk-group', solo === 'group'); press('pk-chase', chase); $('pk-run').hidden = !chase; pills()
+    press('pk-one', solo === 'light'); press('pk-group', solo === 'group'); press('pk-chase', chase); $('pk-run').hidden = !chase; pills(); picked?.()
   }
   $('pk-x').onclick = () => select(null)
   $('pk-one').onclick = () => { solo = solo === 'light' ? null : 'light'; step = 0; draw() }; $('pk-group').onclick = () => { solo = solo === 'group' ? null : 'group'; step = 0; draw() }; $('pk-chase').onclick = () => { chase = !chase; step = 0; draw() }
@@ -69,7 +69,7 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
   // ---- Live light data ----
   const patch = (st: Stage) => ({ event, stage, key: patchKey(st), size: st.fixtures.reduce((n, f) => n + f.channels, 0) })
   const live = createLive({ patch: { event, stage, key: '', size: 0 } /* until the stage is built */, changed() {
-    const { state } = live, on = live.frame !== null; $('live-text').textContent = live.text(); if ($('live-is').textContent !== SHORT[state]) $('live-is').textContent = SHORT[state]; $('live-on').checked = state !== 'off'; $('livebox').dataset.state = state; if (on !== isLive) { isLive = on; liveChanged(on) } if (state !== was) { was = state; liveState() } pills()
+    const { state } = live; $('live-text').textContent = live.text(); if ($('live-is').textContent !== SHORT[state]) $('live-is').textContent = SHORT[state]; $('live-on').checked = state !== 'off'; $('livebox').dataset.state = state; changed()
   } })
   const port = $('live-port'), saved = read<{ port: number }>(storage, KEY).port; port.value = Number.isInteger(saved) && saved! > 0 && saved! < 65536 ? saved : PORT
   const start = () => { if (!port.checkValidity() || !port.value) port.value = PORT; write(storage, KEY, { port: +port.value }); live.start(+port.value) }
@@ -79,11 +79,13 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
   function pills() {
     const f = chosen(), out: HTMLElement[] = [], pill = (text: string, label: string, press: () => void, kind = '') => { const b = document.createElement('button'); b.className = 'pill ' + kind; b.textContent = text; b.setAttribute('aria-label', label); b.onclick = press; out.push(b) }
     if (f && (solo || chase)) { const what = `${chase ? 'Pixel chase' : 'Only'}: ${solo === 'group' ? f.group : f.label}`; pill(what + '  ✕', `${what}. End it`, () => { solo = null; chase = false; draw() }) }
-    if (live.state !== 'off') pill(live.state === 'live' ? 'Live light' : SHORT[live.state], `Live light data: ${live.text()}`, () => { open(); $('livebox').open = true }, live.state); $('pills').replaceChildren(...out)
+    $('pills').replaceChildren(...out)
   }
 
   return {
     select, end, live,
+    /** Begins to listen to the bridge. */
+    listen: start,
     get selected() { return chosen() },
     /** The stage has been built, or built again with other sizes. */
     built(st: Stage) { list(); live.setPatch(patch(st)); if (selected !== null) select(selected); else scene.mark(null) },

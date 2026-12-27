@@ -15,6 +15,7 @@ class AStageCrowd;
 class AStageFire;
 class AStageFlight;
 class AStageLaser;
+class AStageOpening;
 class AStageTent;
 class AStageShow;
 class AStageSky;
@@ -31,7 +32,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -60,6 +61,8 @@ private:
 	static std::string WhoAsks(const FJsonObject& Ask);
 	static bool MovesCamera(const FJsonObject& Ask);
 	FString Status(FJsonObject& Out) const;
+	void ModeStatus(FJsonObject& Out) const;
+	void RunsStatus(FJsonObject& Out) const;
 	void SkyStatus(FJsonObject& Out) const;
 	void LaserStatus(FJsonObject& Out) const;
 	void TentStatus(FJsonObject& Out) const;
@@ -75,6 +78,8 @@ private:
 	void StarStatus(FJsonObject& Out) const;
 	void UpdateStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
+	/** The light data as it arrives, universe by universe, and a recording of it. */
+	void AddInput();
 	bool IsPlanOpen() const;
 	/** Closes plan mode, for whatever only shows on the stage. */
 	void ToStage();
@@ -114,6 +119,7 @@ private:
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;
+	TWeakObjectPtr<AStageOpening> Opening;
 	TSharedRef<SStageOverlay> Overlay;
 	TSharedPtr<FPlanMode> Plan;
 	TSharedRef<FStageUpdate> Update;

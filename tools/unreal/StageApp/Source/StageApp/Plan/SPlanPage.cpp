@@ -9,6 +9,7 @@
 #include "InputCoreTypes.h"
 #include "SPlanPicture.h"
 #include "../StageOverlay.h"
+#include "../StageUi.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
@@ -60,7 +61,7 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 {
 	using namespace PlanPage;
 	Board = InBoard;
-	Back = Args._OnBack;
+	ToMode = Args._OnMode;
 
 	const auto Filled = [](uint32 Color) { return FSlateColorBrush(ColorOf(Color)); };
 	White = Filled(WhiteColor);
@@ -70,6 +71,8 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 	Blue = Filled(BlueColor);
 	PaleBlue = Filled(0xe3ecf9);
 	Green = Filled(GreenColor);
+	Chosen = FSlateRoundedBoxBrush(ColorOf(BlueColor), Of(6));
+	Holder = FSlateRoundedBoxBrush(ColorOf(0xe3ecf9), Of(8));
 	None = FSlateNoResource();
 	const auto Outlined = [](const FLinearColor& Fill, uint32 Color, float Round, float Thick) { return FSlateRoundedBoxBrush(Fill, Of(Round), ColorOf(Color), Of(Thick)); };
 	Framed = Outlined(FLinearColor::White, InkColor, 0, 1);
@@ -125,13 +128,33 @@ TSharedRef<SWidget> SPlanPage::Head()
 {
 	using namespace PlanPage;
 	const TSharedRef<SHorizontalBox> Out = SNew(SHorizontalBox);
-	Out->AddSlot().AutoWidth()
-	[
-		Press([this] { Back.ExecuteIfBound(); }, SNew(SBox).HeightOverride(Of(48)).VAlign(VAlign_Center).Padding(Pad(14, 0))[Words(LOCTEXT("Back", "\u2039 Stage"), 16, true)])
-	];
-	Out->AddSlot().AutoWidth()[Rule(Light)];
 	for (int32 I = 0; I < Sheets; I++) Out->AddSlot().AutoWidth()[SheetTab(Sheet(I))];
+	Out->AddSlot().FillWidth(1)[SNew(SSpacer)];
+	Out->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(0, 0, 10, 0))[Modes()];
 	return Out;
+}
+
+TSharedRef<SWidget> SPlanPage::Modes()
+{
+	using namespace PlanPage;
+	static const TCHAR* const Icons[] = {TEXT("stage"), TEXT("plan"), TEXT("dmx")}; // in the order of Stage::Mode
+	const TSharedRef<SHorizontalBox> Out = SNew(SHorizontalBox);
+	for (int32 I = 0; I < Stage::Modes; I++)
+	{
+		const bool bThis = Stage::Mode(I) == Stage::Mode::Planning;
+		const uint32 Color = bThis ? WhiteColor : InkColor;
+		const FText Key = PLATFORM_MAC ? FText::AsNumber(I + 1) : FText::Format(LOCTEXT("Ctrl", "Ctrl {0}"), FText::AsNumber(I + 1));
+		const TSharedRef<SHorizontalBox> Inside = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(0, 0, 6, 0))[FStageUi::Icon(Icons[I], Of(16), FSlateColor(ColorOf(Color)))]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Words(FText::FromString(Stage::ModeNames[I]), 14, true, Color)];
+		if (PLATFORM_MAC) Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(7, 0, 1, 0))[FStageUi::Icon(TEXT("command"), Of(11), FSlateColor(ColorOf(bThis ? WhiteColor : SoftColor)))];
+		Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(PLATFORM_MAC ? 0 : 7, 0, 0, 0))[Words(Key, 11, false, bThis ? WhiteColor : SoftColor)];
+		Out->AddSlot().AutoWidth()
+		[
+			Press([this, I] { if (Stage::Mode(I) != Stage::Mode::Planning) ToMode.ExecuteIfBound(Stage::Mode(I)); }, SNew(SBorder).BorderImage(bThis ? &Chosen : &None).Padding(Pad(12, 6))[Inside])
+		];
+	}
+	return SNew(SBorder).BorderImage(&Holder).Padding(Pad(2, 2))[Out];
 }
 
 TSharedRef<SWidget> SPlanPage::SheetTab(Stage::Plan::Sheet To)
@@ -570,6 +593,11 @@ FReply SPlanPage::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	}
 	if (Event.IsCommandDown() || Event.IsControlDown())
 	{
+		if (Key == EKeys::One || Key == EKeys::Three) // as on the stage
+		{
+			ToMode.ExecuteIfBound(Key == EKeys::One ? Stage::Mode::Stage : Stage::Mode::Dmx);
+			return FReply::Handled();
+		}
 		if (Key != EKeys::Z || Event.IsShiftDown()) return FReply::Unhandled(); // Command-Q and the like
 		Board->Undo();
 		return FReply::Handled();
@@ -588,11 +616,10 @@ FReply SPlanPage::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	if (Key == EKeys::H) Board->bHelp = !Board->bHelp;
 	if (Key == EKeys::F) ToggleFullScreen();
 	if (Key == EKeys::BackSpace || Key == EKeys::Delete) Board->Undo();
-	if (Key == EKeys::G) Back.ExecuteIfBound();
 	if (Key == EKeys::Escape && !Board->Restart())
 	{
 		if (Board->Picked()) Pick("");
-		else Back.ExecuteIfBound();
+		else ToMode.ExecuteIfBound(Stage::Mode::Stage);
 	}
 	return FReply::Handled();
 }

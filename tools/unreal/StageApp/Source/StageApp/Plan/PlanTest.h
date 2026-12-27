@@ -20,6 +20,7 @@ public:
 private:
 	void Key(const FKey& Which, bool bDown);
 	void Tap(const FKey& Which);
+	void To(const FKey& Digit);
 	void Write(const FString& Text);
 	/** Gives the keys to the stage if they go nowhere, because another app was active. */
 	void Focus();

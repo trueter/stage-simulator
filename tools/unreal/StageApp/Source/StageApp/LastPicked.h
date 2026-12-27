@@ -9,11 +9,14 @@ public:
 	static constexpr const TCHAR* View = TEXT("View");
 	static constexpr const TCHAR* Demo = TEXT("Demo");
 	static constexpr const TCHAR* Flashes = TEXT("Flashes");
+	/** Whether the camera has arrived from the plain once, see StageOpening.h. */
+	static constexpr const TCHAR* Arrived = TEXT("Arrived");
 	/** Names with a line between them. */
 	static constexpr const TCHAR* ViewStars = TEXT("FavouriteViews");
 	static constexpr const TCHAR* DemoStars = TEXT("FavouriteDemos");
 	static constexpr const TCHAR* HiddenParts = TEXT("HiddenParts");
 	static constexpr const TCHAR* FireOut = TEXT("FireOut");
+	static constexpr const TCHAR* Developer = TEXT("Developer");
 
 	/** Empty if nobody has picked anything, and in a test, which always begins the same way. */
 	static FString Read(const TCHAR* What);
@@ -21,4 +24,6 @@ public:
 	static bool IsATest();
 	/** Does nothing in a test. */
 	static void Keep(const TCHAR* What, const FString& Value);
+	/** All of it, as if nobody had ever opened the app. Not the sizes and corrections of plan mode, which are kept elsewhere. */
+	static void Forget();
 };

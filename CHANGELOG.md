@@ -8,33 +8,43 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **New**
 
-- Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
+- An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
+- While the app starts, its window shows a picture of the dark stage instead of black.
+- Developer mode, at the bottom of the help (H), or in the app with Control and D: a bar with the debug view, the speed, a log of slow frames, agents, the opening to play again, and a way to start like the first time. The keys Control and R, G, K and L, and X, work only with it. The web page has it too, with fewer tools.
+- The app's mouse pointer goes away together with the buttons while the mouse rests.
+- Three modes instead of a row of buttons, at the top right: Stage for the picture and the lights, Planning for the measured drawing, and DMX (new) for light data and fixtures. Command with 1, 2 or 3 changes between them, Control on Windows. G no longer opens the plan. The web page has the same modes with Option or Alt.
+- One choice says who runs the lights (M): Live by hand, Autopilot after the music, Demo with the built-in programs, or MadMapper. The line at the top left always says who it is. Light data takes the lights by itself when it arrives, and "Take back" returns them.
+- The panel at the right is smaller, with icons, button groups and dropdowns. A second press on its tab closes it.
+- Live: play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
 - Playing live has four sets of colours: Ember, Ocean, Dusk and Oasis. The colours hold for minutes, and the beat only moves how bright the light is. The laser goes with it, in the same colours, and rests in calm parts.
-- The lights can listen to music, under Play live: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo and the chapters of a song, such as the groove, the break and the peak, builds up and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.
-- Ableton Link, under Play live: the lights take the exact tempo and beat from rekordbox, Ableton Live and other music programs that share them. The app only reads them and never changes the tempo there. It goes together with listening to the sound.
-- A debug view for playing live (X): what sound arrives, what the app makes of it, the chapters of the song so far with their colours, and what the lights do and why.
+- Autopilot: the lights listen to music: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo and the chapters of a song, such as the groove, the break and the peak, builds up and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.
+- Ableton Link, under Autopilot: the lights take the exact tempo and beat from rekordbox, Ableton Live and other music programs that share them. The app only reads them and never changes the tempo there. It goes together with listening to the sound.
+- A debug view for the autopilot (X, in developer mode): what sound arrives, what the app makes of it, the chapters of the song so far with their colours, and what the lights do and why.
 - While playing live, Shift and 1 to 4 pick the level, Shift and 0 is the safe light, and Shift and Q W E R are the accents.
 - The web page has the same keys and mouse as the app, and the same help (H).
 - The app opens at dusk, 18:33, as the web page does, instead of at 23:00.
-- It begins with one light program instead of all in turn, and remembers the last view, the last light demo and the flash limit until the next time. All in turn is still the first choice under Light demos, and now on the web page too.
-- A meter under Play live shows how loud the sound is that arrives.
-- While light data arrives, for example from MadMapper, playing live waits. The panel says which program sends it and from which computer.
+- It begins with one light program instead of all in turn, and remembers the last view, the last light demo and the flash limit until the next time. All in turn is still the first choice under Lights > Demo, and now on the web page too.
+- A meter under Autopilot shows how loud the sound is that arrives.
+- The panel says which program sends light data and from which computer.
 - While somebody plays live, the message about a newer version stays away.
-- Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
+- Fixtures, in the mode DMX: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
 - A light says where its address begins and where it ends, for example "universe 17, channels 169 to 300", and what its channels do, such as red, green and blue.
 - Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again. A low bar has a checkbox for each part and for each group of parts, and what you hide stays hidden when the app opens again. The fire is in this bar too, no longer in the top row. The web page has the same groups and remembers them too.
-- A button that is on has a yellow outline, not only yellow letters.
+- The app has the colours and letters of the web page: warm and dark, and orange for what is on or chosen.
+- A button that is on has an outline, not only coloured letters.
 - Favourites: a star beside every view and light demo puts it first in its list.
 - If the computer is set to less motion, the camera no longer flies, light demos, people, animals and fire stand still at first, and one flash a second is the most. Light data still plays as it arrives.
 - The haze round the laser glows in its colour, as on the web page.
 - The plan can be turned and moved when it was opened at the burning heart. Before, it jumped back towards the stage.
-- No part of the stage flashes more often than three times a second, whatever a light demo does. Light settings has one, two or three. The laser, the fires and live light data are not limited.
+- No part of the stage flashes more often than three times a second, whatever a light demo does. Lights has one, two or three. The laser, the fires and live light data are not limited.
 - An agent can ask for a restart of the app, for example into a new version it has built. A box says who asks and why, with Restart now and Later. If nobody has touched the app for 5 minutes, it counts down a minute and restarts by itself, but never while light data arrives or somebody plays live. It comes back with the same view and settings.
 - The DJ booth and the carpets look more like the first design picture: light wood with three large diamonds, and woven carpets with fine patterns and fringes. A wooden block joins the poles at the top of the main pyramid, and two short posts stand behind the DJ.
 - In the app, the picture on the tent now lights the carpets, the floor and the people below it, as on the web page. They were nearly black.
 - Seven new lights: four make a warm glow behind the DJ, three light the front of the booth. If you control the stage from MadMapper, import the light list again. No other light has a new address, only the laser.
 - The LED strips on the DJ's pyramid and on the two small ones are straight, as in the first design picture, no longer wound round the legs. From the front you see one line on each side. Each strip has fewer LEDs, 100 and 70, so import the light list again. Every light keeps its first address.
 - The lines of the two neon clouds can be controlled LED by LED, like the flowers: the outline and five curls of each, 126 LEDs per cloud. Before, a cloud had one color for all its lines. Front and back show the same, and the board behind the lines is darker. Import the light list again, and make sure that MadMapper sends universes 61 and 62 too. No other light has a new address, and channels 13 to 15 and 19 to 21 of universe 1 stay free.
+- Incoming data, in the mode DMX: who sends the light data, what is wrong with it, every universe, and all 512 channels of one of them with their values. Choose a light and its universe opens; click a channel and its light is chosen. The web page has it too, with the bridge.
+- Agents can look at the light data as it arrives: who sends which universe, what gets lost, comes twice or comes late, the values of every channel, and a recording of up to 30 seconds. That helps to find out why a real light does not do what MadMapper sends.
 - When all light from MadMapper goes to zero, the app says that MadMapper's demo does this by itself. It cannot tell such a blackout from one in your show for sure, so it only says that it may be the reason.
 
 **Repaired**

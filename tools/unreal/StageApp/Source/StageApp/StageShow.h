@@ -6,6 +6,7 @@
 #include "DemoPlayer.h"
 #include "LightLook.h"
 #include "LinkIn.h"
+#include "Modes.h"
 #include "SoundIn.h"
 #include "StageData.h"
 #include "StageShow.generated.h"
@@ -28,39 +29,59 @@ public:
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
-	/** One line about the light data, for people. bGood: it is arriving. */
-	FText Status(bool& bGood);
+	/** Who runs the lights now. */
+	const Stage::WhoRuns& Runs() const { return Who; }
+	/** Somebody chooses who does. A hand always wins, also over light data that arrives. Without any data yet, MadMapper leaves the light as it was. */
+	void Run(Stage::Runner To);
+	/** Gives the lights back to who had them before the data came. */
+	void TakeBack();
+	/** Whether light data takes the lights by itself when it arrives. */
+	void LetTake(bool bMay) { Who.LetTake(bMay); }
+	/** What the window always says about that, as the page does. */
+	struct FState
+	{
+		FText Text, More;
+		bool bWaits = false; // something waits for a person, or explains why it may be dark
+		bool bTook = false;  // light data has just taken the lights, and they can go back
+	};
+	/** Flight: what the demo flight shows now, or empty. */
+	FState State(const FText& Flight);
+	/** The same in one line, for agents and tests. */
+	FString StateLine(const FText& Flight = FText());
+	/** What light data arrives, for people. */
+	FText DataWords() const;
 
 	/** The light programs that can play without light data, the first one being all in turn. Empty for a moment at the start. */
 	const TArray<FText>& Demos();
-	/** Plays a program from Demos, or shows the planned colours for -1. Light data that arrives takes over again. */
+	/** Plays a program from Demos, or shows the planned colours for -1. The demo has the lights then. */
 	void Pick(int32 Demo);
-	/** Shows one frame for good, colours that somebody chose. Light data that arrives takes over again. */
+	/** The lights come on one after the other while the stage opens: the second of that, or -1 when all are on. Light data does not wait for it. */
+	void Open(double Second);
+	/** A light demo plays, and its first frame is there. */
+	bool IsDrawn() const { return Player && Player->Showing() >= 0; }
+	/** Shows one frame for good, colours that somebody chose. */
 	void Paint(const std::vector<uint8_t>& Frame);
 	/** The frame that shows now, with what somebody checks on top. */
 	const std::vector<uint8_t>& Shown() const { return bChecked ? Checked : Newest; }
 	/** The same without the check. */
 	const std::vector<uint8_t>& Unchecked() const { return Newest; }
 	/** What the light demo projects on the tent, or null if none plays. Light data has nothing for it. */
-	const Stage::Tent* OnTent() const { return bLive || Choice < 0 || Checks.HidesTent() ? nullptr : &Video; }
+	const Stage::Tent* OnTent() const { return !DrawsPlayer() || Checks.HidesTent() ? nullptr : &Video; }
 	/** What was picked last, or -1. */
 	int32 Picked() const { return Choice; }
 	/** How often something was picked: whoever picked something can see that somebody else did since. */
 	uint32 Picks() const { return Picking + Looks.Picks(); }
 	/** Brightness, speed and patterns that people have chosen for all light demos. */
 	FLightLook& Look() { return Looks; }
-	/** Somebody plays the lights live, with the buttons of LivePanel.h, or stops that. Ends the demo flight; a light demo, a pattern, the flight or light data from outside end it. */
-	void PlayLive(bool bOn);
-	/** Why nobody can play live now, for people: light data from outside always goes first. Empty if somebody can. */
-	FText WhyNotLive() const;
+	/** Live or Autopilot: the lights go with the beat. A light demo, a pattern or the flight end that. */
 	bool IsPlayedLive() const { return bPlayed; }
-	/** Passes on what is pressed. What changes the light begins to play live, what is about the tempo does not. The light answers a few frames later. */
+	/** Passes on what is pressed. What changes the light begins Live if nobody plays yet, what is about the tempo does not. The light answers a few frames later. */
 	void Press(Stage::Press What, double Value = 1);
 	const Stage::LiveNow& PlayNow() const { return Playing; }
-	/** Lets the lights follow the music that comes from there, and begins to play live. Nothing: they go on with the beat as it was. */
+	/** Lets the lights follow the music that comes from there: that is the autopilot. Nothing: they go on with the beat as it was. */
 	void Listen(Stage::SoundFrom From);
 	Stage::SoundFrom ListensTo() const { return Source; }
-	/** Takes tempo and beat from the music programs that share them over Ableton Link, beside any sound, and begins to play live. */
+	/** Takes tempo and beat from the music programs that share them over Ableton Link, beside any sound. That is the autopilot too. */
 	void UseLink(bool bOn);
 	bool UsesLink() const { return Link.IsValid(); }
 	/** The tempo comes from there just now. */
@@ -91,7 +112,7 @@ public:
 	};
 	/** The chapters since playing live began, the newest at the end. */
 	const TArray<FChapter>& Chapters() const { return Story; }
-	/** The debug view of HearsView.h is open. */
+	/** The debug view of HearsView.h is open. It shows only what the autopilot hears and does. */
 	bool bDebugs = false;
 	/** The steady light to walk and work by shows. The laser is dark meanwhile, as on the stage page. */
 	bool IsSafeLight() const { return bPlayed && Playing.Safe > 0; }
@@ -117,6 +138,12 @@ public:
 	/** The light data that comes in, in numbers. */
 	Stage::Status Incoming() const { return Receiver ? Receiver->Now() : Stage::Status(); }
 	bool IsDataArriving() const;
+	/** Whoever receives it, for the view and the tools that look closer. Null before the stage is there. */
+	Stage::Receiver* Input() const { return Receiver.Get(); }
+	/** Light data from outside is what shows, also while the sender is quiet. */
+	bool IsFromOutside() const { return bLive; }
+	/** Whoever receives it, for the view and the tools that look closer. Null before the stage is there. */
+	Stage::Receiver* Input() const { return Receiver.Get(); }
 
 	/** For the log: the milliseconds that new light took since the call before, and where it comes from. */
 	double TakeLightMs();
@@ -127,6 +154,15 @@ public:
 
 private:
 	void Show(const std::vector<uint8_t>& Plain);
+	/** Does what goes with another one who runs the lights. */
+	void Change();
+	/** Somebody or something begins to play with the beat, by hand or as the autopilot. */
+	void BeginPlaying(bool bByItself);
+	void StopPlaying();
+	/** The demos or somebody who plays draw the light, not light data and not a still picture. */
+	bool DrawsPlayer() const { return !bLive && (bPlayed || Choice >= 0); }
+	/** What the Player is to play now, or -1. */
+	int32 Plays() const { return bPaused || !DrawsPlayer() ? -1 : FMath::Max(0, Choice); }
 	void Remember();
 
 	const FStageData* Data = nullptr;
@@ -135,6 +171,8 @@ private:
 	TUniquePtr<Stage::SoundIn> Sound; // hands what it hears to the Player, so it ends first
 	TUniquePtr<Stage::LinkIn> Link;   // the same
 	std::vector<uint8_t> Newest, Checked; // what plays or arrives, and the same with the check on top
+	std::vector<uint8_t> Arrived, Painted; // the last light data, whoever runs the lights, and the colours of an agent
+	Stage::WhoRuns Who;
 	Stage::LightCheck Checks;
 	FStageParts AllParts;
 	Stage::Tent Video;
@@ -149,9 +187,9 @@ private:
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
 	uint32 Picking = 0;
-	double LightMs = 0;
-	bool bLive = false, bPaused = false, bPainted = false; // bLive: light data from outside
-	bool bPlayed = false, bChecked = false; // bChecked: Checked is what shows
+	double LightMs = 0, DarkUntil = 0, TookAt = -100; // the last two in seconds of FPlatformTime
+	bool bLive = false, bPaused = false, bPainted = false; // bLive: light data from outside shows
+	bool bPlayed = false, bChecked = false, bHasData = false; // bChecked: Checked is what shows. bHasData: some light data has arrived since the start
 	uint32 PatternPicks = 0;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
 

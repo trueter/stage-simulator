@@ -45,6 +45,9 @@ public:
 	/** What the flight wants, off for none. Bright: from 0 to 1, of the brightness that is set here. */
 	void Cue(const Stage::LaserSettings& Wanted, double Bright);
 
+	/** How much of it is there while the stage opens, from 0 to 1. */
+	void Open(double Share) { Opened = Share; }
+
 	/** Whether there is one. */
 	bool IsThere() const { return Pass.IsValid(); }
 	bool IsOn() const { return Its.bOn; }
@@ -78,7 +81,7 @@ private:
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	Stage::LaserSettings Its, Cued;
-	double CuedBright = 0;
+	double CuedBright = 0, Opened = 1;
 	bool bLed = false, bOwnRotation = false;
 	bool bTaken = false; // from the live show, until it ends
 	Stage::LaserRoom Room;

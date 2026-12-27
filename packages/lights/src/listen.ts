@@ -19,13 +19,13 @@ export interface Note { who: 'music' | 'hand'; what: string; sign: string }
 /** What music programs agree on over Ableton Link. programs: how many there are. beat: beats since a bar began, or null while only the tempo is known. */
 export interface LinkSays { programs: number; bpm: number; beat: number | null }
 
-/** note(): something for the list. kick(): the bass drum, which comes too often for the list. */
-export function createListener(plan: LivePlan, live: ReturnType<typeof createLivePlay>, note: (n: Note) => void, kick: () => void) {
+/** note(): something for the list. hit(): the bass drum or another hard low note, which come too often for the list. between: it lies between two beats of the lights, as a bass note often does. */
+export function createListener(plan: LivePlan, live: ReturnType<typeof createLivePlay>, note: (n: Note) => void, hit: (between: boolean) => void) {
   let ear: Ear | null = null, chapters: Chapters = createChapters(), building = false, spectrum: ReturnType<typeof createSpectrum> | null = null, rateNow = 0, heard: Heard | null = null, on = false, mic = false, since = 0, nothing = true, happened: [HeardWhat, string][] = []
   /** What the stage calls a chapter. */
   const nameOf = (s: Signal) => s.moment === undefined ? plan.levels[Math.min(s.level ?? 0, plan.levels.length - 1)].name : plan.moments[s.moment].name
   /** The level, build and drop of the ear are only its first thoughts: the chapters say what comes of them. */
-  function tell(what: HeardWhat, words: string) { if (song && what === 'tempo') return; if (what === 'kick') kick(); else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
+  function tell(what: HeardWhat, words: string) { if (song && what === 'tempo') return; if (what === 'kick') { const off = live.now.beat % 1; hit(live.now.known && off > .25 && off < .75) } else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
   const own = (words: string) => `${words}${!live.now.follows || live.now.safe ? '. Not followed, a hand has picked' : ''}`
   let wants = false, link: LinkSays | null = null, linkAt = 0, wantedAt = 0, noted = 0, notedAt = -Infinity, bar = 0 /* beats that somebody has moved the beginning of the bar by */
   /** Where the bar of Link is at this second, as far as Link knows. */
@@ -49,7 +49,7 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
       place = 0; for (let i = 1; i < planned.length; i++) if (now >= planned[i].at) place = i
       const c = planned[place], builds = c.build !== undefined && now >= c.build && now < c.until
       if (place !== was) {
-        const reached = was >= 0 && place === was + 1 && now - c.at < 1, drop = reached && c.drop, s = signalIn(c), name = nameOf(s); building = builds // a jump into the middle of a chapter is no drop
+        const reached = was >= 0 && place === was + 1 && now - c.at < 1, drop = reached && c.drop, s = signalIn(c), name = nameOf(s); building = builds; if (was >= 0) live.nextPart() // a jump into the middle of a chapter is no drop
         note({ who: 'music', what: own(`${name}${drop ? ' with a drop' : ''}: ${knows} calls it ${c.of}`), sign: drop ? 'Drop' : name }); live.hear(drop ? { drop, look: c.look } : { ...s, build: builds, fresh: reached && c.fresh }, at)
       } else if (builds !== building) {
         building = builds; if (builds) note({ who: 'music', what: own(`Build: the drop comes in ${Math.max(1, Math.round((c.until - now) * bpm / 60))} beats`), sign: 'Build' }); live.hear({ build: builds }, at)
@@ -69,7 +69,7 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
         const h = ear!.hear(look), { bpm, beat, phase, sound, drop } = h.signal, all = happened; happened = []; heard = h.heard; for (const [what, words] of all) tell(what, words)
         live.hear(link || song ? { sound } : { bpm, beat, phase, sound }, look.at) // Link and a known song know the beat, the ear only guesses it
         if (song) return // its parts are known too
-        const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); live.hear(next.drop ? { drop: true } : { ...s, build: false }, look.at) }
+        const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { live.nextPart(); const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); live.hear(next.drop ? { drop: true } : { ...s, build: false, again: next.again, part: next.part }, look.at) }
         const builds = heard.building && chapters.now === 'Break'; if (builds !== building) { building = builds; note({ who: 'music', what: own(builds ? 'Build: the rest rises without the bass' : 'Build called off: it falls again'), sign: builds ? 'Build' : '' }); live.hear({ build: builds }, look.at) }
       })
     },
@@ -84,7 +84,7 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
     /** What people should know about Link, in words. */
     linkSays(now: number) {
       if (!wants) return 'Takes the exact beat from rekordbox, Ableton Live and other music programs.'
-      if (link) return `${tempoOf(link.bpm)} beats a minute from ${many(link.programs)}. ${link.beat === null ? 'It does not say yet where the beat is.' : 'A tap on the first beat of a bar moves the bar there.'}`
+      if (link) return `${tempoOf(link.bpm)} beats a minute from ${many(link.programs)}. ${link.beat === null ? 'It does not say yet where the beat is.' : 'J on the first beat of a bar moves the bar there.'}`
       return now - wantedAt < 5 ? 'Looking for a program with Link.' : 'No program with Link found yet. In rekordbox, press LINK at the top and on the deck. Another computer must be in the same network.'
     },
     /** The tempo comes from Link just now. */

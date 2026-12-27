@@ -5,9 +5,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { buildStage, daylight, GALAXY, OPENS, streetsOf } from '@stage/core'
-import type { Daylight, Fixture, Placement, Point2, Program, Site, Sizes, Sky, Stage, View } from '@stage/core'
-import { applyCheck, channelMap, createLimiter, lightPoints, pixelMap, receive, run, TENT, tentStrength, tentVideo } from '@stage/lights'
+import { buildStage, daylight, GALAXY, OPENS, risen, streetsOf } from '@stage/core'
+import type { Daylight, Fixture, Opening, Placement, Point2, Program, Site, Sizes, Sky, Stage, View } from '@stage/core'
+import { applyCheck, applyOpening, channelMap, createLimiter, lightPoints, pixelMap, receive, run, TENT, tentStrength, tentVideo } from '@stage/lights'
 import type { ChannelMap, Check, PatternLook, Pixel, TentVideo } from '@stage/lights'
 import { baker } from './bake.ts'
 import { candleColour } from './candles.ts'
@@ -52,6 +52,8 @@ export interface Frame {
   /** How fast the projection on the tent moves, and how strong it is. */
   pace: number; projection: number;
   haze: number;
+  /** The lights come on: at which second of that they are. Light data from outside does not wait for it. */
+  opening?: { plan: Opening; t: number } | null;
   /** Share of the people that are out, 0 to 1. */
   people: number;
   laser: LaserSettings;
@@ -199,6 +201,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     let tent: TentVideo
     if (f.received?.length === channels.size) { receive(px, channels, f.received, pixBuf, spill); tent = tentVideo(A, B, e, time) } else {
       if (f.played) tent = f.played(px, pixBuf, spill); else { run(px, A, B, e, time, f.level, pixBuf, spill, f.patterns); tent = tentVideo(A, B, e, time) }
+      if (f.opening) { const { plan, t } = f.opening; applyOpening(px, plan, t, pixBuf, spill); tent.strength *= risen(plan.tent, t) }
       tent.strength *= limiter.apply(px, pixBuf, spill, f.now, f.flashes)
     }
     if (f.check) applyCheck(px, f.check, pixBuf, spill); pixTex!.needsUpdate = true
@@ -214,7 +217,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     }
     U.uCan.value.fromArray(candleColour(night, time))
     { const z = st.zones.findIndex(z => z.dust) * 3, [r, g, b] = z < 0 ? [0, 0, 0] : [spill[z], spill[z + 1], spill[z + 2]]; dust.rotation.y = Math.sin(time * .02) * .3; dust.position.y = Math.sin(time * .1) * .15; dust.material.color.setRGB(.25 + r * .4 + key.color.r * .4, .2 + g * .3 + key.color.g * .3, .2 + b * .4 + key.color.b * .25); dust.material.opacity = .4 }
-    const L = f.laser, laserOn = !!st.laser && !hidden.has(st.fixtures.find(f => f.kind === 'laser')!.group)
+    const L = f.opening && !f.received ? { ...f.laser, on: f.laser.on && f.opening.t > f.opening.plan.laser[0], bright: f.laser.bright * risen(f.opening.plan.laser, f.opening.t) } : f.laser, laserOn = !!st.laser && !hidden.has(st.fixtures.find(f => f.kind === 'laser')!.group)
     F.uWT.value = time % 5000; F.uHz.value = high ? 0 : .0026 * f.haze * night * night; hazeOf.forEach((c, i) => F.uHc.value[i].copy(C[c.zone]).multiplyScalar(c.w))
     if (L.on && laserOn) { if (L.color === 'rainbow') tc.setHSL(time * .1 % 1, 1, .5); else tc.set(L.color); F.uHc.value[7].set(tc.r, tc.g, tc.b).multiplyScalar(1.1 * L.bright) } else F.uHc.value[7].set(0, 0, 0)
     beat = time * BEATS

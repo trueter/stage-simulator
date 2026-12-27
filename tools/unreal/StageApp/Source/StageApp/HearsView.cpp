@@ -7,14 +7,12 @@
 #include "Rendering/SlateRenderer.h"
 #include "StageLaser.h"
 #include "StageShow.h"
-#include "Styling/CoreStyle.h"
+#include "StageStyle.h"
 
 // Seconds that the curves go back, and how often they are written down
 static constexpr double HearsSong = 240; // the same for the chapters
 static constexpr double HearsBack = 10, HearsEvery = 1. / 30;
 static constexpr float HearsWide = 500, HearsCurves = 92, HearsList = 370, HearsLine = 18, HearsSure = .3f; // units of the window. Sure: as in packages/lights/src/ear.ts
-// The colours of the stage page
-static FLinearColor HearsColour(uint8 R, uint8 G, uint8 B, float Opacity = 1) { return FLinearColor::FromSRGBColor(FColor(R, G, B)).CopyWithNewOpacity(Opacity); }
 
 void SHearsView::Construct(const FArguments& Args, AStageShow* InShow)
 {
@@ -46,7 +44,9 @@ void SHearsView::Tick(const FGeometry& Geometry, const double Now, const float S
 	Brightest = FMath::Max3(M.Light, Brightest * .9995f, .5f);
 	M.Light /= Brightest;
 	M.bKick = !Past.IsEmpty() && Hears.Kicks > KicksThen;
+	M.bBetween = Hears.Between > BetweenThen;
 	KicksThen = Hears.Kicks;
+	BetweenThen = Hears.Between;
 	const int32 Beat = Live.On > 0 ? int32(Live.Beat) : -1;
 	M.bBeat = Beat >= 0 && Beat != BeatThen;
 	BeatThen = Beat;
@@ -69,9 +69,9 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	const Stage::Heard& Hears = Show->HeardNow();
 	const Stage::LiveNow& Live = Show->PlayNow();
 	const FLivePlan& Plan = Show->Look().Live();
-	const FLinearColor Ink = HearsColour(0xff, 0xea, 0xdb), Soft = HearsColour(0xdc, 0xae, 0x9d), Low = HearsColour(0xff, 0x8a, 0x2b), Mid = HearsColour(0xff, 0x5f, 0xa2), High = HearsColour(0x7f, 0xd4, 0xff), Good = HearsColour(0x7b, 0xe0, 0xa0), Bad = HearsColour(0xff, 0x4d, 0x4d), Light = HearsColour(0xff, 0xd7, 0x6a), Empty = Ink.CopyWithNewOpacity(.1f);
+	const FLinearColor Ink = StageStyle::Ink, Soft = StageStyle::Soft, Low = StageStyle::On, Mid = StageStyle::Pink, High = StageStyle::Cold, Good = StageStyle::Good, Bad = StageStyle::Stop, Light = StageStyle::Lamp, Empty = Ink.CopyWithNewOpacity(.1f);
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-	const FSlateFontInfo Plain = FCoreStyle::GetDefaultFontStyle("Regular", 9), Bold = FCoreStyle::GetDefaultFontStyle("Bold", 9);
+	const FSlateFontInfo Plain = StageStyle::Font(9), Bold = StageStyle::Font(9, true);
 	const auto Box = [&](float X, float Y, float W, float H, const FLinearColor& Colour, int32 Above = 0)
 	{
 		if (W > 0 && H > 0) FSlateDrawElement::MakeBox(Out, Layer + Above, Geometry.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform(FVector2f(X, Y))), &White, ESlateDrawEffect::None, Colour);
@@ -119,6 +119,8 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 
 	// The last seconds
 	const auto Where = [this](double At) { return float(HearsWide - (Time - At) / HearsBack * HearsWide); };
+	const FString BassName(TEXT("Bass, bright marks on the beat"));
+	const float Named = float(Measure->Measure(BassName, Plain).X) + 8; // a word that has come this far would lie on the name of the curve
 	for (int32 I = 0; I < Past.Num(); I++)
 	{
 		const FMoment& M = Past[I];
@@ -130,10 +132,10 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 		Column(HearsCurves + 86, 38, M.Light, Light);
 		if (M.Lost > .02f) Box(X, HearsCurves + 86, FMath::Max(W, 2.f), M.Lost * 38, Bad, 1);
 		if (M.bBeat) Box(X, HearsCurves, 1, 126, Ink.CopyWithNewOpacity(.25f), 1);
-		if (M.bKick) Box(X - 1, HearsCurves, 3, 5, Ink, 2);
-		if (!M.Sign.IsEmpty()) Word(M.Sign, FMath::Min(X + 2, HearsWide - 40), HearsCurves + 5, Ink, 0, true);
+		if (M.bKick) Box(X - 1, HearsCurves + (M.bBetween ? 2 : 0), 3, M.bBetween ? 3 : 5, M.bBetween ? Ink.CopyWithNewOpacity(.4f) : Ink, 2);
+		if (!M.Sign.IsEmpty() && X > Named) Word(M.Sign, FMath::Min(X + 2, HearsWide - 40), HearsCurves + 5, Ink, 0, true);
 	}
-	Word(TEXT("Bass"), 2, HearsCurves + 5, Ink);
+	Word(BassName, 2, HearsCurves + 5, Ink);
 	Word(TEXT("Middle"), 2, HearsCurves + 38, Ink);
 	Word(TEXT("Treble"), 2, HearsCurves + 62, Ink);
 	Word(TEXT("Light on the stage"), 2, HearsCurves + 84, Ink);

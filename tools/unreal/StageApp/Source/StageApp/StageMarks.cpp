@@ -7,10 +7,10 @@
 #include "Rendering/SlateRenderer.h"
 #include "StageCamera.h"
 #include "StageSky.h"
-#include "Styling/CoreStyle.h"
+#include "StageStyle.h"
 
-// The colours of the stage page
-static const FLinearColor Ink = FLinearColor::FromSRGBColor(FColor(0xff, 0xea, 0xdb)), Soft = FLinearColor::FromSRGBColor(FColor(0xdc, 0xae, 0x9d)), Hot = FLinearColor::FromSRGBColor(FColor(0xff, 0x8a, 0x2b)), DialColour = FLinearColor::FromSRGBColor(FColor(0x1a, 0x09, 0x14));
+using StageStyle::Ink, StageStyle::Soft;
+static const FLinearColor Hot = StageStyle::On, DialColour = StageStyle::Ground;
 static const FLinearColor SignColour = FLinearColor::FromSRGBColor(FColor(0xff, 0x7a, 0x2e)), SignInk = FLinearColor::FromSRGBColor(FColor(0x25, 0x0c, 0x02));
 
 static constexpr float DialWide = 62, Aside = 20, FromBelow = 84; // units of the window. The views are below it, and the box about agents is on its right
@@ -33,6 +33,7 @@ static void Arrow(const FVector2f& Tip, const FVector2f& Left, const FVector2f& 
 void SStageMarks::Construct(const FArguments& Args, const FString& InSign, AStageCamera* InCamera, AStageSky* InSky)
 {
 	Clear = Args._Clear;
+	Lift = Args._Lift;
 	Light = Args._Light;
 	Runs = Args._Runs;
 	Words = InSign;
@@ -85,7 +86,7 @@ void SStageMarks::Chosen(const TArray<FVector>& Corners, const FGeometry& Geomet
 /** The top is where the camera looks. */
 void SStageMarks::Compass(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const
 {
-	const FVector2f Middle(Aside + DialWide / 2, float(Geometry.GetLocalSize().Y) - FromBelow - DialWide / 2);
+	const FVector2f Middle(Aside + DialWide / 2, float(Geometry.GetLocalSize().Y) - FromBelow - Lift.Get() - DialWide / 2);
 	const double Looks = Sky->Compass(Camera->GetActorRightVector()) - UE_DOUBLE_HALF_PI; // its right-hand side stays level even when it looks straight down
 	const auto At = [&Middle](double Angle, float Away) { return Middle + FVector2f(float(FMath::Sin(Angle)), -float(FMath::Cos(Angle))) * Away; };
 	const auto See = [Opacity](const FLinearColor& Colour) { return Colour.CopyWithNewOpacity(Opacity); };
@@ -93,7 +94,7 @@ void SStageMarks::Compass(const FGeometry& Geometry, FSlateWindowElementList& Ou
 	Arrow(At(-Looks, 16), At(-Looks - UE_DOUBLE_HALF_PI, 3.5f), At(-Looks + UE_DOUBLE_HALF_PI, 3.5f), See(Hot), Geometry, Out, Layer + 1);
 	Arrow(At(-Looks + UE_DOUBLE_PI, 16), At(-Looks - UE_DOUBLE_HALF_PI, 3.5f), At(-Looks + UE_DOUBLE_HALF_PI, 3.5f), See(Soft), Geometry, Out, Layer + 1);
 	Arrow(Middle - FVector2f(0, DialWide / 2), Middle - FVector2f(5, DialWide / 2 + 7), Middle - FVector2f(-5, DialWide / 2 + 7), See(Ink), Geometry, Out, Layer + 1); // outside the dial, so that it never covers a letter
-	const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Bold", 9);
+	const FSlateFontInfo Font = StageStyle::Font(9, true);
 	const TCHAR* Letters[] = {TEXT("N"), TEXT("E"), TEXT("S"), TEXT("W")};
 	for (int32 I = 0; I < 4; I++) WriteAround(Letters[I], Font, At(I * UE_DOUBLE_HALF_PI - Looks, 22.5f), See(I ? Ink : Hot), Geometry, Out, Layer + 2);
 }
@@ -107,5 +108,5 @@ void SStageMarks::Sign(const FGeometry& Geometry, FSlateWindowElementList& Out, 
 	const FVector2f Tip = Window / 2 + FVector2f(There) * H, Size(SignWide * H, SignHigh * H), Middle = Tip - FVector2f(0, SignTip * H + Size.Y / 2);
 	Arrow(Tip, FVector2f(Tip.X - SignHigh * H * .29f, Middle.Y + Size.Y / 2 - 1), FVector2f(Tip.X + SignHigh * H * .29f, Middle.Y + Size.Y / 2 - 1), SignColour, Geometry, Out, Layer);
 	FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(Middle - Size / 2)), &Plate, ESlateDrawEffect::None, SignColour);
-	WriteAround(Words, FCoreStyle::GetDefaultFontStyle("Bold", FMath::RoundToInt(SignFont * H * .75f)), Middle, SignInk, Geometry, Out, Layer + 2); // fonts are measured in points
+	WriteAround(Words, StageStyle::Font(FMath::RoundToInt(SignFont * H * .75f), true), Middle, SignInk, Geometry, Out, Layer + 2); // fonts are measured in points
 }

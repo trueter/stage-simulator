@@ -7,30 +7,15 @@
 #include <mutex>
 #include <string>
 #include <thread>
-#include <unordered_map>
 #include <vector>
 
+#include "Arrivals.h"
 #include "LightSockets.h"
 
 namespace Stage
 {
-	struct Packet
-	{
-		enum class Kind { ArtNet, Sacn } Protocol;
-		int Universe;
-		int Sequence;
-		const uint8_t* Data;
-		size_t Size;
-		const uint8_t* Name; // what the sender calls itself, up to 64 letters, or null for Art-Net, which does not say
-		bool bMadMapper; // it may come from MadMapper. sACN names its sender, Art-Net does not, so there it always may
-		const uint8_t* Sender = nullptr; // 16 bytes that name the program that sent it. Art-Net has no such name
-	};
-
 	bool ParseArtNet(const uint8_t* P, size_t Size, Packet& Out);
 	bool ParseSacn(const uint8_t* P, size_t Size, Packet& Out);
-
-	/** Is an sACN packet a copy, or older than the newest one of the same sender? The sACN standard says to leave out those up to 19 steps behind. A sender that starts again is further off. */
-	inline bool IsLate(int Sequence, int Newest) { return ((Newest - Sequence) & 255) < 20; }
 
 	/** Channels that lie next to each other both in a universe and in a frame. */
 	struct Run
@@ -80,22 +65,21 @@ namespace Stage
 		/** Whether a universe of this stage counts as arriving. */
 		bool Arrives(int Number);
 
-	private:
-		struct Universe
-		{
-			uint8_t Data[512] = {};
-			double At = -1e9;
-			int Sequence = -1;
-			bool bLit = false; // any channel above zero
-			Packet::Kind Protocol = Packet::Kind::ArtNet;
-			uint8_t Sender[16] = {};
-		};
+		/** Every universe that has arrived, also those of no light here, with who sends it and how. */
+		std::vector<UniverseNow> Look();
+		/** Writes down every packet from now on, and the light of these universes. False if that is going on already. */
+		bool Record(double Seconds, std::vector<int> WithData);
+		/** Seconds until the recording ends, or 0. */
+		double RecordsFor();
+		/** Gives the recording away, once. */
+		std::vector<Noted> Recorded();
 
+	private:
 		void Listen();
 		void Open(const std::vector<std::string>& Addresses);
 		void Close();
 		bool Bind(int Port, bool bSacn);
-		void Store(const Packet& P, const std::string& From, bool bHere);
+		void Store(const Packet& P, const std::string& From, int Port, bool bHere, int Socket);
 
 		const std::vector<Run> Runs;
 		const int Size;
@@ -103,7 +87,8 @@ namespace Stage
 		std::vector<int> Groups;                  // the universes of this stage, in order
 		std::vector<std::pair<Net::Socket, bool>> Sockets; // and whether it is one for sACN
 		std::mutex Lock;                          // guards everything below
-		std::unordered_map<int, Universe> Universes;
+		Arrivals Came;                            // made from Groups
+		std::map<int, bool> LitNow;               // the universes of this stage with any channel above zero, or not
 		std::string Problem, Sender;
 		double Last = -1e9;
 		double DarkSince = -1;

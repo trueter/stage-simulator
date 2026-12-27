@@ -14,7 +14,7 @@ function take(gl: T.WebGLRenderer, scene: T.Scene, cam: T.Camera, target: T.WebG
 
 /** Only the sky, the stars and the mountains. */
 export function skies(pictures: SkyPicture[], wide: number, high: number) {
-  const { stage } = window as any, s = stage.scene, gl = s.gl as T.WebGLRenderer, all = (s.scene as T.Scene).children; stage.stop()
+  const { stage } = window as any, s = stage.scene, gl = s.gl as T.WebGLRenderer, all = (s.scene as T.Scene).children; stage.stop(); stage.opening?.end()
   const dome = all.find(o => o.renderOrder === -2) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>, stars = all.find(o => (o.children[0] as T.Points)?.isPoints), hills = all.find(o => (o as T.Mesh).geometry?.attributes.inf)
   if (!dome || !stars || !hills) throw new Error('The page builds its sky in another way now'); for (const o of all) if (o !== dome && o !== stars && o !== hills) o.visible = false
   const target = new T.WebGLRenderTarget(wide, high, { type: T.FloatType })
@@ -27,7 +27,7 @@ export function skies(pictures: SkyPicture[], wide: number, high: number) {
 
 /** Only the colour of the plain, with an even one in place of the painted sand. */
 export function grounds(pictures: GroundPicture[], wide: number, high: number) {
-  const { stage } = window as any, s = stage.scene, gl = s.gl as T.WebGLRenderer; stage.stop(); s.lookFrom({ at: [0, 1500, 0], look: [0, 0, 1], fov: 40, aerial: true }) // that is when the page makes the large plain
+  const { stage } = window as any, s = stage.scene, gl = s.gl as T.WebGLRenderer; stage.stop(); stage.opening?.end(); s.lookFrom({ at: [0, 1500, 0], look: [0, 0, 1], fov: 40, aerial: true }) // that is when the page makes the large plain
   const theirs = s.ground() as T.MeshStandardMaterial, plain = (s.scene as T.Scene).children.find(o => (o as T.Mesh).material === theirs) as T.Mesh; if (!plain) throw new Error('The page builds its plain in another way now')
   const bare = theirs.clone(); bare.map = new T.DataTexture(new Float32Array([.25, .17, .11, 1]), 1, 1, T.RGBAFormat, T.FloatType); bare.map.needsUpdate = true // SAND
   bare.onBeforeCompile = (shader, renderer) => { theirs.onBeforeCompile(shader, renderer); shader.fragmentShader = shader.fragmentShader.replace(/\}\s*$/, 'gl_FragColor=vec4(diffuseColor.rgb,1.);}') }; bare.customProgramCacheKey = () => 'bare'
@@ -37,7 +37,7 @@ export function grounds(pictures: GroundPicture[], wide: number, high: number) {
 
 /** One mirror ball alone, or the spots of light alone on something white. */
 export function mirrors(pictures: (MirrorPicture & { light: typeof MIRROR_LIGHT })[], wide: number, high: number) {
-  const { stage } = window as any, s = stage.scene, gl = s.gl as T.WebGLRenderer; stage.stop()
+  const { stage } = window as any, s = stage.scene, gl = s.gl as T.WebGLRenderer; stage.stop(); stage.opening?.end()
   let theirs: T.ShaderMaterial | undefined; (s.scene as T.Scene).traverse(o => { if ((o as T.InstancedMesh).isInstancedMesh && o.userData.group === 'Disco balls') theirs = (o as T.InstancedMesh).material as T.ShaderMaterial }); if (!theirs) throw new Error('The page builds its mirror balls in another way now')
   const target = new T.WebGLRenderTarget(wide, high, { type: T.FloatType }), nowhere = new T.Matrix4().makeScale(0, 0, 0)
   return pictures.map(p => {
@@ -56,7 +56,7 @@ export function mirrors(pictures: (MirrorPicture & { light: typeof MIRROR_LIGHT 
 
 /** Only the laser, at night. */
 export function lasers(pictures: (LaserPicture & { from: [number, number, number]; box: typeof LASER_BOX })[], wide: number, high: number) {
-  const { stage } = window as any, gl = stage.scene.gl as T.WebGLRenderer; stage.stop(); const target = new T.WebGLRenderTarget(wide, high, { type: T.FloatType }), size = gl.getSize(new T.Vector2())
+  const { stage } = window as any, gl = stage.scene.gl as T.WebGLRenderer; stage.stop(); stage.opening?.end(); const target = new T.WebGLRenderTarget(wide, high, { type: T.FloatType }), size = gl.getSize(new T.Vector2())
   return pictures.map(p => {
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(p.fov, wide / high, .1, 300), its = laser(scene), { box: { m, x, y, z } } = p; cam.position.set(...p.at); cam.lookAt(...p.look); cam.updateMatrixWorld()
     its.stage({ laser: new T.Vector3(...p.from), meshes: [], blocks: [{ m: new T.Matrix4().makeTranslation(m[0], m[1], m[2]), x0: x[0], x1: x[1], y0: y[0], y1: y[1], z0: z[0], z1: z[1] }] } as any); its.update(p.laser, p.time, 1, high, true)

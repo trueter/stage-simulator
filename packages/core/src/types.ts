@@ -1,6 +1,7 @@
 import type { BufferGeometry, Matrix4, Vector3 } from 'three'
 import type { Kit } from './kit.ts'
 import type { FlightPlan } from './flight.ts'
+import type { Opening } from './opening.ts'
 import type { Sky } from './sky.ts'
 
 /** A number that can be changed on the page: key, label, value, lowest, highest, step, where the value comes from. */
@@ -217,7 +218,7 @@ export interface LivePlan {
   /** From the calmest to the strongest: rest, groove, lift and peak. Music that somebody listens to picks from these four. */
   levels: LiveLevel[];
   /** Named moments of the night, each on one of the levels, counted from 0. The first one also comes with a break in the music. */
-  moments: { name: string; about: string; look: LiveLook; level: number }[];
+  moments: { name: string; about: string; look: LiveLook; /** Others, which take turns with it when the music brings the moment again. */ more?: LiveLook[]; level: number }[];
   moods: LiveMood[];
   accents: Accent[];
   /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
@@ -232,6 +233,8 @@ export interface Show {
   live?: LivePlan;
   /** The demo: a camera flight through one whole day. */
   flight?(sky: Sky): FlightPlan;
+  /** How the page and the app begin. Without it the finished picture is there at once. */
+  opening?: Opening;
 }
 
 /** What a stage's build() hands back about itself. Everything is optional. */
