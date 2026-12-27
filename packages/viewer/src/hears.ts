@@ -46,7 +46,7 @@ export function debugView(box: HTMLElement) {
       for (const m of past) if (m.beat) { g.fillStyle = '#ffeadb40'; g.fillRect(x(m.t), 92, 1, 128) }
       const curve = (from: number, height: number, colour: string, of: (m: Moment) => number) => { if (past.length < 2) return; g.fillStyle = colour; g.beginPath(); g.moveTo(x(past[0].t), from + height); for (const m of past) g.lineTo(x(m.t), from + height - of(m) * height); g.lineTo(x(past[past.length - 1].t), from + height); g.fill() }
       for (const [k, from, height] of rows) { curve(from, height, `${COLOURS[k]}b0`, m => m[k]); word({ bass: 'Bass, bright marks on the beat', mid: 'Middle', high: 'Treble' }[k], 2, from + 10, COLOURS.ink) }
-      for (const m of past) { if (m.hit) { const on = m.hit === 'on'; g.fillStyle = on ? COLOURS.ink : '#ffeadb66'; g.fillRect(x(m.t) - 1, on ? 92 : 94, 3, on ? 5 : 3) } if (m.mark) word(m.mark, Math.min(W - 24, x(m.t)), 108, COLOURS.ink, 'left', true) }
+      for (const m of past) { if (m.hit) { const on = m.hit === 'on'; g.fillStyle = on ? COLOURS.ink : '#ffeadb66'; g.fillRect(x(m.t) - 1, on ? 92 : 94, 3, on ? 5 : 3) } if (m.mark && x(m.t) > 178) word(m.mark, Math.min(W - 24, x(m.t)), 108, COLOURS.ink, 'left', true) }
       curve(178, 38, `${COLOURS.light}b0`, m => m.light); word('Light on the stage', 2, 188, COLOURS.ink); g.fillStyle = COLOURS.held; for (const m of past) if (m.lost > .02) g.fillRect(x(m.t), 178, 2, m.lost * 38)
 
       // the chapters of the last minutes, with their colours
