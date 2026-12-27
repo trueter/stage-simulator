@@ -44,8 +44,8 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
   const used = new Set(lights.map((l) => l.universe)), size = lights.reduce((n, l) => n + l.size, 0)
 
   // ---- From the network ----
-  const universes = new Map<number, { data: Buffer; at: number; sequence: number; protocol: string; sender: string }>(), count = { artnet: 0, sacn: 0 }
-  let last = -Infinity, news = false
+  const universes = new Map<number, { data: Buffer; at: number; sequence: number; protocol: string; sender: string; lit: boolean }>(), count = { artnet: 0, sacn: 0 }
+  let last = -Infinity, news = false, lit = 0, darkSince: number | null = null, madmapper = false // lit: universes with any light. darkSince: when the last light went to zero
   function store(p: Packet | null) {
     if (!p) return
     const now = performance.now(), known = universes.get(p.universe)
@@ -53,9 +53,11 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
     if (known?.protocol === p.protocol && (p.protocol === 'sacn' ? known.sender === p.sender && isLate(p.sequence, known.sequence) : p.sequence && known.sequence === p.sequence && now - known.at < 5)) return
     const data = known?.data ?? Buffer.alloc(512)
     p.data.copy(data, 0, 0, Math.min(512, p.data.length))
-    universes.set(p.universe, { data, at: now, sequence: p.sequence, protocol: p.protocol, sender: p.sender })
+    universes.set(p.universe, { data, at: now, sequence: p.sequence, protocol: p.protocol, sender: p.sender, lit: data.some((v) => v > 0) })
     if (!used.has(p.universe)) return
-    count[p.protocol]++; last = now; news = true
+    const before = lit; lit += Number(universes.get(p.universe)!.lit) - Number(known?.lit ?? false)
+    if (lit) darkSince = null; else if (before) darkSince = now
+    count[p.protocol]++; last = now; news = true; madmapper = p.madmapper
   }
   const sockets: dgram.Socket[] = []
   const listen = (port: number, parse: (p: Buffer) => Packet | null, join?: (socket: dgram.Socket) => void) => new Promise<number>((done) => {
@@ -89,7 +91,7 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
   }
   const programs = new Set<Duplex>(), pages = new Set<Duplex>(), send = (to: Iterable<Duplex>, message: Buffer) => { for (const c of to) if (c.writableLength < 65536) c.write(message) }
   const text = (o: object) => wsFrame(Buffer.from(JSON.stringify(o)), 1)
-  const source = (artnet: number, sacn: number) => { const now = performance.now(); return text({ type: 'source', artnet, sacn, seen: [...used].filter((u) => now - (universes.get(u)?.at ?? -Infinity) < RECENT).length, used: used.size, quiet: last === -Infinity ? null : Math.round(now - last) }) }
+  const source = (artnet: number, sacn: number) => { const now = performance.now(); return text({ type: 'source', artnet, sacn, seen: [...used].filter((u) => now - (universes.get(u)?.at ?? -Infinity) < RECENT).length, used: used.size, quiet: last === -Infinity ? null : Math.round(now - last), dark: darkSince === null ? null : Math.round(now - darkSince), madmapper }) }
 
   const server = http.createServer((req, res) => {
     if (req.url === '/pixel-positions.json') return res.setHeader('content-type', 'application/json').end(JSON.stringify(patch))

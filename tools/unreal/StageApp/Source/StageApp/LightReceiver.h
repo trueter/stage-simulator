@@ -21,6 +21,7 @@ namespace Stage
 		int Sequence;
 		const uint8_t* Data;
 		size_t Size;
+		bool bMadMapper; // it may come from MadMapper. sACN names its sender, Art-Net does not, so there it always may
 		const uint8_t* Sender = nullptr; // 16 bytes that name the program that sent it. Art-Net has no such name
 	};
 
@@ -46,7 +47,12 @@ namespace Stage
 		int Arriving = 0;  // universes that came within the last two seconds
 		int Used = 0;      // universes of this stage
 		double Quiet = -1; // seconds since the last packet, or -1 if there was none
+		double Dark = -1;  // seconds since the last light went to zero while data goes on arriving, or -1 if some light is on or none ever was
+		bool bMadMapper = false; // the last packet may come from MadMapper
 		std::string Problem;
+
+		/** A blackout as MadMapper's demo makes them by itself. A show can be dark for as long too, so this is only a maybe. */
+		bool IsLikeDemo() const { return bMadMapper && Dark >= .5 && Dark < 25; } // measured: 9 and 20 seconds, see README.md. The same numbers are in live.ts
 	};
 
 	struct Options
@@ -76,6 +82,7 @@ namespace Stage
 			uint8_t Data[512] = {};
 			double At = -1e9;
 			int Sequence = -1;
+			bool bLit = false; // any channel above zero
 			Packet::Kind Protocol = Packet::Kind::ArtNet;
 			uint8_t Sender[16] = {};
 		};
@@ -95,6 +102,9 @@ namespace Stage
 		std::unordered_map<int, Universe> Universes;
 		std::string Problem;
 		double Last = -1e9;
+		double DarkSince = -1;
+		int Lit = 0;                              // universes with any light
+		bool bMadMapper = false;
 		double Second = 0;
 		int Count[2] = {}, Before[2] = {};
 		bool News = false;
