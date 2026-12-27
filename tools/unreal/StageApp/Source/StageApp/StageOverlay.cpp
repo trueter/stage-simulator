@@ -11,6 +11,7 @@
 #include "Misc/Parse.h"
 #include "DynamicRHI.h"
 #include "Engine/Texture2D.h"
+#include "CoreGlobals.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -33,6 +34,7 @@
 #include "StageOpening.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageStart.h"
 #include "StageStar.h"
 #include "StageUpdate.h"
 #include "StageWorms.h"
@@ -81,6 +83,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Opening = Args._Opening;
 	Update = Args._Update;
 	Problem = InProblem;
+	Cover = Stage::StartPicture() ? 1 : 0;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
 	ViewName = Data->Views.IsEmpty() ? FString() : Data->Views[0].Name;
@@ -135,6 +138,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			SNew(SStageMarks, Data->Marker, InCamera, InSky).Clear_Lambda([this] { return Clear; })
 			.Light_Lambda([this]() -> const TArray<FVector>* { const int32 Its = Show.IsValid() ? Show->Check().Light() : -1; return Data->Along.IsValidIndex(Its) ? &Data->Along[Its] : nullptr; })
 			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsChasing(); })
+		]
+		+ SOverlay::Slot()
+		[
+			SNew(SScaleBox).Stretch(EStretch::ScaleToFill).Visibility_Lambda([this] { return Cover > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				SNew(SImage).Image_Lambda([] { return Stage::StartPicture(); }).ColorAndOpacity_Lambda([this] { return FSlateColor(FLinearColor(1, 1, 1, Cover)); })
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -436,6 +446,23 @@ void SStageOverlay::WatchOpening()
 	if (bOpens) Idle = HideAfter + .5;
 }
 
+void SStageOverlay::Uncover(float Seconds)
+{
+	static constexpr int32 FirstFrames = 5;   // they take longest
+	static constexpr double LongestWait = 10; // seconds. Whatever is wrong shows then
+	static constexpr float FadesIn = .6f;     // seconds
+	if (There < 0)
+	{
+		Drawn++;
+		Waited += Seconds;
+		const bool bLit = !Show.IsValid() || !Problem.IsEmpty() || Show->Picked() < 0 || Show->IsDrawn() || Show->IsDataArriving();
+		if ((!bLit || Drawn <= FirstFrames) && Waited < LongestWait) return;
+		There = FPlatformTime::Seconds() - GStartTime;
+	}
+	if (Cover > 0) Cover = FMath::Max(0.f, Cover - FMath::Min(Seconds, .1f) / FadesIn);
+	else if (Stage::StartPicture()) Stage::LetGoOfStartPicture(); // a frame later, when nothing draws it any more
+}
+
 bool SStageOverlay::SkipOpening()
 {
 	if (!Opening.IsValid() || !Opening->IsOn()) return false;
@@ -657,6 +684,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	bDebugged = bDebugs;
 	Idle = bHelp ? 0 : Idle + Seconds;
 	WatchOpening();
+	Uncover(Seconds);
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);

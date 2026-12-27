@@ -793,6 +793,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	LiveStatus(Out);
 	CrowdStatus(Out);
 	AnimalsStatus(Out);
+	if (Overlay->ThereAfter() >= 0) Out.SetNumberField(TEXT("secondsToStart"), FMath::RoundToDouble(Overlay->ThereAfter() * 100) / 100);
 	Out.SetBoolField(TEXT("opening"), Opening.IsValid() && Opening->IsOn());
 	FlightStatus(Out);
 	DuneStatus(Out);

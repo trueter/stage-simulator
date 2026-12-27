@@ -75,6 +75,8 @@ public:
 	void LookAtLight();
 	/** The app begins with the opening, and the help waits until that is over. */
 	void WaitForOpening();
+	/** After how many seconds since the start the stage was there. Less than 0: it is not yet. */
+	double ThereAfter() const { return There; }
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
 	/** Shows the buttons, which go when nobody touches anything for a while. */
@@ -139,6 +141,8 @@ private:
 	void Steer();
 	/** While the stage opens: nothing lies on the picture, and what comes from the hand only ends it. */
 	void WatchOpening();
+	/** Takes the picture away that has filled the window since the start, once the stage has been drawn behind it. */
+	void Uncover(float Seconds);
 	bool SkipOpening();
 	bool PlayWithShift(const FKey& Key, bool bRepeat);
 	void Measure(double Now);
@@ -153,7 +157,9 @@ private:
 	TWeakObjectPtr<AStageFire> Fire;
 	TWeakObjectPtr<AStageOpening> Opening;
 	EVisibility CornerWas, BarWas; // before the opening
-	double SkippedAt = -1; // seconds
+	double SkippedAt = -1, There = -1, Waited = 0; // seconds
+	float Cover = 0; // how much of the start picture shows
+	int32 Drawn = 0; // frames, up to the first few
 	bool bOpens = false, bHelpAfter = false;
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;

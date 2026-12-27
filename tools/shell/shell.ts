@@ -7,6 +7,8 @@ import { EVENTS, loadEvent } from '../events/src/index.ts'
 
 /** The poster lies in the event's folder, once for wide and once for upright pictures. `pnpm poster <event>` makes both. */
 export const POSTERS = { wide: { file: 'poster-wide.webp', width: 1440, height: 720 }, tall: { file: 'poster-tall.webp', width: 800, height: 1280 } }
+/** The same moment for the Unreal app, which shows it while it starts. Unreal reads no webp. Only for a stage that opens, see show.ts. */
+export const APP_POSTER = { file: 'poster-app.jpg', width: 1920, height: 1080 }
 
 const HEAD = `<script>
 if(/^#plan(-|$)/.test(location.hash))document.documentElement.classList.add('planning');
