@@ -120,6 +120,15 @@ void FStageUpdate::Follow()
 	}
 }
 
+TArray<FString> FStageUpdate::Words()
+{
+	TArray<FString> Out;
+	FString Word;
+	for (const TCHAR* Rest = FCommandLine::GetOriginal(); FParse::Token(Rest, Word, false);)
+		if (Word.StartsWith(TEXT("-")) && Word != TEXT("-installed")) Out.Add(Word); // Unreal adds that one itself, and it would be one more each time
+	return Out;
+}
+
 FString FStageUpdate::Go()
 {
 	using EStep = Stage::Updater::Step;
@@ -129,11 +138,9 @@ FString FStageUpdate::Go()
 	if (Last.At == EStep::Found || Last.At == EStep::Failed) Updater->Load();
 	else if (Last.At == EStep::Loaded)
 	{
-		std::vector<std::string> Words; // the new one starts as this one did. Unreal adds -installed itself, and it would be one more each time
-		FString Word;
-		for (const TCHAR* Rest = FCommandLine::GetOriginal(); FParse::Token(Rest, Word, false);)
-			if (Word.StartsWith(TEXT("-")) && Word != TEXT("-installed")) Words.emplace_back(TCHAR_TO_UTF8(*Word));
-		if (!Updater->Replace(MoveTemp(Words))) return UTF8_TO_TCHAR(Updater->Now().Problem.c_str());
+		std::vector<std::string> Same; // the new one starts as this one did
+		for (const FString& Word : Words()) Same.emplace_back(TCHAR_TO_UTF8(*Word));
+		if (!Updater->Replace(MoveTemp(Same))) return UTF8_TO_TCHAR(Updater->Now().Problem.c_str());
 		FPlatformMisc::RequestExit(false); // Velopack waits for that
 	}
 	return FString();

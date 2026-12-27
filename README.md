@@ -41,7 +41,8 @@ On a Mac and on Windows, anywhere in this folder:
 | `pnpm web` | Opens the stage page in the browser. It always runs the code as it is now, and follows changes while it is open |
 | `pnpm app` | Opens the Unreal app that was bundled last, at once. If the code is newer than the app, it says so |
 | `pnpm app latest` | Bundles the app first if the code is newer, then opens it |
-| `pnpm bundle` | Makes the Unreal app from the code. Needs [Unreal](tools/unreal/StageApp/README.md#two-ways-to-run-it). `pnpm bundle full` starts from the beginning, if something seems stale |
+| `pnpm app restart "why"` | Asks in the open app for a restart, [as agents do](tools/unreal/StageApp/README.md#a-restart-for-an-agent). A newer app that is ready takes its place |
+| `pnpm bundle` | Makes the Unreal app from the code. Needs [Unreal](tools/unreal/StageApp/README.md#two-ways-to-run-it). `pnpm bundle full` starts from the beginning, if something seems stale. The app can stay open meanwhile |
 
 Light data from MadMapper is live and never needs a new bundle. After `git pull`, or a change of the stage, its light programs or the app, the app needs one. After a change of a size, first do steps 3 and 4 under [Record a fact](AGENTS.md#record-a-fact): the bundle takes the model from those files, and stops if the lights no longer fit it.
 
