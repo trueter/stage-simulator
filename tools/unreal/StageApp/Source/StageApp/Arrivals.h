@@ -39,6 +39,7 @@ namespace Stage
 	{
 		Packet::Kind Protocol = Packet::Kind::ArtNet;
 		std::string Name, From; // From: an IP address
+		int Port = 0;
 		bool bHere = false;     // on this computer
 		int Priority = -1;
 		double Quiet = 0;       // seconds since its last packet
@@ -50,6 +51,12 @@ namespace Stage
 
 		/** For people: sACN from "a desk" on this computer */
 		std::string Who() const { return std::string(Protocol == Packet::Kind::Sacn ? "sACN" : "Art-Net") + " from " + (Name.empty() ? "" : "\"" + Name + "\" on ") + (bHere ? "this computer" : "another computer, " + From); }
+		/** Among: the others that send the same. If two of them would be called the same, the port tells them apart. */
+		std::string Who(const std::vector<SenderNow>& Among) const
+		{
+			const auto Same = std::count_if(Among.begin(), Among.end(), [this](const SenderNow& S) { return S.Who() == Who(); });
+			return Who() + (Same > 1 ? ", port " + std::to_string(Port) : "");
+		}
 	};
 
 	struct UniverseNow
@@ -102,10 +109,12 @@ namespace Stage
 		double Began = 0, At = -1e9;
 		int Newest = -1, Known = 0; // Known: how many steps back it is known what came
 		int Trust = 0;           // whether an Art-Net sender counts on by one in every universe. Some count all their packets together
+		int Lately[4] = {-1, -1, -1, -1}; // the numbers of its last packets, copies too, the newest first
 		uint32_t Came = 0;       // bit N: the packet N steps before the newest was here
-		double When[256] = {};   // by its sequence number
+		double When[256];        // by its sequence number
 		int Socket[256] = {};
 		Second Seconds[CountedSeconds] = {};
+		OneSender() { std::fill(std::begin(When), std::end(When), -1e9); }
 
 		Second& Of(double T)
 		{
@@ -236,12 +245,14 @@ namespace Stage
 				if (S.Its.Protocol == P.Protocol && S.Id == Id)
 				{
 					S.Its.From = From;
+					S.Its.Port = Port;
 					return S;
 				}
 			if (U.Senders.size() >= SendersEach) U.Senders.erase(std::min_element(U.Senders.begin(), U.Senders.end(), [](const OneSender& A, const OneSender& B) { return A.At < B.At; }));
 			OneSender& S = U.Senders.emplace_back();
 			S.Its.Protocol = P.Protocol;
 			S.Its.From = From;
+			S.Its.Port = Port;
 			for (int I = 0; P.Name && I < 64 && P.Name[I]; I++) // it comes from the network, so whatever is no letter in it is left out
 				if (P.Name[I] >= 32 && P.Name[I] < 127) S.Its.Name += char(P.Name[I]);
 			S.Id = Id;
@@ -262,8 +273,8 @@ namespace Stage
 			};
 			if (!bSacn && P.Sequence == 0) return Fresh(); // an Art-Net sender that does not count
 			const int Round = bSacn ? 256 : 255; // Art-Net counts from 1 to 255
-			const int Steps = S.Newest < 0 ? Round : ((S.Newest - P.Sequence) % Round + Round) % Round;
-			const bool bCame = Steps < 20 && (S.Came >> Steps & 1);
+			const auto Back = [&](int By) { return (P.Sequence - By - 1 + 2 * Round) % Round + 1; }; // only for Art-Net
+			const auto IsRecent = [&](int Number) { return T - S.When[Number] < 1; };
 			const auto Remember = [&]
 			{
 				S.When[P.Sequence] = T;
@@ -271,16 +282,39 @@ namespace Stage
 			};
 			if (!bSacn)
 			{
-				const bool bCopy = bCame && T - S.When[P.Sequence] < .005;
-				if (!bCopy) S.Trust = std::clamp(S.Trust + (S.Newest >= 0 && Steps == Round - 1 ? 1 : -1), 0, 20);
-				if (!bCopy && S.Trust < 5) // its numbers say nothing yet, or never
+				const int Before = S.Trust;
+				if (T - S.When[P.Sequence] >= .005) // or it came through another socket
 				{
-					S.Newest = P.Sequence;
-					S.Came = S.Known = 1;
+					const int By = S.Lately[0] < 0 ? Round / 2 : (P.Sequence - S.Lately[0] + Round) % Round;
+					const bool bFollows = std::min(By, Round - By) < 20 && std::find(std::begin(S.Lately), std::end(S.Lately), Back(1)) != std::end(S.Lately); // copies may stand between a packet and the one before it
+					S.Trust = std::clamp(S.Trust + (bFollows ? 1 : -1), 0, 20);
+					std::copy_backward(S.Lately, S.Lately + 3, S.Lately + 4);
+					S.Lately[0] = P.Sequence;
+				}
+				else if (Before < 5)
+				{
+					bShow = bCounts = false;
+					return Fate::Twice;
+				}
+				if (S.Trust < 5) // its numbers say nothing yet, or never
+				{
+					S.Newest = -1;
 					Remember();
 					return Fresh();
 				}
+				if (Before < 5) // from now on they do. What came in the last second says where it is
+				{
+					int Ahead = 19;
+					while (Ahead > 0 && !IsRecent(Back(-Ahead))) Ahead--;
+					S.Newest = Back(-Ahead);
+					S.Known = 1;
+					S.Came = 0;
+					for (int I = 0; I < 20; I++)
+						if (IsRecent(Back(I - Ahead))) S.Came |= 1u << I;
+				}
 			}
+			const int Steps = S.Newest < 0 ? Round : ((S.Newest - P.Sequence) % Round + Round) % Round;
+			const bool bCame = Steps < 20 && (S.Came >> Steps & 1);
 			if (Steps >= 20)
 			{
 				const int On = S.Newest < 0 ? 0 : Round - Steps;
@@ -339,7 +373,7 @@ namespace Stage
 		void Note(const Packet& P, const OneSender& S, Fate Became, bool bShow, double Behind, int Lost, double T)
 		{
 			if (T >= TapeTo || T < TapeFrom || Tape.size() >= MostNoted) return;
-			Noted& N = Tape.emplace_back(Noted{T - TapeFrom, P.Universe, P.Sequence, int(std::min<size_t>(512, P.Size)), Became, bShow, Behind, Lost, S.Its.Who(), {}});
+			Noted& N = Tape.emplace_back(Noted{T - TapeFrom, P.Universe, P.Sequence, int(std::min<size_t>(512, P.Size)), Became, bShow, Behind, Lost, S.Its.Who() + ", port " + std::to_string(S.Its.Port), {}});
 			if (std::find(Wanted.begin(), Wanted.end(), P.Universe) != Wanted.end()) N.Data.assign(P.Data, P.Data + N.Size);
 		}
 
@@ -419,7 +453,7 @@ namespace Stage
 			bool bRanks = true, bSame = true;
 			for (size_t I = 0; I < Sending.size(); I++)
 			{
-				Who += (I == 0 ? "" : I + 1 == Sending.size() ? " and " : ", ") + Sending[I]->Who();
+				Who += (I == 0 ? "" : I + 1 == Sending.size() ? " and " : ", ") + Sending[I]->Who(U->Senders);
 				if (Sending[I]->Priority < 0) bRanks = false;
 				else Who += " with priority " + std::to_string(Sending[I]->Priority);
 				bSame = bSame && Sending[I]->Priority == Sending[0]->Priority;

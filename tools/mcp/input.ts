@@ -6,7 +6,8 @@ interface Sender { who: string; priority?: number; quiet: number; rate?: number;
 /** What the question "input" of StageControl.cpp gives back. Times in seconds. */
 export interface Input { used: number; warnings: string[]; universes: { universe: number; channels: number; quiet: number; senders: Sender[]; /** In base64, only for universes that were asked for. */ light?: string; /** Seconds since each channel changed, or -1. */ still?: number[] }[] }
 
-const ms = (seconds: number) => Math.round(seconds * 1000), fromTo = (all: number[]) => { const low = Math.min(...all), high = Math.max(...all); return low === high ? `${low}` : `${low} to ${high}` }
+const ms = (seconds: number) => Math.round(seconds * 1000), fromTo = (all: number[]) => { const [low, high] = [Math.min(...all), Math.max(...all)].map(v => Math.round(v * 10) / 10); // the app's numbers can end in 0000000000003
+  return low === high ? `${low}` : `${low} to ${high}` }
 
 /** Who sends what. Universes that come from the same sender are one entry. */
 export function inputSays({ used, warnings, universes }: Input) {
