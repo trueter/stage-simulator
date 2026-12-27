@@ -5,16 +5,18 @@ import { AMBER, BLUE, GOLD, ICE, PINK, ROSE, TEAL, VIOLET, WARM, abs, comet, dri
 // name, patterns for the sign and the flowers, tent projection colours, projection strength, projection speed, pixel function(p, t, out)
 const OWN: Record<string, Program> = {
   'Like the picture': { name: 'Like the picture', sign: ['Chase', 'Chase'], spirals: 'Bloom', tent: [0xff6a1e, 0x8a2a9a, 0xe8306a], proj: 1, speed: .25, f(p, t, o) { set(o, p.base, .86 + .14 * sin(t * .9 + p.x + p.y * 2))
-    if (p.data.front && p.role === 'pole') { const d = (fract(p.u - t * .06 + p.f * .37) - .5) * 9; mix(o, o, [.12, .45, 1], exp(-d * d)) } } }, // a blue glint wanders along the magenta poles, as in the picture from the DJ
+    if (p.data.front && p.role === 'pole') { const d = (fract(p.u - t * .06 + p.f * .37) - .5) * 9; mix(o, o, [.12, .45, 1], exp(-d * d)) } // a blue glint wanders along the magenta poles, as in the picture from the DJ
+    else if (p.role === 'neon') { const d = (fract(p.u - t * .09 - p.f * .37) - .5) * 7; mix(o, o, [1, .2, .7], exp(-d * d)) } } }, // and a pink one along every line of the neon clouds
   'Slow drift': { name: 'Slow drift', sign: ['Two colours', 'Two colours'], spirals: 'Ripple', tent: [0xff6a1e, 0xe0208a, 0x6a30e0], proj: 1.1, speed: .22, tentAt: (t, i) => drift(t * .1 - i * .07, 1), f(p, t, o) { // your two animations: amber turns magenta, then violet and blue, and back
     const c = t * .1; if (p.role === 'tree' || p.role === 'edge') mix(o, AMBER, WARM, .35 + .2 * sin(t * .5 + p.y), .95)
     else if (p.role === 'fill') set(o, GOLD, .9); else if (p.role === 'outline') mix(o, AMBER, PINK, wave(c), 1)
     else if (p.role === 'pole') drift3(o, c - p.u * .12 - (p.data.front ? .2 : 0), .72); else if (p.role === 'figure') { if (p.nest === 3) { const w = hash(p.f) > .45 ? wave(c - .3) ** 2 : 0; mix(o, AMBER, ICE, w, .95) } else drift3(o, c + p.nest * .05, .72) }
-    else if (p.role === 'cloud' || p.role === 'ornament' || p.role === 'neon') { const w = wave(c - .3 - .2 * hash(p.f * 3.1)); mix(o, [1, .45, .5], hash(p.f) > .4 ? [.35, .5, 1] : [.95, .3, .95], w * w, .95) }
+    else if (p.role === 'cloud' || p.role === 'ornament' || p.role === 'neon') { const w = wave(c - .3 - .2 * hash(p.f * 3.1) - (p.role === 'neon' ? p.u * .5 : 0)); mix(o, [1, .45, .5], hash(p.f) > .4 ? [.35, .5, 1] : [.95, .3, .95], w * w, .95) }
     else if (p.role === 'under') mix(o, PINK, BLUE, wave(p.x * .08 + c) ** 2 * .8, 1); else if (p.role === 'garland') drift3(o, c - p.s * .012, 1, .8); else drift3(o, c - p.x * .02, .8) } },
   'Star wakes up': { name: 'Star wakes up', sign: ['Chase', 'Steps'], spirals: 'Chase', tent: [0x3a1a7a, 0x7a1f8a, 0x1a1a5a], proj: .6, speed: .15, f(p, t, o) {
     if (p.role === 'garland') { const L = p.data.second ? 56 : 48, d = fract(t * .11) * (L + 14) - p.s; mix(o, VIOLET, GOLD, comet(d, 5), .32 + 1.1 * comet(d, 5)) }
     else if (p.role === 'pole') { const d = fract(t * .33) * 7 - (5 - p.u * 5); mix(o, PINK, WARM, comet(d, 1), .2 + comet(d, 1)) }
+    else if (p.role === 'neon') { const d = fract(t * .2 - p.data.cloud * .5) * 1.6 - p.u; mix(o, ROSE, GOLD, comet(d, .3), .15 + comet(d, .3)) }
     else if (p.role === 'fill') set(o, AMBER, .9); else if (p.role === 'outline') set(o, TEAL, 1)
     else mix(o, VIOLET, ROSE, wave(p.x * .06 + t * .05), .62) } },
   'Triangles': { name: 'Triangles', sign: ['Steps', 'Chase'], spirals: 'Pinwheel', tent: [0xff5a1a, 0x5a1aa0, 0xff1a7a], proj: .9, speed: .45, f(p, t, o) {

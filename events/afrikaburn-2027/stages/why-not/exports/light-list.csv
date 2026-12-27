@@ -20,9 +20,7 @@ small_pyramid_right_dj_right,"Small pyramid right, DJ right leg",Front stage,"pi
 small_pyramid_right_dj_left,"Small pyramid right, DJ left leg",Front stage,"pixel line",2.857,3.604,9.108,1.566,0.635,7.817,3.486,70,210,16,1,16,#ff2a9c
 front_foot_right_1,"Foot light, small pyramid right 1",Front stage,"single RGB light",1.47,0.61,10.57,1.47,0.61,10.57,0,1,3,1,7,1,#ff8a2a
 front_foot_right_2,"Foot light, small pyramid right 2",Front stage,"single RGB light",4.37,0.61,10.57,4.37,0.61,10.57,0,1,3,1,10,1,#ff8a2a
-cloud_sign_1,"Neon cloud 1",Umbrellas,"single RGB light",1.75,3.21,9,1.75,3.21,9,0,1,3,1,13,1,#ffa24a
 umbrella_1,"Umbrella 1, blue",Umbrellas,"single RGB light",0.6,3.284,9,0.6,3.284,9,0,1,3,1,16,1,#5ab4ff
-cloud_sign_2,"Neon cloud 2",Umbrellas,"single RGB light",-0.6,3.21,9,-0.6,3.21,9,0,1,3,1,19,1,#ffa24a
 umbrella_2,"Umbrella 2, pink",Umbrellas,"single RGB light",-1.75,3.284,9,-1.75,3.284,9,0,1,3,1,22,1,#ff4ab8
 umbrella_3,"Umbrella 3, blue",Umbrellas,"single RGB light",-2.05,3.138,6.1,-2.05,3.138,6.1,0,1,3,1,25,1,#5ab4ff
 umbrella_4,"Umbrella 4, pink",Umbrellas,"single RGB light",2.05,3.138,6.1,2.05,3.138,6.1,0,1,3,1,28,1,#ff4ab8
@@ -45,6 +43,18 @@ why_not_circle_inner,"Why Not sign, outer edge: inner circle",Why Not sign,"pixe
 why_not_circle_outer,"Why Not sign, outer edge: outer circle",Why Not sign,"pixel line, closed",0,4.572,-1.463,0,4.572,-1.463,2.463,105,315,58,271,59,#35e0e8
 why_not_rays,"Why Not sign, outer edge: rays",Why Not sign,"pixel line, closed",-0.067,4.595,-1.463,-0.067,4.595,-1.463,7.357,315,945,59,76,60,#35e0e8
 why_not_fills,"Why Not sign, filled areas",Why Not sign,"single, 4 channels assumed",0,4.18,-1.493,0,4.18,-1.493,0,1,4,1,35,1,#ffa62b
+cloud_sign_1_outline,"Neon cloud 1, outline",Umbrellas,"pixel line, closed",1.166,3.1,9.035,1.166,3.1,9.035,2.952,59,177,61,1,61,#ffa24a
+cloud_sign_1_curl_1,"Neon cloud 1, curl 1",Umbrellas,"pixel line",1.201,3.18,9.035,1.288,3.127,9.035,0.484,10,30,61,178,61,#ffa24a
+cloud_sign_1_curl_2,"Neon cloud 1, curl 2",Umbrellas,"pixel line",1.345,3.318,9.035,1.469,3.244,9.035,0.685,14,42,61,208,61,#ffa24a
+cloud_sign_1_curl_3,"Neon cloud 1, curl 3",Umbrellas,"pixel line",1.895,3.424,9.035,1.724,3.331,9.035,0.927,19,57,61,250,61,#ffa24a
+cloud_sign_1_curl_4,"Neon cloud 1, curl 4",Umbrellas,"pixel line",2.157,3.314,9.035,2.031,3.244,9.035,0.685,14,42,61,307,61,#ffa24a
+cloud_sign_1_curl_5,"Neon cloud 1, curl 5",Umbrellas,"pixel line",2.301,3.176,9.035,2.211,3.128,9.035,0.484,10,30,61,349,61,#ffa24a
+cloud_sign_2_outline,"Neon cloud 2, outline",Umbrellas,"pixel line, closed",-1.184,3.1,9.035,-1.184,3.1,9.035,2.952,59,177,62,1,62,#ffa24a
+cloud_sign_2_curl_1,"Neon cloud 2, curl 1",Umbrellas,"pixel line",-1.149,3.18,9.035,-1.062,3.127,9.035,0.484,10,30,62,178,62,#ffa24a
+cloud_sign_2_curl_2,"Neon cloud 2, curl 2",Umbrellas,"pixel line",-1.005,3.318,9.035,-0.881,3.244,9.035,0.685,14,42,62,208,62,#ffa24a
+cloud_sign_2_curl_3,"Neon cloud 2, curl 3",Umbrellas,"pixel line",-0.455,3.424,9.035,-0.626,3.331,9.035,0.927,19,57,62,250,62,#ffa24a
+cloud_sign_2_curl_4,"Neon cloud 2, curl 4",Umbrellas,"pixel line",-0.193,3.314,9.035,-0.319,3.244,9.035,0.685,14,42,62,307,62,#ffa24a
+cloud_sign_2_curl_5,"Neon cloud 2, curl 5",Umbrellas,"pixel line",-0.049,3.176,9.035,-0.139,3.128,9.035,0.484,10,30,62,349,62,#ffa24a
 laser,"Laser behind the Why Not logo",Laser,"laser, 16 channels reserved",0,4.18,-1.521,0,4.18,-1.521,0,1,16,1,168,1,#30ff60
 flower_back_left_1,"Back flower left 1",Flowers,"pixel spiral, centre to rim",-2.547,3.1,-1.925,-2.373,2.853,-2.028,6.313,120,360,21,1,21,#ff4a9a
 flower_back_left_2,"Back flower left 2",Flowers,"pixel spiral, centre to rim",-1.597,3.1,-1.925,-1.423,2.853,-2.028,6.313,120,360,22,1,22,#b45cff

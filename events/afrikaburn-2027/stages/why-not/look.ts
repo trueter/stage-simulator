@@ -51,13 +51,15 @@ function paint({ canvas, pixels, fbm, grid, rnd }: Brushes) {
     for (let i = 0; i < 16; i++) { g.save(); g.rotate(i / 16 * 6.2832); if (i % 2) { g.fillStyle = b; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 256, -.196, .196); g.fill() } g.strokeStyle = line; g.lineWidth = 5; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(80, 0); g.bezierCurveTo(130, 6 * s, 190, 52 * s, 206, 20 * s); g.bezierCurveTo(212, 4 * s, 186, 4 * s, 184, 18 * s); g.stroke() } g.restore() }
     for (const [r, k] of [[70, 6], [222, 9], [250, 7]]) { g.strokeStyle = line; g.lineWidth = k; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke() } g.fillStyle = dot; for (let i = 0; i < 48; i++) { const q = i / 48 * 6.2832; g.beginPath(); g.arc(Math.cos(q) * 236, Math.sin(q) * 236, 5, 0, 7); g.fill() } })
   const umbBlue = umb('#3f7fc4', '#7db7e0', '#fff0d0', '#ffcf6a'), umbPink = umb('#d02a86', '#f06ab0', '#ffe9c8', '#ffcf6a')
+  // the board of a neon cloud: from left to right, 0 to 12 cm away from the nearest line. It gets darker, so the light of a line fades out on it before the next line begins
+  const cloudBoard = canvas(128, 8, (g, w, h) => pixels(g, w, h, x => { const k = Math.exp(-(((x + .5) / w * 12 / 2.6) ** 2)); return [52 + 148 * k, 36 + 118 * k, 34 + 86 * k] }))
   // patterned cloth for the poufs: ribs of ikat diamonds, repeated round the seat
   const ikat = (bg: string, a: string, b: string, c2: string) => canvas(512, 256, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { const x = (i + .5) * 32; for (let j = 0; j < 7; j++) { const y = (j + .5) * h / 7; ([[15, 18, a], [10, 12, i % 2 ? b : bg], [5, 6, c2]] as [number, number, string][]).forEach(([p, q, col]) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - p, y); g.lineTo(x, y - q); g.lineTo(x + p, y); g.lineTo(x, y + q); g.fill() }) } g.fillStyle = 'rgba(20,5,20,.45)'; g.fillRect(i * 32 - 2, 0, 4, h) } }, { repeat: [1, 1] })
   const poufA = ikat('#7a1f3a', '#e6c9a0', '#c8562c', '#2a2344'), poufB = ikat('#4b2f78', '#d9c8e6', '#b8387a', '#e0a050')
   // the players' top plates: screen, jog wheel, lit buttons; and the mixer
   const player = canvas(256, 316, (g) => { g.fillStyle = '#17171b'; g.fillRect(0, 0, 256, 316); g.fillStyle = '#0b1a30'; g.fillRect(44, 14, 168, 82); g.fillStyle = '#3aa0ff'; for (let i = 0; i < 42; i++) { const q = 4 + 24 * Math.abs(Math.sin(i * 1.7) * Math.sin(i * .37)); g.fillRect(48 + i * 3.9, 54 - q / 2, 2.4, q) } g.fillStyle = '#ff9a3a'; g.fillRect(48, 82, 90, 6); for (const [r, c] of [[92, '#2e2e34'], [84, '#8fc6ff'], [80, '#232328'], [34, '#5fb0ff'], [30, '#101014']] as const) { g.fillStyle = c; g.beginPath(); g.arc(128, 202, r, 0, 7); g.fill() } for (const [x, y, c] of [[24, 292, '#35e070'], [24, 264, '#ff9a2a'], [230, 40, '#ffcf4a'], [230, 70, '#ff4a4a']] as const) { g.fillStyle = c; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill() } })
   const mixer = canvas(256, 300, (g) => { g.fillStyle = '#141417'; g.fillRect(0, 0, 256, 300); for (let i = 0; i < 4; i++) { const x = 46 + i * 54; for (let j = 0; j < 5; j++) { g.fillStyle = '#3c3c44'; g.beginPath(); g.arc(x, 26 + j * 30, 10, 0, 7); g.fill(); g.fillStyle = '#e8e8ee'; g.fillRect(x - 1, 17 + j * 30, 3, 9) } g.fillStyle = '#08080a'; g.fillRect(x - 3, 180, 6, 80); g.fillStyle = '#d8d8de'; g.fillRect(x - 11, 196 + i * 11, 22, 11); for (let j = 0; j < 9; j++) { g.fillStyle = j > 6 ? '#ff4a3a' : j > 4 ? '#ffc23a' : '#3ae06a'; g.fillRect(x + 16, 246 - j * 8, 5, 5) } g.fillStyle = '#ff9a2a'; g.fillRect(x - 9, 164, 18, 8) } g.fillStyle = '#d8d8de'; g.fillRect(118, 274, 18, 18) })
-  return { booth, boothBump, paint, parasol, rug, rugLight, umbBlue, umbPink, poufA, poufB, player, mixer }
+  return { booth, boothBump, paint, parasol, rug, rugLight, umbBlue, umbPink, cloudBoard, poufA, poufB, player, mixer }
 }
 
 const cloth = ({ lit, repeat, textures: x }: MaterialTools, color: number) => lit({ color, map: repeat(x.cloth, 5, 5), roughness: 1 })
@@ -78,7 +80,7 @@ export const look: Look = {
     umbrella_blue: ({ lit, textures: x }) => lit({ map: x.umbBlue, side: T.DoubleSide }, 'soft'),
     umbrella_pink: ({ lit, textures: x }) => lit({ map: x.umbPink, side: T.DoubleSide }, 'soft'),
     umbrella_trim: ({ lit }, color) => lit({ color, roughness: .5 }, 'soft'),
-    cloud_sign: ({ lit }) => lit({ color: 0xc89a78, side: T.DoubleSide }, 'soft'),
+    cloud_sign: ({ lit, textures: x }) => lit({ map: x.cloudBoard, side: T.DoubleSide }, 'soft'),
     cdj_top: ({ lit, textures: x }) => lit({ map: x.player, emissiveMap: x.player, emissive: 0x9a9a9a, roughness: .4 }),
     mixer_top: ({ lit, textures: x }) => lit({ map: x.mixer, emissiveMap: x.mixer, emissive: 0x8a8a8a, roughness: .4 }),
     cushion: ({ lit, repeat, textures: x }, color) => lit({ color, map: repeat(x.cloth, 2, 2), roughness: 1 }),
