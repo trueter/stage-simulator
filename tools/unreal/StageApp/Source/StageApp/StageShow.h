@@ -142,8 +142,6 @@ public:
 	Stage::Receiver* Input() const { return Receiver.Get(); }
 	/** Light data from outside is what shows, also while the sender is quiet. */
 	bool IsFromOutside() const { return bLive; }
-	/** Whoever receives it, for the view and the tools that look closer. Null before the stage is there. */
-	Stage::Receiver* Input() const { return Receiver.Get(); }
 
 	/** For the log: the milliseconds that new light took since the call before, and where it comes from. */
 	double TakeLightMs();
