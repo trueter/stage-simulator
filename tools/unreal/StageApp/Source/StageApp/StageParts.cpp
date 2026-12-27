@@ -1,5 +1,7 @@
 #include "StageParts.h"
 
+#include "LastPicked.h"
+
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -12,7 +14,9 @@ void FStageParts::Begin(UWorld* World, const TArray<FStagePart>& InParts)
 	for (const FStagePart& One : InParts)
 	{
 		for (const FString& Mesh : One.Meshes) Of.Add(Mesh, All.Num());
-		All.AddDefaulted_GetRef().Name = One.Name;
+		FPart& Mine = All.AddDefaulted_GetRef();
+		Mine.Name = One.Name;
+		Mine.Group = One.Group;
 	}
 	for (TActorIterator<AStaticMeshActor> It(World); It; ++It)
 	{
@@ -23,6 +27,9 @@ void FStageParts::Begin(UWorld* World, const TArray<FStagePart>& InParts)
 		if (Its.FindLastChar(TEXT('_'), Last)) Its.LeftInline(Last);
 		if (const int32* Found = Of.Find(Its)) All[*Found].Its.Add(*It);
 	}
+	TArray<FString> Before;
+	FLastPicked::Read(FLastPicked::HiddenParts).ParseIntoArray(Before, TEXT("|"));
+	for (const FString& Name : Before) Set(Find(Name), true);
 }
 
 int32 FStageParts::Find(const FString& Wanted) const
@@ -31,6 +38,16 @@ int32 FStageParts::Find(const FString& Wanted) const
 }
 
 void FStageParts::Hide(int32 Number, bool bIt)
+{
+	if (!All.IsValidIndex(Number)) return;
+	Set(Number, bIt);
+	TArray<FString> Gone;
+	for (int32 I = 0; I < All.Num(); I++)
+		if (IsHiddenByHand(I)) Gone.Add(All[I].Name);
+	FLastPicked::Keep(FLastPicked::HiddenParts, FString::Join(Gone, TEXT("|")));
+}
+
+void FStageParts::Set(int32 Number, bool bIt)
 {
 	if (!All.IsValidIndex(Number)) return;
 	FPart& One = All[Number];
@@ -47,7 +64,7 @@ void FStageParts::HideForView(const TArray<FString>& Names)
 	{
 		const bool bWanted = Names.Contains(All[I].Name);
 		if (All[I].bHidden == bWanted || (All[I].bHidden && !All[I].bByView)) continue; // what a hand has hidden stays so
-		Hide(I, bWanted);
+		Set(I, bWanted);
 		All[I].bByView = bWanted;
 	}
 }

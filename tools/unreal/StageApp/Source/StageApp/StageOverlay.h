@@ -107,6 +107,19 @@ public:
 private:
 	/** Lit: whether it is the one that is on. */
 	TSharedRef<SWidget> Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
+	/** Something that can be hidden. */
+	struct FHideable
+	{
+		FString Name;
+		TFunction<bool()> Is;       // whether it shows
+		TFunction<void(bool)> Show;
+	};
+	/** A box to tick for all of these together, with its name beside it. */
+	TSharedRef<SWidget> Check(const FText& Words, const TArray<FHideable>& Its, bool bHead = false);
+	/** A group with its parts below it. */
+	TSharedRef<SWidget> CheckGroup(const FString& Name, const TArray<FHideable>& Its);
+	/** A low bar with all groups side by side. */
+	TSharedRef<SWidget> Parts();
 	/** A card with one large number: figures of the machine, not to be mistaken for something to press. */
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
 	/** Opens a panel and closes the others, or closes it if it is open. */
@@ -145,9 +158,8 @@ private:
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
 	FText Line;
-	FButtonStyle Look;
+	FButtonStyle Look, Plain; // of a button, and of a name with a box to tick
 	FSlateBrush Panel;
-	FSlateBrush LitFrame; // round a button that is on
 	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox, TopRow;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TSharedPtr<class SWrapBox> ViewList, MoreList;
@@ -172,7 +184,7 @@ private:
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bDebugged = false; // the debug view was open in the last frame
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bFixtures = false, bParts = false, bMore = false, bSort = false, bSortDemos = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFixtures = false, bParts = false, bMore = false, bSort = false, bSortDemos = false;
 };
 
 /** Between a window and the whole screen. */
