@@ -15,7 +15,7 @@ The order is by how much depends on the answer.
 | 1 | Which controllers, strips and power supplies do we own? | Photograph every label. Fill in the table under [Devices](#devices). | What can be used, and what must be bought |
 | 2 | Watts per metre of each strip | [Measure a strip](#measure-a-strip) | Power supplies, cables, generator |
 | 3 | Heights: main pyramid (M2) and container corner posts (C6) | Tape or laser measure, from the ground to the top. If they are not built yet, ask the builder for the planned height. | The conflict in L1 and L2: the notes' 6.50 m and 8.50 m need the pyramid top about 3.6 m above the posts, and the model has 1.2 m |
-| 4 | Pyramid legs: thickness (M8), and turns of LED strip round those of the small pyramids | Measure one leg. Wind a string round it as the strip will go, and measure the string. | Strip to buy: the model needs 5.7 m for each small leg |
+| 4 | Pyramid legs: thickness (M8), and how long those of the small pyramids are from the top to the deck | Tape. If they are not built yet, ask the builder. | Strip to buy: the model needs 3.5 m for each small leg |
 | 5 | What power do we get on site: source, volts, amps, sockets, hours a day? | Ask whoever organises power for the camp | The upper limit for everything |
 | 6 | Diameter of the Why Not sign (W1), and does it get single LEDs that can be controlled? | Ask whoever builds the sign | 0.80 m or 1.40 m, and two circuits or 680 pixels |
 
@@ -42,14 +42,15 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | What | Number | State and source |
 | --- | --- | --- |
 | Main pyramid strips | 4 of 5 m, 20 pixels per metre, 24 V | Documented: the notes |
-| Main pyramid strips, how they lie | Straight, one line on each side as seen from the front | Decided by Torsten, 27 December 2026, after the first design picture. Before, the model had 12 turns round each leg. |
-| Main pyramid strips on the rear legs | On the rear side of the leg, where the audience does not see them | Assumed: follows from the single line on each side. The picture does not show the rear legs. |
+| Pyramid strips, how they lie | Straight along the legs, on the main and the small pyramids. One line on each side as seen from the front. | Decided by Torsten, 27 December 2026, the main one after the first design picture. Before, the model wound them round the legs. |
+| Small pyramid strips in the model | 8 of 3.5 m, 20 pixels per metre, from the top down to the deck | Assumed: the length comes from the assumed heights S3 and D4. Not in the notes. |
+| Pyramid strips, side of the leg | Front legs: the front. Rear legs: the rear, so that they do not show as a second line. | Assumed for the rear legs: the picture does not show them. |
 | Star strips | 5 pixels per metre, 24 V | Documented: the notes |
 | Star, length | 99 m needed and 100 m there, or 103.5 m | **Conflict**: the notes, and the model in straight lines without sag |
-| Containers, trees, front stage | 20 pixels per metre, 203 m together | Assumed: the density is a guess, the length comes from the model |
+| Containers, trees, front stage | 20 pixels per metre, 185 m together | Assumed: the density is a guess, the length comes from the model |
 | Lights behind the DJ and on the booth | 4 behind, 3 in front of the booth, single RGB lights | Assumed: suggested by the first design picture, 26 December 2026. Not in our notes. Number, places and strength are guesses. The builder and whoever plans the lights would have to agree. |
 | Flowers | 16, with 120 LEDs each | Number of flowers assumed. LEDs documented, see Devices. |
-| Whole stage | 7,578 pixels, 453 m of strip, 60 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
+| Whole stage | 7,218 pixels, 435 m of strip, 60 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
 | Brightness of a white pixel | about 18 lumens | Assumed: a guess for the Unreal picture |
 
 ## Power
@@ -65,7 +66,7 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | How far a strip runs before it needs power again | about 10 m for 24 V strip | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-strip/5v-vs-12v-vs-24v-pixel-tape-how-to-choose) for strips in general. Check the data sheet of ours. The notes feed at least 52 m from one end. |
 | Data wire from controller to first pixel | 3 m at most | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, not tested with our gear |
 | Power on site | ? | Open |
-| **Whole stage** | ? | Open. Do not estimate it from the 453 m above as long as the watts per metre are unknown. |
+| **Whole stage** | ? | Open. Do not estimate it from the 435 m above as long as the watts per metre are unknown. |
 
 ### Measure a strip
 

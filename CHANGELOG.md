@@ -11,7 +11,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - The DJ booth and the carpets look more like the first design picture: light wood with three large diamonds, and woven carpets with fine patterns and fringes. A wooden block joins the poles at the top of the main pyramid, and two short posts stand behind the DJ.
 - In the app, the picture on the tent now lights the carpets, the floor and the people below it, as on the web page. They were nearly black.
 - Seven new lights: four make a warm glow behind the DJ, three light the front of the booth. If you control the stage from MadMapper, import the light list again. No other light has a new address, only the laser.
-- The LED strips on the DJ's pyramid are straight, as in the first design picture, no longer wound round the legs. From the front you see one line on each side. Each strip now has 100 LEDs instead of 162, so import the light list again. Its first address stays the same.
+- The LED strips on the DJ's pyramid and on the two small ones are straight, as in the first design picture, no longer wound round the legs. From the front you see one line on each side. Each strip has fewer LEDs, 100 and 70, so import the light list again. Every light keeps its first address.
 
 ## 0.1.2, 26 December 2026
 

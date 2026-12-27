@@ -48,7 +48,7 @@ def test_before_is_as_it_was():
     assert len(lights) == 185 and sum(light['group'] == 'Trees' for light in lights) == 46
     assert sum(light['reach'] >= 500 for light in lights) == 72
     casting = [light['group'] for light in lights if light['shadow']]
-    assert casting.count('Front stage') == 5 and casting.count('Star garland') == 3 and casting.count('Uplights') == 4 and len(casting) == 12  # the four behind the DJ are among the strongest
+    assert casting.count('Front stage') == 2 and casting.count('Star garland') == 6 and casting.count('Uplights') == 4 and len(casting) == 12  # the four behind the DJ are among the strongest
 
 
 def test_every_channel_lights_one_light():

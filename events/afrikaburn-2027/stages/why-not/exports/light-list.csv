@@ -8,16 +8,16 @@ deck_dj_side_2,"Deck edge, DJ side 2",Front stage,"pixel line",-1.45,0.3,7.56,1.
 deck_dj_side_3,"Deck edge, DJ side 3",Front stage,"pixel line",1.55,0.3,7.56,4.785,0.3,7.56,3.235,65,195,7,1,7,#ff2ab0
 deck_crowd_side_1,"Deck edge, crowd side 1",Front stage,"pixel line",-4.785,0.3,10.69,-0.1,0.3,10.69,4.685,94,282,7,196,7,#a04aff
 deck_crowd_side_2,"Deck edge, crowd side 2",Front stage,"pixel line",0.1,0.3,10.69,4.785,0.3,10.69,4.685,94,282,8,1,8,#a04aff
-small_pyramid_left_crowd_left,"Small pyramid left, crowd left leg",Front stage,"pixel strip, 9 turns round the leg",-3.043,3.626,9.383,-4.334,0.657,10.674,5.748,115,345,9,1,9,#ff2a9c
-small_pyramid_left_crowd_right,"Small pyramid left, crowd right leg",Front stage,"pixel strip, 9 turns round the leg",-2.914,3.576,9.383,-1.623,0.606,10.674,5.748,115,345,10,1,10,#ff2a9c
-small_pyramid_left_dj_right,"Small pyramid left, DJ right leg",Front stage,"pixel strip, 9 turns round the leg",-2.914,3.576,9.117,-1.623,0.606,7.826,5.748,115,345,11,1,11,#ff2a9c
-small_pyramid_left_dj_left,"Small pyramid left, DJ left leg",Front stage,"pixel strip, 9 turns round the leg",-3.043,3.626,9.117,-4.334,0.657,7.826,5.748,115,345,12,1,12,#ff2a9c
+small_pyramid_left_crowd_left,"Small pyramid left, crowd left leg",Front stage,"pixel line",-2.983,3.604,9.392,-4.274,0.635,10.683,3.486,70,210,9,1,9,#ff2a9c
+small_pyramid_left_crowd_right,"Small pyramid left, crowd right leg",Front stage,"pixel line",-2.857,3.604,9.392,-1.566,0.635,10.683,3.486,70,210,10,1,10,#ff2a9c
+small_pyramid_left_dj_right,"Small pyramid left, DJ right leg",Front stage,"pixel line",-2.857,3.604,9.108,-1.566,0.635,7.817,3.486,70,210,11,1,11,#ff2a9c
+small_pyramid_left_dj_left,"Small pyramid left, DJ left leg",Front stage,"pixel line",-2.983,3.604,9.108,-4.274,0.635,7.817,3.486,70,210,12,1,12,#ff2a9c
 front_foot_left_1,"Foot light, small pyramid left 1",Front stage,"single RGB light",-4.37,0.61,10.57,-4.37,0.61,10.57,0,1,3,1,1,1,#ff8a2a
 front_foot_left_2,"Foot light, small pyramid left 2",Front stage,"single RGB light",-1.47,0.61,10.57,-1.47,0.61,10.57,0,1,3,1,4,1,#ff8a2a
-small_pyramid_right_crowd_left,"Small pyramid right, crowd left leg",Front stage,"pixel strip, 9 turns round the leg",2.797,3.626,9.383,1.506,0.657,10.674,5.748,115,345,13,1,13,#ff2a9c
-small_pyramid_right_crowd_right,"Small pyramid right, crowd right leg",Front stage,"pixel strip, 9 turns round the leg",2.926,3.576,9.383,4.217,0.606,10.674,5.748,115,345,14,1,14,#ff2a9c
-small_pyramid_right_dj_right,"Small pyramid right, DJ right leg",Front stage,"pixel strip, 9 turns round the leg",2.926,3.576,9.117,4.217,0.606,7.826,5.748,115,345,15,1,15,#ff2a9c
-small_pyramid_right_dj_left,"Small pyramid right, DJ left leg",Front stage,"pixel strip, 9 turns round the leg",2.797,3.626,9.117,1.506,0.657,7.826,5.748,115,345,16,1,16,#ff2a9c
+small_pyramid_right_crowd_left,"Small pyramid right, crowd left leg",Front stage,"pixel line",2.857,3.604,9.392,1.566,0.635,10.683,3.486,70,210,13,1,13,#ff2a9c
+small_pyramid_right_crowd_right,"Small pyramid right, crowd right leg",Front stage,"pixel line",2.983,3.604,9.392,4.274,0.635,10.683,3.486,70,210,14,1,14,#ff2a9c
+small_pyramid_right_dj_right,"Small pyramid right, DJ right leg",Front stage,"pixel line",2.983,3.604,9.108,4.274,0.635,7.817,3.486,70,210,15,1,15,#ff2a9c
+small_pyramid_right_dj_left,"Small pyramid right, DJ left leg",Front stage,"pixel line",2.857,3.604,9.108,1.566,0.635,7.817,3.486,70,210,16,1,16,#ff2a9c
 front_foot_right_1,"Foot light, small pyramid right 1",Front stage,"single RGB light",1.47,0.61,10.57,1.47,0.61,10.57,0,1,3,1,7,1,#ff8a2a
 front_foot_right_2,"Foot light, small pyramid right 2",Front stage,"single RGB light",4.37,0.61,10.57,4.37,0.61,10.57,0,1,3,1,10,1,#ff8a2a
 cloud_sign_1,"Neon cloud 1",Umbrellas,"single RGB light",1.75,3.21,9,1.75,3.21,9,0,1,3,1,13,1,#ffa24a

@@ -26,7 +26,7 @@ const SIZES: Size[] = [
   ['pyrPpm', 'Pyramid strips, pixels per metre', 20, 1, 144, 1, 'notes'],
   ['ppm', 'Container and tree neon, pixels per metre', 20, 1, 144, 1, 'guess'],
   ['wrapA', 'Main pyramid, strip turns per leg (0: straight)', 0, 0, 24, 1, 'design picture'],
-  ['wrapB', 'Small pyramids, strip turns per leg (0: straight)', 9, 0, 24, 1, 'our choice'],
+  ['wrapB', 'Small pyramids, strip turns per leg (0: straight)', 0, 0, 24, 1, 'our choice'],
   ['flPx', 'Flower spiral, LEDs per flower', 120, 8, 170, 1, 'old MadMapper project'],
   ['flTurns', 'Flower spiral, turns', 4.875, 1, 8, .125, 'old MadMapper project'],
 ]
@@ -107,9 +107,9 @@ function build(kit: Kit, s: Sizes): Built {
     for (const sx of [-1, 1]) {
       const side = sx < 0 ? 'left' : 'right', c = V(sx * sx0, 0, sz), p = pyramid('small_pyramid_' + side, G, c, sB, s.sH)
       add('small_pyramid_cap_' + side, G, box(.2, .16, .2), 'wood', at(c.x, s.sH, c.z));
-      ['crowd left', 'crowd right', 'DJ right', 'DJ left'].forEach((n, i) => { // one strip per leg, wound round it from the top down to the deck
+      ['crowd left', 'crowd right', 'DJ right', 'DJ left'].forEach((n, i) => { // one strip per leg, from the top down to the deck. Straight, each looks away from the middle of the pyramid, as on the main one
         const f = p.feet[i], u = f.clone().sub(p.top).normalize(), k = i < 2 ? 1 : .5, w = onLeg(p.top.clone().addScaledVector(u, .2), p.top.clone().addScaledVector(u, (s.sH - H - .06) / -u.y), s.wrapB, i < 2 ? 1 : -1)
-        const strip = leg(line(`small_pyramid_${side}_${n.replace(' ', '_').toLowerCase()}`, `Small pyramid ${side}, ${n} leg`, G, 'pole', w, w.map(q => [sx * (hw + 4.6) + (q.x - c.x) * k, q.y - 5]), 0xff2a9c, 0xe030ff), s.wrapB); strip.density = s.pyrPpm; strip.data = { front: true }
+        const strip = leg(line(`small_pyramid_${side}_${n.replace(' ', '_').toLowerCase()}`, `Small pyramid ${side}, ${n} leg`, G, 'pole', w, w.map(q => [sx * (hw + 4.6) + (q.x - c.x) * k, q.y - 5]), 0xff2a9c, 0xe030ff), s.wrapB); strip.density = s.pyrPpm; strip.own = true; if (!s.wrapB) strip.tube = { radius: .022 }; strip.data = { front: true }
       })
       for (const k of [-1, 1]) point(`front_foot_${side}_${k < 0 ? 1 : 2}`, `Foot light, small pyramid ${side} ${k < 0 ? 1 : 2}`, G, 'uplight', V(c.x + k * 1.45, H + .06, sz + 1.32), [sx * (hw + 4.6) + k * 2, -5.3], 0xff8a2a, .05, LAMP)
       lounge(sx, side, H, zm)
