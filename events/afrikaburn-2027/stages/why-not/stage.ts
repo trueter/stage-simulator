@@ -86,6 +86,9 @@ function build(kit: Kit, s: Sizes): Built {
     const k = i < 2 ? 1 : .55
     leg(line('pyramid_' + n.replace(' ', '_'), 'Pyramid leg, ' + n, 'Main pyramid', 'pole', w, w.map(p => [p.x * k, p.y]), 0xff2fa0, 0xff7a1e), s.wrapA).density = s.pyrPpm
   })
+  // The wooden block that joins the four legs, with a bolt on the front. Its size is read off the picture.
+  add('main_pyramid_block', 'Main pyramid', box(.34, .26, .34), 'wood', at(0, s.aH - .03, az))
+  add('main_pyramid_bolt', 'Main pyramid', new T.CylinderGeometry(.05, .05, .03, 16).rotateX(Math.PI / 2), 'steel', at(0, s.aH - .03, az + .18))
   frontStage()
 
   // ---- Front stage: a raised wooden deck through the two small pyramids, with the lounge on it ----
@@ -135,9 +138,16 @@ function build(kit: Kit, s: Sizes): Built {
     const p = V(x, y + h * .62, z); add('lantern_flame', 'Lounge', new T.SphereGeometry(.021, 10, 8).scale(1, 1.9, 1), 'flame', at(p.x, p.y, p.z)); kit.candle(p)
   }
   // One layer of a rug. The files keep the plain layers; the page draws the first one as a woven rug and leaves out the others.
-  function rugLayer(name: string, group: string, k: number, w: number, d: number, material: string, x: number, y: number, z: number) {
+  function rugLayer(name: string, group: string, k: number, w: number, d: number, material: string, x: number, y: number, z: number, weave = 'rug') {
     const m = add(`${name}_${k + 1}`, group, new T.PlaneGeometry(w, d), material, new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, y, z), { exportOnly: k > 0, walkable: true })
-    if (!k) m.draw = { material: 'rug', shape: woven(m.geo) }
+    if (!k) m.draw = { material: weave, shape: woven(m.geo) }
+  }
+  // Fringe on both ends of a rug: single tufts, a little uneven, as long as the rug is deep
+  function fringe(name: string, w: number, d: number, x: number, y: number, z: number, long = .09) {
+    const tufts: BufferGeometry[] = [], n = Math.round(d / .035)
+    for (const sx of [-1, 1]) for (let i = 0; i < n; i++) { const l = long * (.8 + .2 * Math.sin(i * 2.4 + sx)), a = -d / 2 + (i + .5) * d / n, lean = .012 * Math.sin(i * 1.7 + sx); tufts.push(poly([[0, a - .011], [sx * l, a + lean - .007], [sx * l, a + lean + .007], [0, a + .011]].map(([q, v]) => [sx * w / 2 + q, v]))) }
+    const g = merge(tufts), up = g.attributes.normal; for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 0, 1) // the shapes of one side come out turned over
+    add(name, 'Floor', g, 'rug_fringe', new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(x, y, z))
   }
   function lounge(sx: number, side: string, H: number, zm: number) {
     const L = 'Lounge', X = (v: number) => sx * v, n = (k: number) => ['pillow_a', 'pillow_b', 'pillow_c', 'pillow_d'][((k + (sx > 0 ? 2 : 0)) % 4 + 4) % 4], back = -sx * Math.PI / 2;
@@ -227,10 +237,14 @@ function build(kit: Kit, s: Sizes): Built {
   // ---- Booth, with the speaker beam from the plan and the floor stacks from the picture ----
   const bd = .9
   add('booth_body', 'Booth', box(s.bW, s.bH, bd - .02), 'wood', at(0, s.bH / 2, bz - bd / 2 - .02))
+  { const n = Math.round(s.bW / .18), w = s.bW / n; for (let i = 0; i < n; i++) add('booth_back', 'Booth', box(w - .008, s.bH - .03, .02), 'wood_dark', at(-s.bW / 2 + (i + .5) * w, s.bH / 2 - .015, bz - bd - .03)); add('booth_back_sheet', 'Booth', box(s.bW - .01, s.bH - .03, .008), 'steel', at(0, s.bH / 2 - .015, bz - bd - .015)) } // upright boards on the DJ's side, dark between them
   add('booth_front', 'Booth', new T.PlaneGeometry(s.bW, s.bH, 16, 8), 'booth_front', at(0, s.bH / 2, bz), { surface: 'booth_front' })
   for (let i = -2; i <= 2; i++) { // four players and a mixer, facing the DJ
     const w = i ? .34 : .36, M = at(i * .42, s.bH + .05, bz - .36); add('deck_' + (i + 3), 'Booth', box(w, .1, .42), 'gear', M)
     add(i ? 'cdj_top' : 'mixer_top', 'Booth', new T.PlaneGeometry(w, .42).rotateX(-Math.PI / 2).rotateY(Math.PI), i ? 'cdj_top' : 'mixer_top', M.clone().multiply(at(0, .052, 0)))
+  }
+  for (const sx of [-1, 1]) { // the two short posts behind the DJ, read off the picture
+    add('booth_post', 'Booth', box(.13, 1.72, .13), 'wood', at(sx * 1.22, .86, bz - 1.75)); add('booth_post_cap', 'Booth', box(.2, .08, .2), 'wood', at(sx * 1.22, 1.76, bz - 1.75))
   }
   const dj: BufferGeometry[] = [new T.CapsuleGeometry(.2, .42, 4, 12).applyMatrix4(at(0, s.bH + .2, 0)), new T.CylinderGeometry(.055, .055, .14, 8).applyMatrix4(at(0, s.bH + .55, 0))]
   for (const x of [-1, 1]) { const [g, m] = beam(V(x * .24, s.bH + .36, 0), V(x * .14, s.bH + .12, .38), .08); dj.push(g.applyMatrix4(m)) }
@@ -407,9 +421,8 @@ function build(kit: Kit, s: Sizes): Built {
 
   // ---- Floor ----
   add('floor', 'Floor', new T.PlaneGeometry(34, 34), 'floor', new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0, 2), { exportOnly: true, walkable: true })
-  const rug = (n: string, w: number, d: number, z: number, y: number, x = 0) => { ([['rug_dark', 0], ['rug_cream', .12], ['rug_red', .3], ['rug_dark', .55], ['rug_cream', .62]] as const).forEach(([c, i], k) => rugLayer(`rug_${n}`, 'Floor', k, w - i * 2, d - i * 2, c, x, y + k * .004, z)) }
-  rug('centre', 3.5, 1.9, 1.75, .02); rug('left', 2.5, 1.8, 1.95, .012, -2.75); rug('right', 2.5, 1.8, 1.95, .012, 2.75); rug('front', 5.4, 3, 4.15, .034)
-  for (const sx of [-1, 1]) add('fringe_edge', 'Floor', new T.PlaneGeometry(.1, 3), 'rug_fringe', new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(sx * 2.75, .03, 4.15))
+  const rug = (n: string, w: number, d: number, z: number, y: number, x = 0, weave = 'rug') => { ([['rug_dark', 0], ['rug_cream', .12], ['rug_red', .3], ['rug_dark', .55], ['rug_cream', .62]] as const).forEach(([c, i], k) => rugLayer(`rug_${n}`, 'Floor', k, w - i * 2, d - i * 2, c, x, y + k * .004, z, weave)); fringe(`rug_${n}_fringe`, w, d, x, y, z) }
+  rug('centre', 3.5, 1.9, 1.75, .02, 0, 'rug_light'); rug('left', 2.5, 1.8, 1.95, .012, -2.75, 'rug_light'); rug('right', 2.5, 1.8, 1.95, .012, 2.75, 'rug_light'); rug('front', 5.4, 3, 4.15, .034)
   for (const sx of [-1, 1]) { // cushions beside the dance floor
     [[4.5, 5.9, .4], [5.2, 5.2, .36], [3.9, 6.6, .34]].forEach(([x, z, r], i) => add('pouf', 'Lounge', pouf(r), i === 1 ? 'pouf_b' : 'pouf', at(sx * x, r * .44, z, i)))
     const M = at(sx * 6.1, 0, 4.4, -sx * .5), on = (m: Matrix4) => M.clone().multiply(m)
@@ -417,6 +430,11 @@ function build(kit: Kit, s: Sizes): Built {
     for (const x of [-.42, .42]) add('bench_seat', 'Lounge', pillow(.84, .74, .24).rotateX(Math.PI / 2), 'pillow_c', on(at(x, .4, 0)));
     ([[-.55, 'pillow_a', .2], [-.05, 'pillow_b', -.2], [.5, 'pillow_d', .12]] as const).forEach(([x, c, t]) => add('bench_pillow', 'Lounge', pillow(.44, .42, .18), c, on(at(x, .66, -.22).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.35, 0, t))))))
   }
+
+  // ---- Lights that the picture suggests and our notes do not have. They come last, so that only the laser moves to another address. ----
+  const lamp = (id: string, label: string, x: number, y: number, z: number, strength: number, flat: Point2) => point(id, label, 'Uplights', 'uplight', V(x, y, z), flat, 0xff9a30, .05, { ...LAMP, strength, note: 'single RGB light, suggested by the picture' });
+  [-2.6, -.9, .9, 2.6].forEach((x, i) => { lamp(`back_glow_${i + 1}`, `Glow behind the DJ ${i + 1}`, x, .15, -dz - 4.2, 16, [x * .5, 1.6]) });
+  [-1, 0, 1].forEach((k, i) => { lamp(`booth_light_${i + 1}`, `Light on the booth ${i + 1}`, k * s.bW / 3, .07, bz + .24, 1.6, [k * s.bW / 3, -.2]) })
 
   // ---- Blocks that shade the sky and stop laser beams ----
   for (const m of [wall, mirror.clone().multiply(wall)]) kit.block([0, s.cL], [0, s.cH], [-2.44, -.05], m)

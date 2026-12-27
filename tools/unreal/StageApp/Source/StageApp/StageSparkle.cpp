@@ -142,8 +142,7 @@ void AStageSparkle::Tick(float Seconds)
 	const Stage::Hour& Now = Sky->Light();
 	const auto Colour = [](const Stage::Three& C, float Times) { return FLinearColor(C.X, C.Y, C.Z) * Times; };
 	const std::array<Stage::Light3, Stage::Zones> Given = Stage::LightOfZones(Runs, Show->Shown());
-	FLinearColor Thrown(0, 0, 0), Under = Colour(Now.KeyColour, Now.KeyStrength * FMath::Max(0.f, Now.KeyDir.Y) * .055f);
-	if (Tent.IsValid()) Under += Tent->Under();
+	FLinearColor Thrown(0, 0, 0), Leds(0, 0, 0), Under = Colour(Now.KeyColour, Now.KeyStrength * FMath::Max(0.f, Now.KeyDir.Y) * .055f);
 	for (int32 I = 0; I < Stage::Zones; I++)
 	{
 		const FLinearColor Its(Given[I].Rgb[0], Given[I].Rgb[1], Given[I].Rgb[2]);
@@ -151,7 +150,13 @@ void AStageSparkle::Tick(float Seconds)
 		Lit[I] = FMath::Lerp(Its, FLinearColor(Grey, Grey, Grey), .2f) * (1.25f * (.22f + .78f * Now.Night));
 		Mirrors->SetVectorParameterValue(Names[I], Lit[I]);
 		Thrown += Lit[I] * Throws[I];
-		Under += Its * (Fills[I] * .03f * Now.Night);
+		Leds += Its * (Fills[I] * .03f * Now.Night);
+	}
+	Under += Leds;
+	if (Tent.IsValid())
+	{
+		Under += Tent->Under();
+		Tent->SetLeds(Leds);
 	}
 	const float Spin = float(FMath::Fmod(Passed * TurnsPerSecond, 100.));
 	const bool bAway = Show->Parts().IsHidden(TEXT("Disco balls")), bBalls = BallsShown.GetValueOnGameThread() != 0 && !bAway, bCandles = !Show->Parts().IsHidden(TEXT("Lounge"));

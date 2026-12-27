@@ -6,6 +6,11 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 ## Not released yet
 
+**New**
+
+- The DJ booth and the carpets look more like the first design picture: light wood with three large diamonds, and woven carpets with fine patterns and fringes. A wooden block joins the poles at the top of the main pyramid, and two short posts stand behind the DJ.
+- In the app, the picture on the tent now lights the carpets, the floor and the people below it, as on the web page. They were nearly black.
+- Seven new lights: four make a warm glow behind the DJ, three light the front of the booth. If you control the stage from MadMapper, import the light list again. No other light has a new address, only the laser.
 - Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
 - Playing live has four sets of colours: Ember, Ocean, Dusk and Oasis. The colours hold for minutes, and the beat only moves how bright the light is. The laser goes with it, in the same colours, and rests in calm parts.
 - The lights can listen to music, under Play live: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo and the chapters of a song, such as the groove, the break and the peak, builds up and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.

@@ -205,8 +205,9 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     U.uGlow.value = 1 + 1.7 * night; skyU.drift.value += dt * .0016; for (let i = 0; i < 8; i++) C[i].fromArray(spill, i * 3).lerp(grey.setScalar((spill[i * 3] + spill[i * 3 + 1] + spill[i * 3 + 2]) / 3), .2).multiplyScalar(1.25 * (.22 + .78 * night))
     // the projection on the tent, and the soft light under it
     const pk = tent.strength * tentStrength(night) * f.projection; U.uProj.value = pk; U.uT.value += dt * f.pace * TENT.pace * tent.speed
-    U.uUnder.value.setRGB(0, 0, 0); U.uP.value.forEach((c, i) => U.uUnder.value.add(tc.copy(c.fromArray(tent.colours, i * 3)).multiplyScalar(pk * TENT.under))); U.uUnder.value.add(tc.copy(key.color).multiplyScalar(sun() * .055))
-    for (let i = 0; i < 3; i++) avg[i] = st.zones.reduce((a, z, k) => a + spill[k * 3 + i] * (z.ambient ?? 0), 0) * .03 * night; U.uUnder.value.add(tc.setRGB(avg[0], avg[1], avg[2]))
+    const cloth = hidden.has('Tent') ? 0 : 1 // no cloth, no light from it. The app does the same
+    U.uUnder.value.setRGB(0, 0, 0); U.uP.value.forEach((c, i) => U.uUnder.value.add(tc.copy(c.fromArray(tent.colours, i * 3)).multiplyScalar(pk * TENT.under * cloth))); U.uUnder.value.add(tc.copy(key.color).multiplyScalar(sun() * .055))
+    for (let i = 0; i < 3; i++) avg[i] = st.zones.reduce((a, z, k) => a + spill[k * 3 + i] * (z.ambient ?? 0), 0) * .03 * night * cloth; U.uUnder.value.add(tc.setRGB(avg[0], avg[1], avg[2]))
     { // the mirror balls throw the stage light back as moving spots
       const on = !st.balls.length || hidden.has(st.balls[0].group) ? 0 : 1.5 * night * night, u = balls.uniforms; U.uSpin.value = time * .012 % 100; U.uBallC.value.set(0, 0, 0); st.zones.forEach((z, i) => U.uBallC.value.addScaledVector(C[i], z.mirror ?? 0)); U.uBallC.value.multiplyScalar(on * .55)
       u.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity * .4); u.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity * .4); u.uKeyD.value.copy(key.position).sub(key.target.position).normalize(); u.uKeyC.value.copy(key.color).multiplyScalar(key.intensity)

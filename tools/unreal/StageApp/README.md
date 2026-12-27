@@ -283,7 +283,7 @@ When it gets dark, every light demo projects three colours on the inner side of 
 
 - `packages/lights/src/tent.ts` knows what a light program shows there and how bright it is at which hour. `demos.ts` writes that behind the channels of every frame, and `StageTent` gives it to the material.
 - The pattern is the page's own shader code (`packages/renderer/src/tent-shader.ts`). `shader-code.ts` puts it into Unreal's words, and `Scripts/ground.py` into the material of the cloth, so nothing has to be written twice.
-- The page adds an even light under the tent for the video. Here Unreal's bounced light does that. Only the mirror balls get the page's number, because they do not see bounced light.
+- The page adds an even light under the tent for the video and the LEDs. Here one large light without shadows under the roof does that, as strong as on the page, because Unreal's bounced light alone left carpets and floor nearly black. It hangs just below the lowest point of the roof and shines only down. The console command `stage.TentLight 0` switches it off, other numbers make it weaker or stronger.
 
 `tent.test.ts` compares colours, brightness and speed with the page for every light program, and runs the pattern on the processor.
 
