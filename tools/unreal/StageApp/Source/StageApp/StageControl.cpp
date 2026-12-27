@@ -329,7 +329,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		FString Wanted;
 		int32 Who = INDEX_NONE;
 		bool bIt = false;
-		if (Ask.TryGetStringField(TEXT("who"), Wanted) && !NumberOf(Wanted, Stage::RunnerNames, Who)) return FString(TEXT("Live, Autopilot, Demo or MadMapper can run the lights"));
+		if (Ask.TryGetStringField(TEXT("runner"), Wanted) && !NumberOf(Wanted, Stage::RunnerNames, Who)) return FString(TEXT("Live, Autopilot, Demo or MadMapper can run the lights"));
 		ToStage();
 		Overlay->GoOn();
 		if (Ask.TryGetBoolField(TEXT("letDataTake"), bIt)) Show->LetTake(bIt);
@@ -1614,7 +1614,7 @@ bool FStageControl::Remember() const
 			One->SetBoolField(TEXT("link"), Show->UsesLink());
 		}
 		const auto One = Again(TEXT("runs")); // after the demo and the flight, which take the lights
-		One->SetStringField(TEXT("who"), Stage::RunnerNames[int32(Show->Runs().Now())]);
+		One->SetStringField(TEXT("runner"), Stage::RunnerNames[int32(Show->Runs().Now())]);
 		One->SetBoolField(TEXT("letDataTake"), Show->Runs().MayTake());
 	}
 	{

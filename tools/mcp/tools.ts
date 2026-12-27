@@ -156,7 +156,7 @@ export function addTools(server: McpServer) {
     inputSchema: z.object({ who: z.enum(['Live', 'Autopilot', 'Demo', 'MadMapper']).optional(), take_back: z.literal(true).optional().describe('Gives the lights back to who had them before the light data came'), let_data_take: z.boolean().optional().describe('Whether light data may take the lights by itself. True when the app starts') }), annotations: CHANGES,
   }, ({ who, take_back: takeBack, let_data_take: letDataTake }) => answer(async () => {
     if (who !== undefined && takeBack) throw new Error('Name who is to run the lights, or give them back, not both')
-    return say(await ask('runs', { who, takeBack, letDataTake }))
+    return say(await ask('runs', { runner: who, takeBack, letDataTake }))
   }))
   server.registerTool('play_demo', {
     description: 'Plays one of the light demos that get_status lists. "off" shows every light in its planned colour. The demo runs the lights then, also if light data arrives or somebody plays, so ask the person before you take the lights from them. Light data that arrives later takes over. The demos also project a video on the inner side of the tent, which shows when it is dark. What is left out stays as it is.',
