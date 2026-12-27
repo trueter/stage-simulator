@@ -147,6 +147,7 @@ private:
 	FText Line;
 	FButtonStyle Look;
 	FSlateBrush Panel;
+	FSlateBrush LitFrame; // round a button that is on
 	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox, TopRow;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TSharedPtr<class SWrapBox> ViewList, MoreList;

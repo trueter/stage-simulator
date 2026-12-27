@@ -22,6 +22,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - While somebody plays live, the message about a newer version stays away.
 - Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
 - Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again.
+- A button that is on has a yellow outline, not only yellow letters.
 - Favourites: a star beside every view and light demo puts it first in its list.
 - If the computer is set to less motion, the camera no longer flies, light demos, people, animals and fire stand still at first, and one flash a second is the most. Light data still plays as it arrives.
 - The haze round the laser glows in its colour, as on the web page.
