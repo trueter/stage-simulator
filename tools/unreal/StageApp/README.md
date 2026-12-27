@@ -399,7 +399,7 @@ The other joke of the page is in the panel for the time of day (T): no moop leve
 
 ## The fire
 
-Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and two characters of a neon sign. A wooden heart, 3 metres high, lies in the middle of the open playa and burns too. Both burn until somebody puts them out under Show and hide, which stays so when the app opens again. The button Fire, or the tool `set_fire` for agents, switches each of them. The stage page has the same fire, under Lights.
+Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and two characters of a neon sign. A wooden heart, 3 metres high, lies in the middle of the open playa and burns too. Both burn until somebody puts them out under Show and hide, which stays so when the app opens again. The group Fire under Show and hide, or the tool `set_fire` for agents, switches each of them. The stage page has the same fire, under Setup > Show and hide.
 
 **What is known and what is assumed**: only the height of the heart was given (by the project lead, 25 December 2026). Assumed are its length of 16 metres, the way it is built, and its exact place in the middle of the ring of the widest street, 455 metres from the stage. The size of the symbols and their place, behind the stage as the audience sees it, are assumed too. All of it is in `events/afrikaburn-2027/extras/fire-shapes.ts`, which the page uses too.
 
