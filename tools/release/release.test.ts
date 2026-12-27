@@ -48,3 +48,7 @@ test('a file arrives whole, with its length and the headers', async t => {
   assert.deepEqual(await upload(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, file, { 'content-type': 'application/zip' }), { status: 201, text: '{"ok":true}' })
   assert.ok(got.equals(bytes)); assert.equal(headers['content-length'], String(bytes.length)); assert.equal(headers['content-type'], 'application/zip')
 })
+test('a release on a Mac may do all that the app may do before it is signed again', () => {
+  const rights = (file: string) => [...fs.readFileSync(path.join(import.meta.dirname, file), 'utf8').matchAll(/<key>(.+?)<\/key>\s*<true\/>/g)].map(m => m[1]), release = rights('app.entitlements'), built = rights('../unreal/StageApp/Build/Mac/Resources/App.entitlements')
+  assert.ok(built.length > 1); for (const right of built) assert.ok(release.includes(right), `${right} is missing in tools/release/app.entitlements`)
+})

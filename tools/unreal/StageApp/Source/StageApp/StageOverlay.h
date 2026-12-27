@@ -41,7 +41,7 @@ public:
 	/** The world stands still, and only the last picture of it is there. */
 	bool IsPaused() const { return bPaused; }
 
-	/** Live light data arrives, so nothing may come up by itself. */
+	/** Live light data arrives or somebody plays live, so nothing may come up by itself. */
 	bool IsShowRunning() const;
 
 	void TogglePause();
@@ -127,6 +127,7 @@ private:
 	FSlateBrush Panel;
 	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox;
 	TSharedPtr<class SVerticalBox> DemoList;
+	TSharedPtr<class SLivePanel> Live;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
 	FSlateBrush StillBrush;
 	FDelegateHandle Captured;
@@ -141,7 +142,8 @@ private:
 	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bFire = false, bMore = false;
+	bool bDebugged = false; // the debug view was open in the last frame
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bMore = false;
 };
 
 /** Between a window and the whole screen. */

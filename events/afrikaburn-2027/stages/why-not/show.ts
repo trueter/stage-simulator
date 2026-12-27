@@ -1,5 +1,5 @@
 // What Why Not adds to the general light programs, the order of all programs on the page, and the demo flight.
-import type { Cue, FlightPlan, Program, Show, Sky } from '@stage/core'
+import type { Cue, Feel, FlightPlan, LiveLook, LiveMood, LivePlan, Program, Show, Sky } from '@stage/core'
 import { AMBER, BLUE, GOLD, ICE, PINK, ROSE, TEAL, VIOLET, WARM, abs, comet, drift, drift3, exp, floor, fract, hash, mix, set, sin, smooth, wave, PROGRAMS } from '@stage/lights'
 
 // name, patterns for the sign and the flowers, tent projection colours, projection strength, projection speed, pixel function(p, t, out)
@@ -27,6 +27,77 @@ const OWN: Record<string, Program> = {
     if (p.role === 'cloud') { const mine = floor(hash(p.f) * 14) === who || p.f % 14 === who; mix(o, BLUE, ICE, mine ? flash : 0, .5 + (mine ? .6 * flash : 0)) }
     else if (p.role === 'garland') { const rain = fract(p.s * .09 + t * .5 + hash(floor(p.s * .5)) * .3); mix(o, BLUE, ICE, rain ** 6, .34 + .75 * rain ** 6) }
     else if (p.role === 'tree') mix(o, VIOLET, ICE, .2 + .3 * flash, .55 + .35 * flash); else if (p.role === 'fill') set(o, ICE, .5 + .4 * flash); else mix(o, BLUE, VIOLET, wave(p.y * .2 + t * .1), .62) } },
+}
+
+// ---- Play live ----
+// Moods, looks and what moves in them are our own choice, to be tried with music. What they follow: few things move at a time, each kind of light has its own job, and more joins in as the music gets stronger.
+// The legs of the pyramid keep the beat. The star, the flowers and the triangles move over whole bars. The rest glows and gives the room its colour.
+
+const DEEP = [.1, .1, .85], SEA = [0, .5, .62], INDIGO = [.26, .1, .95], ORCHID = [.6, .07, 1], EMBER = [1, .4, .05], CORAL = [1, .2, .2], SUN = [1, .52, .1], MAGENTA = [1, .06, .5], CREAM = [1, .78, .5], MINT = [.2, 1, .5], SKY = [.1, .3, 1], PALM = [0, .8, .35]
+/** Always the main colour, the second one, which the laser has too, and the highlights. */
+const MOODS: LiveMood[] = [
+  { name: 'Ember', about: 'Fire: violet in the breaks, amber and purple to dance, magenta and gold at the peak', rest: [INDIGO, MAGENTA, SUN], play: [EMBER, ORCHID, SUN], peak: [MAGENTA, SUN, CREAM] },
+  { name: 'Ocean', about: 'Water: deep blue in the breaks, turquoise and blue to dance, blue and mint at the peak', rest: [DEEP, SEA, ICE], play: [SEA, SKY, ICE], peak: [SKY, MINT, ICE] },
+  { name: 'Dusk', about: 'Evening sky: blue and violet in the breaks, violet and coral to dance, coral and purple at the peak', rest: [DEEP, VIOLET, ROSE], play: [VIOLET, CORAL, SUN], peak: [CORAL, ORCHID, CREAM] },
+  { name: 'Oasis', about: 'Palms at night: turquoise in the breaks, gold and green to dance, gold and turquoise at the peak', rest: [SEA, DEEP, SUN], play: [SUN, PALM, CREAM], peak: [SUN, TEAL, CREAM] },
+]
+
+/** How much every kind of light has in a look: 1 is the calm glow below, and what a look leaves out stays at its rest. */
+type Parts = Partial<Record<string, number>>
+/** The glow that all looks are built on: which kind of light wears which colour. It never moves. */
+function glow(p: any, k: number, o: number[]) {
+  const put = (main: number, second: number, light = 0) => { o[0] = main * k; o[1] = second * k; o[2] = light * k }
+  switch (p.role) {
+    case 'pole': return put(.2 + .5 * p.u, 0, .1) // brightest at the foot
+    case 'garland': return put(.5, 0)
+    case 'flower': return put(.55 * (1 - p.rad), .6 * p.rad) // from the main colour in the middle to the second at the rim
+    case 'tree': return put(0, .2); case 'edge': return put(.25, 0); case 'under': return put(.6, 0)
+    case 'figure': return put(0, .45); case 'neon': return put(0, .5)
+    case 'cloud': return put(.35, .2); case 'ornament': return put(0, .15, .3)
+    case 'outline': return p.sign ? put(.5, 0) : put(0, 0, .6); case 'fill': return put(0, 0, .5)
+    default: return put(.6, 0) // the uplights and umbrellas
+  }
+}
+/** A look: how much each kind of light has, and what moves, as a number that its light is multiplied by. */
+const look = (name: string, all: number, parts: Parts, moves: (p: any, beat: number, feel: Feel) => number, tent: number, laser?: LiveLook['laser']): LiveLook => ({ name, tent, laser, f(p, beat, feel, o) { glow(p, all * (parts[p.role] ?? 1) * moves(p, beat, feel), o) } })
+/** Between low and 1, once in so many beats, as soft as breath. */
+const breath = (beat: number, beats: number, low: number, at = 0) => low + (1 - low) * wave(beat / beats - at)
+const STAR = 56 // metres of wire round the longer ring of the star
+
+const EMBERS = look('Embers', .55, { garland: .35, figure: .3, neon: .3, edge: .5, pole: .6, cloud: 1.2 }, (p, beat) => p.role === 'flower' ? breath(beat, 32, .6, p.spiral * .13) : p.role === 'cloud' ? breath(beat, 64, .6, p.x * .05) : 1, .5)
+const OPEN_SKY = look('Open sky', .5, { cloud: 2, ornament: 1.6, garland: 1.1, figure: .2, neon: .2, edge: .4, pole: .5, flower: .7 }, (p, beat, { swell }) => p.role === 'garland' ? .3 + .9 * breath(beat, 32, 0, p.x * .04) ** 2 : p.role === 'cloud' ? (.6 + .6 * swell) * breath(beat, 32, .5, p.x * .04) : 1, .8, { pattern: 'Liquid sky', beams: 14, spread: 100, tilt: -2, rate: .1, bright: 1.1 })
+const LANTERNS = look('Lanterns', .85, { garland: .6, figure: .5, neon: .5, flower: 1.3, cloud: .8 }, (p, beat, { pulse }) => p.role === 'pole' ? .6 + .5 * pulse : p.role === 'flower' ? breath(beat, 16, .55, -p.ang) : 1, .8, { pattern: 'Fan', beams: 5, spread: 55, tilt: -4, rate: .08, bright: .35 })
+const TIDE = look('Slow tide', .9, { garland: .5, figure: .8, neon: .8, flower: 1.2, cloud: 1.1 }, (p, beat, { pulse }) => p.role === 'pole' ? .6 + .5 * pulse : p.role === 'flower' || p.role === 'cloud' || p.role === 'figure' ? breath(beat, 32, .45, p.x * .06) : 1, .9, { pattern: 'Wave', beams: 7, spread: 70, tilt: -4, rate: .07, bright: .35 })
+const STAR_RISES = look('The star rises', 1.15, { flower: 1.15, figure: .8 }, (p, beat, { pulse }) => p.role === 'pole' ? .5 + .75 * pulse : p.role === 'garland' ? .55 + 1.2 * comet(fract(beat / 32 + (p.data.second ? .5 : 0)) * STAR - p.s % STAR, 9) : p.role === 'flower' ? breath(beat, 16, .7, -p.ang) : 1, 1, { pattern: 'Fan', beams: 11, spread: 90, tilt: -4, rate: .15, bright: .6, pulse: .3 })
+const TRIANGLES = look('Triangles', 1.15, { garland: .9, flower: 1.1, figure: 1.5 }, (p, beat, { pulse }) => { if (p.role === 'pole') return .5 + .75 * pulse; if (p.role !== 'figure') return 1; const at = beat % 16; return .3 + .9 * smooth(p.nest, p.nest + 1, at) * (1 - smooth(11 + p.nest, 12 + p.nest, at)) } /* one after the other they light up, stay, and go in the same order */, 1, { pattern: 'Wave', beams: 13, spread: 95, tilt: -4, rate: .12, bright: .6, pulse: .3 })
+const FULL_STAGE = look('Full stage', 1.7, { flower: 1.05, tree: 1.6 }, (p, beat, { pulse }) => p.role === 'pole' || p.role === 'garland' || p.role === 'figure' || p.role === 'under' ? .5 + .6 * pulse : p.role === 'flower' ? breath(beat, 8, .7, -p.ang) : 1, 1.3, { pattern: 'Cone', beams: 20, spread: 85, tilt: -4, rate: .2, turn: 6, bright: 1, pulse: .4 })
+const GREAT_STAR = look('Great star', 1.65, { garland: 1.35, cloud: 1.1, tree: 1.4 }, (p, beat, { pulse }) => p.role === 'garland' ? .5 + .7 * breath(beat, 8, 0, p.r * .06) : p.role === 'pole' || p.role === 'under' || p.role === 'figure' ? .5 + .6 * pulse : p.role === 'flower' ? breath(beat, 8, .7, p.rad * .5) : 1, 1.2, { pattern: 'Scissors', beams: 18, spread: 105, tilt: -4, rate: .16, bright: 1, pulse: .4 })
+const FIRST_LIGHT: LiveLook = { ...look('First light', .9, { garland: .7, cloud: 1.6 }, (p, beat) => breath(beat, 64, .5, p.z * .035), .7), colours: [[.5, .24, .9], [1, .42, .3], GOLD] }
+
+const add = (o: number[], main: number, second: number, light: number) => { o[0] += main; o[1] += second; o[2] += light }
+const STEADY: Record<string, number> = { under: .7, uplight: .8, umbrella: .8, fill: .7, tree: .22, edge: .22 }
+const live: LivePlan = {
+  levels: [
+    { name: 'Rest', about: 'Arriving, talking, the end of a song. No beat in the light, no laser', looks: [EMBERS] },
+    { name: 'Groove', about: 'People dance. The legs of the pyramid keep the beat, the rest drifts', looks: [LANTERNS, TIDE] },
+    { name: 'Lift', about: 'More light. The star or the triangles join in, over whole bars', looks: [STAR_RISES, TRIANGLES] },
+    { name: 'Peak', about: 'The whole stage on one beat, for a few minutes', looks: [FULL_STAGE, GREAT_STAR] },
+  ],
+  moments: [ // the first one also comes with a break in the music
+    { name: 'Break', about: 'The beat is gone: clouds, star and a wide sheet of laser light, slow', look: OPEN_SKY, level: 0 },
+    { name: 'Sunrise', about: 'First light, soft and warm, with colours of its own', look: FIRST_LIGHT, level: 1 },
+  ],
+  moods: MOODS,
+  accents: [ // the first one also goes with a drop
+    { name: 'Pulse', about: 'A ring of light from the middle outwards', beats: 5, f(p, age, o) { add(o, 0, 0, .9 * comet(age * 5 - p.r, 2) * (1 - smooth(3, 5, age))) } },
+    { name: 'Star', about: 'A comet runs round the star', beats: 6, f(p, age, o) { if (p.role === 'garland') add(o, 0, 0, 1.2 * comet(age * 12 - p.s, 4)) } },
+    { name: 'Sign', about: 'The sign lights up and fades', beats: 4, f(p, age, o) { if (p.role === 'outline' || p.role === 'fill') add(o, 0, 0, exp(-age * 1.3) * (1 - smooth(3, 4, age))) } },
+    { name: 'Flowers', about: 'All flowers open at once', beats: 5, f(p, age, o) { if (p.role === 'flower' || p.role === 'tree') add(o, 0, (p.role === 'tree' ? .4 : p.rad < smooth(0, 1.5, age) ? 1 : 0) * smooth(0, .3, age) * (1 - smooth(1.5, 5, age)), 0) } },
+  ],
+  build(p, k) { // the light climbs up the legs of the pyramid, and all else steps back
+    const rest = p.role === 'pole' ? 1 - p.u <= k ? 3.5 : .12 : STEADY[p.role] ? 1 - .5 * k : 1 - .94 * k; return 1 + (rest - 1) * smooth(0, .12, k)
+  },
+  safe: { name: 'Safe light', plain: true, tent: [0xffb870, 0xffb870, 0xffb870], proj: .12, speed: 0, f(p, t, o) { set(o, WARM, STEADY[p.role] ?? 0) } },
 }
 
 const laser = (pattern: string, color: string, beams: number, spread: number): Cue => ({ laser: { pattern, color, beams, spread } })
@@ -87,5 +158,5 @@ const flight = (sky: Sky): FlightPlan => {
 
 export const show: Show = {
   programs: [OWN['Like the picture'], OWN['Slow drift'], PROGRAMS['Warm-up'], PROGRAMS['Golden hour'], OWN['Star wakes up'], PROGRAMS.Rainbow, PROGRAMS.Heartbeat, OWN['Triangles'], OWN['Desert storm'], PROGRAMS['Full power'], PROGRAMS['Deep night'], PROGRAMS['First light'], PROGRAMS['Pixel test'], PROGRAMS['Lights off']],
-  flight,
+  live, flight,
 }

@@ -1,10 +1,12 @@
 // The files here are made up, after the published description of the format. No song of anybody is in this repo.
 import assert from 'node:assert/strict'
+import type { ServerResponse } from 'node:http'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { readLibrary } from './library.ts'
+import { answer, songFinder } from './serve.ts'
 import { readSong } from './song.ts'
 
 const MASK = Buffer.from('cbe1eefae5eeadeee9d2e9ebe1e9f3e8e9f4e1', 'hex')
@@ -56,5 +58,16 @@ test('the library is read as a whole, and a broken file does not stop it', () =>
     const { songs, failed } = readLibrary(folder)
     assert.deepEqual(songs.map(s => [s.name, s.parts.length]), [['First.mp3', 0], ['Second.mp3', 4]]); assert.equal(failed.length, 1)
     assert.throws(() => readLibrary(join(folder, 'nowhere')), /--from/)
+  } finally { rmSync(folder, { recursive: true, force: true }) }
+})
+
+test('the page can ask for one song by the name of its file, and gets nothing else', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'rekordbox-')), put = (at: string, name: string, bytes: Buffer) => { const d = join(folder, 'share', 'PIONEER', 'USBANLZ', at); mkdirSync(d, { recursive: true }); writeFileSync(join(d, name), bytes) }
+  const ask = (find: ReturnType<typeof songFinder>, url: string) => { let said = ''; answer(find, url, { writeHead() {}, end(s: string) { said = s } } as unknown as ServerResponse); return JSON.parse(said) as { name: string; parts: unknown[] } | null }
+  try {
+    assert.equal(ask(songFinder(join(folder, 'nowhere')), '/?file=a.mp3'), null)
+    put('a/1', 'ANLZ0000.DAT', dat('?/Caf\u00e9.mp3')); put('a/1', 'ANLZ0000.EXT', ext(1, PARTS, 129)); put('b/2', 'ANLZ0000.DAT', dat('?/No parts.mp3')); put('c/3', 'ANLZ0000.DAT', Buffer.from('broken, not a song')); const find = songFinder(folder)
+    assert.equal(ask(find, `/?file=${encodeURIComponent('Cafe\u0301.MP3')}`)?.parts.length, 4, 'also with the accent spelled the other way'); assert.equal(ask(find, '/?file=No%20parts.mp3'), null); assert.equal(ask(find, '/?file=mp3'), null); assert.equal(ask(find, '/'), null)
+    put('d/4', 'ANLZ0000.DAT', dat('?/Later.mp3')); put('d/4', 'ANLZ0000.EXT', ext(1, PARTS, 129)); assert.equal(ask(find, '/?file=Later.mp3')?.name, 'Later.mp3', 'a song that rekordbox has analysed meanwhile')
   } finally { rmSync(folder, { recursive: true, force: true }) }
 })

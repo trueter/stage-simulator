@@ -2,6 +2,8 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
+#include <deque>
 #include <mutex>
 #include <thread>
 
@@ -28,8 +30,28 @@ namespace Stage
 		void Hold(bool bOn) { Held = bOn; }
 		/** What people want of all programs. The three times in it are not theirs, those run in here. */
 		void Choose(const Choices& What, const DemoSpeeds& How);
-		/** Fills both and returns true, if there is a new frame. */
-		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent);
+		/** Somebody plays live, in place of the program, or stops that. */
+		void PlayLive(bool bOn);
+		/** What the one who plays live has pressed just now. Forgotten during a rest. */
+		void Give(Press What, double Value);
+		/** Where sound comes from while somebody plays live, or Nothing. */
+		void ListenTo(SoundFrom InFrom);
+		/** The next samples, one channel, from any thread. Rate: samples a second. */
+		void Hear(const float* Samples, size_t Count, double Rate);
+		/** Whether tempo and beat should come from Ableton Link while somebody plays live. */
+		void UseLink(bool bOn);
+		/** What Link says now, from any thread. */
+		void TellLink(const LinkNow& Says);
+		/** Fills all four and returns true, if there is a new frame. */
+		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive, Heard& OfSound);
+		/** Something happened while somebody played live. */
+		struct Event
+		{
+			std::string What, Sign; // Sign: a short word for it, or empty
+			bool bByHand = false;
+		};
+		/** What has happened since the call before, the oldest first. */
+		std::vector<Event> Events();
 		/** Empty until the script has been read, which takes a moment. */
 		std::vector<std::string> Names();
 		std::string Problem();
@@ -45,6 +67,24 @@ namespace Stage
 		Tent Video;
 		Choices Chosen;
 		DemoSpeeds Fast;
+		struct Given
+		{
+			Press What;
+			double Value;
+			std::chrono::steady_clock::time_point At;
+		};
+		std::deque<Given> Pressed; // one for each frame, so that none is lost
+		LiveNow Playing;
+		Heard Hears;
+		std::vector<Event> Happened;
+		SoundFrom Source = SoundFrom::Nothing;
+		std::vector<float> Waiting; // sound for the next frame
+		double WaitingRate = 0;
+		std::chrono::steady_clock::time_point HeardAt;
+		bool bLink = false;
+		LinkNow Said;
+		std::chrono::steady_clock::time_point SaidAt;
+		bool bPlayed = false;
 		std::vector<std::string> Known;
 		std::string Wrong;
 		bool News = false;

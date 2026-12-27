@@ -31,6 +31,32 @@ FString FLightLook::Begin()
 	}
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("signPatterns"))) SignPatterns.Add(FText::FromString(V->AsString()));
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("wirePatterns"))) WirePatterns.Add(FText::FromString(V->AsString()));
+
+	const TSharedPtr<FJsonObject> Limit = All->GetObjectField(TEXT("flashes")), Buttons = All->GetObjectField(TEXT("live")), Tempo = Buttons->GetObjectField(TEXT("tempo"));
+	FewestAllowed = int32(Limit->GetNumberField(TEXT("min")));
+	MostAllowed = int32(Limit->GetNumberField(TEXT("max")));
+	SetFlashes(int32(Limit->GetNumberField(TEXT("opens"))));
+	Plan.Slowest = Tempo->GetNumberField(TEXT("min"));
+	Plan.Fastest = Tempo->GetNumberField(TEXT("max"));
+	const auto Read = [&Buttons](const TCHAR* Kind, TArray<FLivePlan::FEntry>& Into)
+	{
+		for (const TSharedPtr<FJsonValue>& V : Buttons->GetArrayField(Kind))
+		{
+			const TSharedPtr<FJsonObject> One = V->AsObject();
+			FLivePlan::FEntry& Entry = Into.AddDefaulted_GetRef();
+			Entry.Name = FText::FromString(One->GetStringField(TEXT("name")));
+			Entry.About = FText::FromString(One->GetStringField(TEXT("about")));
+			const TArray<TSharedPtr<FJsonValue>>* Its = nullptr;
+			if (One->TryGetArrayField(TEXT("looks"), Its))
+				for (const TSharedPtr<FJsonValue>& Look : *Its) Entry.Looks.Add(FText::FromString(Look->AsString()));
+		}
+	};
+	Read(TEXT("levels"), Plan.Levels);
+	Read(TEXT("moments"), Plan.Moments);
+	Read(TEXT("accents"), Plan.Accents);
+	Read(TEXT("moods"), Plan.Moods);
+	for (const TSharedPtr<FJsonValue>& V : Buttons->GetArrayField(TEXT("steps"))) Plan.Steps.Add(float(V->AsNumber()));
+	for (const TSharedPtr<FJsonValue>& V : Buttons->GetArrayField(TEXT("zones"))) Plan.Zones.Add(V->AsString());
 	return FString();
 }
 
@@ -59,7 +85,8 @@ void FLightLook::Send(Stage::DemoPlayer& To) const
 	Stage::Choices Now;
 	Stage::DemoSpeeds Fast;
 	Now.Level = Get(ELightPart::Bright);
-	if (!bLed)
+	Now.Flashes = MostFlashes;
+	if (!IsLed())
 	{
 		Now.Spirals = Pattern(ELightPlace::Spirals);
 		Now.Poles = Pattern(ELightPlace::Poles);

@@ -39,7 +39,7 @@ const rootOf = () => stage.scene.scene.children.find((c: T.Object3D) => c.childr
 const LOOK = { spirals: 'Auto', poles: 'Auto', t: TIME, spread: .5 }
 export function picture(only: Program, name: string): string {
   const s = stage.scene, c = CAMERAS[name]; s.lookFrom({ at: c.at, look: c.look, fov: c.fov }); for (const g of LEFT_OUT) s.hidden.add(g); s.show(); s.cam.lookAt(...c.look as [number, number, number])
-  s.light({ dt: 0, time: TIME, from: only, to: only, m: 1, level: 1, pace: 0, projection: 0, haze: .4, people: 0, patterns: { ...LOOK, spirals: stage.PATTERN_MODES[0], poles: stage.PATTERN_MODES[0], sign: stage.sign.parts, signT: TIME }, laser: { ...stage.LASER, on: false } })
+  s.light({ dt: 0, time: TIME, from: only, to: only, m: 1, level: 1, now: 0, flashes: 3, pace: 0, projection: 0, haze: .4, people: 0, patterns: { ...LOOK, spirals: stage.PATTERN_MODES[0], poles: stage.PATTERN_MODES[0], sign: stage.sign.parts, signT: TIME }, laser: { ...stage.LASER, on: false } })
   s.render(); return (s.gl.domElement as HTMLCanvasElement).toDataURL('image/jpeg', .95)
 }
 

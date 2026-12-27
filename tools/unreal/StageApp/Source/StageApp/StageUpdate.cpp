@@ -134,7 +134,7 @@ FString FStageUpdate::Go()
 	using EStep = Stage::Updater::Step;
 	if (Newest.IsEmpty()) return TEXT("There is no newer version, or nobody has asked yet");
 	if (!CanReplace()) return TEXT("This app cannot replace itself. The status has the address of the download");
-	if (bQuiet) return TEXT("Light data arrives. Not during a show");
+	if (bQuiet) return TEXT("Light data arrives, or somebody plays live. Not during a show");
 	if (Last.At == EStep::Found || Last.At == EStep::Failed) Updater->Load();
 	else if (Last.At == EStep::Loaded)
 	{

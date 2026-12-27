@@ -9,11 +9,12 @@ import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { lightList } from '../../bridge/light-list.ts'
 import { artnet, sacn } from '../../bridge/packets.ts'
+import { fakeSession } from '../../link/fake-session.ts'
 import { startBridge } from '../../bridge/server.ts'
 import { channelMap, lightPoints, pixelMap, run } from '@stage/lights'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 import { appData, dataFiles, demoScript, runsOf } from './app.ts'
-import { CHOICE_BYTES, TENT_BYTES } from './Tests/demo-frame.ts'
+import { CHOICE_BYTES, HEARD_BYTES, LIVE_BYTES, SOUND_BYTES, TENT_BYTES } from './Tests/demo-frame.ts'
 
 const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0
 const mingw = 'x86_64-w64-mingw32-g++-posix', has = (...names: string[]) => names.every(name => spawnSync('which', [name]).status === 0), windows = process.platform === 'linux' && has(mingw, 'wine')
@@ -33,7 +34,7 @@ after(() => { if (home) spawnSync('wineserver', ['-k', '-w'], { env: wineEnv() }
 
 /** Compiles a program from Tests with parts of the app. Gives back how to start it. */
 function compile({ compiler, more, wine }: { compiler: string; more: string[]; wine: boolean }, name: string, ...parts: string[]) {
-  const program = path.join(newFolder(), `${name}.exe`), files = [`Tests/${name}.cpp`, ...parts.map(part => `Source/StageApp/${part}.cpp`)].map(file => path.join(import.meta.dirname, file))
+  const program = path.join(newFolder(), `${name}.exe`), files = [`Tests/${name}.cpp`, ...parts.map(part => `Source/StageApp/${path.extname(part) ? part : `${part}.cpp`}`)].map(file => path.join(import.meta.dirname, file))
   const { status, stderr } = spawnSync(compiler, ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', ...files, '-o', program, ...more], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   return wine ? { file: 'wine', first: [program], env: wineEnv() } : { file: program, first: [] as string[], env: process.env }
 }
@@ -106,7 +107,7 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
   const free = async () => { const s = dgram.createSocket('udp4'); await new Promise<void>(done => s.bind(0, HERE, done)); const { port } = s.address(); await new Promise<void>(done => s.close(done)); return port }
   const ports = { artnet: await free(), sacn: await free() }
   const app = spawn(file, [...first, ...[ports.artnet, ports.sacn, HERE, size, ...runs.flat()].map(String)], { env }); t.after(() => app.kill())
-  let newest = ''; createInterface(app.stdout).on('line', line => { newest = line })
+  let newest = '', sender = ''; createInterface(app.stdout).on('line', line => { if (line.startsWith('sender ')) sender = line.slice(7); else newest = line })
   const out = dgram.createSocket('udp4'); t.after(() => out.close())
   await new Promise<void>(done => out.bind(0, () => { out.setMulticastInterface(HERE); done() }))
 
@@ -125,12 +126,12 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
       same = theirs !== '' && !/^0*$/.test(theirs) && newest.split(' ')[0] === theirs && Buffer.from(theirs, 'hex').subarray(0, 3).equals(data(runs[0][0]).subarray(runs[0][1], runs[0][1] + 3))
     }
     assert.ok(same, `${protocol}: the app shows another frame than the bridge`)
-    assert.match(newest, new RegExp(` ${universes.length}/${universes.length} $`))
+    assert.match(newest, new RegExp(` ${universes.length}/${universes.length} $`)); assert.match(sender, protocol === 'sacn' ? /^sACN from ".+" on this computer$/ : /^Art-Net from this computer$/)
   }
-  for (const [sender, says] of [['MAD', 'demo'], ['a desk', 'dark']]) { // all at zero, as MadMapper's demo does it by itself
+  for (const [name, says] of [['MAD', 'demo'], ['a desk', 'dark']]) { // all at zero, as MadMapper's demo does it by itself
     const since = performance.now()
-    while (performance.now() - since < 5000 && !(newest.endsWith(` ${says}`) && /^0+ /.test(newest))) { sequence = sequence % 255 + 1; for (const u of universes) out.send(sacn(u, sequence, Buffer.alloc(512), sender), ports.sacn, `239.255.${u >> 8}.${u & 255}`); await new Promise(r => setTimeout(r, 60)) }
-    assert.match(newest, new RegExp(`^0+ .* ${says}$`), `${sender} at zero`)
+    while (performance.now() - since < 5000 && !(newest.endsWith(` ${says}`) && /^0+ /.test(newest))) { sequence = sequence % 255 + 1; for (const u of universes) out.send(sacn(u, sequence, Buffer.alloc(512), name), ports.sacn, `239.255.${u >> 8}.${u & 255}`); await new Promise(r => setTimeout(r, 60)) }
+    assert.match(newest, new RegExp(`^0+ .* ${says}$`), `${name} at zero`); assert.equal(sender, `sACN from "${name}" on this computer`)
   }
 
   // Over Wi-Fi a packet can come a second time after newer ones. Both programs have to leave it out
@@ -142,6 +143,14 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
   await step('a first packet', 250, 10, 10, 'another sender..'); await step('a newer one', 255, 20, 20, 'another sender..'); await step('the late copy', 250, 10, 20, 'another sender..')
   await step('newer, past the end of the numbers', 256, 30, 30, 'another sender..'); await step('late, from before the end', 255, 20, 30, 'another sender..'); await step('the same number again', 256, 40, 30, 'another sender..')
   await step('a sender that started again', 100, 50, 50, 'another sender..'); await step('another program with a lower number', 95, 60, 60, 'one more sender.')
+})
+
+for (const system of SYSTEMS) test(`the app reads tempo and beat from Ableton Link, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, async t => {
+  const { file, first, env } = compile(system, 'link', 'LinkIn', 'LightSockets'), link = await fakeSession(126); t.after(() => link.stop())
+  const app = spawn(file, [...first, link.group, link.port, HERE, 60].map(String), { env }), heard: number[][] = []; t.after(() => app.kill()); createInterface(app.stdout).on('line', line => heard.push(line.trim().split(' ').map(Number)))
+  const until = async (what: string, is: (at: number, programs: number, bpm: number, beat: number) => boolean) => { for (let i = 0; i < 300; i++) { const [at, ...rest] = heard.at(-1) ?? [0, -1, 0, -1]; if (is(at, rest[0], rest[1], rest[2])) return; await new Promise(r => setTimeout(r, 50)) } assert.fail(`${what}: ${heard.slice(-3).join(' | ')}`) }
+  const near = (at: number, beat: number) => beat >= 0 && Math.abs((beat - link.beat(at * 1000) + 6) % 4 - 2) < .1 // a busy computer answers late, so not closer
+  await until('the beat', (at, programs, bpm, beat) => programs === 1 && Math.abs(bpm - 126) < .01 && near(at, beat)); link.tempo(140); await until('another tempo', (at, _, bpm, beat) => Math.abs(bpm - 140) < .01 && near(at, beat)); link.leave(); await until('nobody any more', (_, programs) => programs === 0)
 })
 
 const PLAYERS = [
@@ -157,7 +166,7 @@ for (const system of PLAYERS) test(`the app plays the light programs of the stag
   const { status, stdout, stderr } = spawnSync(file, [...first, script, size, ...programs.flatMap((_, i) => [i + 1, when[i], i + 1, when[i] + 5])].map(String), { encoding: 'utf8', maxBuffer: 1 << 26, env }); assert.equal(status, 0, stderr)
   const lines = stdout.trim().split(/\r?\n/), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24)
   programs.forEach((p, i) => {
-    const line = lines[i * 2 + 1], cut = line.lastIndexOf(' '), got = Buffer.from(line.slice(cut + 1), 'hex'); assert.equal(line.slice(0, cut), p.name); assert.equal(got.length, size + TENT_BYTES + CHOICE_BYTES)
+    const line = lines[i * 2 + 1], cut = line.lastIndexOf(' '), got = Buffer.from(line.slice(cut + 1), 'hex'); assert.equal(line.slice(0, cut), p.name); assert.equal(got.length, size + TENT_BYTES + LIVE_BYTES + HEARD_BYTES + CHOICE_BYTES + SOUND_BYTES)
     run(px, p, p, 1, when[i] + 5, 1, buf, spill)
     // The two engines calculate alike but for the last digit, and the app has its places rounded. Now and then that turns a dot on or off that is close to the edge.
     let other = 0; for (let k = 0; k < px.length; k++) if (at[k] >= 0 && [0, 1, 2].some(c => Math.abs(got[at[k] + c] - buf[k * 4 + c]) > 2)) other++
@@ -173,4 +182,20 @@ test('the app knows on Windows whether its window can be seen', { skip: SYSTEMS[
     'no window yet': '1', alone: '1', 'half covered': '1', 'covered by two': '0', 'a gap between them': '1', 'behind glass': '1', 'behind glass that is solid': '0',
     'in front again': '1', 'off the screen': '0', hidden: '0', shown: '1', 'in the taskbar': '0',
   })
+})
+
+/** What the packaged app says in its Info.plist. Without it macOS lets nobody listen. */
+const plist = path.join(import.meta.dirname, 'Build/Mac/Resources/Info.Template.plist')
+const LISTENERS = [
+  { ...SYSTEMS[0], skip: (process.platform !== 'darwin' || !anyClang) && 'needs clang++ on a Mac', part: 'Mac/SoundIn.mm', more: ['-framework', 'AVFoundation', '-framework', 'CoreAudio', '-framework', 'Foundation', `-Wl,-sectcreate,__TEXT,__info_plist,${plist}`] },
+  { ...SYSTEMS[1], part: 'Windows/SoundIn.cpp', more: [...SYSTEMS[1].more, '-lole32', '-lksuser', '-luuid'] },
+]
+for (const system of LISTENERS) test(`the app listens, or says why it can't, and stops at once, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, t => {
+  const { file, first, env } = compile(system, 'sound', system.part)
+  for (const from of ['computer', 'microphone']) { const { status, stdout, stderr } = spawnSync(file, [...first, from, '3'], { encoding: 'utf8', env, timeout: 40_000 }); assert.equal(status, 0, stdout + stderr); assert.match(stdout, /^\d+ samples/); t.diagnostic(`${from}: ${stdout.trim()}`) }
+})
+
+test('the app may listen: its Info.plist and its rights say so', () => {
+  const words = fs.readFileSync(plist, 'utf8'), code = fs.readFileSync(path.join(import.meta.dirname, 'Source/StageApp/Mac/SoundIn.mm'), 'utf8'), asked = [...new Set([...code.matchAll(/@"(NS\w+UsageDescription)"/g)].map(m => m[1]))]
+  assert.equal(asked.length, 2); for (const name of asked) assert.match(words, new RegExp(`<key>${name}</key>\\s*<string>.{20,}</string>`)); assert.match(fs.readFileSync(path.join(path.dirname(plist), 'App.entitlements'), 'utf8'), /com\.apple\.security\.device\.audio-input<\/key>\s*<true\/>/)
 })

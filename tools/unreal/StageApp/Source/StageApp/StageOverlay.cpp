@@ -19,7 +19,9 @@
 #include "ProcessorTime.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "FlightPanel.h"
+#include "HearsView.h"
 #include "LaserPanel.h"
+#include "LivePanel.h"
 #include "LooksPanel.h"
 #include "StageCamera.h"
 #include "StageData.h"
@@ -148,6 +150,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[News()]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)
+			[
+				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 11)).Visibility_Lambda([this] { return Show.IsValid() && Show->bDebugs ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				[
+					SNew(SHearsView, InShow).Laser(Args._Laser)
+				]
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
 		[
@@ -160,6 +169,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Looks", "Light settings"), [this] { Open(bLooks); }, [this] { return bLooks; })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Live", "Play live"), [this] { Open(bPlaying); }, [this] { return bPlaying || (Show.IsValid() && Show->IsPlayedLive()); })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Fire", "Fire"), [this] { Open(bFire); }, [this] { return bFire; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
@@ -180,6 +190,12 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SLooksPanel, InShow).Visibility_Lambda([this] { return bLooks ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			[
+				SAssignNew(Live, SLivePanel, InShow).Visibility_Lambda([this] { return bPlaying ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
+				.OnTyped_Lambda([this] { FSlateApplication::Get().SetKeyboardFocus(AsShared()); })
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
@@ -251,8 +267,9 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bPanel)
 {
 	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = bFlight = bLooks = bFire = false;
+	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFire = false;
 	bPanel = bOpen;
+	if (bOpen) bHelp = false; // it would lie over the panel
 	Awake();
 }
 
@@ -364,7 +381,7 @@ TSharedRef<SWidget> SStageOverlay::News()
 		];
 }
 
-bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && Show->IsDataArriving(); }
+bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && (Show->IsDataArriving() || Show->IsPlayedLive()); }
 
 TSharedRef<SWidget> SStageOverlay::Help()
 {
@@ -380,6 +397,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
+		{LOCTEXT("LiveKeys", "M, then J, U, I and X"), LOCTEXT("LiveWhat", "Play the lights live or let them listen: tap the beat, build, drop, debug view")},
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
 		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
@@ -405,6 +423,9 @@ TSharedRef<SWidget> SStageOverlay::Help()
 void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const float Seconds)
 {
 	SCompoundWidget::Tick(Geometry, Now, Seconds);
+	const bool bDebugs = Show.IsValid() && Show->bDebugs;
+	if (bDebugs && !bDebugged) bHelp = false; // also when an agent opens it
+	bDebugged = bDebugs;
 	Idle = bHelp ? 0 : Idle + Seconds;
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);
@@ -576,6 +597,11 @@ FCursorReply SStageOverlay::OnCursorQuery(const FGeometry& Geometry, const FPoin
 FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
+	if (Live && Live->IsTyping()) // the field for the tempo takes the digits
+	{
+		if (Key != EKeys::Escape) return FReply::Unhandled();
+		return FReply::Handled().SetUserFocus(AsShared());
+	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::R) // on a Mac, Unreal swaps Control and Command: both work
 	{
 		if (!Event.IsRepeat()) bSpeed = !bSpeed;
@@ -620,6 +646,15 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::G && OnPlan) OnPlan();
 	if (Key == EKeys::T) Open(bTime);
 	if (Key == EKeys::L) Open(bLaser);
+	if (Key == EKeys::M) Open(bPlaying);
+	if (Show.IsValid() && (bPlaying || Show->IsPlayedLive())) // the hand is on the music
+	{
+		if (Key == EKeys::J || Key == EKeys::U || Key == EKeys::I) GoOn(); // a pause would swallow it
+		if (Key == EKeys::J) Show->Press(Stage::Press::Tap);
+		if (Key == EKeys::U) Show->Press(Stage::Press::Build, Show->PlayNow().Building > 0 ? 0 : 1);
+		if (Key == EKeys::I) Show->Press(Stage::Press::Drop);
+		if (Key == EKeys::X) Show->bDebugs = !Show->bDebugs;
+	}
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)
 	{

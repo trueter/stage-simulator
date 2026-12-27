@@ -141,7 +141,7 @@ namespace Stage::Net
 		return Out;
 	}
 
-	Socket Open(int Port, std::string& Problem)
+	Socket Open(int Port, std::string& Problem, const char* Group)
 	{
 		Begin();
 		const Native S = socket(AF_INET, SOCK_DGRAM, 0);
@@ -162,6 +162,11 @@ namespace Stage::Net
 		To.sin_family = AF_INET;
 		To.sin_port = htons(uint16_t(Port));
 		To.sin_addr.s_addr = htonl(INADDR_ANY);
+#ifndef _WIN32
+		if (Group) inet_pton(AF_INET, Group, &To.sin_addr);
+#else
+		(void)Group; // Windows does not know this, and shares the port anyway
+#endif
 		if (bind(S, reinterpret_cast<sockaddr*>(&To), sizeof(To)) == 0) return Socket(S);
 		Problem = "Port " + std::to_string(Port) + ": " + Why();
 		Close(Socket(S));
@@ -172,6 +177,14 @@ namespace Stage::Net
 	{
 		ip_mreq M = {};
 		M.imr_multiaddr.s_addr = htonl(0xefff0000u | uint32_t(Universe)); // 239.255.<high>.<low>
+		inet_pton(AF_INET, Interface.c_str(), &M.imr_interface);
+		Set(Native(S), IPPROTO_IP, IP_ADD_MEMBERSHIP, M);
+	}
+
+	void JoinGroup(Socket S, const char* Group, const std::string& Interface)
+	{
+		ip_mreq M = {};
+		inet_pton(AF_INET, Group, &M.imr_multiaddr);
 		inet_pton(AF_INET, Interface.c_str(), &M.imr_interface);
 		Set(Native(S), IPPROTO_IP, IP_ADD_MEMBERSHIP, M);
 	}
@@ -190,6 +203,26 @@ namespace Stage::Net
 	int Receive(Socket S, std::vector<uint8_t>& Buffer)
 	{
 		return int(recv(Native(S), reinterpret_cast<char*>(Buffer.data()), int(Buffer.size()), 0));
+	}
+
+	int Receive(Socket S, std::vector<uint8_t>& Buffer, std::string& From, int& FromPort)
+	{
+		sockaddr_in Sender = {};
+		Length Size = sizeof(Sender);
+		const int Got = int(recvfrom(Native(S), reinterpret_cast<char*>(Buffer.data()), Amount(Buffer.size()), 0, reinterpret_cast<sockaddr*>(&Sender), &Size));
+		char Text[INET_ADDRSTRLEN] = {};
+		if (Got < 0 || !inet_ntop(AF_INET, &Sender.sin_addr, Text, sizeof(Text))) return -1;
+		From = Text;
+		FromPort = ntohs(Sender.sin_port);
+		return Got;
+	}
+
+	void Send(Socket S, const uint8_t* Data, size_t Size, const std::string& To, int ToPort)
+	{
+		sockaddr_in There = {};
+		There.sin_family = AF_INET;
+		There.sin_port = htons(uint16_t(ToPort));
+		if (inet_pton(AF_INET, To.c_str(), &There.sin_addr) == 1) sendto(Native(S), reinterpret_cast<const char*>(Data), Amount(Size), 0, reinterpret_cast<const sockaddr*>(&There), sizeof(There));
 	}
 
 	Socket OpenDoor(int& Port, std::string& Problem)

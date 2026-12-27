@@ -7,5 +7,8 @@
 	<!-- Velopack signs for Apple's hardened runtime. Without a developer's certificate macOS would then refuse the app's own libraries, and it would crash at the start -->
 	<key>com.apple.security.cs.disable-library-validation</key>
 	<true/>
+	<!-- For listening to a microphone while somebody plays live -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 </dict>
 </plist>

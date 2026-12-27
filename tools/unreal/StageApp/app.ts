@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
-import { channelMap, pixelMap } from '@stage/lights'
+import { channelMap, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
 import type { ListedLight } from '../../bridge/light-list.ts'
 import event from '../../../events/afrikaburn-2027/event.ts'
@@ -69,7 +69,8 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
 
 /** What the light programs want to know about every pixel, one entry for each light. */
 export async function demoLights() {
-  const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(built), { at, size } = channelMap(built, px), round = (v: unknown) => typeof v === 'number' ? +v.toFixed(5) : v
+  const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(built), { at, size } = channelMap(built, px), round = (v: unknown) => typeof v === 'number' ? Math.abs(v) < .01 ? +v.toPrecision(4) : +v.toFixed(5) : v
+  lightPoints(px, built) // gives every pixel its share of the light, for the flash limiter
   const lights = built.fixtures.map((f, n): PackedLight => {
     const mine = px.filter(p => p.f === n), first = mine[0], same: PackedLight['same'] = {}, differ: PackedLight['differ'] = {}
     for (const k of Object.keys(first) as (keyof typeof first)[]) if (mine.every(p => JSON.stringify(p[k]) === JSON.stringify(first[k]))) same[k] = round(first[k]); else differ[k] = mine.map(p => Array.isArray(p[k]) ? p[k].map(round) : round(p[k])) as number[]

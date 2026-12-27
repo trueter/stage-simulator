@@ -16,7 +16,8 @@ It listens to Art-Net (port 6454) and sACN by itself. Until light data arrives, 
 | 1 to 9, or the buttons | Flies to a view. More views has the other eight of the stage page, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
 | 0, or a double-click | Back to the first view |
 | N and B, or Light demos | Next light demo, the one before, or a list of them with a slider for [the video on the tent](#the-video-on-the-tent) |
-| Light settings | [Brightness, speed and patterns](#the-light-settings) of all light demos |
+| Light settings | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
+| M, or Play live | Opens the panel for [playing the lights live](#playing-live). While it is open or somebody plays: J taps the beat, U builds, I drops, X shows the [debug view](#listening-to-music) |
 | T, or Time of day | Clock, clouds, haze and how many [people](#the-people) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
@@ -65,7 +66,8 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `begin_work`, `next_step`, `finish_work` | Takes control under a name, with a goal and steps, says which step it is at, and gives control up |
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
-| `set_light_settings` | [Brightness, speed and patterns](#the-light-settings) of all light demos |
+| `set_light_settings` | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
+| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments and the safe light. Lets the lights [listen to music](#listening-to-music) or follow [Ableton Link](#ableton-link), and opens the debug view |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
@@ -151,7 +153,7 @@ Three seconds after the start the app asks GitHub for the newest release. If tha
 
 Only the app from a release can replace itself. One that you have packaged with `app.sh` or `windows.ts` has the button "Download" instead, which opens the browser.
 
-- While light data arrives it neither asks nor shows the message, so nothing comes up during a show. Without internet it stays silent.
+- While light data arrives or somebody plays live, it neither asks nor shows the message, so nothing comes up during a show. Without internet it stays silent.
 - It sends no more than any request to a web page does. GitHub sees the internet address of the computer, and "Why-Not-Stage" as the name of the program.
 - It does not ask in the tests of `app.sh` and `windows.ts`. An app that was built without the tags of git has no number to compare, and shows nothing.
 - `-StageNewest=9.9.9` shows the message without asking anybody.
@@ -261,7 +263,7 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 - `Shaders/Laser.ush` is the light of a beam in drifting dust, brightest when it comes towards you. `Source/StageLight/LaserPass.cpp` draws everything in one step after Unreal's haze. Before it, the haze would dim a beam by whatever is far behind it.
 - By day it hardly shows, as on the page.
 - **Rotation** turns the whole pattern round its middle. The slider is off in the middle. To the right the pattern turns clockwise as the audience sees it, to the left the other way, up to half a turn a second. Off brings it back to level, and a new pattern begins level. Until somebody moves the slider, Cone and Cross turn and the others do not. After that, all patterns turn as it says. The speed does not change it, the speed in the light settings does. A Tunnel is round, so only its rainbow shows the turning.
-- Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) does.
+- Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) and [playing live](#playing-live) do.
 
 `laser.test.ts` runs both on the processor: every beam of all seven patterns ends within a tenth of a millimetre of where the page has it, and four pictures are 0.1 to 0.7% away from the page's (`Tests/laser.png`).
 
@@ -282,9 +284,44 @@ What the page has in its Lights panel, for all light demos: brightness and speed
 - Brightness is for the LEDs of the stage. The laser, the video on the tent and what people wear stay as they are, as on the page.
 - Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles, the video on the tent and the beat that people dance to. All demos still come in turn every 24 seconds. Unlike on the page, the clouds go on at their own speed.
 - During [the demo flight](#the-demo-flight) every program has its own patterns at the usual speed, and only the brightness counts. Whoever picks a pattern or a direction ends the flight.
+- Flashes a second, at most: no part of the stage flashes more often, whatever a demo does. One, two or three, and it cannot be turned off. The laser, the fires and live light data are not limited. [How it counts](../../../README.md#playing-live).
 - `looks.ts` writes the names and limits of the page into `Content/Data/looks.json`. `LightLook` knows what is chosen, and `LooksPanel` has the buttons. `DemoPlayer` keeps the clocks and hands everything to `demos.ts` in the frame itself, behind the video on the tent.
 
 `looks.test.ts` compares the colours with those of the page for several choices, and tries the clocks.
+
+## Playing live
+
+The Live panel of the page, with the same levels, looks, colours, accents and moments, for whoever stands at the app while music plays. Everything that moves with the lights then goes at the speed of the music: also the laser, the mirror balls and the dancers. The dancers do not hit the beat itself. The safe light also turns the laser off.
+
+- The first button that changes the light begins it. It ends [the demo flight](#the-demo-flight). A light demo, a pattern, the flight or light data from outside end it, and the demo from before comes back.
+- While light data arrives, nobody can play live. The panel then says who sends it, for example MadMapper on this computer, and the buttons are dimmed. They come back two seconds after the last data.
+- The page and the app run the same code, `packages/lights/src/live-play.ts`. [How it works](../../../README.md#playing-live).
+- The show runs the laser as well, in its own colours and dark in calm parts. Whoever picks a pattern, a colour, a direction, a speed or a rotation for the laser has it until playing live ends. On and off and the brightness always count.
+- `LivePanel` has the buttons, and `looks.ts` writes their names into `Content/Data/looks.json`. `DemoPlayer` hands on one press with each frame and says how long ago it was, so a tap counts at its own moment and not at that of the frame. `demos.ts` writes back how things stand, behind the video on the tent.
+
+`live.test.ts` compares the app with the page after every button, also without what the JavaScript engine of Windows does not know.
+
+### Listening to music
+
+The Live panel can also listen, as on the page: it finds the tempo and the chapters of a song (rest, groove, lift, peak and break), builds up and drops by itself, and bass, middle and treble each move their own lights. A level, look or moment that somebody picks holds until "The music picks the level" is pressed again.
+
+- **This computer** is what all its programs play: Spotify, a browser, a DJ program. On a Mac this needs macOS 14.2 or later, and macOS asks once.
+- **Microphone** is the one that the computer uses now. Both systems let people forbid it, and the panel then says where to change that.
+- **Test beat** is a made-up song that nobody hears, to try it out without any sound.
+- **The debug view** (X) shows what arrives, what the app makes of it, the chapters of the last four minutes with their colours, what the laser does, what each part of the stage does, how much light the flash limit takes away, and the last things that happened and why.
+- Nothing is saved, and nothing leaves the computer. Playing a music file is only on the page.
+- With `./app.sh run` on a Mac only the test beat works: macOS lets a program listen only if its Info.plist says what for, and there that is the one of the editor.
+
+`SoundIn` gets the sound, through a tap of Core Audio on a Mac (`Mac/SoundIn.mm`) and WASAPI on Windows (`Windows/SoundIn.cpp`). `DemoPlayer` puts it into the next frame for `demos.ts`, which runs the page's own code, `packages/lights/src/listen.ts`, and writes back what `HearsView` draws. `Tests/sound.cpp` listens without Unreal and prints what came. The limits were set with made-up music; how it does with real songs is not known yet.
+
+### Ableton Link
+
+rekordbox, Ableton Live, MadMapper and many others share their tempo and beat over [Ableton Link](https://www.ableton.com/en/link/), on one computer or in one network. With Ableton Link on, the lights take both from there, so they are exact where listening can only guess. It goes together with a source of sound: that then picks the level and moves bass, middle and treble.
+
+- While a program shares its tempo, the field for the tempo and the buttons beside it do nothing. A tap says on which beat the bar begins.
+- When the program is gone, the beat goes on as it was, or as the app hears it.
+- The app only reads. It doesn't join, so other programs do not count it, and it can never change their tempo.
+- `LinkIn` reads it, written by us and without Ableton's library, which is GPL or needs a license. `Tests/link.cpp` listens without Unreal and prints what it hears. On 26 December 2026 it agreed with Ableton's own library, on one Linux computer, to about a hundredth of a beat, also after changes of the tempo. Not tried with rekordbox yet.
 
 ## The demo flight
 
