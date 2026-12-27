@@ -46,7 +46,9 @@ void SHearsView::Tick(const FGeometry& Geometry, const double Now, const float S
 	Brightest = FMath::Max3(M.Light, Brightest * .9995f, .5f);
 	M.Light /= Brightest;
 	M.bKick = !Past.IsEmpty() && Hears.Kicks > KicksThen;
+	M.bBetween = Hears.Between > BetweenThen;
 	KicksThen = Hears.Kicks;
+	BetweenThen = Hears.Between;
 	const int32 Beat = Live.On > 0 ? int32(Live.Beat) : -1;
 	M.bBeat = Beat >= 0 && Beat != BeatThen;
 	BeatThen = Beat;
@@ -130,10 +132,10 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 		Column(HearsCurves + 86, 38, M.Light, Light);
 		if (M.Lost > .02f) Box(X, HearsCurves + 86, FMath::Max(W, 2.f), M.Lost * 38, Bad, 1);
 		if (M.bBeat) Box(X, HearsCurves, 1, 126, Ink.CopyWithNewOpacity(.25f), 1);
-		if (M.bKick) Box(X - 1, HearsCurves, 3, 5, Ink, 2);
+		if (M.bKick) Box(X - 1, HearsCurves + (M.bBetween ? 2 : 0), 3, M.bBetween ? 3 : 5, M.bBetween ? Ink.CopyWithNewOpacity(.4f) : Ink, 2);
 		if (!M.Sign.IsEmpty()) Word(M.Sign, FMath::Min(X + 2, HearsWide - 40), HearsCurves + 5, Ink, 0, true);
 	}
-	Word(TEXT("Bass"), 2, HearsCurves + 5, Ink);
+	Word(TEXT("Bass, bright marks on the beat"), 2, HearsCurves + 5, Ink);
 	Word(TEXT("Middle"), 2, HearsCurves + 38, Ink);
 	Word(TEXT("Treble"), 2, HearsCurves + 62, Ink);
 	Word(TEXT("Light on the stage"), 2, HearsCurves + 84, Ink);

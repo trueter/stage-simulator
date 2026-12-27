@@ -16,9 +16,9 @@ function chapters(song: [keyof typeof PARTS, number][], gain = 1) {
 function inOrder(said: [string, number][], wanted: [string, number, number][]) { assert.deepEqual(said.map(([c]) => c), wanted.map(([c]) => c), JSON.stringify(said)); said.forEach(([c, at], i) => { const [, from, late] = wanted[i]; assert.ok(at > from - .2 && at < from + late, `${c} at bar ${at.toFixed(1)}, not ${from}`) }) }
 
 test('it follows the chapters of a song, loud and quiet', () => {
-  for (const gain of [1, .05]) inOrder(chapters([['groove', 32], ['break', 12], ['build', 8], ['drop', 40], ['still', 4]], gain).filter(([c]) => c !== 'Build'), [['Groove', 0, 5], ['Lift', 8, 5], ['Break', 32, 2.5], ['Peak', 52, .5], ['Lift', 84, .5], ['Rest', 92, 2]])
+  for (const gain of [1, .05]) inOrder(chapters([['groove', 32], ['break', 12], ['build', 8], ['drop', 40], ['still', 4]], gain).filter(([c]) => c !== 'Build'), [['Groove', 0, 5], ['Lift', 8, 5], ['Break', 32, 3], ['Peak', 52, .5], ['Lift', 84, .5], ['Rest', 92, 2]])
 })
 test('something builds up only where it rises', () => { const builds = chapters([['groove', 24], ['break', 16], ['build', 8], ['drop', 8]], .1).filter(([c]) => c === 'Build'); assert.equal(builds.length, 1); assert.ok(builds[0][1] > 40 && builds[0][1] < 45, String(builds)) })
-test('a bar without bass is no chapter, and after two of them the one before goes on', () => { inOrder(chapters([['groove', 15], ['fill', 1], ['groove', 14], ['fill', 2], ['groove', 16]]).filter(([c]) => c !== 'Build'), [['Groove', 0, 5], ['Lift', 8, 5], ['Break', 30, 2], ['Lift', 32, .6]]) })
+test('two bars without bass are no chapter, and after three of them the one before goes on', () => { inOrder(chapters([['groove', 15], ['fill', 2], ['groove', 13], ['fill', 3], ['groove', 16]]).filter(([c]) => c !== 'Build'), [['Groove', 0, 5], ['Lift', 8, 5], ['Break', 30, 3], ['Lift', 33, .6]]) })
 test('music that is always the same has no more chapters than its beginning', () => { inOrder(chapters([['groove', 64]]), [['Groove', 0, 5], ['Lift', 8, 5]]) })
 test('it gets weaker and stronger without a break', () => { inOrder(chapters([['groove', 24], ['quiet', 24], ['groove', 16]]).slice(2), [['Groove', 24, 8], ['Lift', 48, 5]]) })

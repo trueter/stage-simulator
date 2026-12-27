@@ -24,10 +24,10 @@ export const PRESSES = [
 export type Press = typeof PRESSES[number]
 
 /** What is known about the music. A source leaves out what it doesn't know, and several may take turns: the last one to say something counts. */
-export interface Signal { bpm?: number; /** Beats since a bar began. */ beat?: number; /** For who knows the beat, but not the bar: beats since any of them. */ phase?: number; /** What sounds right now. Say it again and again. */ sound?: Sound; level?: number; moment?: number; accent?: number; build?: boolean; drop?: boolean; /** Which look of the level, counted on and on, for who knows that the level was there before. */ look?: number; /** Whether new colours come with it, for who knows the whole song. Otherwise they come in a quiet part after a while. */ fresh?: boolean }
+export interface Signal { bpm?: number; /** Beats since a bar began. */ beat?: number; /** For who knows the beat, but not the bar: beats since any of them. */ phase?: number; /** What sounds right now. Say it again and again. */ sound?: Sound; level?: number; moment?: number; accent?: number; build?: boolean; drop?: boolean; /** Which look of the level, counted on and on, for who knows that the level was there before. Without it the next one comes that was not there yet. */ look?: number; /** What was there before a short break goes on, with the look that it had. */ again?: boolean; /** Another part of the song begins on the same level, and brings another look. */ part?: boolean; /** Whether new colours come with it, for who knows the whole song. Otherwise they come in a quiet part after a while. */ fresh?: boolean }
 
 /** Beats: how long things take, after how many the look changes by itself, and after how many the next rest or break brings another mood. chapter and pause: a new level or a break that the music brings. */
-export const BEATS = { build: 16, level: 4, look: 8, drop: .25, safe: 1, backOff: 2, auto: 128, mood: 512, chapter: 8, pause: 16 }
+export const BEATS = { build: 16, level: 4, look: 8, drop: .25, safe: 1, backOff: 2, auto: 256, mood: 512, chapter: 8, pause: 16 }
 
 /** Seconds after which the last sound that somebody heard no longer moves the lights, how long they take to go back to the beat alone, for how long a kick counts, and how slowly the rest of the sound does. */
 const HEARS = { lasts: .4, fades: .6, kick: 1, swell: 1.5 }
@@ -53,9 +53,13 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
   /** The last picture without accents. A change that comes in the middle of another one starts from it, so that nothing jumps. */
   let shown = new Float32Array(0), frozen: Float32Array | null = null, known: Pixel[] | null = null, tentWas: TentVideo | null = null, tentFrom: TentVideo | null = null
 
+  /** Which look comes next when the music brings a level or a moment again: the one that was not there for the longest time. */
+  const turns = { level: plan.levels.map(() => 0), moment: plan.moments.map(() => 0) }
+  const nextLook = (of: 'level' | 'moment', which: number, s: Signal) => s.look ?? (s.again ? max(0, turns[of][which] - 1) : turns[of][which]++)
+  const looksOf = () => moment >= 0 ? [plan.moments[moment].look, ...plan.moments[moment].more ?? []] : plan.levels[level].looks
   function scene(): Scene {
     if (safe) return { program: plan.safe, colours: null }
-    const its = moment >= 0 ? plan.moments[moment].look : plan.levels[level].looks[look], m = plan.moods[mood]; return { look: its, colours: its.colours ?? (level === 0 ? m.rest : level === top ? m.peak : m.play) }
+    const its = looksOf()[look], m = plan.moods[mood]; return { look: its, colours: its.colours ?? (level === 0 ? m.rest : level === top ? m.peak : m.play) }
   }
   /** How far the change has come, 0 to 1. */
   const share = () => { const k = min(1, max(0, (beat - begun) / long)); return k * k * (3 - 2 * k) }
@@ -80,11 +84,11 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
     beat = tempo.to(at)
     if (what === 'level') { if (!inside(value, plan.levels)) return; if (value !== level || moment >= 0) { look = (nth ?? 0) % plan.levels[value].looks.length; began = beat } safe = false; moment = -1; level = value; change(beats ?? BEATS.level) }
     else if (what === 'look') { if (!inside(value, plan.levels[level].looks)) return; safe = false; moment = -1; look = value; change(BEATS.look) }
-    else if (what === 'moment') { if (!inside(value, plan.moments)) return; safe = building = false; if (moment !== value) began = beat; moment = value; level = plan.moments[value].level; look = 0; change(beats ?? BEATS.look) }
+    else if (what === 'moment') { if (!inside(value, plan.moments)) return; safe = building = false; if (moment !== value) began = beat; moment = value; level = plan.moments[value].level; look = (nth ?? 0) % looksOf().length; change(beats ?? BEATS.look) }
     else if (what === 'mood') { if (!inside(value, plan.moods)) return; mood = value; change(BEATS.look) }
     else if (what === 'accent') { if (inside(value, plan.accents) && !safe) playing.push({ accent: plan.accents[value], at: beat }) }
     else if (what === 'build') building = value > 0 && !safe
-    else if (what === 'drop') { const many = plan.levels[top].looks.length; if (level === top && moment < 0 && !safe) look = (nth ?? look + 1) % many; else { look = (nth ?? 0) % many; began = beat } level = top; moment = -1; safe = building = false; built = 0; change(BEATS.drop); if (plan.accents[0]) playing.push({ accent: plan.accents[0], at: beat }) }
+    else if (what === 'drop') { const many = plan.levels[top].looks.length; look = (nth ?? turns.level[top]++) % many; if (level !== top || moment >= 0 || safe) began = beat; level = top; moment = -1; safe = building = false; built = 0; change(BEATS.drop); if (plan.accents[0]) playing.push({ accent: plan.accents[0], at: beat }) }
     else if (what === 'safe') { if (value > 0 === safe) return; safe = value > 0; if (safe) { building = false; built = 0; playing = [] } change(BEATS.safe) }
     else if (what === 'auto') { auto = value > 0; since = beat; if (auto && moodAt === Infinity) moodAt = beat }
     else if (what === 'tap') tempo.tap(at)
@@ -104,7 +108,8 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
       if (safe) { if (s.level !== undefined && inside(s.level, plan.levels)) { level = s.level; look = 0; moment = -1 } if (s.moment !== undefined && inside(s.moment, plan.moments)) { moment = s.moment; level = plan.moments[moment].level; look = 0 } return }
       if (s.accent !== undefined) act('accent', s.accent, at); if (!follows) return
       if (auto && moodAt !== Infinity && (s.fresh ?? ((s.level === 0 || s.moment !== undefined) && level > 0 && tempo.to(at) - moodAt >= BEATS.mood))) { mood = (mood + 1) % plan.moods.length; moodAt = tempo.to(at) } // the colours change while it is quiet
-      if (s.level !== undefined && (s.level !== level || moment >= 0 || to.colours === null /* the program from before still shows */)) act('level', s.level, at, BEATS.chapter, s.look); if (s.moment !== undefined && s.moment !== moment) act('moment', s.moment, at, BEATS.pause)
+      if (s.level !== undefined && inside(s.level, plan.levels) && (s.level !== level || moment >= 0 || s.part || to.colours === null /* the program from before still shows */)) { const nth = nextLook('level', s.level, s); if (s.level === level && moment < 0) { look = nth % plan.levels[level].looks.length; began = tempo.to(at) } act('level', s.level, at, BEATS.chapter, nth) }
+      if (s.moment !== undefined && inside(s.moment, plan.moments) && s.moment !== moment) act('moment', s.moment, at, BEATS.pause, nextLook('moment', s.moment, s))
       if (s.build !== undefined && s.build !== building) act('build', +s.build, at); if (s.drop) act('drop', 1, at, undefined, s.look)
     },
     /** The music picks level, build and drop again, or no longer. now: what a source hears now. */
@@ -115,7 +120,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
       const before = beat; beat = tempo.to(now); const by = max(0, beat - before); if (now === stepped && begun === beat) begun = -Infinity; stepped = now // while time stands still, a change shows at once
       moved = (moved + by * (beam()[0].look?.laser?.rate ?? 0)) % (200 * PI) // where every pattern is back at its beginning
       built = building ? min(1, built + by / BEATS.build) : max(0, built - by / BEATS.backOff); playing = playing.filter(a => beat - a.at < a.accent.beats)
-      if (auto && !safe && !building && moment < 0 && beat - since >= BEATS.auto && plan.levels[level].looks.length > 1) { look = (look + 1) % plan.levels[level].looks.length; change(BEATS.look) }
+      if (auto && !safe && !building && moment < 0 && beat - since >= BEATS.auto && plan.levels[level].looks.length > 1) { look = (look + 1) % plan.levels[level].looks.length; turns.level[level] = look + 1; change(BEATS.look) }
     },
     /** Fills buf and spill as run() does, and says what shows on the tent. master: how bright all of it is. */
     draw(px: Pixel[], master: number, buf: Uint8Array, spill: Float32Array): TentVideo {

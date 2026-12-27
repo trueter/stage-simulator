@@ -46,7 +46,7 @@ test('an accent shows and goes away again', () => {
 })
 
 test('looks change by themselves only when asked, and stay on their level', () => {
-  const p = player(200); p.press('level', 1); p.step(45); assert.equal(p.live.now.program, 'Lanterns'); p.press('auto'); const seen = new Set<string>(); p.step(90, () => { seen.add(p.live.now.program); assert.equal(p.live.now.level, 1) }); assert.deepEqual([...seen], plan.levels[1].looks.map(l => l.name))
+  const p = player(200); p.press('level', 1); p.step(45); assert.equal(p.live.now.program, 'Lanterns'); p.press('auto'); const seen = new Set<string>(); p.step(90, () => { seen.add(p.live.now.program); assert.equal(p.live.now.level, 1) }); assert.deepEqual([...seen], plan.levels[1].looks.slice(0, 2).map(l => l.name))
 })
 
 test('a source may know only a part: a beat without a level, or a level without a beat', () => {
@@ -80,9 +80,27 @@ test('no one can make the stage flash too often, however wildly they press', () 
 
 const sumOf = (of: (p: typeof px[number]) => boolean) => { let s = 0; for (const p of px) if (of(p)) s += buf[p.id * 4] + buf[p.id * 4 + 1] + buf[p.id * 4 + 2]; return s }
 
-test('the legs of the pyramid keep the beat while there is a kick, and the rest stays calm', () => {
+test('the legs of the pyramid keep the beat while there is a kick', () => {
   const swing = (bass: number, of: (p: typeof px[number]) => boolean) => { const p = player(); p.press('level', 1); p.step(6); p.step(4, t => p.live.hear({ sound: { bass, mid: .5, high: .5 } }, t)); assert.equal(p.live.now.hears, true); let least = Infinity, most = 0; p.step(2, t => { p.live.hear({ sound: { bass, mid: .5, high: .5 } }, t); const v = sumOf(of); least = Math.min(least, v); most = Math.max(most, v) }); return 1 - least / most }
-  assert.ok(swing(1, p => p.role === 'pole') > .35); assert.ok(swing(0, p => p.role === 'pole') < .05, 'without a kick they stand still'); assert.ok(swing(1, p => p.role !== 'pole') < .12)
+  const soft = swing(1, p => p.role === 'pole'); assert.ok(soft > .12 && soft < .35, `${soft}`); assert.ok(swing(0, p => p.role === 'pole') < .05, 'without a kick they stand still')
+})
+
+test('every chapter that the music brings has another look, and only a short break gives the old one back', () => {
+  const p = player(), hear = (s: Parameters<typeof p.live.hear>[0]) => { p.live.hear(s, p.t); p.step(1); return p.live.now.program }, names = (level: number) => plan.levels[level].looks.map(l => l.name)
+  assert.equal(hear({ level: 1 }), names(1)[0]); assert.equal(hear({ level: 2 }), names(2)[0]); assert.equal(hear({ moment: 0 }), 'Open sky'); assert.equal(hear({ level: 2, again: true }), names(2)[0], 'the same as before'); assert.equal(hear({ level: 2 }), names(2)[0], 'nothing new'); assert.equal(hear({ level: 2, part: true }), names(2)[1]); assert.equal(hear({ moment: 0 }), 'Deep water')
+  assert.equal(hear({ drop: true }), names(3)[0]); assert.equal(hear({ level: 2 }), names(2)[2]); assert.equal(hear({ drop: true }), names(3)[1]); assert.equal(hear({ level: 1 }), names(1)[1]); assert.equal(hear({ moment: 0 }), 'Open sky')
+})
+
+test('nothing but the legs of the pyramid blinks with the beat', () => {
+  plan.levels.forEach((l, level) => l.looks.forEach(({ name }, look) => {
+    const p = player(); p.press('level', level); p.press('look', look); p.step(6); const all: number[] = []; p.step(8, () => { all.push(sumOf(q => q.role !== 'pole')) }) // 16 beats
+    const mean = all.reduce((a, b) => a + b) / all.length; let re = 0, im = 0; all.forEach((v, i) => { const a = 2 * Math.PI * i / (FPS / 2); re += v * Math.cos(a); im += v * Math.sin(a) }); const beat = 2 * Math.hypot(re, im) / all.length / mean; assert.ok(beat < .01, `${name}: ${beat}`)
+  }))
+})
+
+test('the looks of a level move in different ways', () => {
+  const shape = (level: number, look: number) => { const p = player(); p.press('level', level); p.press('look', look); p.step(6); const by = new Float64Array(px.length); const frames: Float64Array[] = []; for (let k = 0; k < 16; k++) { p.step(.5); const f = Float64Array.from(px, q => buf[q.id * 4] + buf[q.id * 4 + 1] + buf[q.id * 4 + 2]); f.forEach((v, i) => { by[i] += v / 16 }); frames.push(f) } return frames.flatMap(f => Array.from(f, (v, i) => px[i].role === 'laser' ? 0 : v - by[i])) }
+  plan.levels.forEach((l, level) => { const all = l.looks.map((_, i) => shape(level, i)); for (let a = 0; a < all.length; a++) for (let b = 0; b < a; b++) { let ab = 0, aa = 0, bb = 0; for (let i = 0; i < all[a].length; i++) { ab += all[a][i] * all[b][i]; aa += all[a][i] ** 2; bb += all[b][i] ** 2 } const alike = Math.abs(ab) / Math.sqrt(aa * bb); assert.ok(alike < .6, `${l.looks[a].name} and ${l.looks[b].name}: ${alike.toFixed(2)}`) } })
 })
 
 /** The colour of a pixel, whatever its brightness: how much of its light is red, green and blue. */

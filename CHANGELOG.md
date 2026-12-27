@@ -9,10 +9,11 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 **New**
 
 - Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
+- When a new chapter of the song begins, the light on the stage moves in a new way: from side to side, from the ground into the roof, round the stage or in rings from the sign outwards. Only the legs of the pyramid keep the beat, and softly, so the other lights no longer blink with it.
 - Playing live has four sets of colours: Ember, Ocean, Dusk and Oasis. The colours hold for minutes, and the beat only moves how bright the light is. The laser goes with it, in the same colours, and rests in calm parts.
 - The lights can listen to music, under Play live: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo and the chapters of a song, such as the groove, the break and the peak, builds up and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.
 - Ableton Link, under Play live: the lights take the exact tempo and beat from rekordbox, Ableton Live and other music programs that share them. The app only reads them and never changes the tempo there. It goes together with listening to the sound.
-- A debug view for playing live (X): what sound arrives, what the app makes of it, the chapters of the song so far with their colours, and what the lights do and why.
+- A debug view for playing live (X): what sound arrives, what the app makes of it, the chapters of the song so far with their colours, and what the lights do and why. Marks over the bass show each hard low note, bright on the beat and dim between two beats.
 - While light data arrives, for example from MadMapper, playing live waits. The panel says which program sends it and from which computer.
 - While somebody plays live, the message about a newer version stays away.
 - No part of the stage flashes more often than three times a second, whatever a light demo does. Light settings has one, two or three. The laser, the fires and live light data are not limited.
