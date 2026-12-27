@@ -176,7 +176,7 @@ const TArray<FText>& AStageShow::Demos()
 
 void AStageShow::PlayLive(bool bOn)
 {
-	if (bOn == bPlayed || !Player) return;
+	if (bOn == bPlayed || !Player || (bOn && Incoming().IsSending())) return; // it would end again with the next packet. WhyNotLive says so
 	bPlayed = bOn;
 	Playing.On = 0; // until the first frame of it arrives
 	Story.Reset();
@@ -193,13 +193,20 @@ void AStageShow::PlayLive(bool bOn)
 	Player->Play(bPaused ? -1 : Choice);
 }
 
+FText AStageShow::WhyNotLive() const
+{
+	const Stage::Status S = Incoming();
+	return S.IsSending() ? FText::Format(LOCTEXT("WhyNot", "Light data is arriving and has the lights: {0}. To play live, quit that program or switch off its output."), FText::FromString(UTF8_TO_TCHAR(S.Sender.c_str()))) : FText();
+}
+
 void AStageShow::Listen(Stage::SoundFrom From)
 {
 	if (!Player) return;
+	if (From != Stage::SoundFrom::Nothing) PlayLive(true);
+	if (!bPlayed) From = Stage::SoundFrom::Nothing;
 	Sound.Reset();
 	SoundTrouble = FText();
 	Source = From;
-	if (From != Stage::SoundFrom::Nothing) PlayLive(true);
 	Player->ListenTo(From);
 	if (From == Stage::SoundFrom::Computer || From == Stage::SoundFrom::Microphone)
 		Sound = MakeUnique<Stage::SoundIn>(From, [To = Player.Get()](const float* Samples, size_t Count, double Rate) { To->Hear(Samples, Count, Rate); });
@@ -209,9 +216,10 @@ void AStageShow::UseLink(bool bOn)
 {
 	if (!Player || bOn == UsesLink()) return;
 	Link.Reset();
+	if (bOn && !bPlayed) Press(Stage::Press::Level, FMath::Min(1, Looks.Live().Levels.Num() - 1)); // as the button that begins to play
+	if (bOn && !bPlayed) return; // light data has the lights
 	Player->UseLink(bOn);
 	if (!bOn) return;
-	if (!bPlayed) Press(Stage::Press::Level, FMath::Min(1, Looks.Live().Levels.Num() - 1)); // as the button that begins to play
 	Link = MakeUnique<Stage::LinkIn>([To = Player.Get()](const Stage::LinkNow& Says) { To->TellLink(Says); });
 }
 
@@ -240,7 +248,11 @@ FText AStageShow::SoundSays(bool& bWrong) const
 void AStageShow::Press(Stage::Press What, double Value)
 {
 	if (!Player) return;
-	if (What != Stage::Press::Tap && What != Stage::Press::Bpm && What != Stage::Press::Times && What != Stage::Press::Auto && What != Stage::Press::Follow) PlayLive(true);
+	if (What != Stage::Press::Tap && What != Stage::Press::Bpm && What != Stage::Press::Times && What != Stage::Press::Auto && What != Stage::Press::Follow)
+	{
+		PlayLive(true);
+		if (!bPlayed) return;
+	}
 	Player->Give(What, Value);
 }
 
