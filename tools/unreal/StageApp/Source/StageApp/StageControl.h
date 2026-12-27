@@ -61,6 +61,8 @@ private:
 	static std::string WhoAsks(const FJsonObject& Ask);
 	static bool MovesCamera(const FJsonObject& Ask);
 	FString Status(FJsonObject& Out) const;
+	void ModeStatus(FJsonObject& Out) const;
+	void RunsStatus(FJsonObject& Out) const;
 	void SkyStatus(FJsonObject& Out) const;
 	void LaserStatus(FJsonObject& Out) const;
 	void TentStatus(FJsonObject& Out) const;

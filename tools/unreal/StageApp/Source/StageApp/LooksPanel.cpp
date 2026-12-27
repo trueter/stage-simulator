@@ -2,98 +2,69 @@
 
 #include "StageShow.h"
 #include "StageStyle.h"
-#include "Widgets/Input/SSlider.h"
-#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
-#include "Widgets/Text/STextBlock.h"
+#include "Widgets/SNullWidget.h"
 
 #define LOCTEXT_NAMESPACE "LooksPanel"
-
 
 void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 {
 	Show = InShow;
-	OnUse = Args._OnUse;
-	Panel = StageStyle::Panel();
+	Ui = Args._Ui;
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
-
-	const auto Button = [this, &Args](const FText& Words, TFunction<void(FLightLook&)> Press, TFunction<bool(const FLightLook&)> Lit)
-	{
-		return Args._Button(Words, [this, Press = MoveTemp(Press)]
-		{
-			if (Show.IsValid()) Press(Show->Look());
-			OnUse.ExecuteIfBound();
-		}, [this, Lit = MoveTemp(Lit)] { return Show.IsValid() && Lit(Show->Look()); });
-	};
 	const FLightLook& Its = InShow->Look();
+	ChildSlot[Args._Piece == EPiece::Together ? Together(Its) : Args._Piece == EPiece::Speed ? Slider(LOCTEXT("Speed", "Speed"), ELightPart::Speed) : Patterns(Its)];
+}
 
-	TArray<TSharedRef<SWidget>> Whose, Patterns, Parts, OfSign, Ways;
-	const auto AddWires = [&](const FText& Name, EWires What) { Whose.Add(Button(Name, [this, What](FLightLook&) { Wires = What; }, [this, What](const FLightLook&) { return Wires == What; })); };
+TSharedRef<SWidget> SLooksPanel::Together(const FLightLook& Its)
+{
+	TArray<FText> Limits;
+	const int32 Fewest = Its.FewestFlashes();
+	for (int32 I = Fewest; I <= Its.HighestFlashes(); I++) Limits.Add(FText::Format(LOCTEXT("Limit", "{0} a second"), FText::AsNumber(I)));
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Bright", "Brightness"), ELightPart::Bright)]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			Ui.Drop(LOCTEXT("Flashes", "Flashes, at most"), Limits, [this, Fewest] { return Show.IsValid() ? Show->Look().Flashes() - Fewest : INDEX_NONE; }, [this, Fewest](int32 I) { if (Show.IsValid()) Show->Look().PickFlashes(Fewest + I); })
+		];
+}
+
+TSharedRef<SWidget> SLooksPanel::Patterns(const FLightLook& Its)
+{
+	TArray<FStageUi::FChoice> Whose, Wire, Parts, OfSign, Ways;
+	const auto AddWires = [this, &Whose](const FText& Name, EWires What) { Whose.Add({Name, [this, What] { Wires = What; }, [this, What] { return Wires == What; }, nullptr, FText()}); };
 	AddWires(Its.Wires(), EWires::Both);
 	AddWires(Its.Name(ELightPlace::Spirals), EWires::Spirals);
 	AddWires(Its.Name(ELightPlace::Poles), EWires::Poles);
-	for (int32 I = 0; I < Its.Patterns(ELightPlace::Spirals).Num(); I++)
-		Patterns.Add(Button(Its.Patterns(ELightPlace::Spirals)[I], [this, I](FLightLook&) { PickWires(I); }, [this, I](const FLightLook& Now) { return !Now.IsLed() && ShowsWires(I); }));
-	for (const ELightPlace Part : {ELightPlace::Logo, ELightPlace::Edge})
-		Parts.Add(Button(Its.Name(Part), [this, Part](FLightLook&) { SignPart = Part; }, [this, Part](const FLightLook&) { return SignPart == Part; }));
+	for (int32 I = 0; I < Its.Patterns(ELightPlace::Spirals).Num(); I++) Wire.Add({Its.Patterns(ELightPlace::Spirals)[I], [this, I] { PickWires(I); }, [this, I] { return !IsLed() && ShowsWires(I); }, nullptr, FText()});
+	for (const ELightPlace Part : {ELightPlace::Logo, ELightPlace::Edge}) Parts.Add({Its.Name(Part), [this, Part] { SignPart = Part; }, [this, Part] { return SignPart == Part; }, nullptr, FText()});
 	for (int32 I = 0; I < Its.Patterns(ELightPlace::Logo).Num(); I++)
-		OfSign.Add(Button(Its.Patterns(ELightPlace::Logo)[I], [this, I](FLightLook& Now) { Now.SetPattern(SignPart, I); }, [this, I](const FLightLook& Now) { return !Now.IsLed() && Now.Pattern(SignPart) == I; }));
+		OfSign.Add({Its.Patterns(ELightPlace::Logo)[I], [this, I] { if (Show.IsValid()) Show->Look().SetPattern(SignPart, I); }, [this, I] { return Show.IsValid() && !IsLed() && Show->Look().Pattern(SignPart) == I; }, nullptr, FText()});
 	for (const bool bWay : {true, false})
-		Ways.Add(Button(bWay ? LOCTEXT("Clockwise", "Clockwise") : LOCTEXT("Counterclockwise", "Counterclockwise"), [this, bWay](FLightLook& Now) { Now.SetClockwise(SignPart, bWay); },
-			[this, bWay](const FLightLook& Now) { return !Now.IsLed() && Now.IsClockwise(SignPart) == bWay; }));
+		Ways.Add({bWay ? LOCTEXT("Clockwise", "Clockwise") : LOCTEXT("Counterclockwise", "Counterclockwise"), [this, bWay] { if (Show.IsValid()) Show->Look().SetClockwise(SignPart, bWay); }, [this, bWay] { return Show.IsValid() && !IsLed() && Show->Look().IsClockwise(SignPart) == bWay; }, nullptr, FText()});
 
-	TArray<TSharedRef<SWidget>> Limits;
-	Limits.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34).Padding(FMargin(0, 0, 6, 0))[SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("Flashes", "Flashes a second, at most"))]);
-	for (int32 I = Its.FewestFlashes(); I <= Its.HighestFlashes(); I++)
-		Limits.Add(Button(FText::AsNumber(I), [I](FLightLook& Now) { Now.PickFlashes(I); }, [I](const FLightLook& Now) { return Now.Flashes() == I; }));
-
-	ChildSlot
-	[
-		SNew(SBorder).BorderImage(&Panel).Padding(FMargin(16, 12, 16, 14)).Visibility(EVisibility::SelfHitTestInvisible)
-		[
-			SNew(SBox).WidthOverride(400)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(22, true)).Text(LOCTEXT("Title", "Light settings"))]
-					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 0, 0, 0)
-					[
-						SNew(SBox).HeightOverride(34).VAlign(VAlign_Center) // two lines keep their place, so that nothing moves when there is something to say
-						[
-							SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Wait).AutoWrapText(true).Text_Lambda([this] { return Show.IsValid() ? Show->LookNote() : FText(); })
-						]
-					]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[Slider(LOCTEXT("Bright", "Brightness"), ELightPart::Bright)]
-				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Speed", "Speed"), ELightPart::Speed)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Chips(Limits)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)[Chips(Whose)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Chips(Patterns)]
-				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("WireSpeed", "Speed"), ELightPart::WireSpeed)]
-				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Turn", "In turn"), ELightPart::Turn)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)
-				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(Its.Sign())]
-					+ SHorizontalBox::Slot().FillWidth(1)[Chips(Parts)]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[Chips(OfSign)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Chips(Ways)]
-				+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("SignSpeed", "Speed"), ELightPart::SignSpeed)]
-			]
-		]
-	];
+	const TSharedRef<SWidget> OnWire = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Ui.Group(Whose)]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Chips(Wire)]
+		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("WireSpeed", "Speed"), ELightPart::WireSpeed)]
+		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Turn", "In turn"), ELightPart::Turn)];
+	const TSharedRef<SWidget> OnSign = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Ui.Group(Parts)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Ui.Chips(OfSign)]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Group(Ways)]
+		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("SignSpeed", "Speed"), ELightPart::SignSpeed)];
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Fold(LOCTEXT("Wires", "Patterns along the wire"), [this] { return Says(ELightPlace::Spirals, ELightPlace::Poles); }, OnWire)]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Fold(Its.Sign(), [this] { return Says(ELightPlace::Logo, ELightPlace::Edge); }, OnSign)];
 }
 
-TSharedRef<SWidget> SLooksPanel::Chips(const TArray<TSharedRef<SWidget>>& All) const
+FText SLooksPanel::Says(ELightPlace First, ELightPlace Second) const
 {
-	const TSharedRef<SWrapBox> Row = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6));
-	for (const TSharedRef<SWidget>& One : All) Row->AddSlot()[One];
-	return Row;
+	if (!Show.IsValid() || IsLed()) return FText();
+	const FLightLook& Its = Show->Look();
+	const FText A = Its.Patterns(First)[Its.Pattern(First)], B = Its.Patterns(Second)[Its.Pattern(Second)];
+	return A.EqualTo(B) ? A : FText::Format(LOCTEXT("Two", "{0}, {1}"), A, B);
 }
 
 bool SLooksPanel::IsLed() const { return Show.IsValid() && Show->Look().IsLed(); }
@@ -114,34 +85,24 @@ bool SLooksPanel::ShowsWires(int32 Pattern) const
 
 TSharedRef<SWidget> SLooksPanel::Slider(const FText& Name, ELightPart Part)
 {
-	return SNew(SHorizontalBox).IsEnabled_Lambda([this, Part] { return Part == ELightPart::Bright || !IsLed(); })
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name)]]
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
-		[
-			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false)
-			.Value_Lambda([this, Part]
-			{
-				if (!Show.IsValid()) return 0.f;
-				const FLightLook& Its = Show->Look();
-				const FLightLook::FRange& Limits = Its.Range(Part);
-				return float((Its.Get(Part) - Limits.Least) / (Limits.Most - Limits.Least));
-			})
-			.OnValueChanged_Lambda([this, Part](float Value)
-			{
-				if (Show.IsValid()) Show->Look().Set(Part, FMath::Lerp(Show->Look().Range(Part).Least, Show->Look().Range(Part).Most, double(Value)));
-				OnUse.ExecuteIfBound();
-			})
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(52).HAlign(HAlign_Right)[SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([this, Part]
-			{
-				if (!Show.IsValid()) return FText();
-				const double Value = Show->Look().Get(Part);
-				if (Part == ELightPart::Bright || Part == ELightPart::Turn) return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Value * 100)));
-				return FText::Format(LOCTEXT("Times", "{0}\u00d7"), FText::FromString(FString::Printf(TEXT("%.2f"), Value)));
-			})]
-		];
+	return SNew(SBox).IsEnabled_Lambda([this, Part] { return Part == ELightPart::Bright || !IsLed(); })
+	[
+		Ui.Slide(Name, [this, Part]
+		{
+			if (!Show.IsValid()) return 0.f;
+			const FLightLook::FRange& Limits = Show->Look().Range(Part);
+			return float((Show->Look().Get(Part) - Limits.Least) / (Limits.Most - Limits.Least));
+		}, [this, Part](float Value)
+		{
+			if (Show.IsValid()) Show->Look().Set(Part, FMath::Lerp(Show->Look().Range(Part).Least, Show->Look().Range(Part).Most, double(Value)));
+		}, [this, Part]
+		{
+			if (!Show.IsValid()) return FText();
+			const double Value = Show->Look().Get(Part);
+			if (Part == ELightPart::Bright || Part == ELightPart::Turn) return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Value * 100)));
+			return FText::Format(LOCTEXT("Times", "{0}\u00d7"), FText::FromString(FString::Printf(TEXT("%.2f"), Value)));
+		})
+	];
 }
 
 #undef LOCTEXT_NAMESPACE

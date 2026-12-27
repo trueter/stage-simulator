@@ -6,6 +6,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -19,12 +20,9 @@
 #include "LedLight.h"
 #include "ProcessorTime.h"
 #include "FixturesPanel.h"
-#include "FlightPanel.h"
 #include "HearsView.h"
-#include "LaserPanel.h"
 #include "LastPicked.h"
-#include "LivePanel.h"
-#include "LooksPanel.h"
+#include "LightsPanel.h"
 #include "StageCamera.h"
 #include "StageCheck.h"
 #include "StageData.h"
@@ -39,7 +37,6 @@
 #include "StageStyle.h"
 #include "StageUpdate.h"
 #include "StageWorms.h"
-#include "TentPanel.h"
 #include "WindowSight.h"
 #include "TimePanel.h"
 #include "Widgets/Images/SImage.h"
@@ -48,14 +45,16 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SGridPanel.h"
 #include "Widgets/Layout/SScaleBox.h"
-#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SNullWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "StageOverlay"
 
 static constexpr double HideAfter = 4; // seconds without a hand on the mouse
+static constexpr float LowGap = 8; // units of the window, below the bars at the bottom left
 static constexpr double TapsWithin = 6, LightWithin = 26; // units of the window: how far a tap may slip, and how far from a light it may be, as on the page
 
 void ToggleFullScreen()
@@ -98,19 +97,22 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			}
 	PicksAtStart = Show.IsValid() ? Show->Picks() : 0;
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageLog"))) DropLog.Start();
-	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
+	bPanel = bHelp || FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = StageStyle::Panel();
-	Card = StageStyle::Panel();
-	Look = StageStyle::Button();
+	Asks = StageStyle::Asks();
+	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 4.f);
+	Look = StageStyle::Quiet();
 	Plain = StageStyle::Quiet();
 
 	FLastPicked::Read(FLastPicked::ViewStars).ParseIntoArray(Stars[int32(EShelf::Views)], TEXT("|"));
 	FLastPicked::Read(FLastPicked::DemoStars).ParseIntoArray(Stars[int32(EShelf::Demos)], TEXT("|"));
-	const TSharedRef<SWrapBox> Views = SAssignNew(ViewList, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
-	const TSharedRef<SWrapBox> More = SAssignNew(MoreList, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Center).InnerSlotPadding(FVector2D(8, 8));
+	Frame.OnUse = [this] { Awake(); };
+	Ui.OnUse = [this] { Awake(); GoOn(); };
+	Frame.Home = Ui.Home = AsShared();
+	SAssignNew(ViewList, SVerticalBox);
+	SAssignNew(DemoList, SVerticalBox);
 	FillViews();
-	Views->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; }));
-	More->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }));
+	const auto Lift = [this] { return Lifts(); };
 
 	const TSharedRef<STextBlock> Version = SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::On)
 		.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .9f))
@@ -131,7 +133,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SNew(SStageMarks, Data->Marker, InCamera, InSky).Clear_Lambda([this] { return Clear; })
 			.Light_Lambda([this]() -> const TArray<FVector>* { const int32 Its = Show.IsValid() ? Show->Check().Light() : -1; return Data->Along.IsValidIndex(Its) ? &Data->Along[Its] : nullptr; })
-			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsChasing(); })
+			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsChasing(); }).Lift_Lambda(Lift)
 		]
 		+ SOverlay::Slot()
 		[
@@ -152,16 +154,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
 		[
 			SAssignNew(Notes, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
-			[
-				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
-				[
-					SNew(STextBlock).Font(StageStyle::Font(12)) // wrapping by itself, it would break the lines of the message before
-					.WrapTextAt_Lambda([this] { return FMath::Clamp(float(GetTickSpaceGeometry().GetLocalSize().X - (TopRow ? TopRow->GetDesiredSize().X : 0)) - 80, 200.f, 1000.f); }) // it ends before the buttons begin
-					.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? StageStyle::Good : StageStyle::Wait); })
-					.Text_Lambda([this] { return Line; })
-				]
-			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[StateLine()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0) // not at the bottom, where the box about agents is
 			[
 				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
@@ -181,145 +174,243 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 					SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("DevHint", "This key belongs to developer mode. Turn it on at the bottom of the help (H), or with Control and D"))
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[News()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[Tag()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)
 			[
-				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 11)).Visibility_Lambda([this] { return Show.IsValid() && Show->bDebugs ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 11)).Visibility_Lambda([this] { return bSpeed || IsDebugging() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; }) // one place for all figures
 				[
-					SNew(SHearsView, InShow).Laser(Args._Laser)
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[FStageUi::When([this] { return bSpeed; }, Gauges())]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SBox).Padding(TAttribute<FMargin>::CreateLambda([this] { return FMargin(0, bSpeed ? 12 : 0, 0, 0); })).Visibility_Lambda([this] { return IsDebugging() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+						[
+							SNew(SHearsView, InShow).Laser(Args._Laser)
+						]
+					]
 				]
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
 		[
 			SAssignNew(Corner, SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			+ SVerticalBox::Slot().AutoHeight()[Side(Args, InData, InShow, InSky)]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(6, 0, 0, 2)[Version] // at the very edge, in the strip below the views, where nothing else is
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { const float Agents = AgentsHigh ? AgentsHigh() : 0; return FMargin(96, 20, 20, 84 + Lifts() + (Agents > 0 ? Agents + 8 : 0)); }))[News()] // beside the compass, above the box about agents
+		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
+		[
+			SAssignNew(Bar, SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
+			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[Signs()]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)[Strip()]
+			+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
 			[
-				SAssignNew(TopRow, SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Plan", "Plan"), [this] { if (OnPlan) OnPlan(); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Time", "Time of day"), [this] { Open(bTime); }, [this] { return bTime; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Laser", "Laser"), [this] { Open(bLaser); }, [this] { return bLaser; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Demos", "Light demos"), [this] { Open(bDemos); }, [this] { return bDemos; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Looks", "Light settings"), [this] { Open(bLooks); }, [this] { return bLooks; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Live", "Play live"), [this] { Open(bPlaying); }, [this] { return bPlaying || (Show.IsValid() && Show->IsPlayedLive()); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Fixtures", "Fixtures"), [this] { Open(bFixtures); }, [this] { return bFixtures; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Parts", "Show and hide"), [this] { Open(bParts); }, [this] { return bParts || (Show.IsValid() && Show->Parts().HidesAny()) || (Fire.IsValid() && Fire->IsThere() && !(Fire->HasSky() && Fire->HasHeart())); })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[DevButton()]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
-				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
+				Frame.Act(TAttribute<FText>::CreateLambda([this] { return Flies() ? LOCTEXT("Stop", "Stop the demo") : LOCTEXT("PlayDemo", "Play demo"); }), [this]
+				{
+					ClearView();
+					if (Flight.IsValid()) Flight->Clock().IsOn() ? Flight->Stop() : Flight->Play();
+				}, TEXT("play"), [this] { return Flies(); }, LOCTEXT("PlayDemoTip", "The demo flight through a whole day (Space)"))
 			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 10, 0, 0)
+		]
+	];
+}
+
+/** The column on the right: the three modes, and what belongs to the one that is on. */
+TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData& InData, AStageShow* InShow, AStageSky* InSky)
+{
+	static constexpr float Wide = 400, Around = 12, Rest = 200; // units of the window. Rest: above the content, and below it for the button at the bottom right
+	static const TCHAR* const ModeIcons[] = {TEXT("stage"), TEXT("plan"), TEXT("dmx")};
+	static const TCHAR* const TabIcons[] = {TEXT("lights"), TEXT("scene"), TEXT("views")};
+	TArray<FStageUi::FChoice> Modes, Tabs;
+	for (int32 I = 0; I < Stage::Modes; I++) Modes.Add({FText::FromString(Stage::ModeNames[I]), [this, I] { SetMode(Stage::Mode(I)); }, [this, I] { return Mode == Stage::Mode(I); }, ModeIcons[I], FText(), I + 1});
+	for (int32 I = 0; I < Stage::Tabs; I++)
+		Tabs.Add({FText::FromString(Stage::TabNames[I]), [this, I]
+		{
+			if (bPanel && Tab == Stage::Tab(I)) bPanel = false; // the picture has all the room then
+			else ShowTab(Stage::Tab(I));
+		}, [this, I] { return bPanel && Tab == Stage::Tab(I); }, TabIcons[I], FText()});
+	const auto In = [this](Stage::Tab Which) { return [this, Which] { return Mode == Stage::Mode::Stage && Tab == Which; }; };
+	const auto Typed = [this] { FSlateApplication::Get().SetKeyboardFocus(AsShared()); };
+	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(Around)).Visibility(EVisibility::SelfHitTestInvisible)
+	[
+		SNew(SBox).WidthOverride(Wide - 2 * Around)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()[Frame.Group(Modes, FStageUi::EFace::White)]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[FStageUi::When([this] { return Mode == Stage::Mode::Stage; }, Frame.Group(Tabs, FStageUi::EFace::Framed, true))]
+			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STimePanel, InSky, Args._Crowd, Args._Animals).Visibility_Lambda([this] { return bTime ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				.Button([this](const FText& Words, TFunction<void()> Press) { return Button(Words, MoveTemp(Press)); }).OnUse_Lambda([this] { ChangeTime(); })
+				SNew(SBox).MaxDesiredHeight_Lambda([this] { return FOptionalSize(FMath::Max(120.f, float(GetTickSpaceGeometry().GetLocalSize().Y) - Rest)); })
+				.Visibility_Lambda([this] { return bPanel || Mode == Stage::Mode::Dmx ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+				[
+					SAssignNew(Content, SScrollBox).ScrollBarThickness(FVector2D(5, 5))
+					+ SScrollBox::Slot().Padding(0, 0, 4, 2)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							FStageUi::When(In(Stage::Tab::Lights), SAssignNew(Lights, SLightsPanel, InShow).Ui(Ui).Laser(Args._Laser).Tent(Args._Tent).Flight(Args._Flight).Worms(Args._Worms).Programs(DemoList)
+								.OnData_Lambda([this] { SetMode(Stage::Mode::Dmx); }))
+						]
+						+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(In(Stage::Tab::Scene), SNew(STimePanel, InSky, Args._Crowd, Args._Animals).Ui(Ui))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[FStageUi::When(In(Stage::Tab::Views), ViewList.ToSharedRef())]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							FStageUi::When([this] { return Mode == Stage::Mode::Dmx; }, SAssignNew(Fixtures, SFixturesPanel, InData, InShow).Ui(Ui)
+								.OnChoose_Lambda([this](int32 Number) { ChooseLight(Number); }).OnLook_Lambda([this] { LookAtLight(); }).OnTyped_Lambda(Typed))
+						]
+					]
+				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[
-				SNew(SLaserPanel, Args._Laser).Visibility_Lambda([this] { return bLaser ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[
-				SNew(SLooksPanel, InShow).Visibility_Lambda([this] { return bLooks ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[
-				SAssignNew(Live, SLivePanel, InShow).Visibility_Lambda([this] { return bPlaying ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
-				.OnTyped_Lambda([this] { FSlateApplication::Get().SetKeyboardFocus(AsShared()); })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[
-				SNew(SFlightPanel, Args._Flight, Args._Worms).Visibility_Lambda([this] { return bFlight ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				.Button([this](const FText& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { ClearView(); })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[
-				SAssignNew(Fixtures, SFixturesPanel, InData, InShow).Visibility_Lambda([this] { return bFixtures ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				.Button([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); }).OnUse_Lambda([this] { Awake(); GoOn(); })
-				.OnChoose_Lambda([this](int32 Number) { ChooseLight(Number); }).OnLook_Lambda([this] { LookAtLight(); })
-				.OnTyped_Lambda([this] { FSlateApplication::Get().SetKeyboardFocus(AsShared()); })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+		]
+	];
+}
+
+/** The small buttons at the bottom left. */
+TSharedRef<SWidget> SStageOverlay::Signs()
+{
+	const auto Gap = FMargin(0, 0, 6, 0);
+	const auto Hides = [this] { return bParts || (Show.IsValid() && Show->Parts().HidesAny()) || (Fire.IsValid() && Fire->IsThere() && !(Fire->HasSky() && Fire->HasHeart())); };
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
+		[
+			SAssignNew(Low, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, LowGap)
 			[
 				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(8, 8)).Visibility_Lambda([this] { return bParts ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				[
 					Parts()
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Developer()]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-			[
-				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 3, 0, 0)
-			[
-				SNew(STentPanel, Args._Tent).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }).OnUse_Lambda([this] { Awake(); GoOn(); })
-			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, LowGap)[Developer()]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(6, 0, 0, 2)[Version] // at the very edge, in the strip below the views, where nothing else is
-		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 		[
-			SAssignNew(Bar, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
-			+ SVerticalBox::Slot().AutoHeight()[Views]
-			+ SVerticalBox::Slot().AutoHeight()[More]
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("full"), LOCTEXT("Full", "Full screen (F)"), [] { ToggleFullScreen(); })]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("help"), LOCTEXT("Help", "Help (H)"), [this] { bHelp = !bHelp; }, [this] { return bHelp; })]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("pause"), LOCTEXT("Pause", "Pause to save resources (P)"), [this] { TogglePause(); }, [this] { return bPaused; })]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("eye"), LOCTEXT("Parts", "Show and hide"), [this] { Open(bParts); }, Hides)]
+			+ SHorizontalBox::Slot().AutoWidth()[FStageUi::When([] { return SDevBar::IsOn(); }, Frame.Sign(TEXT("wrench"), LOCTEXT("Dev", "Developer tools"), [this] { Open(bDev); }, [this] { return bDev; }))]
+		];
+}
+
+float SStageOverlay::Lifts() const { return Low ? float(Low->GetDesiredSize().Y) : 0; }
+
+/** The views with a key, and which one it is. */
+TSharedRef<SWidget> SStageOverlay::Strip()
+{
+	TArray<FStageUi::FChoice> Digits;
+	for (int32 I = 0; I < Data->Views.Num(); I++) Digits.Add({FText::AsNumber(I + 1), [this, I] { Go(I); }, [this, I] { return ViewName == Data->Views[I].Name; }, nullptr, FText::FromString(Data->Views[I].Name)});
+	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(4, 3)).Visibility(EVisibility::SelfHitTestInvisible)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[Frame.Group(Digits)]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0)[SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Ink).Text_Lambda([this] { return FText::FromString(ViewName); })]
+		+ SHorizontalBox::Slot().AutoWidth()[Frame.Act(LOCTEXT("AllViews", "All views"), [this] { ShowTab(Stage::Tab::Views); })]
+	];
+}
+
+/** Who runs the lights, always. A yellow edge: it waits for a person. */
+TSharedRef<SWidget> SStageOverlay::StateLine()
+{
+	const auto Wrap = [this] { return FMath::Clamp(float(GetTickSpaceGeometry().GetLocalSize().X) - 600, 200.f, 560.f); }; // it ends before the panel begins
+	return SAssignNew(Note, SBorder).BorderImage_Lambda([this]() -> const FSlateBrush* { return StateNow.bWaits ? &Asks : &Panel; }).Padding(FMargin(12, 8)).Visibility_Lambda([this] { return StateNow.Text.IsEmpty() ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(0, 5, 9, 0)
+		[
+			SNew(SBox).WidthOverride(8).HeightOverride(8).Visibility(EVisibility::HitTestInvisible)[SNew(SImage).Image(&Dot).ColorAndOpacity_Lambda([this] { return FSlateColor(StateNow.bWaits ? StageStyle::Wait : StageStyle::Good); })]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(20, 20, 20, 84) // above the views, which can be as wide as the window
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SVerticalBox).Visibility_Lambda([this] { return bSpeed ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(StageStyle::Font(12, true)).WrapTextAt_Lambda(Wrap).ColorAndOpacity(StageStyle::Ink).Text_Lambda([this] { return StateNow.Text; })]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth()[Gauge(0, LOCTEXT("Fps", "FPS"))]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0)[Gauge(1, LOCTEXT("Cpu", "CPU"))]
-				+ SHorizontalBox::Slot().AutoWidth()[Gauge(2, LOCTEXT("Gpu", "GPU"))]
+				SNew(STextBlock).Font(StageStyle::Font(11)).WrapTextAt_Lambda(Wrap).ColorAndOpacity(StageStyle::Soft).Text_Lambda([this] { return StateNow.More; })
+				.Visibility_Lambda([this] { return StateNow.More.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
 			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 2, 0)
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox).Padding(FMargin(14, 0, 0, 0)).Visibility_Lambda([this] { return StateNow.bTook ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 			[
-				SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text_Lambda([this] { return Drawing; })
+				Frame.Act(LOCTEXT("TakeBack", "Take back"), [this] { if (Show.IsValid()) Show->TakeBack(); Asked = 1; })
 			]
 		]
 	];
+}
+
+/** Figures of the machine, not to be mistaken for something to press. */
+TSharedRef<SWidget> SStageOverlay::Gauges()
+{
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[Gauge(0, LOCTEXT("Fps", "frames a second"))]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(18, 0)[Gauge(1, LOCTEXT("Cpu", "CPU"))]
+		+ SHorizontalBox::Slot().AutoWidth()[Gauge(2, LOCTEXT("Gpu", "GPU"))]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(18, 0, 0, 2)[SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text_Lambda([this] { return Drawing; })];
 }
 
 TSharedRef<SWidget> SStageOverlay::Gauge(int32 Figure, const FText& Name)
 {
-	return SNew(SBorder).BorderImage(&Card).Padding(FMargin(12, 7, 12, 8))
-	[
-		SNew(SBox).MinDesiredWidth(58)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(22, true)).ColorAndOpacity(StageStyle::Ink).Text_Lambda([this, Figure] { return Figures[Figure]; })]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text(Name)]
-		]
-	];
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)[SNew(STextBlock).Font(StageStyle::Font(16, true)).ColorAndOpacity(StageStyle::Ink).Text_Lambda([this, Figure] { return Figures[Figure]; })]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(5, 0, 0, 2)[SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text(Name)];
 }
 
 SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Remove(Captured); }
 
-void SStageOverlay::Open(bool& bPanel)
+void SStageOverlay::Open(bool& bBar)
 {
-	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFixtures = bParts = bDev = false;
-	bPanel = bOpen;
-	bSortDemos |= bDemos;
-	if (bOpen) bHelp = false; // it would lie over the panel
+	const bool bOpen = !bBar;
+	bParts = bDev = false;
+	bBar = bOpen;
+	if (bOpen) bHelp = false; // it would lie over the bar
 	Awake();
 }
+
+// ---- Modes and tabs ----
+void SStageOverlay::SetMode(Stage::Mode To)
+{
+	Awake();
+	if (To == Stage::Mode::Planning) // this overlay is not there meanwhile
+	{
+		if (OnPlan) OnPlan();
+		return;
+	}
+	if (To == Mode) return;
+	Mode = To;
+	bHelp = false;
+	Content->ScrollToStart();
+	if (Fixtures && Mode == Stage::Mode::Dmx) Fixtures->Follow();
+}
+
+void SStageOverlay::ShowTab(Stage::Tab To)
+{
+	SetMode(Stage::Mode::Stage);
+	bSort |= To == Stage::Tab::Views;
+	bSortDemos |= To == Stage::Tab::Lights;
+	Tab = To;
+	bPanel = true;
+	bHelp = false; // it would lie over the panel
+	Content->ScrollToStart();
+	Awake();
+}
+
+bool SStageOverlay::IsDebugging() const { return Mode == Stage::Mode::Stage && Show.IsValid() && Show->bDebugs && Show->Runs().Now() == Stage::Runner::Autopilot; }
+
+bool SStageOverlay::Flies() const { return Flight.IsValid() && Flight->Clock().IsOn(); }
 
 // ---- Favourites ----
 TSharedRef<SWidget> SStageOverlay::Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth()[Its]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(2, 0, 0, 0)
+		+ SHorizontalBox::Slot().FillWidth(1)[Its]
+		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(6, 8)).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
+			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(5, 6)).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
 			.ToolTipText(FText::Format(LOCTEXT("Star", "Favourite: {0}"), FText::FromString(Name)))
 			.OnClicked_Lambda([this, Shelf, Name] { Awake(); Star(Shelf, Name, !IsStarred(Shelf, Name)); return FReply::Handled().SetUserFocus(AsShared()); })
 			[
@@ -336,38 +427,60 @@ void SStageOverlay::Star(EShelf Shelf, const FString& Name, bool bIt)
 	FLastPicked::Keep(Shelf == EShelf::Views ? FLastPicked::ViewStars : FLastPicked::DemoStars, FString::Join(All, TEXT("|")));
 }
 
-/** All favourites are on the first page, also those that are otherwise among the other views. */
+TSharedRef<SWidget> SStageOverlay::Line(const FText& Name, TFunction<void()> Press, TFunction<bool()> Lit)
+{
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(9, 6)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand)
+			.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Press(); return Ui.Done(); })
+			[
+				SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name).OverflowPolicy(ETextOverflowPolicy::Ellipsis).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? StageStyle::On : StageStyle::Ink); })
+			]
+		]
+		+ SOverlay::Slot()[SNew(SStageLitFrame).Visibility_Lambda([Lit] { return Lit() ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]; // over the button, so that nothing moves when it lights up
+}
+
+/** In two columns, row by row. */
+void SStageOverlay::Shelve(SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All)
+{
+	Into.ClearChildren();
+	for (int32 I = 0; I < All.Num(); I += 2)
+		Into.AddSlot().AutoHeight().Padding(0, 0, 0, 3)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 6, 0)[All[I]]
+			+ SHorizontalBox::Slot().FillWidth(1)[I + 1 < All.Num() ? All[I + 1] : SNullWidget::NullWidget]
+		];
+}
+
 void SStageOverlay::FillViews()
 {
-	ViewList->ClearChildren();
-	MoreList->ClearChildren();
 	const int32 Keys = Data->Views.Num(), Count = Keys + Data->MoreViews.Num();
-	int32 Others = 0;
+	TArray<TSharedRef<SWidget>> All;
 	for (const bool bStars : {true, false})
 		for (int32 I = 0; I < Count; I++)
 		{
 			const FStageView* View = I < Keys ? &Data->Views[I] : &Data->MoreViews[I - Keys];
 			if (IsStarred(EShelf::Views, View->Name) != bStars) continue;
-			const bool bLater = !bStars && I >= Keys;
 			const FText Name = FText::FromString(View->Name), Words = I < Keys ? FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), Name) : Name;
-			(bLater ? MoreList : ViewList)->AddSlot()[Starred(EShelf::Views, View->Name, Button(Words, [this, View] { LookFrom(*View); }))];
-			if (bLater) Others++;
+			All.Add(Starred(EShelf::Views, View->Name, Line(Words, [this, View] { LookFrom(*View); }, [this, View] { return ViewName == View->Name; })));
 		}
-	if (Others) ViewList->AddSlot()[Button(LOCTEXT("More", "More views"), [this] { bMore = bSort = true; })];
-	MoreList->AddSlot()[Button(LOCTEXT("First", "Back to 1 to 9"), [this] { bMore = false; bSort = true; })];
+	Shelve(*ViewList, All);
 }
 
 void SStageOverlay::FillDemos()
 {
 	if (!Show.IsValid()) return;
 	const TArray<FText>& Names = Show->Demos();
-	DemoList->ClearChildren();
+	TArray<TSharedRef<SWidget>> All;
 	for (const bool bStars : {true, false})
 		for (int32 I = 0; I < Names.Num(); I++)
 		{
 			const FString Name = Names[I].ToString();
-			if (IsStarred(EShelf::Demos, Name) == bStars) DemoList->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 5)[Starred(EShelf::Demos, Name, Button(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; }))];
+			if (IsStarred(EShelf::Demos, Name) == bStars) All.Add(Starred(EShelf::Demos, Name, Line(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; })));
 		}
+	Shelve(*DemoList, All);
 }
 
 // ---- Light demos ----
@@ -441,7 +554,7 @@ void SStageOverlay::Uncover(float Seconds)
 	{
 		Drawn++;
 		Waited += Seconds;
-		const bool bLit = !Show.IsValid() || !Problem.IsEmpty() || Show->Picked() < 0 || Show->IsDrawn() || Show->IsDataArriving();
+		const bool bLit = !Show.IsValid() || !Problem.IsEmpty() || Show->Picked() < 0 || Show->IsDrawn() || Show->IsFromOutside();
 		if ((!bLit || Drawn <= FirstFrames) && Waited < LongestWait) return;
 		There = FPlatformTime::Seconds() - GStartTime;
 	}
@@ -507,23 +620,6 @@ void SStageOverlay::Freeze(int32 Width, int32 Height, const TArray<FColor>& Pict
 	if (Show.IsValid()) Show->Pause(true);
 	if (Camera.IsValid()) Camera->Walk = FVector::ZeroVector;
 	GEngine->GameViewport->bDisableWorldRendering = true;
-}
-
-TSharedRef<SWidget> SStageOverlay::Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit)
-{
-	return SNew(SOverlay)
-		+ SOverlay::Slot()
-		[
-			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
-			.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
-			[
-				SNew(STextBlock).Font(StageStyle::Font(12)).Text(Words).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit && Lit() ? StageStyle::On : StageStyle::Ink); })
-			]
-		]
-		+ SOverlay::Slot()
-		[
-			SNew(SStageLitFrame).Visibility_Lambda([Lit] { return Lit && Lit() ? EVisibility::HitTestInvisible : EVisibility::Hidden; }) // over the button, so that nothing moves when it lights up
-		];
 }
 
 // ---- Show and hide ----
@@ -614,26 +710,21 @@ void SStageOverlay::StartOver()
 	for (TArray<FString>& Some : Stars) Some.Reset();
 	bSort = bSortDemos = true;
 	ClearView();
-	Open(bDev); // closes the others
-	bDev = false;
+	bParts = false;
+	ShowTab(Stage::Tab::Lights);
 	if (Show.IsValid() && !Show->Demos().IsEmpty()) Show->Pick(FMath::Min(1, Show->Demos().Num() - 1)); // as AStageShow begins
 	FLastPicked::Forget(); // last, because all this has been written down as if a hand had done it
 	bHelp = !Opening.IsValid() || !Opening->Play(true).IsEmpty();
 	bHelpAfter = !bHelp;
 }
 
-TSharedRef<SWidget> SStageOverlay::DevButton()
-{
-	return SNew(SBox).Visibility_Lambda([] { return SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }).Padding(FMargin(0, 0, 8, 0))[Button(LOCTEXT("Dev", "Developer"), [this] { Open(bDev); }, [this] { return bDev; })];
-}
-
 TSharedRef<SWidget> SStageOverlay::Developer()
 {
 	return SNew(SDevBar).Visibility_Lambda([this] { return bDev && SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-		.Button_Lambda([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); })
+		.Button_Lambda([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Frame.Act(Words, MoveTemp(Press), nullptr, MoveTemp(Lit)); })
 		.Check_Lambda([this](const SDevBar::FSwitch& One) { return Check(One.Name, {FHideable{One.Name.ToString(), One.Is, One.Turn}}); })
 		.Switches({
-			{LOCTEXT("DevDebug", "Debug view (X)"), [this] { return Show.IsValid() && Show->bDebugs; }, [this](bool bIt) { if (Show.IsValid()) Show->bDebugs = bIt; }},
+			{LOCTEXT("DevDebug", "Debug view, in Autopilot (X)"), [this] { return Show.IsValid() && Show->bDebugs; }, [this](bool bIt) { if (Show.IsValid()) Show->bDebugs = bIt; }},
 			{LOCTEXT("DevSpeed", "Speed"), [this] { return bSpeed; }, [this](bool bIt) { bSpeed = bIt; }},
 			{LOCTEXT("DevLog", "Log of slow frames"), [this] { return DropLog.IsOn(); }, [this](bool) { ToggleLog(); }},
 			{LOCTEXT("DevAgents", "Agents may control the app"), [this] { return HasAgents && HasAgents(); }, [this](bool) { if (OnControl) OnControl(); }},
@@ -663,9 +754,9 @@ TSharedRef<SWidget> SStageOverlay::News()
 				SNew(STextBlock).Font(StageStyle::Font(12, true)).ColorAndOpacity(StageStyle::On)
 				.Text_Lambda([this] { return FText::Format(LOCTEXT("Newer", "{0} is available"), FText::FromString(Update ? Update->Newer() : FString())); })
 			]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(TAttribute<FText>::CreateLambda([this] { return Update ? Update->GoWords() : FText(); }), [this] { if (Update && Update->CanReplace()) Update->Go(); else FStageUpdate::Open(FStageUpdate::File()); })]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("WhatIsNew", "What is new"), [] { FStageUpdate::Open(FStageUpdate::Page()); })]
-			+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("NotNow", "Not now"), [this] { if (Update) Update->PutOff(); })]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Frame.Act(TAttribute<FText>::CreateLambda([this] { return Update ? Update->GoWords() : FText(); }), [this] { if (Update && Update->CanReplace()) Update->Go(); else FStageUpdate::Open(FStageUpdate::File()); })]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Frame.Act(LOCTEXT("WhatIsNew", "What is new"), [] { FStageUpdate::Open(FStageUpdate::Page()); })]
+			+ SHorizontalBox::Slot().AutoWidth()[Frame.Act(LOCTEXT("NotNow", "Not now"), [this] { if (Update) Update->PutOff(); })]
 		];
 }
 
@@ -725,7 +816,7 @@ int32 SStageOverlay::LightAt(const FGeometry& Geometry, const FVector2D& Screen)
 TSharedRef<SWidget> SStageOverlay::Tag()
 {
 	const auto Its = [this] { return Show.IsValid() ? Show->Check().Its() : nullptr; };
-	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this, Its] { return Its() && !bFixtures ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this, Its] { return Its() && Mode != Stage::Mode::Dmx ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 	[
 		SNew(SBox).MaxDesiredWidth(420)
 		[
@@ -742,21 +833,21 @@ TSharedRef<SWidget> SStageOverlay::Tag()
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("CheckLight", "Check this light"), [this] { if (!bFixtures) Open(bFixtures); Fixtures->Follow(); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Frame.Act(LOCTEXT("CheckLight", "Check it in DMX"), [this] { SetMode(Stage::Mode::Dmx); }, TEXT("dmx"))]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
 				[
 					SNew(SBox).Visibility_Lambda([this] { return Show.IsValid() && Show->Check().IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 					[
-						Button(TAttribute<FText>::CreateLambda([this] { return Show.IsValid() ? FText::Format(LOCTEXT("EndCheck", "{0}  \u2715"), Show->CheckSays()) : FText(); }), [this] { GoOn(); if (Show.IsValid()) Show->Check().End(); }, [] { return true; })
+						Ui.Act(TAttribute<FText>::CreateLambda([this] { return Show.IsValid() ? Show->CheckSays() : FText(); }), [this] { if (Show.IsValid()) Show->Check().End(); }, TEXT("x"), [] { return true; })
 					]
 				]
-				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("ClearLight", "Clear"), [this] { ChooseLight(-1); })]
+				+ SHorizontalBox::Slot().AutoWidth()[Frame.Act(LOCTEXT("ClearLight", "Clear"), [this] { ChooseLight(-1); })]
 			]
 		]
 	];
 }
 
-bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && (Show->IsDataArriving() || Show->IsPlayedLive()); }
+bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && (Show->IsFromOutside() || Show->IsPlayedLive()); }
 
 TSharedRef<SWidget> SStageOverlay::Help()
 {
@@ -768,16 +859,17 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("Move", "Shift and drag, or drag with the right button"), LOCTEXT("MoveWhat", "Move sideways, up and down")},
 		{PLATFORM_MAC ? LOCTEXT("Around", "Option and drag") : LOCTEXT("AroundAlt", "Alt and drag"), LOCTEXT("AroundWhat", "Look around from where you stand")},
 		{LOCTEXT("Walk", "Arrow keys or W A S D, and Q E"), LOCTEXT("WalkWhat", "Walk, and go down or up")},
-		{LOCTEXT("Keys", "1 to 9"), LOCTEXT("KeysWhat", "Fly to a view, as with the buttons below")},
+		{LOCTEXT("Keys", "1 to 9"), LOCTEXT("KeysWhat", "Fly to a view, as with the cards under Views")},
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
-		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light demo, and the one before")},
-		{LOCTEXT("LiveKeys", "M, then J, U, I and X"), LOCTEXT("LiveWhat", "Play the lights live or let them listen: tap the beat, build, drop, debug view")},
-		{LOCTEXT("LiveShiftKeys", "Shift and 1 to 4, 0, Q W E R"), LOCTEXT("LiveShiftWhat", "While playing live: levels, safe light, accents")},
+		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light program, and the one before")},
+		{LOCTEXT("LightsKey", "M"), LOCTEXT("LightsWhat", "Lights, and who runs them")},
+		{LOCTEXT("LiveKeys", "J, U, I and X"), LOCTEXT("LiveWhat", "In Live and Autopilot: tap the beat, build, drop, debug view")},
+		{LOCTEXT("LiveShiftKeys", "Shift and 1 to 4, 0, Q W E R"), LOCTEXT("LiveShiftWhat", "In Live and Autopilot: levels, safe light, accents")},
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
-		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser: patterns, colours, on and off")},
+		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser, in Demo: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
-		{LOCTEXT("PlanKey", "G"), LOCTEXT("PlanWhat", "Plan mode: the measured drawing from where you stand, where you can measure too")},
+		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2 or 3") : LOCTEXT("ModeKeys", "Control and 1, 2 or 3"), LOCTEXT("ModeWhat", "The three modes: Stage, Planning with the measured drawing, and DMX")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("DevKeys", "Control and D"), LOCTEXT("DevWhat", "Developer mode, for the four keys below, X and more tools")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
@@ -803,7 +895,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const float Seconds)
 {
 	SCompoundWidget::Tick(Geometry, Now, Seconds);
-	const bool bDebugs = Show.IsValid() && Show->bDebugs;
+	const bool bDebugs = IsDebugging();
 	if (bDebugs && !bDebugged) bHelp = false; // also when an agent opens it
 	bDebugged = bDebugs;
 	Idle = bHelp ? 0 : Idle + Seconds;
@@ -813,7 +905,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
 	NewsBox->SetRenderOpacity(Clear);
-	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
+	Note->SetRenderOpacity(StateNow.bWaits ? 1 : Clear); // stays while something is missing
 	if (const bool bNone = Clear <= 0; bNone != bGone)
 	{
 		bGone = bNone;
@@ -850,9 +942,11 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	if (Asked < .5) return;
 	Asked = 0;
 	ListDemos();
-	if (!Problem.IsEmpty()) Line = FText::FromString(Problem);
-	else if (Show.IsValid()) Line = Show->Status(bGood);
+	if (!Problem.IsEmpty()) StateNow = {FText::FromString(Problem), FText(), true, false};
+	else if (Show.IsValid()) StateNow = Show->State(FlightWords());
 }
+
+FText SStageOverlay::FlightWords() const { return Flies() ? Flight->Shows(Flight->Part()) : FText(); }
 
 /** Frames a second, how much of the whole processor this app takes, and how much of a frame's time the graphics chip needs for it. Once a second. */
 void SStageOverlay::Measure(double Now)
@@ -928,7 +1022,7 @@ void SStageOverlay::ToggleLog()
 // ---- Mouse and trackpad ----
 bool SStageOverlay::IsOnPanel(const FVector2D& Screen) const
 {
-	for (const TSharedPtr<SWidget>& Column : {Notes, Corner})
+	for (const TSharedPtr<SWidget>& Column : {Notes, Corner, Low})
 	{
 		FChildren* const All = Column->GetChildren();
 		for (int32 I = 0; I < All->Num(); I++)
@@ -1042,10 +1136,18 @@ static int32 DigitOnKey(const FKey& Key)
 	return -1;
 }
 
-/** While somebody plays live or has its panel open: levels, the safe light and accents. Returns whether the key was one of them. */
+/** Live and Autopilot have more keys, and only on the stage. */
+bool SStageOverlay::HasLiveKeys() const
+{
+	if (Mode != Stage::Mode::Stage || !Show.IsValid()) return false;
+	const Stage::Runner Who = Show->Runs().Now();
+	return Who == Stage::Runner::Live || Who == Stage::Runner::Autopilot;
+}
+
+/** Levels, the safe light and accents. Returns whether the key was one of them. */
 bool SStageOverlay::PlayWithShift(const FKey& Key, bool bRepeat)
 {
-	if (!Show.IsValid() || !(bPlaying || Show->IsPlayedLive())) return false;
+	if (!HasLiveKeys()) return false;
 	const FLivePlan& Plan = Show->Look().Live();
 	const auto Play = [this, bRepeat](Stage::Press What, double Value)
 	{
@@ -1069,12 +1171,17 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 {
 	const FKey Key = Event.GetKey();
 	if (SkipOpening() && !Event.IsCommandDown() && !Event.IsControlDown()) return FReply::Handled();
-	if ((Live && Live->IsTyping()) || (Fixtures && Fixtures->IsTyping())) // the field for the tempo takes the digits, and the search everything
+	if (const int32 Digit = DigitOnKey(Key); Digit >= 1 && Digit <= Stage::Modes && (Event.IsCommandDown() || Event.IsControlDown())) // on a Mac, Unreal swaps Control and Command: both work. Also while somebody types
+	{
+		if (!Event.IsRepeat()) SetMode(Stage::Mode(Digit - 1));
+		return FReply::Handled().SetUserFocus(AsShared());
+	}
+	if ((Lights && Lights->IsTyping()) || (Fixtures && Fixtures->IsTyping())) // the field for the tempo takes the digits, and the search everything
 	{
 		if (Key != EKeys::Escape) return FReply::Unhandled();
 		return FReply::Handled().SetUserFocus(AsShared());
 	}
-	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::R) // on a Mac, Unreal swaps Control and Command: both work
+	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::R)
 	{
 		if (!Event.IsRepeat() && DevHint.Allows()) bSpeed = !bSpeed;
 		return FReply::Handled();
@@ -1119,17 +1226,20 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		if (!Flight->Clock().IsOn()) Flight->Play();
 		else if (!bOnlyGoOn) Flight->Pause(!Flight->Clock().IsPaused());
 	}
-	if (Key == EKeys::G && OnPlan) OnPlan();
-	if (Key == EKeys::T) Open(bTime);
-	if (Key == EKeys::L) Open(bLaser);
-	if (Key == EKeys::M) Open(bPlaying);
-	if (Show.IsValid() && (bPlaying || Show->IsPlayedLive())) // the hand is on the music
+	if (Key == EKeys::T) ShowTab(Stage::Tab::Scene);
+	if (Key == EKeys::M) ShowTab(Stage::Tab::Lights);
+	if (Key == EKeys::L)
+	{
+		ShowTab(Stage::Tab::Lights);
+		if (Show.IsValid() && Show->Runs().Now() == Stage::Runner::Demo) Content->ScrollDescendantIntoView(Lights->LaserPart(), false, EDescendantScrollDestination::TopOrLeft);
+	}
+	if (HasLiveKeys()) // the hand is on the music
 	{
 		if (Key == EKeys::J || Key == EKeys::U || Key == EKeys::I) GoOn(); // a pause would swallow it
 		if (Key == EKeys::J) Show->Press(Stage::Press::Tap);
 		if (Key == EKeys::U) Show->Press(Stage::Press::Build, Show->PlayNow().Building > 0 ? 0 : 1);
 		if (Key == EKeys::I) Show->Press(Stage::Press::Drop);
-		if (Key == EKeys::X && DevHint.Allows()) Show->bDebugs = !Show->bDebugs;
+		if (Key == EKeys::X && Show->Runs().Now() == Stage::Runner::Autopilot && DevHint.Allows()) Show->bDebugs = !Show->bDebugs;
 	}
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)
@@ -1137,6 +1247,7 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		const UGameUserSettings* Settings = GEngine->GetGameUserSettings();
 		if (bHelp) bHelp = false;
 		else if (Settings && Settings->GetFullscreenMode() != EWindowMode::Windowed) ToggleFullScreen();
+		else SetMode(Stage::Mode::Stage);
 	}
 	return FReply::Handled();
 }

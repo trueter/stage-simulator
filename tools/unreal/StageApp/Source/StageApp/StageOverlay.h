@@ -5,6 +5,9 @@
 #include "CoreMinimal.h"
 #include "DevBar.h"
 #include "FrameLog.h"
+#include "Modes.h"
+#include "StageShow.h"
+#include "StageUi.h"
 #include "Styling/SlateTypes.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Widgets/SCompoundWidget.h"
@@ -19,7 +22,6 @@ class AStageLaser;
 class AStageCrowd;
 class AStageAnimals;
 class AStageTent;
-class AStageShow;
 class AStageSky;
 struct FStageData;
 struct FStageView;
@@ -51,7 +53,21 @@ public:
 	/** Ends a pause. */
 	void GoOn() { if (bPaused) TogglePause(); }
 
+	/** Stage or DMX. While plan mode is open, this one is not to be seen and says Stage. */
+	Stage::Mode ModeNow() const { return Mode; }
+	void SetMode(Stage::Mode To);
+	/** Which tab of the stage is chosen, and whether its panel is open. */
+	Stage::Tab TabNow() const { return Tab; }
+	bool HasPanel() const { return bPanel; }
+	void ShowTab(Stage::Tab To);
+	/** Only the picture. */
+	void ClosePanel() { bPanel = false; }
+	/** What the demo flight shows now, or empty. */
+	FText FlightWords() const;
+
 	// ---- For StageControl ----
+	/** How far a bar at the bottom left pushes up what is above it. */
+	float Lifts() const;
 	/** Flies to a view, or is there at once. Ends a pause: whoever wants to see something else wants to see it. */
 	void LookFrom(const FStageView& View, bool bAtOnce = false);
 	/** A number from the list of the show, or -1 for the planned colours. */
@@ -82,6 +98,8 @@ public:
 	TFunction<void()> OnControl;
 	/** Whether they are in. */
 	TFunction<bool()> HasAgents;
+	/** How much room the box about them takes at the bottom left. */
+	TFunction<float()> AgentsHigh;
 	/** Turns developer mode on or off, see DevBar.h. */
 	void BeDeveloper(bool bIt);
 	/** As if the app had never been opened on this computer: forgets all it remembers and arrives from the plain. The sizes of plan mode stay. */
@@ -118,8 +136,19 @@ public:
 	virtual FCursorReply OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const override;
 
 private:
-	/** Lit: whether it is the one that is on. */
-	TSharedRef<SWidget> Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit = nullptr);
+	TSharedRef<SWidget> Side(const FArguments& Args, const FStageData& InData, AStageShow* InShow, AStageSky* InSky);
+	TSharedRef<SWidget> Signs();
+	TSharedRef<SWidget> Strip();
+	TSharedRef<SWidget> StateLine();
+	TSharedRef<SWidget> Gauges();
+	/** One of a list, with a frame while it is the one that is on. */
+	TSharedRef<SWidget> Line(const FText& Name, TFunction<void()> Press, TFunction<bool()> Lit);
+	static void Shelve(class SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All);
+	/** The debug view shows: only on the stage, and only for the autopilot. */
+	bool IsDebugging() const;
+	bool HasLiveKeys() const;
+	/** The demo flight is on. */
+	bool Flies() const;
 	/** Something that can be hidden. */
 	struct FHideable
 	{
@@ -133,10 +162,9 @@ private:
 	TSharedRef<SWidget> CheckGroup(const FString& Name, const TArray<FHideable>& Its);
 	/** A low bar with all groups side by side. */
 	TSharedRef<SWidget> Parts();
-	/** A card with one large number: figures of the machine, not to be mistaken for something to press. */
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
-	/** Opens a panel and closes the others, or closes it if it is open. */
-	void Open(bool& bPanel);
+	/** Opens a bar at the bottom left and closes the other one, or closes it if it is open. */
+	void Open(bool& bBar);
 	/** With a star beside it. */
 	TSharedRef<SWidget> Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its);
 	/** The names come a moment after the start. */
@@ -147,8 +175,7 @@ private:
 	void StepDemo(int32 By);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
-	/** The button of the tools for developers, and their bar. */
-	TSharedRef<SWidget> DevButton();
+	/** The bar of the tools for developers. */
 	TSharedRef<SWidget> Developer();
 	void PlayOpening(bool bArrive);
 	/** Says that there is a newer version, with a way to get it. */
@@ -187,14 +214,17 @@ private:
 	bool bOpens = false, bHelpAfter = false;
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
-	FText Line;
-	FButtonStyle Look, Plain; // of a button, and of a name with a box to tick
-	FSlateBrush Panel;
-	TSharedPtr<SWidget> Note, Notes, Corner, Bar, NewsBox, TopRow;
-	TSharedPtr<class SVerticalBox> DemoList;
-	TSharedPtr<class SWrapBox> ViewList, MoreList;
+	AStageShow::FState StateNow;
+	FStageUi Ui, Frame; // Frame: for what only changes the window, so that a pause goes on
+	Stage::Mode Mode = Stage::Mode::Stage;
+	Stage::Tab Tab = Stage::Tab::Lights;
+	FButtonStyle Look, Plain; // of a name in a list, and of one with a box to tick
+	FSlateBrush Panel, Asks, Dot;
+	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, NewsBox;
+	TSharedPtr<class SVerticalBox> DemoList, ViewList;
+	TSharedPtr<class SScrollBox> Content;
 	TArray<FString> Stars[2]; // in the order of EShelf
-	TSharedPtr<class SLivePanel> Live;
+	TSharedPtr<class SLightsPanel> Lights;
 	TSharedPtr<class SFixturesPanel> Fixtures;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
 	FSlateBrush StillBrush;
@@ -213,11 +243,10 @@ private:
 	int32 AskPointer = 0; // frames for which Slate is asked to look again which pointer it has to show
 	float Clear = 1; // how much of the buttons shows
 	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
-	FSlateBrush Card;
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bDebugged = false; // the debug view was open in the last frame
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFixtures = false, bParts = false, bDev = false, bMore = false, bSort = false, bSortDemos = false;
+	bool bHelp = true, bSpeed = false, bPaused = false, bPanel = true, bParts = false, bDev = false, bSort = false, bSortDemos = false;
 };
 
 /** Between a window and the whole screen. */

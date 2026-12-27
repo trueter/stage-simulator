@@ -13,6 +13,7 @@ import event from '../../../events/afrikaburn-2027/event.ts'
 import { animalsData } from './animals.ts'
 import { crowdData } from './crowd.ts'
 import { fireData, shapesPicture } from './fire.ts'
+import { ICONS } from '../../../packages/viewer/src/icons.ts'
 import { flightData } from './flight.ts'
 import { openingData } from './opening.ts'
 import { planText } from './plan.ts'
@@ -102,6 +103,12 @@ export async function demoScript(windows = process.platform === 'win32') {
   return `${out.output.find(o => o.type === 'chunk')!.code}\ndemos.begin(${JSON.stringify(lights)});\n`
 }
 
+/** The icons of the page as files. White, because the app gives them their colour. */
+export function iconFiles(): Record<string, string> {
+  const viewer = path.join(here, '../../../packages/viewer/src')
+  return { ...Object.fromEntries(Object.entries(ICONS).map(([name, its]) => [`${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${its}</svg>\n`])), 'icons-license.txt': fs.readFileSync(path.join(viewer, 'icons-license.txt'), 'utf8') }
+}
+
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
   const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData()
@@ -118,6 +125,7 @@ if (import.meta.main) {
   fs.copyFileSync(path.join(here, '../../../events/afrikaburn-2027/poster-app.jpg'), path.join(folder, 'start.jpg')) // fills the window while the engine loads
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script)
   for (const font of fs.readdirSync(path.join(here, 'Fonts'))) fs.copyFileSync(path.join(here, 'Fonts', font), path.join(folder, font)) // their license goes with them
+  const icons = path.join(folder, 'Icons'); fs.mkdirSync(icons, { recursive: true }); for (const [name, picture] of Object.entries(iconFiles())) fs.writeFileSync(path.join(icons, name), picture)
   fs.writeFileSync(path.join(folder, 'version.txt'), appVersion())
   fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built))
   console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length + data.moreViews.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`)
