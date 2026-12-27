@@ -30,7 +30,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
 | Fixtures, or a click on a light | [Checks one light](#checking-the-patch): its address, only this one, a pixel that runs along it, and whether its light data arrives |
 | Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and shows them again. Lit buttons are what shows |
-| The star beside a view or a light demo | Makes it a favourite. Favourites come first the next time the list opens, and stay when the app opens again |
+| The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the light demos the next time it opens, the views after a press on More views or back. They stay when the app opens again |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |

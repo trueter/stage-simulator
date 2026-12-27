@@ -305,7 +305,7 @@ void SStageOverlay::Open(bool& bPanel)
 	const bool bOpen = !bPanel;
 	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFire = bFixtures = bParts = false;
 	bPanel = bOpen;
-	bSort = true;
+	bSortDemos |= bDemos;
 	if (bOpen) bHelp = false; // it would lie over the panel
 	Awake();
 }
@@ -629,6 +629,10 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	{
 		bSort = false;
 		FillViews();
+	}
+	if (bSortDemos)
+	{
+		bSortDemos = false;
 		FillDemos();
 	}
 	Asked += Seconds;
