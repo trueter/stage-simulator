@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <iterator>
 
 namespace Stage
 {
@@ -19,7 +20,7 @@ namespace Stage
 	bool ParseArtNet(const uint8_t* P, size_t Size, Packet& Out)
 	{
 		if (Size < 18 || std::memcmp(P, "Art-Net\0", 8) != 0 || (P[8] | P[9] << 8) != 0x5000) return false;
-		Out = {Packet::Kind::ArtNet, (P[14] | P[15] << 8) & 0x7fff, P[12], P + 18, std::min<size_t>(Size - 18, Two(P + 16))};
+		Out = {Packet::Kind::ArtNet, (P[14] | P[15] << 8) & 0x7fff, P[12], P + 18, std::min<size_t>(Size - 18, Two(P + 16)), true};
 		return true;
 	}
 
@@ -30,7 +31,7 @@ namespace Stage
 		if (P[112] & 0xc0) return false; // a preview, or the end of the stream
 		const int Channels = Two(P + 123) - 1;
 		if (Channels < 0) return false;
-		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels)};
+		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels), std::memcmp(P + 44, "MAD", 3) == 0};
 		return true;
 	}
 
@@ -99,6 +100,12 @@ namespace Stage
 		// The same packet can arrive on several sockets
 		if ((P.Sequence || P.Protocol == Packet::Kind::Sacn) && U.Sequence == P.Sequence && U.Protocol == P.Protocol && T - U.At < .005) return;
 		std::memcpy(U.Data, P.Data, std::min<size_t>(512, P.Size));
+		const bool bLit = std::any_of(std::begin(U.Data), std::end(U.Data), [](uint8_t V) { return V != 0; }), bBefore = Lit > 0;
+		Lit += int(bLit) - int(U.bLit);
+		U.bLit = bLit;
+		if (Lit > 0) DarkSince = -1;
+		else if (bBefore) DarkSince = T;
+		bMadMapper = P.bMadMapper;
 		U.At = T;
 		U.Sequence = P.Sequence;
 		U.Protocol = P.Protocol;
@@ -172,6 +179,8 @@ namespace Stage
 		Out.Used = int(Groups.size());
 		for (const auto& U : Universes) Out.Arriving += T - U.second.At < Recent;
 		Out.Quiet = Last < 0 ? -1 : T - Last;
+		Out.Dark = DarkSince < 0 ? -1 : T - DarkSince;
+		Out.bMadMapper = bMadMapper;
 		Out.Problem = Problem;
 		return Out;
 	}

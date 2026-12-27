@@ -42,6 +42,11 @@ test('the page gets a frame only after new packets, and hears how long it has be
   const p = connect('/page'); await p.open; await wait(100); const n = p.frames.length; assert.equal(n, 1, 'the last light, right away'); await wait(1200); assert.equal(p.frames.length, n); assert.ok(p.texts.at(-1).quiet > 1000); assert.equal(p.texts.at(-1).artnet + p.texts.at(-1).sacn, 0)
   await sendTo(bridge.artnet, artnet(1, 9, full(5))); await wait(100); assert.equal(p.frames.length, n + 1); p.ws.close()
 })
+test('the page hears since when all light is at zero, and whether MadMapper may send it', async () => {
+  const p = connect('/page'), used = [...new Set(list.built.fixtures.flatMap(f => Array.from({ length: f.lastUniverse - f.universe + 1 }, (_, i) => f.universe + i)))], all = async (v: number, n: number, sender?: string) => { for (const u of used) await sendTo(bridge.sacn, sacn(u, n, full(v), sender)) }; await p.open
+  await all(9, 21, 'MAD'); await wait(600); assert.equal(p.texts.at(-1).dark, null); assert.equal(p.texts.at(-1).madmapper, true); await all(0, 22, 'MAD'); await wait(800); assert.ok(p.texts.at(-1).dark >= 200 && p.texts.at(-1).dark < 5000, `dark: ${p.texts.at(-1).dark}`)
+  await all(0, 23, 'desk'); await wait(600); assert.ok(p.texts.at(-1).dark > 600, 'more zeros do not start it again'); assert.equal(p.texts.at(-1).madmapper, false); await sendTo(bridge.sacn, sacn(used[0], 24, full(1))); await wait(600); assert.equal(p.texts.at(-1).dark, null); p.ws.close()
+})
 test('universes of other stages do not count', async () => { const p = connect('/page'); await p.open; await wait(50); const n = p.frames.length; await sendTo(bridge.artnet, artnet(900, 1, full(5))); await wait(600); assert.equal(p.frames.length, n); p.ws.close() })
 test('a browser that says goodbye gets an answer', async () => { const p = connect('/page'); await p.open; const closed = new Promise<CloseEvent>(r => { p.ws.onclose = r as any }); p.ws.close(); const e = await Promise.race([closed, wait(1000)]); assert.ok(e, 'the connection closed within a second') })
 
