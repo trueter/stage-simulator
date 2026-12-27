@@ -12,7 +12,7 @@ import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { lightList } from '../bridge/light-list.ts'
 import { runsOf } from '../unreal/StageApp/app.ts'
-import { colourRuns, distance, lightsFor, sizes, slowFrames, timeOf } from './tools.ts'
+import { colourRuns, distance, lightsFor, oneLight, sizes, slowFrames, timeOf } from './tools.ts'
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
 const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder }
@@ -97,6 +97,8 @@ test('colours go to the channels of the right lights', () => {
   for (const [from, pixels] of all.runs) assert.ok(from + pixels * 3 <= size)
   const [first, second] = built.fixtures, part = colourRuns(built, [{ lights: second.id, colour: '#0a0b0c', first_pixel: 3, last_pixel: 4 }])
   assert.deepEqual(part.runs, [[first.channels + 6, 2, 10, 11, 12]])
+  for (const f of built.fixtures) if (built.fixtures.filter(o => o.label === f.label).length === 1) assert.equal(oneLight(built, f.label.toUpperCase()).id, f.id) // a number in a name is no universe
+  assert.throws(() => oneLight(built, 'trees'), /lights fit/)
   assert.ok(lightsFor(built, 'trees').every(f => f.zone === 'trees')); assert.throws(() => colourRuns(built, [{ lights: 'no such light', colour: '#000000' }]), /No light fits/)
 })
 
