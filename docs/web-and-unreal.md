@@ -36,7 +36,7 @@ Each of the two has its own job.
 | Phones and fingers | Yes | No | The app runs on Mac and Windows |
 | Saving the light list, 3D model and mapping files | Planning > Files | No | Anyone with the link can get them from the page |
 | Quality of the picture | Scene > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
-| Help when it opens | Closed. H or the question mark opens it | Open, once [the opening](../tools/unreal/StageApp/README.md#the-opening) is over | The page should show the stage first |
+| Last card of the guide | Speaks of the help | Says also that the buttons fade while the mouse rests | On the page they do not fade |
 | Buttons | The panel is beside or below the picture | The panel lies on the picture and goes away while the mouse rests | A page has to fit on a phone |
 | Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |
 | Changing the sizes of the stage | Planning > Sizes | No | The app's stage is built beforehand |

@@ -93,8 +93,12 @@ public:
 	void Star(EShelf Shelf, const FString& Name, bool bIt);
 	/** Turns the camera towards the light that is chosen. */
 	void LookAtLight();
-	/** The app begins with the opening, and the help waits until that is over. */
+	/** The app begins with the opening, and the guide waits until that is over. */
 	void WaitForOpening();
+	/** At the start of the app: the guide comes once, after the opening if that plays. */
+	void Greet();
+	void ShowGuide(int32 Step = 0);
+	class SStageGuide& Guiding() const { return *Guide; }
 	/** After how many seconds since the start the stage was there. Less than 0: it is not yet. */
 	double ThereAfter() const { return There; }
 	/** Lets agents in, or out again. */
@@ -214,7 +218,9 @@ private:
 	double SkippedAt = -1, There = -1, Waited = 0; // seconds
 	float Cover = 0; // how much of the start picture shows
 	int32 Drawn = 0; // frames, up to the first few
-	bool bOpens = false, bHelpAfter = false;
+	bool bOpens = false, bGuideAfter = false;
+	TSharedPtr<class SStageGuide> Guide;
+	TSharedPtr<SWidget> ModesRow, HelpSign, ViewsRow; // where the guide points
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
 	AStageShow::FState StateNow;
