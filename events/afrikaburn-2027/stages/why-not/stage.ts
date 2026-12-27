@@ -2,7 +2,7 @@
 // Origin: on the floor, centred on the line between the audience-side corners of the two containers.
 import type { BufferGeometry, Matrix4, Vector3 } from 'three'
 import * as T from 'three'
-import { at, beam, box, defineStage, merge, poly, SPIRAL_START, V } from '@stage/core'
+import { at, beam, box, defineStage, merge, outline, pixelsAlong, poly, SPIRAL_START, V } from '@stage/core'
 import type { Built, Fixture, Kit, Point2, PointOptions, PropOptions, Role, Size, Sizes, Stage, View, Zone } from '@stage/core'
 import { HEART } from '../../extras/fire-shapes.ts'
 import { drawing } from './drawing.ts'
@@ -56,7 +56,7 @@ function woven(geo: BufferGeometry): BufferGeometry {
 }
 
 function build(kit: Kit, s: Sizes): Built {
-  const hangs: [string, Vector3][] = []
+  const hangs: [string, Vector3][] = [], clouds: Vector3[] = []
   const add = (name: string, group: string, shape: BufferGeometry, material: string, at?: Matrix4, extra: Partial<PropOptions> = {}) => kit.prop(name, { group, material, shape, at, ...extra })
   const line = (id: string, label: string, group: string, role: Role, path: Vector3[], flat: Point2[], color: number, color2 = color, closed = false, corners = false) => kit.line(id, { label, group, role, zone: ZONE[group], path, flat, color, color2, closed, corners })
   const point = (id: string, label: string, group: string, role: Role, at: Vector3, flat: Point2, color: number, size: number, extra: Partial<PointOptions> = {}) => kit.light(id, { label, group, role, zone: ZONE[group], at, flat, color, size, ...extra })
@@ -121,8 +121,7 @@ function build(kit: Kit, s: Sizes): Built {
     }
     // hanging between the pyramids, as seen from the DJ: cloud, umbrella, cloud, umbrella
     const y = s.sH - .42, z = sz - .25
-    cloudSign('cloud_sign_1', 'Neon cloud 1', V(1.75, y - .12, z)); umbrella('umbrella_1', 'Umbrella 1, blue', V(.6, y, z), .46, 'blue')
-    cloudSign('cloud_sign_2', 'Neon cloud 2', V(-.6, y - .12, z)); umbrella('umbrella_2', 'Umbrella 2, pink', V(-1.75, y, z), .46, 'pink')
+    clouds.push(V(1.75, y - .12, z), V(-.6, y - .12, z)); umbrella('umbrella_1', 'Umbrella 1, blue', V(.6, y, z), .46, 'blue', 3); umbrella('umbrella_2', 'Umbrella 2, pink', V(-1.75, y, z), .46, 'pink', 3) // three channels stay free in front of each, where a cloud had its only address: so no other light moves
     umbrella('umbrella_3', 'Umbrella 3, blue', V(-2.05, 3.2, 6.1), .62, 'blue'); umbrella('umbrella_4', 'Umbrella 4, pink', V(2.05, 3.2, 6.1), .62, 'pink')
   }
   function pillow(w: number, h: number, d: number) { // a stuffed cushion with pinched corners
@@ -168,7 +167,7 @@ function build(kit: Kit, s: Sizes): Built {
     [[2.15, .75, .36], [2.02, -.55, .33], [2.95, 1.02, .34], [3.02, -1.02, .3]].forEach(([x, z, r], i) => add('pouf', L, pouf(r), i % 2 ? 'pouf_b' : 'pouf', at(X(x), H + r * .44, zm + z, i)));
     [[2.45, .2, .4, 0], [2.4, -1.15, .36, 1]].forEach(([x, z, w, i]) => add('floor_cushion', L, pillow(w * 1.3, w * 1.3, .2).rotateX(Math.PI / 2), n(i + 1), at(X(x), H + .1, zm + z, i + .4)))
   }
-  function umbrella(id: string, label: string, p: Vector3, R: number, hue: string) { // festival parasol, hung open, with beads and a tassel
+  function umbrella(id: string, label: string, p: Vector3, R: number, hue: string, reserve = 0) { // festival parasol, hung open, with beads and a tassel
     const o = { fixture: id }, n = 16, dome = new T.SphereGeometry(1, n * 3, 10, 0, 6.2832, 0, 1.25), q = dome.attributes.position, u = dome.attributes.uv, M = at(p.x, p.y, p.z)
     for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), e = Math.hypot(q.getX(i), q.getZ(i)) / Math.sin(1.25), sc = 1 - .05 * Math.pow(Math.abs(Math.cos(a * n / 4)), 2) * e; u.setXY(i, .5 + .5 * e * Math.cos(a), .5 + .5 * e * Math.sin(a)); q.setXYZ(i, Math.cos(a) * e * R * sc, (q.getY(i) - .32) * R * .62, Math.sin(a) * e * R * sc) }
     dome.computeVertexNormals(); add(id + '_dome', 'Umbrellas', dome, 'umbrella_' + hue, M, o)
@@ -178,17 +177,40 @@ function build(kit: Kit, s: Sizes): Built {
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, [g, m] = beam(V(0, R * .02, 0), V(Math.cos(a) * R * .72, R * .2, Math.sin(a) * R * .72), R * .016); trim.push(g.applyMatrix4(m)) }
     add(id + '_trim', 'Umbrellas', merge(trim), 'umbrella_trim', M, o)
     hangs.push([id, V(p.x, p.y + R * .46, p.z)])
-    point(id, label, 'Umbrellas', 'umbrella', V(p.x, p.y - R * .1, p.z), [p.x * 1.3, 6.2 + p.z * .06 + 1.6 - (R > .5 ? 1 : 0)], hue === 'blue' ? 0x5ab4ff : 0xff4ab8, R * .8)
+    point(id, label, 'Umbrellas', 'umbrella', V(p.x, p.y - R * .1, p.z), [p.x * 1.3, 6.2 + p.z * .06 + 1.6 - (R > .5 ? 1 : 0)], hue === 'blue' ? 0x5ab4ff : 0xff4ab8, R * .8, { reserve })
   }
-  function cloudSign(id: string, label: string, p: Vector3) { // a flat cloud with neon curls, lit on both sides
-    const w = .5, out: Point2[][] = [], P = ([x, y]: Point2) => V(p.x + x * w, p.y + y * w, p.z + .035), spiral = (cx: number, cy: number, r: number, a0: number, dir: number, turns = 1.5): Point2[] => Array.from({ length: 26 }, (_, i) => { const k = i / 25, a = a0 + dir * k * turns * 6.2832, q = r * (1 - .82 * k); return [cx + Math.cos(a) * q, cy + Math.sin(a) * q] })
+  /** A flat cloud with an outline and five curls of pixel neon. Both sides show the same: the pixels in front and behind share their addresses. The pixels are an assumption, see facts.md. */
+  function cloudSign(n: number, p: Vector3) {
+    const w = .5, id = `cloud_sign_${n}`, label = `Neon cloud ${n}`, spiral = (cx: number, cy: number, r: number, a0: number, dir: number, turns = 1.5): Point2[] => Array.from({ length: 26 }, (_, i) => { const k = i / 25, a = a0 + dir * k * turns * 6.2832, q = r * (1 - .82 * k); return [cx + Math.cos(a) * q, cy + Math.sin(a) * q] })
     const lobes = [[-.95, -.12, .24], [-.6, .12, .34], [0, .3, .46], [.6, .12, .34], [.95, -.12, .24]], edge: Point2[] = []
     for (let i = 0; i <= 60; i++) { const a = Math.PI * (1 - i / 60) * 1.12 - .19; let best = 0; for (const [cx, cy, r] of lobes) { const dx = Math.cos(a), dy = Math.sin(a), b = dx * cx + dy * cy, d = b * b - cx * cx - cy * cy + r * r; if (d >= 0) best = Math.max(best, b + Math.sqrt(d)) } if (best) edge.push([Math.cos(a) * best, Math.sin(a) * best]) }
-    const face: Point2[] = [...edge, [.95, -.36], [-.95, -.36]]; out.push([...face, face[0]]); for (const [cx, cy, r] of lobes) out.push(spiral(cx, cy - .03, r * .72, cx < 0 ? 2.6 : .5, cx < 0 ? -1 : 1))
-    const g = new T.ExtrudeGeometry(new T.Shape(face.map(([x, y]) => new T.Vector2(x * w, y * w))), { depth: .05, bevelEnabled: false }); add(id + '_face', 'Umbrellas', g, 'cloud_sign', at(p.x, p.y, p.z - .025), { fixture: id })
+    const face: Point2[] = [...edge, [.95, -.36], [-.95, -.36]], P = ([x, y]: Point2, z: number) => V(p.x + x * w, p.y + y * w, p.z + z), fx = p.x * 1.3, fy = 8.1
+    // one data line: the outline clockwise as the crowd sees it, then the curls from left to right, each from the outside in
+    const lines = [{ part: 'outline', name: 'outline', at: face, closed: true }, ...lobes.map(([cx, cy, r], i) => ({ part: `curl_${i + 1}`, name: `curl ${i + 1}`, at: spiral(cx, cy - .03, r * .72, cx < 0 ? 2.6 : .5, cx < 0 ? -1 : 1), closed: false }))].map(l => {
+      const f = line(`${id}_${l.part}`, `${label}, ${l.name}`, 'Umbrellas', 'neon', l.at.map(q => P(q, .035)), l.at.map(([x, y]) => [fx + x * w, fy + y * w]), 0xffa24a, 0xffa24a, l.closed, true), path = outline(f), long = path.slice(1).reduce((t, q, i) => t + q.distanceTo(path[i]), 0)
+      f.copy = l.at.map(q => P(q, -.035)); f.count = Math.round(long * s.ppm); f.run = label; f.last = true; f.tube = { radius: .011, step: .012 }; f.data = { cloud: n }
+      return { f, long, pixels: pixelsAlong(path, f.count, long), at: [] as number[], normal: [] as number[], glow: [] as number[], away: [] as number[] }
+    })
+    const all = lines.reduce((t, l) => t + l.long, 0); for (const { f } of lines) f.strength = +(.72 / all).toFixed(3) // together as much light as the single light that a cloud was before
+    // the board, in small pieces that glow with the pixels next to their corners, all of one line, so that the glow blends along it, and how far every corner is from the lines, for its paint in look.ts
+    const dense = lines.flatMap(l => pixelsAlong(outline(l.f), Math.round(l.long * 100), l.long)), away = (q: Vector3) => Math.min(.99, Math.min(...dense.map(m => Math.hypot(m.x - q.x, m.y - q.y))) / .12)
+    const rim = pixelsAlong(outline({ pts: face.map(q => P(q, 0)), closed: true }), 120, lines[0].long), RINGS = 10
+    const piece = (corners: Vector3[], z: number) => { // four corners, clockwise as the crowd sees them
+      const middle = corners.reduce((t, c) => t.add(c), V(0, 0, 0)).divideScalar(4).setZ(p.z + .035); let near = lines[0], pixel = 0, best = Infinity
+      for (const l of lines) l.pixels.forEach((q, i) => { const d = q.distanceTo(middle); if (d < best) { best = d; near = l; pixel = i } })
+      const beside = (q: Vector3) => { let at = pixel, least = Infinity; for (let i = Math.max(0, pixel - 2); i <= Math.min(near.pixels.length - 1, pixel + 2); i++) { const v = near.pixels[i], d = Math.hypot(v.x - q.x, v.y - q.y); if (d < least) { least = d; at = i } } return at } // not further along, where a curl comes round again
+      const [a, b, c, d] = z > 0 ? corners : [...corners].reverse(); for (const q of a.equals(d) ? [a, c, b] : [a, c, b, a, d, c]) { near.at.push(q.x, q.y, p.z + z); near.normal.push(0, 0, Math.sign(z)); near.glow.push(beside(q)); near.away.push(away(q), .5) }
+    }
+    rim.forEach((a, i) => {
+      const b = rim[(i + 1) % rim.length], at = (q: Vector3, k: number) => p.clone().lerp(q, k / RINGS), l = lines[0], pixel = Math.floor((i + 1) / rim.length * l.pixels.length) % l.pixels.length, out = V(a.y - b.y, b.x - a.x, 0).normalize()
+      for (let k = 0; k < RINGS; k++) for (const z of [.025, -.025]) piece([at(a, k), at(a, k + 1), at(b, k + 1), at(b, k)], z)
+      for (const [q, z] of [[a, .025], [a, -.025], [b, -.025], [a, .025], [b, -.025], [b, .025]] as const) { l.at.push(q.x, q.y, p.z + z); l.normal.push(...out.toArray()); l.glow.push(pixel); l.away.push(0, .5) }
+    })
+    for (const { f, at, normal, glow, away } of lines) {
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(away, 2))
+      add(f.id + '_board', 'Umbrellas', g, 'cloud_sign', undefined, { fixture: f.id, pixels: glow, flatLight: true })
+    }
     hangs.push([id, V(p.x, p.y + .36, p.z)])
-    const both = [...out.map(q => q.map(P)), ...out.map(q => q.map(v => P(v).add(V(0, 0, -.07))))], fx = p.x * 1.3, fy = 8.1
-    kit.sign(id, { label, group: 'Umbrellas', role: 'neon', zone: ZONE.Umbrellas, at: p.clone(), flat: [fx, fy], paths: both, flatPaths: out.map(q => q.map(([x, y]) => [fx + x * w, fy + y * w])), color: 0xffa24a, channels: 3, size: .45, tube: { radius: .011 } })
   }
 
   // ---- Star garland: two strips, both fed from the left container, numbered as in the sketch ----
@@ -233,7 +255,9 @@ function build(kit: Kit, s: Sizes): Built {
   neon(0, 'Why Not logo', 170, [['why_not_logo', 'Why Not sign, inner logo: stepped outline', emb], ['why_not_question_marks', 'Why Not sign, inner logo: question marks', markEdge]])
   neon(1, 'Why Not edge', 510, [['why_not_circle_inner', 'Why Not sign, outer edge: inner circle', ringPath(R * .48)], ['why_not_circle_outer', 'Why Not sign, outer edge: outer circle', ringPath(R * .56)], ['why_not_rays', 'Why Not sign, outer edge: rays', rays]])
   // Four channels are kept free in front of the fills: the outline circuit, should the sign be the plain one with two circuits.
-  point('why_not_fills', 'Why Not sign, filled areas', 'Why Not sign', 'fill', V(0, sunY, zs), [0, sunY], 0xffa62b, R * .5, { channels: 4, reserve: 4, note: 'single, 4 channels assumed' })
+  point('why_not_fills', 'Why Not sign, filled areas', 'Why Not sign', 'fill', V(0, sunY, zs), [0, sunY], 0xffa62b, R * .5, { channels: 4, uses: ['red', 'green', 'blue'], reserve: 4, note: 'single, 4 channels assumed' })
+
+  clouds.forEach((p, i) => cloudSign(i + 1, p)) // after the sign, so that the clouds get the universes behind it
 
   // ---- Laser behind the sign, shining out through a small opening in the middle of the logo ----
   const laser = V(0, sunY, zs - .028)
@@ -502,6 +526,12 @@ export default defineStage<WhyNotPlan>({
   id: 'why-not', title: 'Why Not', marker: 'Our stage', sizes: SIZES, zones: ZONES, paint: PAINT, pixelsPerMetre: s => s.ppm,
   build, views: VIEWS, viewKeys: VIEW_KEYS, laser: true, crowd, show, drawing,
   words: { spirals: 'Flowers', poles: 'Pyramids', both: 'Flowers and pyramids', sign: 'Why Not sign', signParts: ['Inner logo', 'Outer edge'] },
+  partGroups: {
+    Stage: ['Main pyramid', 'Booth', 'Speakers', 'Front stage', 'Why Not sign', 'Laser'],
+    Overhead: ['Tent', 'Clouds', 'Stars', 'Star garland', 'Disco balls', 'Umbrellas'],
+    'Round the stage': ['Container left', 'Container right', 'Uplights', 'Trees', 'Flowers'],
+    'On the ground': ['Crowd', 'Lounge', 'Floor'],
+  },
   atlas: {
     tent_roof: { at: [.01, .51, .48, .48], color: '#7a2a9a' }, tent_back: { at: [.51, .51, .48, .30], color: '#b0452a' },
     container_left: { at: [.01, .27, .48, .22], color: '#c8324a' }, container_right: { at: [.51, .27, .48, .22], color: '#c8324a' },

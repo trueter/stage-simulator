@@ -56,6 +56,8 @@ FString FStageData::Load()
 		F.Strip = Words(TEXT("strip"));
 		F.About = Words(TEXT("about"));
 		F.Channels = Words(TEXT("channels"));
+		F.Address = Words(TEXT("address"));
+		F.Uses = Words(TEXT("uses"));
 		F.bLaser = O->GetBoolField(TEXT("laser"));
 		F.Out = O->GetIntegerField(TEXT("out"));
 		F.Pixels = O->GetIntegerField(TEXT("pixels"));
@@ -103,6 +105,7 @@ FString FStageData::Load()
 	{
 		FStagePart& Part = Parts.AddDefaulted_GetRef();
 		Part.Name = V->AsObject()->GetStringField(TEXT("name"));
+		Part.Group = V->AsObject()->GetStringField(TEXT("group"));
 		for (const auto& Mesh : V->AsObject()->GetArrayField(TEXT("meshes"))) Part.Meshes.Add(Mesh->AsString());
 	}
 	Read(TEXT("views"), Views);

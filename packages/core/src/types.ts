@@ -40,13 +40,16 @@ export interface Fixture {
   group: string;
   role: Role;
   zone: string;
-  kind: 'line' | 'point' | 'sign' | 'laser';
+  /** 'machine' gives no light but has an address, such as a smoke machine or a fan. */
+  kind: 'line' | 'point' | 'sign' | 'laser' | 'machine';
   pts: Vector3[];
   /** Position in the unfolded front layout, in metres. Used by the line drawing. */
   flat: Point2[];
   color: number;
   color2: number;
   closed?: boolean;
+  /** A second path that shows the same pixels, such as the back of a sign that is lit on both sides. */
+  copy?: Vector3[];
   /** The line bends at its points instead of running through them in a curve. */
   corners?: boolean;
   /** Pixels per metre, or a fixed number of pixels. */
@@ -81,8 +84,15 @@ export interface Fixture {
   /** How the glowing tube is drawn on the page. */
   tube?: { radius?: number; step?: number; stub?: boolean; /** Single dots, as on fairy lights, instead of an even line. */ dots?: boolean };
 
+  /**
+   * What its channels do, in the order of its manual, such as ['smoke', 'fan']. Channels after the last one named are kept free: what they do is not decided or not known.
+   * Without it, three channels are red, green and blue, and nothing is said about any other number. A strip always has these three for every pixel.
+   */
+  uses?: string[];
+
   // Filled in by the patch
   len: number;
+  /** Pixels: 1 for a single light, 0 for a machine. */
   px: number;
   channels: number;
   universe: number;
@@ -282,6 +292,8 @@ export interface StageDefinition<P = any> {
   /** Shows the laser controls. The laser itself is placed with kit.laser(). */
   laser?: boolean;
   crowd?(stage: Stage<P>): CrowdPlan;
+  /** How Show and hide sorts the parts of the stage, on the page and in the Unreal app: the name of each group and the parts in it, in this order. A part that is in none of them comes last, under Other. */
+  partGroups?: Record<string, string[]>;
   show?: Show;
   /** The measured drawing for the builder. */
   drawing?: Drawing;

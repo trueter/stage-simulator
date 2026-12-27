@@ -27,3 +27,7 @@ test('nine zones are too many', () => { assert.throws(() => stage(() => {}, Arra
 test('the light list says what a wound strip is wound round', () => {
   const list = csv(stage(kit => { strip(kit, 'a', 1, { wrap: 3 }); strip(kit, 'b', 1, { wrap: 3, note: 'pixel strip, 3 turns round the trunk' }) })); assert.match(list, /3 turns round the leg/); assert.match(list, /3 turns round the trunk/)
 })
+test('a second path shows the same pixels and takes no channels', () => {
+  const { fixtures: [a, b] } = stage(kit => { strip(kit, 'a', 10, { copy: [V(0, 0, -1), V(1, 0, -1)] }); strip(kit, 'b', 10) })
+  assert.deepEqual([a.px, a.channels, a.len, b.address], [10, 30, 1, 31])
+})

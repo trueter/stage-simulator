@@ -149,7 +149,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function show() { root?.children.forEach(o => { o.visible = !hidden.has(o.userData.group) }); gl.shadowMap.needsUpdate = true }
   const target = ring(scene)
   /** Marks one light, or none: a strip turns white, and a ring stands round a single light. */
-  function mark(f: Fixture | null) { U.uHit.value = f ? f.first! : -1; target.visible = !!f && f.kind !== 'line'; if (f) target.position.copy(f.pts[0]) }
+  function mark(f: Fixture | null) { U.uHit.value = f?.first ?? -1; target.visible = !!f && f.kind !== 'line'; if (f) target.position.copy(f.pts[0]) }
 
   // ---- Time of day ----
   const lastKey = new T.Vector3(); let hour = site.opens ?? OPENS, colours: Daylight, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title)
@@ -255,6 +255,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     /** The time that people dance to, in beats. It stands still while the demo is paused. */
     get beat() { return beat },
     rebuild, open, compile, show, setHour, lookFrom, lens, light, draw, size, govern, setQuality, snapshot, snapshotsDone, mark,
+    /** Hides a part of the stage by hand, which has the last word over a view, or shows it again. */
+    hide(part: string, on: boolean) { hiddenByView = hiddenByView.filter(g => g !== part); if (on) hidden.add(part); else hidden.delete(part); show() },
     /** Shows again what the view had hidden. */
     reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show() },
     render: () => comp.render(),

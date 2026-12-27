@@ -18,3 +18,8 @@ test('broken or missing storage does no harm', () => {
   for (const text of ['', 'x', 'null', '[]', '3', '{"last":3,"stars":[1]}']) assert.deepEqual(createPrefs(memory({ k: text }), 'k', NAMES).order('views'), NAMES.views)
   const no = () => { throw new Error('denied') }; for (const store of [undefined, { getItem: no, setItem: no }]) { const p = createPrefs(store, 'k', NAMES); p.picked('views', 'Logo'); p.star('views', 'Logo'); assert.equal(p.last('views'), 'Logo'); assert.ok(p.starred('views', 'Logo')) }
 })
+test('hidden parts of the stage stay hidden until somebody shows them again', () => {
+  const store = memory(), a = createPrefs(store, 'k', NAMES); a.hide('Tent', true); a.hide('Trees', true); a.hide('Tent', false)
+  const b = createPrefs(store, 'k', NAMES); assert.deepEqual(b.hidden(), ['Trees']); assert.ok(b.hides('Trees')); b.picked('views', 'Logo'); assert.deepEqual(createPrefs(store, 'k', NAMES).hidden(), ['Trees'])
+  assert.deepEqual(createPrefs(memory({ k: '{"hidden":[1,"Tent"]}' }), 'k', NAMES).hidden(), ['Tent']); assert.deepEqual(createPrefs(memory({ k: '{"hidden":"Tent"}' }), 'k', NAMES).hidden(), [])
+})

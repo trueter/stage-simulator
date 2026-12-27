@@ -27,13 +27,16 @@ public:
 	bool IsThere() const { return Pass.IsValid(); }
 	bool HasSky() const { return bSymbols; }
 	bool HasHeart() const { return bHeart; }
-	void ShowSky(bool bIt) { bSymbols = bIt; }
-	/** The wood too, not only its flames. */
-	void ShowHeart(bool bIt) { bHeart = bIt; }
+	/** Stays when the app opens again. */
+	void ShowSky(bool bIt);
+	/** The wood too, not only its flames. Stays as well. */
+	void ShowHeart(bool bIt);
 	/** The middle of the heart on the ground, in centimetres. */
 	const FVector& Place() const { return Middle; }
 
 private:
+	void Keep() const;
+
 	TWeakObjectPtr<AStageSky> Sky;
 	TSharedPtr<FFirePass, ESPMode::ThreadSafe> Pass;
 	FVector Middle = FVector::ZeroVector;
