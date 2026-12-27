@@ -255,7 +255,7 @@ export function addTools(server: McpServer) {
     const { runs, size, count } = colourRuns(await stage(), colours); await ask('colours', { runs, size, keep: !others_off }); return say(`${count} lights have a new colour.`)
   }))
   server.registerTool('check_light', {
-    description: 'Chooses one light in the app, as the panel Fixtures does, to check the patch: shows it alone, runs a white pixel along it, turns the camera to it, and says where its address begins and ends, what its channels do, and whether light data arrives for its universes. A line marks it in the window, which take_picture shows only with the buttons. Give no light to change the check of the one that is chosen. The check lies on top of the demo or the light data until light is "none". This only changes the picture: nothing is sent to real lights.',
+    description: 'Chooses one light in the app, as the mode DMX does, to check the patch: shows it alone, runs a white pixel along it, turns the camera to it, and says where its address begins and ends, what its channels do, and whether light data arrives for its universes. A line marks it in the window, which take_picture shows only with the buttons. Give no light to change the check of the one that is chosen. The check lies on top of the demo or the light data until light is "none". This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
       light: z.string().optional().describe('The id of a light, or words that fit only one, as for find_lights. "none" ends the check'),
       alone: z.enum(['nothing', 'light', 'group']).optional().describe('What stays on while everything else is dark. nothing: no light goes dark'),
