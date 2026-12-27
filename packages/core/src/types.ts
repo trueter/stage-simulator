@@ -217,7 +217,7 @@ export interface LivePlan {
   /** From the calmest to the strongest: rest, groove, lift and peak. Music that somebody listens to picks from these four. */
   levels: LiveLevel[];
   /** Named moments of the night, each on one of the levels, counted from 0. The first one also comes with a break in the music. */
-  moments: { name: string; about: string; look: LiveLook; level: number }[];
+  moments: { name: string; about: string; look: LiveLook; /** Others, which take turns with it when the music brings the moment again. */ more?: LiveLook[]; level: number }[];
   moods: LiveMood[];
   accents: Accent[];
   /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
