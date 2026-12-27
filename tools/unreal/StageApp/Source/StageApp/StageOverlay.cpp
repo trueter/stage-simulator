@@ -154,7 +154,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			SAssignNew(Notes, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 			[
-				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
+				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return Line.IsEmpty() || (bGood && Clear <= 0) ? EVisibility::Hidden : EVisibility::HitTestInvisible; }) // in the very first frame it has no words yet. Hidden keeps its place, so that what is below does not move
 				[
 					SNew(STextBlock).Font(StageStyle::Font(12)) // wrapping by itself, it would break the lines of the message before
 					.WrapTextAt_Lambda([this] { return FMath::Clamp(float(GetTickSpaceGeometry().GetLocalSize().X - (TopRow ? TopRow->GetDesiredSize().X : 0)) - 80, 200.f, 1000.f); }) // it ends before the buttons begin
