@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { patchKey } from '@stage/core'
 import type { lightList } from './light-list.ts'
-import { mayListen, parseArtnet, parseSacn, wsFrame } from './protocol.ts'
+import { isLate, mayListen, parseArtnet, parseSacn, wsFrame } from './protocol.ts'
 import type { Packet } from './protocol.ts'
 
 const PIXELS_PER_UNIVERSE = 170 // 510 channels; a pixel is never split across universes
@@ -44,15 +44,16 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
   const used = new Set(lights.map((l) => l.universe)), size = lights.reduce((n, l) => n + l.size, 0)
 
   // ---- From the network ----
-  const universes = new Map<number, { data: Buffer; at: number; sequence: number; protocol: string }>(), count = { artnet: 0, sacn: 0 }
+  const universes = new Map<number, { data: Buffer; at: number; sequence: number; protocol: string; sender: string }>(), count = { artnet: 0, sacn: 0 }
   let last = -Infinity, news = false
   function store(p: Packet | null) {
     if (!p) return
     const now = performance.now(), known = universes.get(p.universe)
-    if (known && (p.sequence || p.protocol === 'sacn') && known.sequence === p.sequence && known.protocol === p.protocol && now - known.at < 5) return // the same packet can arrive on several sockets
+    // The same packet can arrive on several sockets, and over Wi-Fi once more after newer ones. Shown again, old light flickers
+    if (known?.protocol === p.protocol && (p.protocol === 'sacn' ? known.sender === p.sender && isLate(p.sequence, known.sequence) : p.sequence && known.sequence === p.sequence && now - known.at < 5)) return
     const data = known?.data ?? Buffer.alloc(512)
     p.data.copy(data, 0, 0, Math.min(512, p.data.length))
-    universes.set(p.universe, { data, at: now, sequence: p.sequence, protocol: p.protocol })
+    universes.set(p.universe, { data, at: now, sequence: p.sequence, protocol: p.protocol, sender: p.sender })
     if (!used.has(p.universe)) return
     count[p.protocol]++; last = now; news = true
   }
