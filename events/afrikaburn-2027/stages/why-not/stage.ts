@@ -4,6 +4,7 @@ import type { BufferGeometry, Matrix4, Vector3 } from 'three'
 import * as T from 'three'
 import { at, beam, box, defineStage, merge, poly, SPIRAL_START, V } from '@stage/core'
 import type { Built, Fixture, Kit, Point2, PointOptions, PropOptions, Role, Size, Sizes, Stage, View, Zone } from '@stage/core'
+import { HEART } from '../../extras/fire-shapes.ts'
 import { drawing } from './drawing.ts'
 import { show } from './show.ts'
 
@@ -473,7 +474,12 @@ const VIEWS: Record<string, View> = {
   Sunset: { at: [9, 1.7, 19], look: [10.4, 3.2, 0], fov: 52 },
   Outside: { at: [9.5, 2.2, 15.5], look: [-.4, 2.4, .5], fov: 46 },
   'From above': { at: [0, 26, 15], look: [0, 0, 1.6], fov: 42, hide: ['Tent'], pullBack: 1.35 },
+  'Burning sky': { at: [0, 1.7, 40], look: [0, 13, 0], fov: 64 }, // these two show what extras/fire.ts adds
+  'Burning heart': { at: [HEART.at[0], 17, HEART.at[1] + 33], look: [HEART.at[0], 19.6, HEART.at[1]], fov: 85, home: [HEART.at[0], 0, HEART.at[1]] },
 }
+
+/** Those that make sense at night and show the whole stage. The Unreal app has the others behind its button More views. */
+export const VIEW_KEYS = ['Crowd', 'Under the star', 'Logo', 'DJ view', 'Flowers', 'Left container', 'Right container', 'Through the front', 'Outside']
 
 // Where people dance and stand together, and where they do not go
 const crowd = ({ laser }: Stage) => {
@@ -494,7 +500,7 @@ const crowd = ({ laser }: Stage) => {
 export type WhyNotPlan = Record<string, any>
 export default defineStage<WhyNotPlan>({
   id: 'why-not', title: 'Why Not', marker: 'Our stage', sizes: SIZES, zones: ZONES, paint: PAINT, pixelsPerMetre: s => s.ppm,
-  build, views: VIEWS, laser: true, crowd, show, drawing,
+  build, views: VIEWS, viewKeys: VIEW_KEYS, laser: true, crowd, show, drawing,
   words: { spirals: 'Flowers', poles: 'Pyramids', both: 'Flowers and pyramids', sign: 'Why Not sign', signParts: ['Inner logo', 'Outer edge'] },
   atlas: {
     tent_roof: { at: [.01, .51, .48, .48], color: '#7a2a9a' }, tent_back: { at: [.51, .51, .48, .30], color: '#b0452a' },

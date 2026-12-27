@@ -9,6 +9,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "LessMotion.h"
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -160,6 +161,11 @@ void AStageWorms::Play()
 	for (UInstancedStaticMeshComponent* Part : Moved) Part->SetVisibility(true);
 	Seek(0);
 	if (!Camera.IsValid()) return;
+	if (Stage::WantsLessMotion())
+	{
+		Camera->GoTo(First, true);
+		return;
+	}
 	const FStageView Now = Camera->Now(), Here = Now.bHigh ? First : Now; // from high above the city it would be a long way
 	bLeads = true;
 	Camera->Lead(true);
@@ -217,6 +223,7 @@ void AStageWorms::MoveCamera(double Step)
 		Next.Look.X += Aside * 400;
 		Camera->Put(LookFrom(Joining.Step(PoseOf(Next), Step, false)));
 	}
+	if (Stage::WantsLessMotion()) return; // it does not tremble either
 	const FVector Eye = Camera->Now().At / 100;
 	const double Hard = FMath::RadiansToDegrees(Herd->Trembles(Eye.X, Eye.Z, Eye.Y) * .011), Now = Herd->Seconds();
 	Camera->Tremble = Hard > 6e-4 ? FRotator(Hard * FMath::Sin(Now * 71), 0, Hard * .8 * FMath::Sin(Now * 53 + 1)) : FRotator::ZeroRotator;

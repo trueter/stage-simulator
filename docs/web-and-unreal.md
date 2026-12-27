@@ -1,0 +1,54 @@
+# Where the web page and the Unreal app differ
+
+The Why Not stage exists twice: as the [web page](../README.md#the-page), which opens anywhere, and as the [Unreal app](../tools/unreal/StageApp/README.md), which looks better and is made for working with MadMapper.
+
+**The rule: whatever is not in this document works the same in both.** The same things to do, the same words, the same keys, the same numbers. A difference that is not listed here is a mistake: repair it, or add it here with its reason.
+
+- A pull request that adds or changes something people can see or do brings it to both. If it cannot, it adds a line here.
+- When a difference is gone, its line goes too.
+- Code that both can use belongs into `packages/`, so that it exists once. Where the app needs its own copy in C++, a test compares the two.
+
+This is about Why Not. The prayer grove is only on the page.
+
+## It cannot be the same
+
+The browser or Unreal does not allow it.
+
+| What | Web page | Unreal app | Why |
+| --- | --- | --- | --- |
+| Light data over Art-Net and sACN | Needs `pnpm bridge` on the same computer, and a switch under Fixtures | Listens by itself, always | A page may not listen to the network |
+| Listening to this computer's sound | Chrome or Edge only. Asks in a sharing window every time | Listens directly. Needs Windows or macOS 14.2, and a Mac asks once | A page may not listen by itself |
+| Ableton Link | Only on a page that `pnpm dev` runs, which reads the network for it. Not on a published page | Reads it itself, always | A page may not listen to the network |
+| Keys with Control | None. The browser needs them | R speed, G log of slow frames, K agents, L one shader for all LEDs | Control and R loads a page again, for example |
+| Full screen | Some phones refuse it. The picture then fills the page | Always | The browser decides |
+| Sky, light and shadow | Drawn with three.js. LEDs get dimmer by day | Drawn with Unreal, with light that bounces. LEDs stay the same, sun and sky are stronger instead | Two engines. Tests compare the parts that both draw from the same rules |
+
+## It is meant to be different
+
+Each of the two has its own job.
+
+| What | Web page | Unreal app | Why |
+| --- | --- | --- | --- |
+| Agents (MCP) | No | [Yes](../tools/unreal/StageApp/README.md#agents), for every feature | The app is where agents test and prepare shows |
+| New versions | Always the newest that was published | Asks GitHub and can replace itself | A page needs no update |
+| Phones and fingers | Yes | No | The app runs on Mac and Windows |
+| Saving the light list, 3D model and mapping files | Setup > Files | No | Anyone with the link can get them from the page |
+| Quality of the picture | Setup > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
+| Help when it opens | Closed. H or the question mark opens it | Open | The page should show the stage first |
+| Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
+| Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |
+| Changing the sizes of the stage | Setup > Sizes | No | The app's stage is built beforehand |
+| Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |
+| Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
+| Test beat | You hear it | Silent | It is there to try the app without any sound |
+| Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
+| Cats and bunnies: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
+| Fixtures: smaller points | The chosen light shines white itself | A white line over the picture marks it, and the panel says whether light data arrives for this light | In the app a light is made of materials that all lights share. Only the app sees each universe by itself |
+| What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
+| Debug view in a small window | Leaves out the list of events | Shows everything | A phone has no room for it |
+
+## It differs today, and will be the same
+
+Nothing at the moment. On 27 December 2026 the project lead agreed to a proposal for each of the 14 differences that were left then, and they are built. What was split stands in the lists above.
+
+One of them is tied to a condition: the glow of the haze round the laser may cost the app no more than 2 frames a second on the Mac. Nobody has measured it there yet. `STAGE_SIGNAL=none STAGE_TRY="stage.LaserGlow=0" ./app.sh compare` does: without the test signal, because the laser is dark while light data arrives. If it costs more, it goes, and gets a line under "It is meant to be different".

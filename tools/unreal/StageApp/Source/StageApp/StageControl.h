@@ -64,11 +64,15 @@ private:
 	void LaserStatus(FJsonObject& Out) const;
 	void TentStatus(FJsonObject& Out) const;
 	void LooksStatus(FJsonObject& Out) const;
+	void LiveStatus(FJsonObject& Out) const;
 	void CrowdStatus(FJsonObject& Out) const;
 	void AnimalsStatus(FJsonObject& Out) const;
 	void FlightStatus(FJsonObject& Out) const;
 	void DuneStatus(FJsonObject& Out) const;
 	void FireStatus(FJsonObject& Out) const;
+	void FixtureStatus(FJsonObject& Out) const;
+	void PartsStatus(FJsonObject& Out) const;
+	void StarStatus(FJsonObject& Out) const;
 	void UpdateStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
 	bool IsPlanOpen() const;

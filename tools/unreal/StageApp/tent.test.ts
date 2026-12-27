@@ -5,11 +5,8 @@ import { channelMap, pixelMap, TENT, tentStrength, tentVideo } from '@stage/ligh
 import { lightList } from '../../bridge/light-list.ts'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 import { tentCloth } from './tent.ts'
-import { demoPlayer } from './Tests/demo-frame.ts'
+import { demoPlayer, OLD } from './Tests/demo-frame.ts'
 import { clang, numbers, program } from './Tests/processor.ts'
-
-/** Takes away what JavaScript has learnt since 2017, because the engine of Windows does not know it. */
-const OLD = `for (const [its, names] of [[Array.prototype, 'flat flatMap at findLast findLastIndex toSorted toReversed toSpliced with'], [Object, 'fromEntries hasOwn groupBy'], [String.prototype, 'at matchAll replaceAll trimStart trimEnd'], [Object.getPrototypeOf(Uint8Array.prototype), 'at findLast findLastIndex toSorted toReversed with'], [Promise, 'allSettled any withResolvers']]) for (const name of names.split(' ')) delete its[name];`
 
 test('the light demos of the app bring the video of the stage page along', async () => {
   const { built } = await lightList('afrikaburn-2027', 'why-not'), draw = await demoPlayer(channelMap(built, pixelMap(built)).size, true, OLD), { programs } = show; let bright = 0

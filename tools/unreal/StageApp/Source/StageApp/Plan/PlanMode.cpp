@@ -67,6 +67,7 @@ FStageView FPlanMode::ViewOf(const Stage::Plan::Stand& Place)
 	View.Look = There(Place.Target);
 	View.Fov = Place.Fov;
 	View.bHigh = Place.bHigh;
+	View.Home = There(Place.Home);
 	return View;
 }
 
@@ -76,7 +77,7 @@ void FPlanMode::SetOpen(bool bIt)
 	{
 		const FStageView Now = Camera->Now();
 		const auto Place = [](const FVector& P) { return Stage::Plan::Vec{P.X / 100, P.Z / 100, P.Y / 100}; }; // the drawing has metres with y up
-		Board->GoTo({Place(Now.At), Place(Now.Look), Now.Fov, Now.bHigh});
+		Board->GoTo({Place(Now.At), Place(Now.Look), Now.Fov, Now.bHigh, Place(Now.Home)});
 	}
 	// Now and not in Close, because an agent may close this and send the camera elsewhere at once. While the stage is paused, its last picture stays, so the camera does too
 	if (!bIt && bOpen && bWanted && Camera.IsValid() && Board->HasGone() && !Overlay->IsPaused()) Camera->Join(ViewOf(*Board->Standing()));

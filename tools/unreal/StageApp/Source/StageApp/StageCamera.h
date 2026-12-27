@@ -6,6 +6,7 @@
 #include "StageCamera.generated.h"
 
 struct FStageView;
+class AStageShow;
 class UCameraComponent;
 
 UCLASS()
@@ -17,6 +18,8 @@ public:
 	AStageCamera();
 	virtual void Tick(float Seconds) override;
 
+	/** Views can hide parts of the stage, which the show knows. */
+	void Begin(AStageShow* InShow);
 	/** Flies to a view, or is there at once. */
 	void GoTo(const FStageView& View, bool bAtOnce = false);
 	/** Where it is now, without a name. */
@@ -28,6 +31,8 @@ public:
 	void Put(const FStageView& View);
 	/** Is at once where a hand has moved the drawing of plan mode to. What the view hides stays hidden. */
 	void Join(const FStageView& Place);
+	/** Turns towards a place from where it stands, but no closer to it than that. What the view hides stays hidden. */
+	void LookAt(const FVector& Place, double Closest);
 	/** All in shares of the height of the window. */
 	void Turn(const FVector2D& By);
 	void Move(const FVector2D& By);
@@ -57,12 +62,12 @@ private:
 	};
 	void Take();
 	void Hide(const TArray<FString>& Names);
+	void Fly(const FStageView& View, bool bAtOnce);
 
 	FPose Goal, Shown, From;
 	double Flight = 1, FlightSeconds = 1; // Flight: 0 to 1; at 1 no flight is on
 	bool bLed = false, bShifts = false; // bShifts: the last Put was another place than the one before
-	TArray<FString> Away; // what the view hides
-	TArray<TWeakObjectPtr<AActor>> Gone;
+	TWeakObjectPtr<AStageShow> Show;
 
 	UPROPERTY() TObjectPtr<UCameraComponent> Camera;
 };

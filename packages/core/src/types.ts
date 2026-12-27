@@ -140,6 +140,8 @@ export interface View {
   pullBack?: number;
   /** At daytime, turn the clock to this hour. */
   hour?: number;
+  /** For a view far from the stage: the camera stays near this place instead of near the stage. */
+  home?: Point3;
 }
 
 export interface CrowdPlan {
@@ -174,8 +176,50 @@ export interface Program {
   plain?: boolean;
 }
 
+/** The only colours of a mood, each red, green and blue from 0 to 1: the main one, a second one beside it, and one for highlights. */
+export type Colours = [main: number[], second: number[], light: number[]]
+/** Colours that go together. They hold for a whole chapter of the music: one set for rest and breaks, one for playing on, one for the peak. */
+export interface LiveMood { name: string; about: string; rest: Colours; play: Colours; peak: Colours }
+/** What the music gives to a look. pulse: 1 on the beat and then falling, weaker while the kick is weak. swell: how full the middle and the treble are, 0 to 1. It changes over seconds, never at once. */
+export interface Feel { pulse: number; swell: number }
+/** What the laser does in a look. rate: how far its pattern moves in a beat, .25 being its usual speed. turn: degrees a beat. pulse: how much of its light comes and goes with the beat, 0 to 1. */
+export interface LiveLaser { pattern: string; beams: number; spread: number; tilt: number; rate: number; bright: number; turn?: number; pulse?: number }
+/** One picture of the whole stage for playing live: lights, tent and laser together. */
+export interface LiveLook {
+  name: string;
+  /** How much of each of the three colours one pixel gets, written into o. It doesn't know the colours, so nothing in it can change them. beat: beats since the beginning, with their fractions. */
+  f(p: any, beat: number, feel: Feel, o: number[]): void;
+  /** How strong the video on the tent is. */
+  tent: number;
+  /** Without it the laser is dark. Its colour is the second one. */
+  laser?: LiveLaser;
+  /** Its own colours, in place of those of the mood. */
+  colours?: Colours;
+}
+/** One step of energy that somebody picks while playing live. The first of its looks comes first. */
+export interface LiveLevel { name: string; /** What it is for, in a few words. */ about: string; looks: LiveLook[] }
+/** Something that comes once, on top of what shows: adds to how much of each colour a pixel gets. age: beats since it began. */
+export interface Accent { name: string; about: string; beats: number; f(p: any, age: number, o: number[]): void }
+/** How strong the bass, the middle and the treble of the music are right now, each 0 to 1 between its quiet and its loud moments. */
+export interface Sound { bass: number; mid: number; high: number }
+/** What can be played live on a stage. */
+export interface LivePlan {
+  /** From the calmest to the strongest: rest, groove, lift and peak. Music that somebody listens to picks from these four. */
+  levels: LiveLevel[];
+  /** Named moments of the night, each on one of the levels, counted from 0. The first one also comes with a break in the music. */
+  moments: { name: string; about: string; look: LiveLook; level: number }[];
+  moods: LiveMood[];
+  accents: Accent[];
+  /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
+  build(p: any, k: number): number;
+  /** Light to work and walk by: always the same, and never dark. */
+  safe: Program;
+}
+
 export interface Show {
   programs: Program[];
+  /** Without it the stage has no Play live. */
+  live?: LivePlan;
   /** The demo: a camera flight through one whole day. */
   flight?(sky: Sky): FlightPlan;
 }
@@ -231,6 +275,8 @@ export interface StageDefinition<P = any> {
   pixelsPerMetre?: number | ((sizes: Sizes) => number);
   build(kit: Kit, sizes: Sizes): Built | void;
   views?: Record<string, View>;
+  /** Names of the views on the keys 1 to 9, on the page and in the Unreal app. The first is also on 0. */
+  viewKeys?: string[];
   /** Where each mapping surface sits in the shared texture (left, bottom, width, height, 0 to 1) and its colour in the guide. */
   atlas?: Record<string, { at: [number, number, number, number]; color: string }>;
   /** Shows the laser controls. The laser itself is placed with kit.laser(). */
@@ -284,7 +330,7 @@ export interface Site {
     /** Middle of the wide picture, metres north and east. */
     centre: Point2;
   };
-  /** Clock time at which the page opens. Default: dusk at Why Not, 18.55. */
+  /** Clock time at which the page and the app open. Default: OPENS in sky.ts, dusk at Why Not. */
   opens?: number;
   /** Dry grass on the plain. */
   grass?: boolean;

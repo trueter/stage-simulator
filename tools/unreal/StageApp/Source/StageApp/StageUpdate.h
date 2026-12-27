@@ -11,12 +11,12 @@ class FStageUpdate : public TSharedFromThis<FStageUpdate>
 public:
 	~FStageUpdate();
 
-	/** Once in every frame. It waits while light data arrives, so that nothing disturbs a show. */
+	/** Once in every frame. It waits while light data arrives or somebody plays live, so that nothing disturbs a show. */
 	void Tick(bool bShowRuns);
 	/** Asks now, also if it has asked before. Without internet it stays silent, and only State() says why. */
 	void Check();
 
-	/** Whether to say it now: there is a newer one, nobody has put it off, and no light data arrives. */
+	/** Whether to say it now: there is a newer one, nobody has put it off, and no show runs. */
 	bool IsToSay() const { return !Newest.IsEmpty() && !bPutOff && !bQuiet; }
 	/** Not again until the next start. */
 	void PutOff() { bPutOff = true; }

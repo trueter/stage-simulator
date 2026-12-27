@@ -1,7 +1,7 @@
 // The Fixtures panel, for whoever patches the lights: finds a light in the list or in the picture, shows it alone, runs a pixel along it, and shows live light data.
 // All of it lies on top of the show and changes only this page. When it is over, the show is as it was.
 import { Vector3 } from 'three'
-import { channelText, outline, patchKey, pixelAddress, findFixtures } from '@stage/core'
+import { aboutLight, channelText, outline, patchKey, pixelAddress, findFixtures } from '@stage/core'
 import type { Fixture, Stage } from '@stage/core'
 import { chased } from '@stage/lights'
 import type { Check } from '@stage/lights'
@@ -25,12 +25,6 @@ export interface FixturesOptions {
 }
 const SHORT: Record<LiveState, string> = { off: 'Off', connecting: 'Connecting…', waiting: 'Waiting for light', live: 'Live', quiet: 'No new light', mismatch: 'Another patch', lost: 'No bridge' }
 const KEY = 'stage/bridge'
-
-/** What a light is, in words. */
-export function describe(f: Fixture) {
-  if (f.kind === 'line') return `${f.spiral ? 'LED spiral, centre to rim' : f.wrap ? `LED strip, ${f.wrap} turns${f.note ? '' : ' round the leg'}` : 'LED strip'}, ${f.len.toFixed(1)} m, ${f.px} pixels`
-  return f.kind === 'laser' ? `Laser, ${f.channels} channels. Its controls are in the Laser tab` : `One light, ${f.channels} channels`
-}
 
 export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, open, live: liveChanged }: FixturesOptions) {
   let selected: string | null = null, solo: 'light' | 'group' | null = null, chase = false, step = 0, shown = '', isLive = false, camera: { at: Vector3; look: Vector3; fov: number } | null = null, found: Fixture[] = []
@@ -56,8 +50,8 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
   function draw() {
     const f = chosen(); scene.mark(f); for (const r of $('rows').querySelectorAll('.row')) r.setAttribute('aria-pressed', String(r.dataset.id === selected)); $('pick').hidden = !f; shown = ''
     $('tag').hidden = !f; if (f) {
-      const b = document.createElement('b'), more = document.createElement('button'); b.textContent = f.label; more.textContent = 'Check this light'; more.onclick = open; $('tag').replaceChildren(b, `${describe(f)}. Suggested address: universe ${f.universe}, channel ${f.address}. `, more)
-      $('pk-name').textContent = f.label; $('pk-facts').innerHTML = ([['Is', describe(f)], ['Channels', channelText(f)], ['Group', f.group], ...(f.run ? [['Strip', f.run]] : [])]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); $('pk-group').textContent = `Only ${f.group}`; $('pk-chase').disabled = f.kind === 'laser'
+      const b = document.createElement('b'), more = document.createElement('button'); b.textContent = f.label; more.textContent = 'Check this light'; more.onclick = open; $('tag').replaceChildren(b, `${aboutLight(f)}. Suggested address: universe ${f.universe}, channel ${f.address}. `, more)
+      $('pk-name').textContent = f.label; $('pk-facts').innerHTML = ([['Is', aboutLight(f)], ['Channels', channelText(f)], ['Group', f.group], ...(f.run ? [['Strip', f.run]] : [])]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); $('pk-group').textContent = `Only ${f.group}`; $('pk-chase').disabled = f.kind === 'laser'
     }
     press('pk-one', solo === 'light'); press('pk-group', solo === 'group'); press('pk-chase', chase); $('pk-run').hidden = !chase; pills()
   }

@@ -36,6 +36,8 @@ AStageShow::AStageShow()
 void AStageShow::Begin(const FStageData& InData)
 {
 	Data = &InData;
+	Checks.Begin(Data->Fixtures);
+	AllParts.Begin(GetWorld(), Data->Parts);
 
 	Leds = UTexture2D::CreateTransient(Data->Wide, Data->Tall, PF_B8G8R8A8, TEXT("LEDs"));
 	Leds->SRGB = true;
@@ -97,11 +99,14 @@ void AStageShow::Begin(const FStageData& InData)
 	FFileHelper::LoadFileToString(Script, *(FPaths::ProjectContentDir() / TEXT("Data/demos.js")));
 	Player = MakeUnique<Stage::DemoPlayer>(TCHAR_TO_UTF8(*Script), Data->Size);
 	const bool bGiven = FParse::Value(FCommandLine::Get(), TEXT("StageDemo="), Demo); // a number, or "off" for the planned colours
-	Pick(!bGiven ? 0 : Demo.IsNumeric() ? FCString::Atoi(*Demo) : -1);
+	Pick(!bGiven ? 1 : // the first program, as on the page, until the overlay knows what was picked last
+		 Demo.IsNumeric() ? FCString::Atoi(*Demo) : -1);
 }
 
 void AStageShow::EndPlay(const EEndPlayReason::Type Reason)
 {
+	Sound.Reset(); // before the Player, which both call
+	Link.Reset();
 	Receiver.Reset(); // both wait for their threads
 	Player.Reset();
 	OneShader.Reset();
@@ -112,15 +117,54 @@ void AStageShow::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	if (bPaused || !Receiver) return;
+	if (bPlayed && Looks.Picks() != PatternPicks) PlayLive(false); // somebody picked a pattern, and takes over
+	Looks.Follow(bPlayed ? Playing.Bpm : 0);
 	Looks.Send(*Player);
+	bool bAgain = Checks.Tick(Seconds);
 	if (Receiver->Newest(Newest))
 	{
+		PlayLive(false);
 		if (!bLive) Player->Play(-1);
 		bLive = true;
 		bPainted = false;
-		Show(Newest);
+		bAgain = true;
 	}
-	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video)) Show(Newest);
+	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing, Hears))
+	{
+		bAgain = true;
+		Remember();
+	}
+	if (bAgain) Show(Newest);
+	for (const Stage::DemoPlayer::Event& One : Player->Events())
+	{
+		if (Happened.Num() >= 7) Happened.RemoveAt(0);
+		Happened.Add({FDateTime::Now().ToString(TEXT("%H:%M:%S")), UTF8_TO_TCHAR(One.What.c_str()), UTF8_TO_TCHAR(One.Sign.c_str()), One.bByHand});
+		Events++;
+	}
+	if (const FString Trouble = Sound ? FString(UTF8_TO_TCHAR(Sound->Problem().c_str())) : FString(); !Trouble.IsEmpty())
+	{
+		Listen(Stage::SoundFrom::Nothing);
+		SoundTrouble = FText::FromString(Trouble);
+	}
+}
+
+void AStageShow::Remember()
+{
+	if (!bPlayed || Playing.On <= 0) return;
+	const FLivePlan& Plan = Looks.Live();
+	const int32 Level = int32(Playing.Level), Moment = int32(Playing.Moment), Mood = int32(Playing.Mood);
+	const FString Name = Playing.Safe > 0 ? FString(TEXT("Safe light")) : Plan.Moments.IsValidIndex(Moment) ? Plan.Moments[Moment].Name.ToString() : Plan.Levels.IsValidIndex(Level) ? Plan.Levels[Level].Name.ToString() : FString();
+	if (Story.IsEmpty() || Story.Last().Name != Name || Story.Last().Mood != Mood)
+	{
+		if (Story.Num() >= 60) Story.RemoveAt(0);
+		FChapter Next;
+		Next.At = FPlatformTime::Seconds();
+		Next.Name = Name;
+		Next.Mood = Mood;
+		Story.Add(MoveTemp(Next));
+	}
+	for (int32 I = 0; I < 3; I++) Story.Last().Colours[I] = FLinearColor::FromSRGBColor(FLinearColor(Playing.Colours[I][0], Playing.Colours[I][1], Playing.Colours[I][2]).ToFColor(false)); // the first frame may not have them yet
+	if (Playing.Building > 0) Story.Last().bBuild = true;
 }
 
 const TArray<FText>& AStageShow::Demos()
@@ -130,8 +174,79 @@ const TArray<FText>& AStageShow::Demos()
 	return DemoNames;
 }
 
+void AStageShow::PlayLive(bool bOn)
+{
+	if (bOn == bPlayed || !Player) return;
+	bPlayed = bOn;
+	Playing.On = 0; // until the first frame of it arrives
+	Story.Reset();
+	Player->PlayLive(bOn);
+	if (!bOn)
+	{
+		UseLink(false);
+		return Listen(Stage::SoundFrom::Nothing);
+	}
+	Picking++; // the demo flight sees that and ends
+	PatternPicks = Looks.Picks();
+	bLive = bPainted = false;
+	if (Choice < 0) Choice = 0; // what comes back when it is over
+	Player->Play(bPaused ? -1 : Choice);
+}
+
+void AStageShow::Listen(Stage::SoundFrom From)
+{
+	if (!Player) return;
+	Sound.Reset();
+	SoundTrouble = FText();
+	Source = From;
+	if (From != Stage::SoundFrom::Nothing) PlayLive(true);
+	Player->ListenTo(From);
+	if (From == Stage::SoundFrom::Computer || From == Stage::SoundFrom::Microphone)
+		Sound = MakeUnique<Stage::SoundIn>(From, [To = Player.Get()](const float* Samples, size_t Count, double Rate) { To->Hear(Samples, Count, Rate); });
+}
+
+void AStageShow::UseLink(bool bOn)
+{
+	if (!Player || bOn == UsesLink()) return;
+	Link.Reset();
+	Player->UseLink(bOn);
+	if (!bOn) return;
+	if (!bPlayed) Press(Stage::Press::Level, FMath::Min(1, Looks.Live().Levels.Num() - 1)); // as the button that begins to play
+	Link = MakeUnique<Stage::LinkIn>([To = Player.Get()](const Stage::LinkNow& Says) { To->TellLink(Says); });
+}
+
+FText AStageShow::LinkSays(bool& bWrong) const
+{
+	const FString Trouble = Link ? FString(UTF8_TO_TCHAR(Link->Problem().c_str())) : FString();
+	bWrong = !Trouble.IsEmpty();
+	if (bWrong) return FText::FromString(Trouble);
+	if (!Link) return LOCTEXT("NoLink", "Takes the exact beat from rekordbox, Ableton Live and other music programs."); // as in listen.ts, which only speaks while somebody plays
+	return Hears.LinkWords[0] ? FText::FromString(UTF8_TO_TCHAR(Hears.LinkWords)) : FText();
+}
+
+FText AStageShow::SoundSays(bool& bWrong) const
+{
+	bWrong = !SoundTrouble.IsEmpty();
+	if (bWrong) return SoundTrouble;
+	if (Source == Stage::SoundFrom::Nothing) return LOCTEXT("Deaf", "The lights only follow your taps and buttons until you pick what to listen to.");
+	bWrong = Hears.Trouble > 0;
+	const FText Words = Hears.Words[0] ? FText::FromString(UTF8_TO_TCHAR(Hears.Words)) : LOCTEXT("SoundSoon", "Waiting for the sound.");
+#if PLATFORM_MAC
+	if (Hears.Trouble > 1) return FText::Format(LOCTEXT("SoundShut", "{0} macOS also has to allow it, in System Settings under Privacy & Security > {1}."), Words, Source == Stage::SoundFrom::Computer ? LOCTEXT("SoundShutAll", "Screen & System Audio Recording") : LOCTEXT("SoundShutMic", "Microphone"));
+#endif
+	return Words;
+}
+
+void AStageShow::Press(Stage::Press What, double Value)
+{
+	if (!Player) return;
+	if (What != Stage::Press::Tap && What != Stage::Press::Bpm && What != Stage::Press::Times && What != Stage::Press::Auto && What != Stage::Press::Follow) PlayLive(true);
+	Player->Give(What, Value);
+}
+
 void AStageShow::Pick(int32 Demo)
 {
+	PlayLive(false);
 	Choice = Demo;
 	Picking++;
 	bLive = bPainted = false;
@@ -166,9 +281,49 @@ void AStageShow::Pause(bool bOn)
 	if (Player && !bLive) Player->Play(bOn ? -1 : Choice);
 }
 
-void AStageShow::Show(const std::vector<uint8_t>& Frame)
+FText AStageShow::DataSays() const
+{
+	const Stage::Fixture* Its = Checks.Its();
+	if (!Its || !Receiver) return FText();
+	if (!IsDataArriving()) return LOCTEXT("NoData", "None arrives now.");
+	FString Missing;
+	int32 Gone = 0;
+	for (const Stage::ChannelsOf& One : Its->At)
+	{
+		if (Receiver->Arrives(One.Universe)) continue;
+		Missing += (Gone++ ? TEXT(", ") : TEXT("")) + FString::FromInt(One.Universe);
+	}
+	if (!Gone) return LOCTEXT("ItsData", "Arrives for this light.");
+	return FText::Format(Gone == int32(Its->At.size()) ? LOCTEXT("OthersData", "Arrives, but not for this light. Missing: universe {0}.") : LOCTEXT("PartData", "Arrives for a part of it. Missing: universe {0}."), FText::FromString(Missing));
+}
+
+FText AStageShow::ChaseSays() const
+{
+	const Stage::LightCheck::Place Now = Checks.Now();
+	if (Now.Light < 0) return FText();
+	const Stage::Fixture& Its = Data->Fixtures[size_t(Now.Light)];
+	const FString Where = FString::Printf(TEXT("ixel %d of %d: universe %d, channels %d to %d"), Now.Pixel + 1, Its.Pixels, Now.Universe, Now.Channel, Now.Channel + 2);
+	return FText::FromString(Checks.ShownAlone() == Stage::LightCheck::Alone::Group ? FString(UTF8_TO_TCHAR(Its.Name.c_str())) + TEXT(", p") + Where : TEXT("P") + Where);
+}
+
+FText AStageShow::CheckSays() const
+{
+	if (!Checks.IsOn()) return FText();
+	const Stage::Fixture* Its = Checks.Its();
+	const FText What = FText::FromString(UTF8_TO_TCHAR((Checks.ShownAlone() == Stage::LightCheck::Alone::Group ? Its->Group : Its->Name).c_str()));
+	return FText::Format(Checks.IsChasing() ? LOCTEXT("Chases", "Pixel chase: {0}") : LOCTEXT("Alone", "Only: {0}"), What);
+}
+
+void AStageShow::Show(const std::vector<uint8_t>& Plain)
 {
 	const double Began = FPlatformTime::Seconds();
+	bChecked = Checks.IsOn();
+	if (bChecked)
+	{
+		Checked = Plain;
+		Checks.Apply(Checked);
+	}
+	const std::vector<uint8_t>& Frame = bChecked ? Checked : Plain;
 	const int32 Pitch = Data->Wide * 4;
 	uint8* Picture = static_cast<uint8*>(FMemory::MallocZeroed(Pitch * Data->Tall));
 	for (const FStageDots& D : Data->Dots)
@@ -223,6 +378,7 @@ double AStageShow::TakeLightMs()
 FString AStageShow::LightName()
 {
 	if (bLive) return TEXT("light data");
+	if (bPlayed) return FString(TEXT("played live"));
 	const int32 Shows = Player && Choice >= 0 ? Player->Showing() : -1;
 	return Demos().IsValidIndex(Shows) ? TEXT("demo ") + Demos()[Shows].ToString() : bPainted ? TEXT("colours of an agent") : TEXT("still");
 }
@@ -232,6 +388,7 @@ FString AStageShow::Shader() const { return OneShader ? OneShader->About() : FSt
 FText AStageShow::LookNote() const
 {
 	if (IsDataArriving()) return LOCTEXT("LookLive", "Live light data runs the lights now. This is for the light demos");
+	if (bPlayed) return LOCTEXT("LookPlayed", "Somebody plays live, with the patterns of the programs. Pick one to take over");
 	if (Looks.IsLed()) return LOCTEXT("LookLed", "The demo flight runs the patterns. Pick one to take over");
 	return Choice < 0 ? LOCTEXT("LookIdle", "No light demo plays now. N plays one") : FText();
 }
@@ -249,6 +406,7 @@ FText AStageShow::Status(bool& bGood)
 		if (!Wrong.IsEmpty()) return FText::Format(LOCTEXT("DemoProblem", "The light demos cannot play. {0}"), FText::FromString(Wrong));
 		const int32 Shows = Player ? Player->Showing() : -1;
 		bGood = true;
+		if (bPlayed) return LOCTEXT("Played", "Played live. Light data from MadMapper takes over when it arrives.");
 		return Demos().IsValidIndex(Shows) ? FText::Format(LOCTEXT("Demo", "Demo: {0}. Light data from MadMapper takes over when it arrives."), Demos()[Shows]) : LOCTEXT("DemoSoon", "The light demo starts.");
 	}
 	if (bPainted) return LOCTEXT("Painted", "An agent chose these colours. N plays a demo, and light data takes over when it arrives.");

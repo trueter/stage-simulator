@@ -1,13 +1,11 @@
 // The sky for the app: sun, moon, stars, mountains and daylight, worked out once with the code of the stage page. app.ts writes it to Content/Data/sky.json.
-import { createSky, daylight, frame, GALAXY, starList } from '@stage/core'
+import { createSky, daylight, frame, GALAXY, OPENS, starList } from '@stage/core'
 import type { Sky } from '@stage/core'
 import { galaxyTexture, noiseTexture } from '@stage/renderer/textures'
 import { findStage } from '@tools/events'
 
 /** One row for every minute of the day. */
 const ROWS = 1440
-/** When the app opens, unless the event says something else: late enough for the LEDs to be the brightest there is. The page opens at dusk instead. */
-const OPENS = 23
 /** Degrees between two points of a mountain's outline. */
 const STEP = .16
 /** The page puts the ranges on rings of these sizes, in metres, one behind the other. */

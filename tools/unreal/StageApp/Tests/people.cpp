@@ -48,6 +48,8 @@ int main(int Count, char** Words)
 	Table.V = Read<float>("table");
 	const std::vector<float> Corners = Read<float>("corners");
 	const int People = int(Table.V.size()) / Wide / 4;
+	auto Worn = Table; // the app has what somebody wears where the page has light
+	for (int P = 0; P < People; P++) Worn.V[(P * Wide + 11) * 4] = Table.V[(P * Wide + 11) * 4 + 1];
 	double Most[4] = {};
 	const auto Off = [&](int I, float3 A, float3 B) { Most[I] = std::max(Most[I], double(length(A - B))); };
 	for (int P = 0; P < People; P++)
@@ -65,7 +67,7 @@ int main(int Count, char** Words)
 			Off(0, Ours.At, PageAt);
 			Off(1, Ours.Faces, PageFaces);
 			Off(2, CrowdPaint(Table, float(P), C[7]), Page::vCol);
-			Off(3, CrowdLamp(Table, float(P), C[7], C[9], Page::uShow), Page::vLamp);
+			Off(3, CrowdLamp(Table, float(P), C[7], C[9], Page::uShow) + CrowdGlow(Worn, float(P), At, MakeFloat2(C[6], C[7])), Page::vLamp);
 		}
 	std::printf("%.3g %.3g %.3g %.3g %zu\n", Most[0], Most[1], Most[2], Most[3], Corners.size() / 10);
 	for (int Wear = 0; Wear < 24; Wear++) // the first person wears one thing at a time

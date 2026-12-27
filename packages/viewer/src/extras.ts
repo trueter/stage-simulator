@@ -28,6 +28,8 @@ export interface Page {
 export interface Extra {
   /** Anything else, for the browser's console and tests. */
   [name: string]: unknown;
+  /** Rows for the help: a key and what it does. The digits are free for a stage without `viewKeys`. */
+  keys?: [string, string][];
   /** The stage has been built, or built again with other sizes. */
   built?(stage: Stage): void;
   /** Before each frame. While the demo is paused, no time passes: dt is 0. */

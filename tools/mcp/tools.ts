@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server'
 import { channelText, findFixtures, readings } from '@stage/core'
 import type { Fixture } from '@stage/core'
-import { LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TENT_RANGE } from '@stage/lights'
+import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
 import { ask, Closed, start } from './app.ts'
@@ -36,6 +36,13 @@ export function colourRuns(st: Built, colours: Colouring[]) {
   }
   if (!count) throw new Error('These lights have fewer pixels than that.')
   return { runs, size, count }
+}
+
+/** The one light that an id or a search means. */
+export function oneLight(st: Built, text: string): Fixture {
+  const found = st.fixtures.filter(f => f.id === text.trim()), all = found.length ? found : lightsFor(st, text)
+  if (all.length !== 1) throw new Error(all.length ? `${all.length} lights fit "${text}", such as ${all.slice(0, 5).map(f => f.id).join(', ')}. Name one by its id.` : `No light fits "${text}". find_lights shows what there is.`)
+  return all[0]
 }
 
 /** The points of a light, or a place as it is. */
@@ -114,7 +121,7 @@ export function addTools(server: McpServer) {
     if (!name || !why) throw new Error('Say who you are and why the app has to restart.')
     const { over, text } = await restart({ name, why }, 50_000); return { ...say(text), isError: over === 'failed' }
   }))
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, video on the tent, people, animals, demo flight, sandworms, fire, whether there is a newer version, whether an agent asks for a restart, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, playing live, video on the tent, people, animals, demo flight, sandworms, fire, whether there is a newer version, whether an agent asks for a restart, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))))
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',
@@ -148,13 +155,31 @@ export function addTools(server: McpServer) {
     if (name !== undefined) await ask('demo', { name }); return say(brightness === undefined ? 'Done.' : await ask('tent', { brightness }))
   }))
   server.registerTool('set_light_settings', {
-    description: 'Changes how all light demos look in the app: brightness, speed, the pattern that runs along the wire of the flowers and of the pyramid legs, and the pattern of the Why Not sign. They count for every demo until someone changes them, but not for live light data. During the demo flight only the brightness counts; a new pattern or direction ends the flight. Ends a pause or plan mode. What is left out stays as it is. Put back what you changed: everything 1, in_turn 0.5, all patterns "With the program", logo clockwise, edge not. This only changes the picture: nothing is sent to real lights.',
+    description: 'Changes how all light demos look in the app: brightness, speed, the pattern that runs along the wire of the flowers and of the pyramid legs, and the pattern of the Why Not sign. They count for every demo until someone changes them, but not for live light data. During the demo flight only the brightness counts; a new pattern or direction ends the flight, and also playing live. Ends a pause or plan mode. What is left out stays as it is. Put back what you changed: everything 1, in_turn 0.5, all patterns "With the program", logo clockwise, edge not, flashes 3. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({
       brightness: lightNumber('bright', 'Of all LEDs of the stage. 1 is full. The laser, the video on the tent and what people wear stay as they are'), speed: lightNumber('speed', 'Of everything that moves with the lights, also the laser, the mirror balls, the video on the tent and the dancers. 1 is usual, 0 stands still'),
       flowers: z.enum(PATTERN_MODES).optional(), pyramids: z.enum(PATTERN_MODES).optional(), wire_speed: lightNumber('wires', 'How fast the patterns of flowers and pyramids run'), in_turn: lightNumber('turn', 'How far each flower and each leg is behind the one before. 0 runs all of them together'),
       logo: z.enum(SIGN_MODES).optional().describe('The inner part of the sign'), edge: z.enum(SIGN_MODES).optional().describe('Its outer edge'), logo_clockwise: z.boolean().optional(), edge_clockwise: z.boolean().optional(), sign_speed: lightNumber('sign', 'How fast the patterns of the sign run'),
+      flashes: z.number().int().min(FLASHES.min).max(FLASHES.max).optional().describe('The most flashes in a second that any part of the stage may have, whatever a light demo does. It cannot be turned off. The laser, the fires and live light data are not limited'),
     }), annotations: CHANGES,
   }, ({ wire_speed: wireSpeed, in_turn: inTurn, logo_clockwise: logoClockwise, edge_clockwise: edgeClockwise, sign_speed: signSpeed, ...input }) => answer(async () => say(await ask('looks', { ...input, wireSpeed, inTurn, logoClockwise, edgeClockwise, signSpeed }))))
+  server.registerTool('play_live', {
+    description: 'Plays the lights of the app live, to the beat of music, like somebody at a light desk, or lets them listen to music and follow it by themselves. get_status lists the levels with their looks, the moments and the accents under playLive. A level is how strong the light is; its looks are made for playing live and not in the list of light demos. The beat moves how bright the light is, never its colour: three colours hold until colours names another set, or on their own for minutes. The show also runs the laser, in the same colours and dark in calm parts, until set_laser changes it. build gathers the light in the legs of the pyramid over 16 beats and waits, drop lets it go at the highest level. With listen the app finds tempo and the chapters of a song (rest, groove, lift, peak, break) by itself and moves lights with bass, middle and treble; get_status says under playLive.listening what arrives and why the lights changed last, and under chaptersSoFar how long each chapter lasted, and under laser what the beams show now (shows, showsColour). A level, look or moment holds until follow true. Begins with the first thing that changes the light, and ends the demo flight, a pause or plan mode. play false, a light demo, a new pattern or light data from outside end it. This only changes the picture: nothing is sent to real lights.',
+    inputSchema: z.object({
+      play: z.boolean().optional().describe('true begins on the second level, false goes back to the light demo from before'),
+      level: z.string().optional(), look: z.string().optional().describe('One of the looks of a level, such as "Lanterns"'), colours: z.string().optional().describe('One of setsOfColours, such as "Ocean". It holds until another is named, or until change_looks or follow is set to true'), moment: z.string().optional().describe('A named moment, such as "Sunrise"'), accent: z.string().optional().describe('Comes once on top of the look, such as "Pulse"'),
+      build: z.boolean().optional().describe('false calls it off'), drop: z.literal(true).optional(), safe: z.boolean().optional().describe('Steady light to walk and work by, and nothing else. false goes back to what was there'),
+      tempo: z.number().min(TEMPO.min).max(TEMPO.max).optional().describe(`Beats a minute, ${TEMPO.opens} until somebody sets it`), times: z.union([z.literal(.5), z.literal(2)]).optional().describe('Half or twice the tempo'),
+      tap: z.literal(true).optional().describe('One tap on the beat, now. A single one sets where the bar begins, three or more in a row set the tempo'), change_looks: z.boolean().optional().describe('The look changes by itself every 128 beats, on the same level'),
+      listen: z.enum(['computer', 'microphone', 'test beat', 'nothing']).optional().describe('computer: what this computer plays. microphone: only if the person wants it. The system may ask the person to allow either. test beat: a made-up song that nobody hears, to try it out; it finds the beat after about ten seconds. Nothing is saved or sent. nothing ends it, and the lights go on with the last beat'),
+      link: z.boolean().optional().describe('true: tempo and beat come from the music programs that share them over Ableton Link, such as rekordbox, beside any sound that the app listens to. tempo and times then do nothing, and a tap only says where the bar begins. The app only reads Link and never changes the tempo there. get_status says under playLive.abletonLink whether a program was found'),
+      follow: z.boolean().optional().describe('true: the music picks the level, the break, build and drop, and new colours in a quiet part after some minutes. false: they stay'), debug_view: z.boolean().optional().describe('Shows or hides the view of what the app hears and what the lights do, at the left of the window. Pictures show it with the buttons'),
+    }), annotations: { ...CHANGES, idempotentHint: false },
+  }, ({ change_looks: changeLooks, debug_view: debug, ...input }) => answer(async () => {
+    if (!Object.values({ ...input, changeLooks, debug }).some(v => v !== undefined)) throw new Error('Say what to play. get_status lists the levels, looks, moments and accents')
+    await ask('live', { ...input, changeLooks, debug }); await new Promise(r => setTimeout(r, 250)) // the light answers a few frames later
+    return say((await ask('status')).playLive ?? 'Done.')
+  }))
   server.registerTool('demo_flight', {
     description: 'Runs the demo flight: one whole day in about three and a half minutes without a cut, with the camera, the time of day, a light demo and a laser pattern for each part, which get_status lists. Ends a pause or plan mode. Meanwhile set_camera takes only the camera, set_laser only the laser, and play_demo, a new time of day or a new pattern from set_light_settings end the flight. For a picture of one place: play, second and still, then take_picture without a view. What is left out stays as it is.',
     inputSchema: z.object({
@@ -171,8 +196,8 @@ export function addTools(server: McpServer) {
     inputSchema: z.object({ symbols: z.boolean().optional().describe('The four in the sky'), heart: z.boolean().optional().describe('false takes its wood away too') }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('fire', input))))
   server.registerTool('look_for_update', {
-    description: 'Lets the app ask GitHub whether there is a newer release than itself. The answer takes a moment: get_status has it under newVersion, with the addresses of the file and of the page that says what is new. The app also asks by itself when it starts. If there is one, the app shows a message with buttons, but not while light data arrives. Nothing is downloaded or changed without go. An agent cannot open the browser with this, so give the person the address.',
-    inputSchema: z.object({ hide: z.boolean().optional().describe('true only takes the message away until the next start, and does not ask'), go: z.boolean().optional().describe('Only if the person wants the update, and newVersion says canReplaceItself: the first time it loads the new version, which get_status follows, and once that is done, it closes the app and starts the new one. Not while light data arrives') }), annotations: CHANGES,
+    description: 'Lets the app ask GitHub whether there is a newer release than itself. The answer takes a moment: get_status has it under newVersion, with the addresses of the file and of the page that says what is new. The app also asks by itself when it starts. If there is one, the app shows a message with buttons, but not while light data arrives or somebody plays live. Nothing is downloaded or changed without go. An agent cannot open the browser with this, so give the person the address.',
+    inputSchema: z.object({ hide: z.boolean().optional().describe('true only takes the message away until the next start, and does not ask'), go: z.boolean().optional().describe('Only if the person wants the update, and newVersion says canReplaceItself: the first time it loads the new version, which get_status follows, and once that is done, it closes the app and starts the new one. Not while light data arrives or somebody plays live') }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('update', input))))
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
@@ -190,7 +215,7 @@ export function addTools(server: McpServer) {
     inputSchema: z.object({ percent: z.number().min(0).max(100).describe('Of those that would be out at this time of day') }), annotations: CHANGES,
   }, ({ percent }) => answer(async () => say(await ask('animals', { share: percent / 100 }))))
   server.registerTool('set_laser', {
-    description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives. This only changes the picture: nothing is sent to a real laser.',
+    description: 'Changes the laser in the app: on or off, its pattern, its colour and how it moves. Ends a pause or plan mode. What is left out stays as it is. It is dark while live light data arrives and while play_live shows the safe light. While somebody plays live, the show runs it: on and brightness still count, and anything else takes the laser away from the show until that ends. This only changes the picture: nothing is sent to a real laser.',
     inputSchema: z.object({
       on: z.boolean().optional(), pattern: z.string().optional().describe('One of the patterns that get_status lists, such as "Cone"'), colour: z.string().optional().describe('One of the colours that get_status lists, such as "Rainbow"'),
       beams: laserNumber('beams', 'How many. Liquid sky and Tunnel are one sheet of light and take no notice'), spread: laserNumber('spread', 'Degrees from the first beam to the last'), tilt: laserNumber('tilt', 'Degrees up, or down if negative'), rotation: laserNumber('turn', 'Degrees a second that the pattern turns round its middle: clockwise as the audience sees it, the other way round if negative, 0 is off. Until somebody sets it, Cone and Cross turn and the others do not'),
@@ -210,6 +235,23 @@ export function addTools(server: McpServer) {
   }, ({ colours, others_off }) => answer(async () => {
     const { runs, size, count } = colourRuns(await stage(), colours); await ask('colours', { runs, size, keep: !others_off }); return say(`${count} lights have a new colour.`)
   }))
+  server.registerTool('check_light', {
+    description: 'Chooses one light in the app, as the panel Fixtures does, to check the patch: shows it alone, runs a white pixel along it, turns the camera to it, and says whether light data arrives for its universes. A line marks it in the window, which take_picture shows only with the buttons. Give no light to change the check of the one that is chosen. The check lies on top of the demo or the light data until light is "none". This only changes the picture: nothing is sent to real lights.',
+    inputSchema: z.object({
+      light: z.string().optional().describe('The id of a light, or words that fit only one, as for find_lights. "none" ends the check'),
+      alone: z.enum(['nothing', 'light', 'group']).optional().describe('What stays on while everything else is dark. nothing: no light goes dark'),
+      chase: z.boolean().optional().describe('Runs one white pixel along the light, or along its group while that shows alone'), pixels_per_second: z.number().min(CHASE.min).max(CHASE.max).optional().describe(`How fast it runs, ${CHASE.usual} at first`),
+      look: z.boolean().optional().describe('Turns the camera to it from where it stands'),
+    }).refine(o => Object.values(o).some(v => v !== undefined), 'Say what to check'), annotations: CHANGES,
+  }, ({ light, alone, chase, pixels_per_second: pace, look }) => answer(async () => say(await ask('fixture', { light: light === undefined ? undefined : light.trim().toLowerCase() === 'none' ? '' : oneLight(await stage(), light).id, alone, chase, pace, look }))))
+  server.registerTool('mark_favourite', {
+    description: 'Marks a view or a light demo of the app as a favourite, or takes the mark away. Favourites come first in the list of buttons the next time it opens, and stay when the app opens again. They belong to the person at the computer: change them only when asked to. get_status lists them.',
+    inputSchema: z.object({ view: z.string().optional().describe('Name of a view'), demo: z.string().optional().describe('Name of a light demo'), on: z.boolean().default(true).describe('false: no longer a favourite') }).refine(o => o.view || o.demo, 'Name a view or a light demo'), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('favourite', input))))
+  server.registerTool('show_parts', {
+    description: 'Hides parts of the stage in the app, or shows them again: people, trees, tent, containers and so on, by the names under "parts" in get_status. Hidden LEDs still light what is round them. A view can hide a part itself, such as the tent from above, and shows it again when the camera goes to another view.',
+    inputSchema: z.object({ show: z.array(z.string()).optional().describe('Names of parts, or ["all"]'), hide: z.array(z.string()).optional().describe('Names of parts, or ["all"]. Goes over show: show ["all"] and hide ["Tent"] hides only the tent') }).refine(o => o.show?.length || o.hide?.length, 'Name a part to show or to hide'), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('parts', input))))
   server.registerTool('pause', { description: 'Pauses the scene, so that the graphics chip has nothing to do, or goes on.', inputSchema: z.object({ on: z.boolean().describe('true pauses, false goes on') }), annotations: CHANGES },
     input => answer(async () => { await ask('pause', input); return say(input.on ? 'Paused.' : 'Goes on.') }))
   server.registerTool('log_slow_frames', {

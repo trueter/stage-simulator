@@ -32,7 +32,7 @@ test('the light demos run at the speed that people choose', { skip: !clang && 'n
 })
 
 test('the app opens with the light settings of the page', async () => {
-  const { places, ways, wirePatterns, signPatterns, ranges } = await looksData(), code = fs.readFileSync(new URL('Source/StageApp/LightLook.h', import.meta.url), 'utf8'), script = fs.readFileSync(new URL('Source/StageApp/DemoScript.h', import.meta.url), 'utf8')
+  const { places, ways, wirePatterns, signPatterns, ranges } = await looksData(), code = fs.readFileSync(new URL('Source/StageApp/LightLook.h', import.meta.url), 'utf8'), script = fs.readFileSync(new URL('Source/StageApp/DemoScript.h', import.meta.url), 'utf8').split('struct Choices')[1]
   const inside = (name: string) => code.match(new RegExp(`enum class ${name} : uint8 \\{ (.*) \\}`))![1].split(', ').length; assert.equal(places.length, inside('ELightPlace')); assert.equal(Object.keys(ranges).length, inside('ELightPart')); assert.equal(new Set(places).size, places.length)
   assert.equal(wirePatterns[0], signPatterns[0]); for (const { min, max, opens } of Object.values(LIGHT_RANGES)) assert.ok(min <= opens && opens <= max)
   // During the demo flight the app sends what DemoScript.h begins with, and the page what it has here

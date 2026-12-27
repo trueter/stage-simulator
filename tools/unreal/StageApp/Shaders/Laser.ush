@@ -1,6 +1,8 @@
 // The laser in the dust: single beams, sheets of light, and the spots where beams land. As laser-shader.ts of the page.
 // Knows nothing about Unreal, so Tests/laser.cpp runs it on the processor and laser.test.ts compares it with the page.
 // Places are as on the page: metres, x to the audience's right, y up, z towards the audience.
+// Whoever includes this has to bring the page's noise, 0 to 1:
+//   float LaserNoise(float2 At)
 #pragma once
 
 float LaserStep(float From, float To, float At)
@@ -46,3 +48,16 @@ float3 LaserSheet(float3 Colour, float3 At, float3 From, float3 Eye, float Time)
 
 /** A spot where a beam ends. Off: 0 in its middle, 1 at its edge. */
 float LaserSpot(float Off) { return Off < .3f ? 1 - Off * (.4f / .3f) : max(0.f, .6f * (1 - Off) / .7f); }
+
+/** The glow round the laser in the haze, from the eye to what it looks at there. As haze.ts of the page, with one light instead of eight. */
+float LaserHaze(float3 Eye, float3 At, float3 From, float Time)
+{
+	const float3 Whole = At - Eye;
+	const float Far = max(length(Whole), 1e-3f), L = min(Far, 40.f);
+	const float3 Way = Whole / Far, Off = Eye - From;
+	const float B = dot(Way, Off), H = sqrt(max(dot(Off, Off) - B * B, 0.f) + .25f);
+	const float3 Near = Eye + Way * min(L, 3.5f), Later = Eye + Way * min(L, 9.f);
+	const float N = LaserNoise(float2(Near.x + Near.z * .6f, Near.y * 1.5f + Near.z * .3f) * .045f + float2(Time * .008f, Time * .002f)) * .5f
+		+ LaserNoise(float2(Later.x + Later.z * .5f, Later.y * 1.6f - Later.z * .4f) * .03f - float2(Time * .005f, 0)) * .5f; // it makes the dust drift in clouds
+	return atan2(L * H, H * H + B * (L + B)) / (H * (1 + .45f * H)) * (.35f + 2.1f * N * N);
+}
