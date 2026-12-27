@@ -14,6 +14,7 @@ static const FLinearColor Ink = FLinearColor::FromSRGBColor(FColor(0xff, 0xea, 0
 static const FLinearColor SignColour = FLinearColor::FromSRGBColor(FColor(0xff, 0x7a, 0x2e)), SignInk = FLinearColor::FromSRGBColor(FColor(0x25, 0x0c, 0x02));
 
 static constexpr float DialWide = 62, Aside = 20, FromBelow = 84; // units of the window. The views are below it, and the box about agents is on its right
+static constexpr float ChosenRing = 14; // units of the window
 static constexpr float SignWide = .19f, SignHigh = .058f, SignTip = .05f, SignFont = .03f; // shares of the height of the window
 
 static void WriteAround(const FString& Text, const FSlateFontInfo& Font, const FVector2f& Middle, const FLinearColor& Colour, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer)
@@ -32,6 +33,8 @@ static void Arrow(const FVector2f& Tip, const FVector2f& Left, const FVector2f& 
 void SStageMarks::Construct(const FArguments& Args, const FString& InSign, AStageCamera* InCamera, AStageSky* InSky)
 {
 	Clear = Args._Clear;
+	Light = Args._Light;
+	Runs = Args._Runs;
 	Words = InSign;
 	Camera = InCamera;
 	Sky = InSky;
@@ -46,10 +49,37 @@ void SStageMarks::Construct(const FArguments& Args, const FString& InSign, AStag
 int32 SStageMarks::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
 {
 	if (!Camera.IsValid() || !Sky.IsValid()) return Layer;
+	if (const TArray<FVector>* Corners = Light.Get(nullptr)) Chosen(*Corners, Geometry, Out, Layer);
 	if (Sky->High() > .5f) Sign(Geometry, Out, Layer);
 	const float Opacity = Clear.Get(1);
 	if (Opacity > 0) Compass(Geometry, Out, Layer + 3, Opacity);
 	return Layer + 6;
+}
+
+/** A white line along a strip, or a ring round a single light. They show through everything in front of them. */
+void SStageMarks::Chosen(const TArray<FVector>& Corners, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const
+{
+	const FVector2f Window(Geometry.GetLocalSize());
+	const bool bFaint = Runs.Get(false) && Corners.Num() > 1;
+	TArray<FVector2f> Line;
+	const auto Draw = [&]
+	{
+		if (Line.Num() > 1) FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Line, ESlateDrawEffect::None, FLinearColor(1, 1, 1, bFaint ? .25f : .85f), true, bFaint ? 1.f : 3.f);
+		Line.Reset();
+	};
+	for (const FVector& Corner : Corners)
+	{
+		FVector2D There;
+		if (Camera->Sees(Corner, There)) Line.Add(Window / 2 + FVector2f(There) * Window.Y);
+		else Draw(); // the rest is behind the camera
+	}
+	if (Corners.Num() == 1 && Line.Num() == 1)
+	{
+		const FVector2f Middle = Line[0];
+		Line.Reset();
+		for (int32 I = 0; I <= 24; I++) Line.Add(Middle + FVector2f(FMath::Cos(I * UE_TWO_PI / 24), FMath::Sin(I * UE_TWO_PI / 24)) * ChosenRing);
+	}
+	Draw();
 }
 
 /** The top is where the camera looks. */

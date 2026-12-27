@@ -1,0 +1,22 @@
+// What somebody picked last, kept until the app opens again, as the page keeps it in the browser: the view, the light demo, the most flashes in a second and the favourites.
+#pragma once
+
+#include "CoreMinimal.h"
+
+class FLastPicked
+{
+public:
+	static constexpr const TCHAR* View = TEXT("View");
+	static constexpr const TCHAR* Demo = TEXT("Demo");
+	static constexpr const TCHAR* Flashes = TEXT("Flashes");
+	/** Names with a line between them. */
+	static constexpr const TCHAR* ViewStars = TEXT("FavouriteViews");
+	static constexpr const TCHAR* DemoStars = TEXT("FavouriteDemos");
+
+	/** Empty if nobody has picked anything, and in a test, which always begins the same way. */
+	static FString Read(const TCHAR* What);
+	/** Whether this run makes the pictures of a test. */
+	static bool IsATest();
+	/** Does nothing in a test. */
+	static void Keep(const TCHAR* What, const FString& Value);
+};

@@ -10,6 +10,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "FirePass.h"
+#include "LessMotion.h"
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -129,7 +130,7 @@ void AStageFire::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Pass || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	Passed = FMath::Fmod(Passed + Seconds, Again);
+	if (!Stage::WantsLessMotion()) Passed = FMath::Fmod(Passed + Seconds, Again);
 	if (Wood->IsVisible() != bHeart) Wood->SetVisibility(bHeart);
 	if (Shine->IsVisible() != bHeart) Shine->SetVisibility(bHeart);
 

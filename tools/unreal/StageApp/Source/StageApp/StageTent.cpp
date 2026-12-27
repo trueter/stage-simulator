@@ -94,6 +94,7 @@ void AStageTent::SetBright(double Value) { Wanted = FMath::Clamp(Least + FMath::
 
 FText AStageTent::Dark() const
 {
+	if (Show.IsValid() && Show->Check().HidesTent()) return LOCTEXT("Checking", "Dark while some lights show alone");
 	if (!Show.IsValid() || !Show->OnTent()) return LOCTEXT("NoDemo", "None now, as only the light demos bring one");
 	if (Sky.IsValid() && Sky->Light().Night <= Dusk) return LOCTEXT("Day", "It shows when it gets dark");
 	return FText();
@@ -122,7 +123,7 @@ void AStageTent::Tick(float Seconds)
 		Cloth->SetScalarParameterValue(TEXT("Flowed"), float(Flowed));
 	}
 	const FLinearColor Given = Spill + Leds;
-	const float Peak = FMath::Max3(Given.R, Given.G, Given.B), Top = Peak * TentLight.GetValueOnGameThread();
+	const float Peak = FMath::Max3(Given.R, Given.G, Given.B), Top = Show->Parts().IsHidden(TEXT("Tent")) ? 0 : Peak * TentLight.GetValueOnGameThread(); // no cloth, no light from it
 	if (Down)
 	{
 		Down->SetVisibility(Top > 1e-4f);

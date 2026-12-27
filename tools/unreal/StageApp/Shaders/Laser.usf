@@ -1,5 +1,9 @@
 // Draws the laser. LaserPass.cpp starts it when Unreal has drawn all surfaces and the sky is there too.
 #include "/Engine/Private/Common.ush"
+
+Texture2D LaserNoiseTexture;
+SamplerState LaserNoiseSampler;
+float LaserNoise(float2 At) { return LaserNoiseTexture.SampleLevel(LaserNoiseSampler, At, 0).r; }
 #include "/Stage/Laser.ush"
 
 Texture2D SurfaceDepth;
@@ -14,6 +18,7 @@ float LaserAspect;       // width of the picture through its height
 float LaserTime;
 float LaserInDust;       // how bright beams and sheets are
 float LaserOnThings;     // how bright the spots are
+float3 LaserGlow;        // the light of the haze round the laser
 
 struct FLaserPoint
 {
@@ -64,4 +69,14 @@ void MainPS(FLaserPoint In, out float4 Out : SV_Target0)
 	else if (In.Colour.a > .5f) Light = LaserSheet(In.Colour.rgb, In.At, LaserFrom, LaserEye, LaserTime) * LaserInDust;
 	else Light = LaserBeam(In.Colour.rgb, In.At, In.Own.x, In.Own.y, In.Own.z, LaserTime) * LaserInDust;
 	Out = float4(Light * View.PreExposure, 0);
+}
+
+/** One triangle over the whole picture. */
+void HazeVS(uint Number : SV_VertexID, out float4 Position : SV_POSITION) { Position = float4(Number == 1 ? 3 : -1, Number == 2 ? 3 : -1, .5f, 1); }
+
+void HazePS(float4 Position : SV_POSITION, out float4 Out : SV_Target0)
+{
+	const float4 There = mul(float4(Position.xy, max(SurfaceDepth.Load(int3(Position.xy, 0)).r, 1e-4f), 1), View.SVPositionToTranslatedWorld); // the sky is a kilometre away, and the haze ends long before
+	const float3 At = LaserEye + (There.xyz / There.w - View.TranslatedWorldCameraOrigin).xzy / 100;
+	Out = float4(LaserGlow * (LaserHaze(LaserEye, At, LaserFrom, LaserTime) * View.PreExposure), 0);
 }

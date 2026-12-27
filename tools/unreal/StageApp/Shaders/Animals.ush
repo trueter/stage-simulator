@@ -1,4 +1,4 @@
-// Bends the shape of an animal into every one of them. Only the app has animals, not the page.
+// Bends the shape of an animal into every one of them. The page gets the same from here: run node tools/unreal/StageApp/glsl.ts after a change.
 // Knows nothing about Unreal, so Tests/animals.cpp runs it on the processor.
 // Table: what Source/StageApp/Animals.h has worked out, a row for each animal and a column for each cell. Places are as on the page: metres, x to the audience's right, y up, z towards the audience.
 #pragma once
@@ -61,7 +61,7 @@ FAnimalCorner AnimalBody(Texture2D Table, float Row, float3 At, float3 Faces, fl
 	{
 		const float Along = At.z * 7;
 		const int I = min(int(Along), 6);
-		const float K = Along - I;
+		const float K = Along - float(I);
 		const float3 One = AnimalPast(Table, Row, I), Two = AnimalPast(Table, Row, I + 1), Place = lerp(One, Two, K);
 		const float3 Way = lerp(Two - AnimalPast(Table, Row, max(I - 1, 0)), AnimalPast(Table, Row, min(I + 2, 7)) - One, K) + float3(0, 0, 1e-5f);
 		const float Level = length(Way.xz), Long = length(Way);

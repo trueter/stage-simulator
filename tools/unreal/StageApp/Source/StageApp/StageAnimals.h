@@ -1,4 +1,4 @@
-// The animals between the people, such as cats and bunnies, which animals.ts draws. Animals.h makes them run, fly and dance, and Shaders/Animals.ush bends one shape for each kind into all of them.
+// The animals between the people, such as cats and bunnies, which animal-shapes.ts draws. Animals.h makes them run, fly and dance, and Shaders/Animals.ush bends one shape for each kind into all of them.
 #pragma once
 
 #include "Animals.h"

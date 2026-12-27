@@ -4,6 +4,7 @@
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "LessMotion.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
@@ -93,7 +94,8 @@ void AStageFlight::Play()
 	if (!IsThere() || Its.IsOn()) return;
 	Its.Start(Way);
 	const Stage::FlightMoment Now = Way.At(Its.Now());
-	Camera->Lead(true);
+	Its.Follow(!Stage::WantsLessMotion());
+	Camera->Lead(Its.IsFollowing());
 	Laser->Lead(true);
 	Show->Look().Lead(true);
 	TurnFrom = Its.Now();
@@ -219,7 +221,8 @@ void AStageFlight::Tick(float Seconds)
 		Picks = Show->Picks();
 	}
 	Laser->Cue(Cues[Now.Part].Laser, Now.Laser);
-	if (Its.IsFollowing()) Camera->Put(LookFrom(Joining.Step(Now.Pose, Passed, Its.IsPaused())));
+	if (Its.IsFollowing() && Stage::WantsLessMotion()) Camera->Put(LookFrom(Way.At((Begins(Now.Part) + (Now.Part + 1 < Parts() ? Begins(Now.Part + 1) : Way.Long())) / 2).Pose)); // one picture for each part instead of a flight
+	else if (Its.IsFollowing()) Camera->Put(LookFrom(Joining.Step(Now.Pose, Passed, Its.IsPaused())));
 }
 
 #undef LOCTEXT_NAMESPACE

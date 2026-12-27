@@ -4,6 +4,8 @@
 // It writes red, green and blue of every pixel as 32-bit numbers. "room" says what the beams can hit, see room.h.
 #include "room.h"
 
+static float LaserNoise(float2) { return 0; } // only the haze needs it, see haze.cpp
+
 #define float2(...) MakeFloat2(__VA_ARGS__)
 #define float3(...) MakeFloat3(__VA_ARGS__)
 #include "../Shaders/Laser.ush"

@@ -2,6 +2,8 @@
 // Everything is worked out as north, up and east, and then turned to the stage: x to the audience's right, z towards the audience.
 import type { Placement, Point2, Point3, Range, Site } from './types.ts'
 
+/** The hour at which page and app open, unless the event says something else: dusk at Why Not, when both the stage and its lights can be seen. */
+export const OPENS = 18.55
 const rad = Math.PI / 180
 const mixN = (a: number, b: number, k: number) => a + (b - a) * k
 

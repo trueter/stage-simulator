@@ -62,6 +62,15 @@ public:
 	/** The figures of Control and R, also while they are hidden. */
 	const FText& SpeedNow() const { return Speed; }
 	const FString& ViewNow() const { return ViewName; }
+	/** Chooses a light by its number in the light list, or none with -1. */
+	void ChooseLight(int32 Number);
+	/** The favourites come first in their list, as on the page. */
+	enum class EShelf { Views, Demos };
+	bool IsStarred(EShelf Shelf, const FString& Name) const { return Stars[int32(Shelf)].Contains(Name); }
+	/** Makes one a favourite, or takes that away. Stays when the app opens again. */
+	void Star(EShelf Shelf, const FString& Name, bool bIt);
+	/** Turns the camera towards the light that is chosen. */
+	void LookAtLight();
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
 	/** Shows the buttons, which go when nobody touches anything for a while. */
@@ -102,14 +111,29 @@ private:
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
 	/** Opens a panel and closes the others, or closes it if it is open. */
 	void Open(bool& bPanel);
+	/** With a star beside it. */
+	TSharedRef<SWidget> Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its);
+	/** The names come a moment after the start. */
 	void ListDemos();
+	/** Favourites first. Not while somebody is choosing them, or the buttons would jump away under the hand. */
+	void FillViews();
+	void FillDemos();
 	void StepDemo(int32 By);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
 	/** Says that there is a newer version, with a way to get it. */
 	TSharedRef<SWidget> News();
+	/** The light that is chosen, while its panel is closed, and what is dark because of it. */
+	TSharedRef<SWidget> Tag();
+	/** The light that shows at a place of the window, or -1. */
+	int32 LightAt(const FGeometry& Geometry, const FVector2D& Screen) const;
+	/** Whether a panel or a button is there. Between its buttons a panel lets the hand through to the stage, for drags, but a click there means the panel. */
+	bool IsOnPanel(const FVector2D& Screen) const;
 	void Go(int32 Number);
+	/** Some views belong to an hour of the night. */
+	void TakeHour(const FStageView& View, bool bAtOnce);
 	void Steer();
+	bool PlayWithShift(const FKey& Key, bool bRepeat);
 	void Measure(double Now);
 	void Log();
 
@@ -125,16 +149,22 @@ private:
 	FText Line;
 	FButtonStyle Look;
 	FSlateBrush Panel;
-	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox;
+	TSharedPtr<SWidget> Note, Notes, Corner, Bar, NewsBox, TopRow;
 	TSharedPtr<class SVerticalBox> DemoList;
+	TSharedPtr<class SWrapBox> ViewList, MoreList;
+	TArray<FString> Stars[2]; // in the order of EShelf
 	TSharedPtr<class SLivePanel> Live;
+	TSharedPtr<class SFixturesPanel> Fixtures;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
 	FSlateBrush StillBrush;
 	FDelegateHandle Captured;
 	TSet<FKey> Held;
 	FKey Dragging, Expected; // the button that moves the camera, and the one that will, because the hand came from plan mode with it down
+	FVector2D Touched = FVector2D::ZeroVector; // on the screen, where the button went down
+	bool bTaps = false; // it has hardly moved since
 	FFrameLog DropLog;
 	FString ViewName;
+	uint32 PicksAtStart = 0; // of light demos: if it is still the same, nobody has picked one yet
 	double LogShown = 0; // seconds that the place of a finished log still shows
 	double Idle = 0, Asked = 1;
 	float Clear = 1; // how much of the buttons shows
@@ -143,7 +173,7 @@ private:
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bDebugged = false; // the debug view was open in the last frame
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bMore = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFire = false, bFixtures = false, bParts = false, bMore = false, bSort = false, bSortDemos = false;
 };
 
 /** Between a window and the whole screen. */

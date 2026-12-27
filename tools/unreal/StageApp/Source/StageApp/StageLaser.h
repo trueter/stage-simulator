@@ -51,6 +51,8 @@ public:
 	void TurnOn(bool bOn) { Its.bOn = bOn; }
 	/** It is on, but dark: live light data runs the lights and has nothing to say about the laser, or somebody plays live and shows the safe light. */
 	bool IsHeldBack() const;
+	/** Somebody has hidden it, with its box. */
+	bool IsAway() const;
 
 	const TArray<FText>& Patterns() const { return PatternNames; }
 	int32 Pattern() const { return int32(Its.Pattern); }

@@ -44,7 +44,7 @@ int main(int Count, char** Values)
 		else if (Order == "stage") // opens as the camera of the stage sees it
 		{
 			Stand S;
-			In >> S.At.X >> S.At.Y >> S.At.Z >> S.Target.X >> S.Target.Y >> S.Target.Z >> S.Fov >> S.bHigh;
+			In >> S.At.X >> S.At.Y >> S.At.Z >> S.Target.X >> S.Target.Y >> S.Target.Z >> S.Fov >> S.bHigh >> S.Home.X >> S.Home.Y >> S.Home.Z;
 			Plan.GoTo(S);
 		}
 		else if (Order == "standing")

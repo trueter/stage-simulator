@@ -1,5 +1,6 @@
 // The sums behind measuring by hand in the drawing: which point is meant when someone points near it.
 import { Vector3 } from 'three'
+import type { Sight } from './sight.ts'
 
 const STEPS = [.05, .1, .25, .5, 1, 5]
 const UP = new Vector3(0, 1, 0)
@@ -26,5 +27,9 @@ export function straight(from: Vector3, to: Vector3, [a, b]: Vector3[]) {
   return Math.abs(x) >= Math.abs(y) ? from.clone().addScaledVector(a, x) : from.clone().addScaledVector(b, y)
 }
 
-/** How high above y = 0 the pointer is on the upright line through foot. v: the pointer's place along the screen's up direction. Nothing when looking almost straight down. */
-export const heightAt = (foot: Vector3, v: number, up: Vector3) => up.y < .2 ? null : Math.max(0, foot.y + (v - foot.dot(up)) / up.y)
+/** How high above y = 0 the pointer is on the upright line through foot. y: its place on the screen. Nothing when looking almost straight down. */
+export function heightAt(foot: Vector3, y: number, L: Sight) {
+  const v = (L.middle[1] - y) / L.k, above = foot.dot(L.U) - L.eye.dot(L.U), up = L.U.y // v: so many metres above the middle, in perspective for a metre in front of the eye
+  if (up < .2) return null; if (!L.deep) return Math.max(0, foot.y + (v - above) / up)
+  const gain = up - v * L.F.y; return gain < .1 ? null : Math.max(0, foot.y + (v * L.depth(foot) - above) / gain) // going up also comes nearer, or goes away
+}

@@ -1,5 +1,6 @@
 #include "LivePanel.h"
 
+#include "Brushes/SlateNoResource.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "HAL/PlatformTime.h"
 #include "StageShow.h"
@@ -9,6 +10,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/Notifications/SProgressBar.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -22,6 +24,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Show = InShow;
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 5.f);
+	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f), 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
 	Field = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
 
@@ -154,6 +157,14 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[LiveTitle(LOCTEXT("Listen", "Listen to music"))]
 				+ SVerticalBox::Slot().AutoHeight()[Free(Row(Sources))]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)
+				[
+					SNew(SBox).HeightOverride(6)
+					[
+						SNew(SProgressBar).Style(&Meter).BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(FLinearColor(1, .25f, .025f))
+						.Percent_Lambda([this]() -> TOptional<float> { return Arriving(); })
+					]
+				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 6)
 				[
 					SNew(STextBlock).Font(LiveFont(11)).AutoWrapText(true)
@@ -237,6 +248,12 @@ bool SLivePanel::IsTyping() const { return Typed && Typed->HasKeyboardFocus(); }
 Stage::LiveNow SLivePanel::Now() const { return Show.IsValid() ? Show->PlayNow() : Stage::LiveNow(); }
 
 Stage::SoundFrom SLivePanel::Source() const { return Show.IsValid() ? Show->ListensTo() : Stage::SoundFrom::Nothing; }
+
+float SLivePanel::Arriving() const
+{
+	if (Source() == Stage::SoundFrom::Nothing || Show->HeardNow().Arrives <= 0) return 0;
+	return FMath::Clamp(1 + Show->HeardNow().Loud / 60, 0.f, 1.f);
+}
 
 bool SLivePanel::Shines(int32 Level, int32 Moment) const
 {

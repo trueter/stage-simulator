@@ -177,6 +177,14 @@ namespace Stage
 		return true;
 	}
 
+	bool Receiver::Arrives(int Number)
+	{
+		const double T = Clock();
+		std::lock_guard<std::mutex> Hold(Lock);
+		const auto Found = Universes.find(Number);
+		return Found != Universes.end() && T - Found->second.At < Recent;
+	}
+
 	Status Receiver::Now()
 	{
 		const double T = Clock();

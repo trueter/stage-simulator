@@ -1,16 +1,15 @@
 // The light programs of the stage page, for the app: app.ts packs this file and everything it needs into Content/Data/demos.js, and Source/StageApp/DemoPlayer runs it in the JavaScript engine of macOS or Windows.
-import { asLight, BANDS, createLimiter, createListener, createLivePlay, createTestBeat, LASER_PATTERNS, PATTERN_MODES, PRESSES, run, SIGN_MODES, tentVideo } from '@stage/lights'
+import { ALL_IN_TURN, asLight, BANDS, createLimiter, createListener, createLivePlay, createTestBeat, inTurn, LASER_PATTERNS, PATTERN_MODES, PRESSES, run, SIGN_MODES, tentVideo, turnAt } from '@stage/lights'
 import type { Note, Pixel } from '@stage/lights'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 
 /** One light: what all its pixels have in common, and lists of what differs. at: the red channel of each pixel in a frame, or -1. */
 export interface PackedLight { count: number; same: Record<string, unknown>; differ: Record<string, number[]>; at: number[] }
 
-const LONG = 24, FADE = 2.5 // seconds: how long each program plays when all come in turn, and how long one takes to turn into the next
-const NOT_A_SHOW = new Set(['Pixel test', 'Lights off']), programs = show.programs // these two only play when somebody picks them, or in the demo flight
-const inTurn = programs.map((_, i) => i).filter(i => !NOT_A_SHOW.has(programs[i].name))
+const FADE = 2.5 // seconds that one program takes to turn into the next
+const programs = show.programs, order = inTurn(programs)
 
-export const names = ['All in turn', ...programs.map(p => p.name)]
+export const names = [ALL_IN_TURN, ...programs.map(p => p.name)]
 
 let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to = 0, since = -Infinity, last = -Infinity
 const spill = new Float32Array(24)
@@ -64,7 +63,7 @@ export function draw(choice: number, t: number, frame: Uint8Array): number {
   if (playing > 0 && !wasLive) live.begin(programs[to].name)
   if (playing > 0) hear(frame, frame.length - LOT, clock); else if (wasLive) { listener.end(); listener.takeLink(false, clock); song = null; source = 0 }
   if (pressed > 0) listener.press(PRESSES[pressed - 1], value, clock - ago)
-  const next = choice > 0 ? choice - 1 : inTurn[Math.floor(clock / LONG) % inTurn.length]; let video
+  const next = choice > 0 ? choice - 1 : turnAt(order, clock); let video
   if (playing > 0) { live.step(clock); video = live.draw(px, level, buf, spill); from = to; since = clock - FADE } else {
     if (since === -Infinity) { from = to = next; since = clock - FADE } else if (next !== to) { from = to; to = next; since = clock === last ? clock - FADE : clock } // no time to fade while it stands still
     const k = Math.min(1, (clock - since) / FADE), m = k * k * (3 - 2 * k); video = tentVideo(programs[from], programs[to], m, t)

@@ -45,6 +45,28 @@ FString FStageData::Load()
 		const auto& D = V->AsArray();
 		Dots.Add({int32(D[0]->AsNumber()), int32(D[1]->AsNumber()), int32(D[2]->AsNumber()), int32(D[3]->AsNumber())});
 	}
+	for (const auto& V : All->GetArrayField(TEXT("fixtures")))
+	{
+		const TSharedPtr<FJsonObject> O = V->AsObject();
+		const auto Words = [&O](const TCHAR* Name) { return std::string(TCHAR_TO_UTF8(*O->GetStringField(Name))); };
+		Stage::Fixture& F = Fixtures.emplace_back();
+		F.Id = Words(TEXT("id"));
+		F.Name = Words(TEXT("name"));
+		F.Group = Words(TEXT("group"));
+		F.Strip = Words(TEXT("strip"));
+		F.About = Words(TEXT("about"));
+		F.Channels = Words(TEXT("channels"));
+		F.bLaser = O->GetBoolField(TEXT("laser"));
+		F.Out = O->GetIntegerField(TEXT("out"));
+		F.Pixels = O->GetIntegerField(TEXT("pixels"));
+		for (const auto& One : O->GetArrayField(TEXT("at")))
+		{
+			const auto& C = One->AsArray();
+			F.At.push_back({int(C[0]->AsNumber()), int(C[1]->AsNumber()), int(C[2]->AsNumber())});
+		}
+		TArray<FVector>& Corners = Along.AddDefaulted_GetRef();
+		for (const auto& One : O->GetArrayField(TEXT("along"))) Corners.Add(Place(One->AsArray()));
+	}
 	for (const auto& V : All->GetArrayField(TEXT("lights")))
 	{
 		const TSharedPtr<FJsonObject> L = V->AsObject();
@@ -77,6 +99,12 @@ FString FStageData::Load()
 			for (const auto& Part : O->GetArrayField(TEXT("hide"))) View.Hide.Add(Part->AsString());
 		}
 	};
+	for (const auto& V : All->GetArrayField(TEXT("parts")))
+	{
+		FStagePart& Part = Parts.AddDefaulted_GetRef();
+		Part.Name = V->AsObject()->GetStringField(TEXT("name"));
+		for (const auto& Mesh : V->AsObject()->GetArrayField(TEXT("meshes"))) Part.Meshes.Add(Mesh->AsString());
+	}
 	Read(TEXT("views"), Views);
 	Read(TEXT("moreViews"), MoreViews);
 	Marker = All->GetStringField(TEXT("marker"));
