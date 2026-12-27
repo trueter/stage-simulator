@@ -22,6 +22,8 @@ export interface FixturesOptions {
   open(): void;
   /** Live light data has begun or ended. */
   live(on: boolean): void;
+  /** It has stopped for now, goes on, or something else about it is new. */
+  liveState(): void;
 }
 const SHORT: Record<LiveState, string> = { off: 'Off', connecting: 'Connecting…', waiting: 'Waiting for light', live: 'Live', dark: 'Dark: MadMapper demo?', quiet: 'No new light', mismatch: 'Another patch', lost: 'No bridge' }
 const KEY = 'stage/bridge'
@@ -32,8 +34,8 @@ export function describe(f: Fixture) {
   return f.kind === 'laser' ? `Laser, ${f.channels} channels. Its controls are in the Laser tab` : `One light, ${f.channels} channels`
 }
 
-export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, open, live: liveChanged }: FixturesOptions) {
-  let selected: string | null = null, solo: 'light' | 'group' | null = null, chase = false, step = 0, shown = '', isLive = false, camera: { at: Vector3; look: Vector3; fov: number } | null = null, found: Fixture[] = []
+export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, open, live: liveChanged, liveState }: FixturesOptions) {
+  let selected: string | null = null, solo: 'light' | 'group' | null = null, chase = false, step = 0, shown = '', isLive = false, was: LiveState = 'off', camera: { at: Vector3; look: Vector3; fov: number } | null = null, found: Fixture[] = []
   const at = (id: string | null) => id === null ? -1 : scene.stage.fixtures.findIndex(f => f.id === id), chosen = (): Fixture | null => scene.stage.fixtures[at(selected)] ?? null, press = (id: string, on: boolean) => $(id).setAttribute('aria-pressed', String(on))
 
   // ---- The list ----
@@ -73,7 +75,7 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
   // ---- Live light data ----
   const patch = (st: Stage) => ({ event, stage, key: patchKey(st), size: st.fixtures.reduce((n, f) => n + f.channels, 0) })
   const live = createLive({ patch: { event, stage, key: '', size: 0 } /* until the stage is built */, changed() {
-    const { state } = live, on = live.frame !== null; $('live-text').textContent = live.text(); if ($('live-is').textContent !== SHORT[state]) $('live-is').textContent = SHORT[state]; $('live-on').checked = state !== 'off'; $('livebox').dataset.state = state; if (on !== isLive) { isLive = on; liveChanged(on) } pills()
+    const { state } = live, on = live.frame !== null; $('live-text').textContent = live.text(); if ($('live-is').textContent !== SHORT[state]) $('live-is').textContent = SHORT[state]; $('live-on').checked = state !== 'off'; $('livebox').dataset.state = state; if (on !== isLive) { isLive = on; liveChanged(on) } if (state !== was) { was = state; liveState() } pills()
   } })
   const port = $('live-port'), saved = read<{ port: number }>(storage, KEY).port; port.value = Number.isInteger(saved) && saved! > 0 && saved! < 65536 ? saved : PORT
   const start = () => { if (!port.checkValidity() || !port.value) port.value = PORT; write(storage, KEY, { port: +port.value }); live.start(+port.value) }
