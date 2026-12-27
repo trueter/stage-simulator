@@ -100,8 +100,8 @@ namespace Stage
 
 	void Receiver::Store(const Packet& P, const std::string& From, int Port, bool bHere, int Socket)
 	{
+		std::lock_guard<std::mutex> Hold(Lock); // before the clock, here and below: or a packet can be newer than now, and its sender counts as gone
 		const double T = Clock();
-		std::lock_guard<std::mutex> Hold(Lock);
 		// The same packet can arrive on several sockets, and over Wi-Fi once more after newer ones. Shown again, old light flickers
 		if (!Came.Take(P, From, Port, bHere, Socket, T) || !Came.IsOurs(P.Universe)) return;
 		const uint8_t* Data = Came.Find(P.Universe)->Data;
@@ -168,23 +168,23 @@ namespace Stage
 
 	bool Receiver::Arrives(int Number)
 	{
-		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
 		const OneUniverse* Found = Came.Find(Number);
 		return Found && T - Found->At < Recent;
 	}
 
 	std::vector<UniverseNow> Receiver::Look()
 	{
-		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
 		return Came.Look(T);
 	}
 
 	bool Receiver::Record(double Seconds, std::vector<int> WithData)
 	{
-		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
 		if (Came.RecordsFor(T) > 0) return false;
 		Came.Record(T, Seconds, std::move(WithData));
 		return true;
@@ -192,8 +192,8 @@ namespace Stage
 
 	double Receiver::RecordsFor()
 	{
-		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
 		return Came.RecordsFor(T);
 	}
 
@@ -205,8 +205,8 @@ namespace Stage
 
 	Status Receiver::Now()
 	{
-		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
 		if (T - Second >= 1)
 		{
 			for (int I = 0; I < 2; I++)
