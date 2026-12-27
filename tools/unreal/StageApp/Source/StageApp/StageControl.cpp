@@ -69,6 +69,9 @@ static const TCHAR* const LookWords[FLightLook::Parts] = {TEXT("brightness"), TE
 static const TCHAR* const LookPlaces[FLightLook::Places] = {TEXT("flowers"), TEXT("pyramids"), TEXT("logo"), TEXT("edge")};
 static const TCHAR* const LookWays[FLightLook::Places] = {nullptr, nullptr, TEXT("logoClockwise"), TEXT("edgeClockwise")};
 
+/** What shows alone, in the order of Stage::LightCheck::Alone. */
+static const TCHAR* const AloneWords[] = {TEXT("nothing"), TEXT("light"), TEXT("group")};
+
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
 {
@@ -379,7 +382,6 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	{
 		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
 		using Stage::LightCheck;
-		static const TCHAR* const Alones[] = {TEXT("nothing"), TEXT("light"), TEXT("group")}; // in the order of LightCheck::Alone
 		LightCheck& Check = Show->Check();
 		int32 Light = Check.Light(), Only = INDEX_NONE;
 		FString Wanted;
@@ -395,8 +397,8 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		}
 		if (Ask.TryGetStringField(TEXT("alone"), Wanted))
 		{
-			for (int32 I = 0; I < UE_ARRAY_COUNT(Alones); I++)
-				if (Wanted == Alones[I]) Only = I;
+			for (int32 I = 0; I < UE_ARRAY_COUNT(AloneWords); I++)
+				if (Wanted == AloneWords[I]) Only = I;
 			if (Only == INDEX_NONE) return FString(TEXT("The light, its group or nothing can show alone"));
 		}
 		const bool bChase = Ask.TryGetBoolField(TEXT("chase"), bIt);
@@ -874,7 +876,7 @@ void FStageControl::FixtureStatus(FJsonObject& Out) const
 	Its->SetStringField(TEXT("group"), Text(Light->Group));
 	Its->SetStringField(TEXT("channels"), Text(Light->Channels));
 	Its->SetStringField(TEXT("lightData"), Show->DataSays().ToString());
-	Its->SetStringField(TEXT("showsAlone"), Check.ShownAlone() == Stage::LightCheck::Alone::Light ? TEXT("light") : Check.ShownAlone() == Stage::LightCheck::Alone::Group ? TEXT("group") : TEXT("nothing"));
+	Its->SetStringField(TEXT("showsAlone"), AloneWords[int32(Check.ShownAlone())]);
 	if (Check.IsChasing())
 	{
 		Its->SetNumberField(TEXT("pixelsPerSecond"), Check.Pace());
@@ -1439,6 +1441,22 @@ bool FStageControl::Remember() const
 	{
 		const int32 Demo = Show->Picked();
 		if (Demo < 0 || Show->Demos().IsValidIndex(Demo)) Again(TEXT("demo"))->SetStringField(TEXT("name"), Demo < 0 ? FString(TEXT("off")) : Show->Demos()[Demo].ToString());
+	}
+	if (Show.IsValid())
+	{
+		TArray<TSharedPtr<FJsonValue>> Gone;
+		for (int32 I = 0; I < Show->Parts().Num(); I++)
+			if (Show->Parts().IsHiddenByHand(I)) Gone.Add(MakeShared<FJsonValueString>(Show->Parts().Name(I)));
+		if (!Gone.IsEmpty()) Again(TEXT("parts"))->SetArrayField(TEXT("hide"), Gone);
+		const Stage::LightCheck& Check = Show->Check();
+		if (const Stage::Fixture* Light = Check.Its())
+		{
+			const auto One = Again(TEXT("fixture"));
+			One->SetStringField(TEXT("light"), UTF8_TO_TCHAR(Light->Id.c_str()));
+			One->SetStringField(TEXT("alone"), AloneWords[int32(Check.ShownAlone())]);
+			One->SetBoolField(TEXT("chase"), Check.IsChasing());
+			One->SetNumberField(TEXT("pace"), Check.Pace());
+		}
 	}
 	bool bFollowed = false;
 	if (Flight.IsValid() && Flight->IsThere() && Flight->Clock().IsOn())
