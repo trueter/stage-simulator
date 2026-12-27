@@ -18,7 +18,7 @@ namespace StageStyle
 		const FString Usual = File(TEXT("500")), Bold = File(TEXT("700"));
 		if (!IFileManager::Get().FileExists(*Usual) || !IFileManager::Get().FileExists(*Bold)) return nullptr;
 		const TSharedRef<FStandaloneCompositeFont> Out = MakeShared<FStandaloneCompositeFont>(TEXT("Regular"), Usual, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
-		Out->AppendFont(TEXT("Bold"), Bold, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+		Out->DefaultTypeface.AppendFont(TEXT("Bold"), Bold, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
 		Out->FallbackTypeface.Typeface = FCoreStyle::GetDefaultFont()->DefaultTypeface; // for signs that it does not have
 		return Out;
 	}
