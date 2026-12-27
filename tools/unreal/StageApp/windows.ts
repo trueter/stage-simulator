@@ -135,11 +135,11 @@ const TRIES = {
 function test(packaged: boolean, what: keyof typeof TRIES) {
   const program = packaged ? path.join(app, 'StageApp.exe') : path.join(engineHere(), 'Binaries', 'Win64', 'UnrealEditor.exe')
   if (!fs.existsSync(program)) stop(`Package the app first: run this without "${what}".`)
-  const { as, light, says } = TRIES[what], { STAGE_SET: set, STAGE_HOUR: hour } = process.env, signal = what !== 'plan' && process.env.STAGE_SIGNAL || light, began = Date.now(), log = fs.openSync(path.join(saved, 'signal.log'), 'w')
+  const { as, light, says } = TRIES[what], { STAGE_SET: set, STAGE_HOUR: hour = '23' } = process.env, signal = what !== 'plan' && process.env.STAGE_SIGNAL || light, began = Date.now(), log = fs.openSync(path.join(saved, 'signal.log'), 'w')
   const demo = signal === 'none' ? 'off' : signal === 'demo' ? '0' : undefined // as in app.sh: the colours of the plan, or the light demos
   const sender = demo ? undefined : spawn(process.execPath, [path.join(here, '..', '..', 'bridge', 'fake-madmapper.ts'), signal, 'afrikaburn-2027', 'why-not', '--interface', '127.0.0.1'], { stdio: ['ignore', log, log] })
   console.log(`${says}. Leave the window of the app in front.`)
-  const status = run(program, [...packaged ? [] : [`"${project}"`, '-game', '-log'], as, '-StageSpeed', '-StageInterface=127.0.0.1', ...demo ? [`-StageDemo=${demo}`] : [], ...set ? [`-StageSet=${set}`] : [], ...hour ? [`-StageHour=${hour}`] : []])
+  const status = run(program, [...packaged ? [] : [`"${project}"`, '-game', '-log'], as, '-StageSpeed', '-StageInterface=127.0.0.1', ...demo ? [`-StageDemo=${demo}`] : [], ...set ? [`-StageSet=${set}`] : [], `-StageHour=${hour}`])
   sender?.kill(); if (status !== 0) console.log(`It ended with status ${status}.`)
   const result = resultSince(began) ?? stop('The app wrote no result.')
   console.log(`${fs.readFileSync(result, 'utf8')}Pictures: ${path.dirname(result)}`)

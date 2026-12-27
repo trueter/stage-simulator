@@ -4,19 +4,22 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
+import { aboutLight, channelsOf, channelText, outline } from '@stage/core'
+import type { Fixture, Stage } from '@stage/core'
 import { channelMap, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
 import type { ListedLight } from '../../bridge/light-list.ts'
 import event from '../../../events/afrikaburn-2027/event.ts'
 import { animalsData } from './animals.ts'
 import { crowdData } from './crowd.ts'
-import { fireData, fireViews, shapesPicture } from './fire.ts'
+import { fireData, shapesPicture } from './fire.ts'
 import { flightData } from './flight.ts'
 import { planText } from './plan.ts'
 import type { PackedLight } from './demos.ts'
 import { plainData } from './plain.ts'
 import { png } from './png.ts'
 import { laserData } from './laser.ts'
+import { VIEW_KEYS } from '../../../events/afrikaburn-2027/stages/why-not/stage.ts'
 import { looksData } from './looks.ts'
 import { skyData, skyPictures } from './sky.ts'
 import { tentCloth, tentData } from './tent.ts'
@@ -25,8 +28,6 @@ import { mirrorCode, sparkleData, ZONES } from './sparkle.ts'
 import { appVersion } from './version.ts'
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170 // 510 channels; a pixel is never split across universes
-/** The cameras of the stage page that make sense at night and show the whole stage. They get the keys 1 to 9. The others are behind the button More views. */
-export const VIEWS = ['Crowd', 'Under the star', 'Logo', 'DJ view', 'Flowers', 'Left container', 'Right container', 'Through the front', 'Outside']
 
 /** Channels that lie next to each other in a universe and in a frame: [universe, first channel there from 0, how many, first channel in the frame]. A frame has every light's channels in light-list order, as from tools/bridge. */
 export function runsOf(fixtures: ListedLight[]) {
@@ -39,6 +40,21 @@ export function runsOf(fixtures: ListedLight[]) {
     out += size
   }
   return { runs, size: out }
+}
+
+/** Every light as the panel Fixtures shows it, in light-list order, see Source/StageApp/Fixtures.h. along: the corners of its line. */
+export function fixturesData(fixtures: Fixture[]) {
+  let out = 0
+  return fixtures.map(f => {
+    const its = { id: f.id, name: f.label, group: f.group, strip: f.run ?? '', about: aboutLight(f), channels: channelText(f), laser: f.kind === 'laser', out, pixels: f.kind === 'line' ? f.px : 1, at: channelsOf(f).map(c => [c.universe, c.from, c.to]), along: outline(f).map(p => p.toArray().map(v => +v.toFixed(3))) }
+    out += f.channels; return its
+  })
+}
+
+/** The parts of the stage that can be hidden, as on the page, with the names of their meshes in the level, see ../page.ts. */
+export function partsData({ def, meshes, fixtures }: Stage) {
+  const names = [...new Set([...(def.crowd ? ['Crowd'] : []), ...meshes.map(m => m.group), ...fixtures.map(f => f.group)])]
+  return names.map(name => ({ name, meshes: [...new Set([...meshes.filter(m => m.group === name).map(m => m.name), ...(name === 'Floor' ? ['ground'] : []), 'leds_' + name.replace(/\W+/g, '_').toLowerCase()])] }))
 }
 
 export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
@@ -58,13 +74,13 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
     out += f.channels
   }
   const all = built.def.views ?? {}
-  /** high: far above the whole city. home: the camera stays near this place. hide: names that parts of the stage begin with. */
+  /** high: far above the whole city. home: the camera stays near this place. hide: parts of the stage. */
   const viewOf = (name: string) => {
     const v = all[name]; if (!v) throw new Error(`The stage has no view "${name}".`)
-    return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: [0, 0, 0], hide: [...new Set(built.meshes.filter(m => v.hide?.includes(m.group)).map(m => m.name))] }
+    return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: v.home ?? [0, 0, 0], hide: v.hide ?? [] }
   }
-  const views = VIEWS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEWS.includes(name)).map(viewOf).concat(await fireViews())
-  return { settings, size, runs, picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
+  const views = VIEW_KEYS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEW_KEYS.includes(name)).map(viewOf)
+  return { settings, size, runs, fixtures: fixturesData(built.fixtures), parts: partsData(built), picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
 }
 
 /** What the light programs want to know about every pixel, one entry for each light. */
@@ -89,7 +105,7 @@ export async function demoScript(windows = process.platform === 'win32') {
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
   const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData()
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: await fireData() }, plain, string, flame }
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, string, flame }
 }
 
 if (import.meta.main) {

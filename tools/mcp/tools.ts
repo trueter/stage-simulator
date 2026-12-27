@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server'
 import { channelText, findFixtures, readings } from '@stage/core'
 import type { Fixture } from '@stage/core'
-import { FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
+import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
 import { ask, Closed, start } from './app.ts'
@@ -36,6 +36,13 @@ export function colourRuns(st: Built, colours: Colouring[]) {
   }
   if (!count) throw new Error('These lights have fewer pixels than that.')
   return { runs, size, count }
+}
+
+/** The one light that an id, a whole name or a search means. */
+export function oneLight(st: Built, text: string): Fixture {
+  const said = text.trim(), found = [st.fixtures.filter(f => f.id === said), st.fixtures.filter(f => f.label.toLowerCase() === said.toLowerCase()), lightsFor(st, text)], all = found.find(some => some.length) ?? []
+  if (all.length !== 1) throw new Error(all.length ? `${all.length} lights fit "${text}", such as ${all.slice(0, 5).map(f => f.id).join(', ')}. Name one by its id.` : `No light fits "${text}". find_lights shows what there is.`)
+  return all[0]
 }
 
 /** The points of a light, or a place as it is. */
@@ -228,6 +235,23 @@ export function addTools(server: McpServer) {
   }, ({ colours, others_off }) => answer(async () => {
     const { runs, size, count } = colourRuns(await stage(), colours); await ask('colours', { runs, size, keep: !others_off }); return say(`${count} lights have a new colour.`)
   }))
+  server.registerTool('check_light', {
+    description: 'Chooses one light in the app, as the panel Fixtures does, to check the patch: shows it alone, runs a white pixel along it, turns the camera to it, and says whether light data arrives for its universes. A line marks it in the window, which take_picture shows only with the buttons. Give no light to change the check of the one that is chosen. The check lies on top of the demo or the light data until light is "none". This only changes the picture: nothing is sent to real lights.',
+    inputSchema: z.object({
+      light: z.string().optional().describe('The id of a light, or words that fit only one, as for find_lights. "none" ends the check'),
+      alone: z.enum(['nothing', 'light', 'group']).optional().describe('What stays on while everything else is dark. nothing: no light goes dark'),
+      chase: z.boolean().optional().describe('Runs one white pixel along the light, or along its group while that shows alone'), pixels_per_second: z.number().min(CHASE.min).max(CHASE.max).optional().describe(`How fast it runs, ${CHASE.usual} at first`),
+      look: z.boolean().optional().describe('Turns the camera to it from where it stands'),
+    }).refine(o => Object.values(o).some(v => v !== undefined), 'Say what to check'), annotations: CHANGES,
+  }, ({ light, alone, chase, pixels_per_second: pace, look }) => answer(async () => say(await ask('fixture', { light: light === undefined ? undefined : light.trim().toLowerCase() === 'none' ? '' : oneLight(await stage(), light).id, alone, chase, pace, look }))))
+  server.registerTool('mark_favourite', {
+    description: 'Marks a view or a light demo of the app as a favourite, or takes the mark away. Favourites come first: light demos the next time their list opens, views when somebody turns to more views and back. They stay when the app opens again. They belong to the person at the computer: change them only when asked to. get_status lists them.',
+    inputSchema: z.object({ view: z.string().optional().describe('Name of a view'), demo: z.string().optional().describe('Name of a light demo'), on: z.boolean().default(true).describe('false: no longer a favourite') }).refine(o => o.view || o.demo, 'Name a view or a light demo'), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('favourite', input))))
+  server.registerTool('show_parts', {
+    description: 'Hides parts of the stage in the app, or shows them again: people, trees, tent, containers and so on, by the names under "parts" in get_status. Hidden LEDs still light what is round them, but a hidden tent gives no light. A view can hide a part itself, such as the tent from above, and shows it again when the camera goes to another view.',
+    inputSchema: z.object({ show: z.array(z.string()).optional().describe('Names of parts, or ["all"]'), hide: z.array(z.string()).optional().describe('Names of parts, or ["all"]. Goes over show: show ["all"] and hide ["Tent"] hides only the tent') }).refine(o => o.show?.length || o.hide?.length, 'Name a part to show or to hide'), annotations: CHANGES,
+  }, input => answer(async () => say(await ask('parts', input))))
   server.registerTool('pause', { description: 'Pauses the scene, so that the graphics chip has nothing to do, or goes on.', inputSchema: z.object({ on: z.boolean().describe('true pauses, false goes on') }), annotations: CHANGES },
     input => answer(async () => { await ask('pause', input); return say(input.on ? 'Paused.' : 'Goes on.') }))
   server.registerTool('log_slow_frames', {

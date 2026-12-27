@@ -24,8 +24,13 @@ export function previews(scene: StageScene) {
     const paint = (size: number, alpha: number) => { for (const i of order) { const r = buf[i * 4], green = buf[i * 4 + 1], b = buf[i * 4 + 2]; if (r + green + b < 9) continue; const d = dots![i], s = d.size * size; g.fillStyle = `rgba(${r},${green},${b},${alpha})`; g.fillRect(d.x - s / 2, d.y - s / 2, s, s) } }
     g.globalCompositeOperation = 'lighter'; paint(5, .035); g.globalCompositeOperation = 'source-over'; paint(1, .9) // a glow round everything, then the LEDs, the nearest last
   }
+  /** Several programs share one picture, each with a strip of it. */
+  function drawPrograms(canvas: HTMLCanvasElement, programs: Program[]) {
+    const strip = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }), g = canvas.getContext('2d')!, wide = canvas.width / programs.length
+    programs.forEach((program, i) => { drawProgram(strip, program); g.drawImage(strip, i * wide, 0, wide, canvas.height, i * wide, 0, wide, canvas.height) })
+  }
   return {
-    program: ({ picture }: Card, program: Program) => { queue.set(picture, () => drawProgram(picture, program)) },
+    program: ({ picture }: Card, programs: Program[]) => { queue.set(picture, () => drawPrograms(picture, programs)) },
     view: ({ picture }: Card, view: View) => { queue.set(picture, () => scene.snapshot(view, picture.width, picture.height).then(data => picture.getContext('2d')!.putImageData(data, 0, 0)).catch(console.error)) },
     /** The stage has been built again. */
     rebuilt() { dots = undefined },

@@ -9,6 +9,8 @@ export interface Check {
   /** How many pixels it has gone. */
   step?: number;
 }
+/** Pixels a second that a chase can run. */
+export const CHASE = { min: 1, max: 60, usual: 8 }
 const REST = 12 // how bright the other pixels of a chased light are, of 255
 
 /** The pixels that a chase runs along, in the order of the light list. */

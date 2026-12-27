@@ -18,12 +18,13 @@ export const playDrums: MakeExtra = () => ({ scene, $, css, box: edges }) => {
   $('quick').insertAdjacentHTML('beforeend', '<div id="drums" role="group" aria-label="Drums" title="Or tap a drum in the picture, or press 1 to 6"><span>Drums</span></div>')
   $('drums').append(...Array.from({ length: 6 }, (_, i) => { const b = document.createElement('button'); b.textContent = String(i + 1); b.setAttribute('aria-label', `Drum ${i + 1}`); b.onpointerdown = () => play(i); b.onkeydown = e => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) play(i) }; return b }))
   addEventListener('keydown', e => { const n = +e.key - 1; if (!(n >= 0 && n < 6) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).matches?.('input:not([type=range]):not([type=checkbox]),textarea')) return; play(n) })
-  let down = [0, 0]; const canvas = scene.gl.domElement, v = new Vector3(), side = new Vector3()
+  let down = [0, 0], onDrum = false; const canvas = scene.gl.domElement, v = new Vector3(), side = new Vector3()
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] })
   canvas.addEventListener('pointerup', e => {
-    if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || scene.hidden.has('Drums')) return; const box = edges(); let best = 1.15, found = -1
+    onDrum = false; if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6 || scene.hidden.has('Drums')) return; const box = edges(); let best = 1.15, found = -1
     pads().forEach((p, i) => { v.copy(p.centre).project(scene.cam); if (v.z > 1) return; side.setFromMatrixColumn(scene.cam.matrixWorld, 0).multiplyScalar(p.r).add(p.centre).project(scene.cam); const wide = Math.max(9, Math.abs(side.x - v.x) / 2 * box.width), d = Math.hypot((v.x + 1) / 2 * box.width + box.left - e.clientX, (1 - v.y) / 2 * box.height + box.top - e.clientY) / wide; if (d < best) { best = d; found = i } })
-    if (found >= 0) play(found)
+    if (found >= 0) { onDrum = true; play(found) }
   })
-  return { play, built() { [...$('drums').querySelectorAll('button')].forEach((b, i) => { const p = pads()[i]; b.hidden = !p; if (p) b.style.setProperty('--drum', `rgb(${p.color.map(c => Math.round(60 + 195 * c)).join()})`) }) } }
+  canvas.addEventListener('dblclick', e => { if (onDrum) e.stopPropagation() }) // two quick beats do not send the camera back to the first view
+  return { play, keys: [['1 to 6', 'Play the drums']], built() { [...$('drums').querySelectorAll('button')].forEach((b, i) => { const p = pads()[i]; b.hidden = !p; if (p) b.style.setProperty('--drum', `rgb(${p.color.map(c => Math.round(60 + 195 * c)).join()})`) }) } }
 }

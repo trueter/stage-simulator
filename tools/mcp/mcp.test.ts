@@ -12,7 +12,7 @@ import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { lightList } from '../bridge/light-list.ts'
 import { runsOf } from '../unreal/StageApp/app.ts'
-import { colourRuns, distance, lightsFor, sizes, slowFrames, timeOf } from './tools.ts'
+import { colourRuns, distance, lightsFor, oneLight, sizes, slowFrames, timeOf } from './tools.ts'
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
 const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder }
@@ -66,6 +66,9 @@ test('an agent can use the app through the MCP server', async t => {
   await call('demo_flight', { play: true, second: 40, still: true }); assert.deepEqual(asked.pop(), { do: 'flight', play: true, second: 40, still: true })
   await call('play_dune', { play: true, second: 19 }); assert.deepEqual(asked.pop(), { do: 'dune', play: true, second: 19 }); assert.equal((await call('play_dune', { second: -1 })).isError, true)
   await call('set_fire', { heart: false }); assert.deepEqual(asked.pop(), { do: 'fire', heart: false }); assert.equal((await call('set_fire', { heart: 'big' })).isError, true)
+  await call('check_light', { light: 'pyramid_front_left', alone: 'light', chase: true, pixels_per_second: 20, look: true }); assert.deepEqual(asked.pop(), { do: 'fixture', light: 'pyramid_front_left', alone: 'light', chase: true, pace: 20, look: true }); await call('check_light', { light: 'none' }); assert.deepEqual(asked.pop(), { do: 'fixture', light: '' }); await call('check_light', { alone: 'group' }); assert.deepEqual(asked.pop(), { do: 'fixture', alone: 'group' }); for (const no of [{}, { light: 'pyramid' }, { light: 'no such light' }, { chase: true, pixels_per_second: 61 }]) assert.equal((await call('check_light', no)).isError, true)
+  await call('mark_favourite', { view: 'Crowd' }); assert.deepEqual(asked.pop(), { do: 'favourite', view: 'Crowd', on: true }); assert.equal((await call('mark_favourite', { on: true })).isError, true)
+  await call('show_parts', { show: ['all'], hide: ['Tent'] }); assert.deepEqual(asked.pop(), { do: 'parts', show: ['all'], hide: ['Tent'] }); assert.equal((await call('show_parts', {})).isError, true)
   await call('look_for_update'); assert.deepEqual(asked.pop(), { do: 'update' }); await call('look_for_update', { hide: true }); assert.deepEqual(asked.pop(), { do: 'update', hide: true })
   const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/)
   await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true })
@@ -94,6 +97,8 @@ test('colours go to the channels of the right lights', () => {
   for (const [from, pixels] of all.runs) assert.ok(from + pixels * 3 <= size)
   const [first, second] = built.fixtures, part = colourRuns(built, [{ lights: second.id, colour: '#0a0b0c', first_pixel: 3, last_pixel: 4 }])
   assert.deepEqual(part.runs, [[first.channels + 6, 2, 10, 11, 12]])
+  for (const f of built.fixtures) if (built.fixtures.filter(o => o.label === f.label).length === 1) assert.equal(oneLight(built, f.label.toUpperCase()).id, f.id) // a number in a name is no universe
+  assert.throws(() => oneLight(built, 'trees'), /lights fit/)
   assert.ok(lightsFor(built, 'trees').every(f => f.zone === 'trees')); assert.throws(() => colourRuns(built, [{ lights: 'no such light', colour: '#000000' }]), /No light fits/)
 })
 

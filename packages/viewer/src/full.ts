@@ -19,6 +19,7 @@ export function fullScreen(view: HTMLElement, button: HTMLButtonElement) {
   }, { capture: true })
   return {
     set, turned,
+    get on() { return on },
     /** The edges of the picture, in the same units as the pointer events it gets. */
     box: () => turned() ? new DOMRect(0, 0, view.clientWidth, view.clientHeight) : view.getBoundingClientRect(),
   }

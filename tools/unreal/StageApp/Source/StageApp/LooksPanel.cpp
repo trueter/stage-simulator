@@ -49,7 +49,7 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 	TArray<TSharedRef<SWidget>> Limits;
 	Limits.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34).Padding(FMargin(0, 0, 6, 0))[SNew(STextBlock).Font(LooksFont(12)).Text(LOCTEXT("Flashes", "Flashes a second, at most"))]);
 	for (int32 I = Its.FewestFlashes(); I <= Its.HighestFlashes(); I++)
-		Limits.Add(Button(FText::AsNumber(I), [I](FLightLook& Now) { Now.SetFlashes(I); }, [I](const FLightLook& Now) { return Now.Flashes() == I; }));
+		Limits.Add(Button(FText::AsNumber(I), [I](FLightLook& Now) { Now.PickFlashes(I); }, [I](const FLightLook& Now) { return Now.Flashes() == I; }));
 
 	ChildSlot
 	[

@@ -2,7 +2,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Fixtures.h"
 #include "LightReceiver.h"
+#include "StageParts.h"
 
 struct FStageView
 {
@@ -13,7 +15,7 @@ struct FStageView
 	double Hour = -1;                   // by day, the clock goes there. Less than 0: no matter when
 	bool bHigh = false;                 // far above the whole city
 	FVector Home = FVector::ZeroVector; // the camera stays near this place, which is the stage or the burning heart
-	TArray<FString> Hide;               // parts of the stage that would be in the way: what their names begin with
+	TArray<FString> Hide;               // parts of the stage that would be in the way
 };
 
 /** One light that stands for a piece of LED strip. */
@@ -42,7 +44,10 @@ struct FStageData
 	int32 Size = 0, Wide = 0, Tall = 0;
 	std::vector<Stage::Run> Runs;
 	TArray<FStageDots> Dots;
+	std::vector<Stage::Fixture> Fixtures; // in the order of the light list, which the channels of a frame have too
+	TArray<TArray<FVector>> Along;      // for each of them the corners of its line, or the one place where it is
 	TArray<FStageLight> Lights;
+	TArray<FStagePart> Parts;           // of the stage, which can be hidden
 	TArray<FStageView> Views, MoreViews; // the first nine have keys
 	FString Marker;                     // what stands over the stage in a high view
 	std::vector<uint8_t> Plan;          // a frame with every LED in the colour of the light list

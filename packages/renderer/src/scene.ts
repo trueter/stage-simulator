@@ -5,13 +5,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { buildStage, daylight, GALAXY, streetsOf } from '@stage/core'
+import { buildStage, daylight, GALAXY, OPENS, streetsOf } from '@stage/core'
 import type { Daylight, Fixture, Placement, Point2, Program, Site, Sizes, Sky, Stage, View } from '@stage/core'
 import { applyCheck, channelMap, createLimiter, lightPoints, pixelMap, receive, run, TENT, tentStrength, tentVideo } from '@stage/lights'
 import type { ChannelMap, Check, PatternLook, Pixel, TentVideo } from '@stage/lights'
 import { baker } from './bake.ts'
 import { candleColour } from './candles.ts'
-import { bodyShapes, crowd, PEOPLE } from './crowd.ts'
+import { BEATS, bodyShapes, crowd, PEOPLE } from './crowd.ts'
 import { laser } from './laser.ts'
 import type { LaserSettings } from './laser-beams.ts'
 import { createMaterials, createUniforms } from './materials.ts'
@@ -152,7 +152,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function mark(f: Fixture | null) { U.uHit.value = f ? f.first! : -1; target.visible = !!f && f.kind !== 'line'; if (f) target.position.copy(f.pts[0]) }
 
   // ---- Time of day ----
-  const lastKey = new T.Vector3(); let hour = site.opens ?? 18.55, colours: Daylight, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title)
+  const lastKey = new T.Vector3(); let hour = site.opens ?? OPENS, colours: Daylight, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title)
   function setHour(h: number) {
     colours = daylight(sky, h); hour = colours.hour; const { key: k, ambient } = colours, d = new T.Vector3(...k.dir)
     skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...colours.sunDir); skyU.moonD.value.set(...colours.moonDir); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night; skyU.clear.value = colours.clear
@@ -164,12 +164,14 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
 
   // ---- Camera ----
   function aerial(on: boolean) {
-    if (on === high) return; high = on; plain ??= farGround(scene, materials.get('floor')); plain.visible = pin.visible = on; for (const o of [mountains, dome, grass, dust]) if (o) o.visible = !on; stars.visible = !on && colours.night > .25
+    if (on === high) return; high = on; plain ??= farGround(scene, materials.get('floor')); plain.position.y = -.6; plain.visible = pin.visible = on; for (const o of [mountains, dome, grass, dust]) if (o) o.visible = !on; stars.visible = !on && colours.night > .25
     fog.near = on ? 1800 : 40; fog.far = on ? 7000 : 330; cam.near = on ? 5 : .1; cam.far = on ? 8000 : 700; ctl.maxDistance = on ? 2600 : 60; ctl.minDistance = on ? 60 : .6; ctl.maxPolarAngle = on ? .82 : Math.PI * .93; cam.updateProjectionMatrix(); setHour(hour)
   }
-  function lookFrom({ at, look, fov, aerial: up = false, hide = [], pullBack }: View) {
-    aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target)
-    for (const g of hiddenByView) hidden.delete(g); hiddenByView = hide; for (const g of hide) hidden.add(g); show()
+  /** The camera stays near this place. */
+  const home = new T.Vector3()
+  function lookFrom({ at, look, fov, aerial: up = false, hide = [], pullBack, home: near = [0, 0, 0] }: View) {
+    home.set(...near);     aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target)
+    for (const g of hiddenByView) hidden.delete(g); hiddenByView = hide.filter(g => !hidden.has(g)) /* what a hand has hidden stays so */; for (const g of hide) hidden.add(g); show()
   }
   let hiddenByView: string[] = []
   // ---- Quality ----
@@ -200,11 +202,12 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
       tent.strength *= limiter.apply(px, pixBuf, spill, f.now, f.flashes)
     }
     if (f.check) applyCheck(px, f.check, pixBuf, spill); pixTex!.needsUpdate = true
-    U.uGlow.value = 1 + 1.7 * night; skyU.drift.value = time * .0016; for (let i = 0; i < 8; i++) C[i].fromArray(spill, i * 3).lerp(grey.setScalar((spill[i * 3] + spill[i * 3 + 1] + spill[i * 3 + 2]) / 3), .2).multiplyScalar(1.25 * (.22 + .78 * night))
+    U.uGlow.value = 1 + 1.7 * night; skyU.drift.value += dt * .0016; for (let i = 0; i < 8; i++) C[i].fromArray(spill, i * 3).lerp(grey.setScalar((spill[i * 3] + spill[i * 3 + 1] + spill[i * 3 + 2]) / 3), .2).multiplyScalar(1.25 * (.22 + .78 * night))
     // the projection on the tent, and the soft light under it
     const pk = tent.strength * tentStrength(night) * f.projection; U.uProj.value = pk; U.uT.value += dt * f.pace * TENT.pace * tent.speed
-    U.uUnder.value.setRGB(0, 0, 0); U.uP.value.forEach((c, i) => U.uUnder.value.add(tc.copy(c.fromArray(tent.colours, i * 3)).multiplyScalar(pk * TENT.under))); U.uUnder.value.add(tc.copy(key.color).multiplyScalar(sun() * .055))
-    for (let i = 0; i < 3; i++) avg[i] = st.zones.reduce((a, z, k) => a + spill[k * 3 + i] * (z.ambient ?? 0), 0) * .03 * night; U.uUnder.value.add(tc.setRGB(avg[0], avg[1], avg[2]))
+    const cloth = hidden.has('Tent') ? 0 : 1 // no cloth, no light from it. The app does the same
+    U.uUnder.value.setRGB(0, 0, 0); U.uP.value.forEach((c, i) => U.uUnder.value.add(tc.copy(c.fromArray(tent.colours, i * 3)).multiplyScalar(pk * TENT.under * cloth))); U.uUnder.value.add(tc.copy(key.color).multiplyScalar(sun() * .055))
+    for (let i = 0; i < 3; i++) avg[i] = st.zones.reduce((a, z, k) => a + spill[k * 3 + i] * (z.ambient ?? 0), 0) * .03 * night * cloth; U.uUnder.value.add(tc.setRGB(avg[0], avg[1], avg[2]))
     { // the mirror balls throw the stage light back as moving spots
       const on = !st.balls.length || hidden.has(st.balls[0].group) ? 0 : 1.5 * night * night, u = balls.uniforms; U.uSpin.value = time * .012 % 100; U.uBallC.value.set(0, 0, 0); st.zones.forEach((z, i) => U.uBallC.value.addScaledVector(C[i], z.mirror ?? 0)); U.uBallC.value.multiplyScalar(on * .55)
       u.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity * .4); u.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity * .4); u.uKeyD.value.copy(key.position).sub(key.target.position).normalize(); u.uKeyC.value.copy(key.color).multiplyScalar(key.intensity)
@@ -214,12 +217,14 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     const L = f.laser, laserOn = !!st.laser && !hidden.has(st.fixtures.find(f => f.kind === 'laser')!.group)
     F.uWT.value = time % 5000; F.uHz.value = high ? 0 : .0026 * f.haze * night * night; hazeOf.forEach((c, i) => F.uHc.value[i].copy(C[c.zone]).multiplyScalar(c.w))
     if (L.on && laserOn) { if (L.color === 'rainbow') tc.setHSL(time * .1 % 1, 1, .5); else tc.set(L.color); F.uHc.value[7].set(tc.r, tc.g, tc.b).multiplyScalar(1.1 * L.bright) } else F.uHc.value[7].set(0, 0, 0)
-    if (folk) { folk.group.visible = !high && !hidden.has('Crowd') && f.people > 0; if (folk.group.visible) { U.uShow.value = time % 3600; folk.people.update(calm ? 0 : dt, time * 2.03, hour, f.people * quality.crowd, cam.position, folk.shapes, folk.feet.geometry.attributes.spot) } }
+    beat = time * BEATS
+    if (folk) { folk.group.visible = !high && !hidden.has('Crowd') && f.people > 0; if (folk.group.visible) { U.uShow.value = time % 3600; folk.people.update(calm ? 0 : dt, beat, hour, f.people * quality.crowd, cam.position, folk.shapes, folk.feet.geometry.attributes.spot) } }
     laserFx!.update(L, time, night, view.clientHeight, laserOn)
   }
   /** Draws the frame. raw: seconds since the last one, to keep an eye on the speed. */
   function draw(raw = 0) {
-    if (cam.position.y < FLOOR) cam.position.y = FLOOR; comp.render(); drawn = true
+    if (cam.position.y < FLOOR) cam.position.y = FLOOR; if (!high) { const far = Math.hypot(cam.position.x, cam.position.z) > 120; if (far) plain ??= farGround(scene, materials.get('floor')); if (plain) { plain.visible = far; plain.position.y = -.1 } } // the ground round the stage ends somewhere
+    comp.render(); drawn = true
     if (raw > 0 && raw < .5) { slow += raw; if (++frames === 50) { govern(slow / 50); slow = frames = 0 } } else if (raw >= .5) slow = frames = 0 // the page was away
   }
   /** Lowers the sharpness when frames are slow, and raises it again when they have been fast for a while. Only Auto does. */
@@ -243,10 +248,12 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   }
   /** Gives back what the small pictures needed. */
   function snapshotsDone() { small?.full.dispose(); small?.flat.dispose(); small = undefined }
-  let slow = 0, frames = 0, pace = 0
+  let slow = 0, frames = 0, pace = 0, beat = 0
 
   return {
-    gl, scene, cam, ctl, hidden, key, hemi, spill, ground: () => materials.get('floor'), people: folk?.people,
+    gl, scene, cam, ctl, hidden, key, hemi, spill, ground: () => materials.get('floor'), people: folk?.people, moved: materials.moved,
+    /** The time that people dance to, in beats. It stands still while the demo is paused. */
+    get beat() { return beat },
     rebuild, open, compile, show, setHour, lookFrom, lens, light, draw, size, govern, setQuality, snapshot, snapshotsDone, mark,
     /** Shows again what the view had hidden. */
     reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show() },
@@ -259,7 +266,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     zoneLight: U.uC.value,
     setClouds(v: number) { skyU.clouds.value = v },
     get stage() { return st }, get pixels() { return px }, get room() { return pixBuf.length / 4 },
-    get hour() { return hour }, get night() { return colours.night }, get high() { return high }, get sharpness() { return dpr }, get setting() { return setting }, get quality() { return quality },
+    home, get hour() { return hour }, get night() { return colours.night }, get high() { return high }, get sharpness() { return dpr }, get setting() { return setting }, get quality() { return quality },
     /** Seconds that a frame took lately, or 0 when it is not known yet. */
     get pace() { return pace },
     /** Bytes in one frame of received light data. */

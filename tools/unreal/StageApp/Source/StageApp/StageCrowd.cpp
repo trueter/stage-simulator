@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "LessMotion.h"
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -138,7 +139,7 @@ void AStageCrowd::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Folk || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	const bool bShown = Wanted > 0 && Sky->High() < 1 && CrowdShown.GetValueOnGameThread() != 0; // from high above the city nobody can be seen
+	const bool bShown = Wanted > 0 && Sky->High() < 1 && CrowdShown.GetValueOnGameThread() != 0 && !(Show.IsValid() && Show->Parts().IsHidden(TEXT("Crowd"))); // from high above the city nobody can be seen
 	const int32 Shade = CrowdShade.GetValueOnGameThread();
 	if (RootComponent->IsVisible() != bShown || Shade != Shaded)
 	{
@@ -153,7 +154,7 @@ void AStageCrowd::Tick(float Seconds)
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);
 	const double Step = FMath::Min(double(Seconds), Stage::CrowdLongestStep);
 	Passed += Step * (Show.IsValid() ? Show->Look().Pace() : 1); // they dance to it, but walk at their own speed
-	Folk->Update(Step, Passed * Stage::CrowdBeats, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
+	Folk->Update(Stage::WantsLessMotion() ? 0 : Step, Passed * Stage::CrowdBeats, Sky->Hour(), Wanted, Eye.X, Eye.Z, Eye.Y);
 	if (Folk->TakeChanged()) Dress();
 	const std::vector<float>& Now = Folk->Cells();
 	if (Before.size() != Now.size()) Before = Now;

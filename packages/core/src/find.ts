@@ -12,6 +12,12 @@ export function channelsOf(f: Pick<Fixture, 'kind' | 'px' | 'channels' | 'univer
 }
 export const channelText = (f: Parameters<typeof channelsOf>[0]) => { const all = channelsOf(f), a = all[0], b = all.at(-1)!; return all.length > 1 ? `${a.universe}.${a.from} to ${b.universe}.${b.to}` : `${a.universe}.${a.from}–${a.to}` }
 
+/** What a light is, in words. */
+export function aboutLight(f: Fixture) {
+  if (f.kind === 'line') return `${f.spiral ? 'LED spiral, centre to rim' : f.wrap ? `LED strip, ${f.wrap} turns${f.note ? '' : ' round the leg'}` : 'LED strip'}, ${f.len.toFixed(1)} m, ${f.px} pixels`
+  return f.kind === 'laser' ? `Laser, ${f.channels} channels. Its controls are under Laser` : `One light, ${f.channels} channels`
+}
+
 /** Universe and first channel of one pixel of a light. */
 export function pixelAddress(f: Pick<Fixture, 'kind' | 'px' | 'universe' | 'address'>, pixel: number) {
   if (f.kind !== 'line') return { universe: f.universe, address: f.address }

@@ -1,4 +1,4 @@
-// The animals that are about between the people, such as cats that fly with a rainbow behind them. Only the app has them, not the page. animals.ts draws them.
+// The animals that are about between the people, such as cats that fly with a rainbow behind them. The page moves them in the same way, in animal-moves.ts, and a test compares the two. animal-shapes.ts draws them.
 // Knows nothing about Unreal, so Tests/animals.cpp can let them run. Shaders/Animals.ush bends a shape by the table that comes out of here.
 // Places are as on the page: metres, x to the audience's right, y up, z towards the audience. An animal looks towards -z until it turns.
 #pragma once
@@ -239,7 +239,7 @@ private:
 	float* CellsOf(int I) { return Table.data() + I * AnimalCells * 4; }
 	const AnimalKind& KindOf(int I) const { return Kinds[size_t(Kind(I))]; }
 	bool Flies(int I) const { return KindOf(I).Step == AnimalStep::Fly; }
-	/** How high it may fly there. Things that hang begin above 1.95 m, see animals.ts, and a cat is not .9 m tall. */
+	/** How high it may fly there. Things that hang begin above 1.95 m, see covered() in animal-shapes.ts, and a cat is not .9 m tall. */
 	double Ceiling(double X, double Z) const
 	{
 		const int C = CrowdMap::At(X, Z);

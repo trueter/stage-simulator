@@ -140,6 +140,8 @@ export interface View {
   pullBack?: number;
   /** At daytime, turn the clock to this hour. */
   hour?: number;
+  /** For a view far from the stage: the camera stays near this place instead of near the stage. */
+  home?: Point3;
 }
 
 export interface CrowdPlan {
@@ -273,6 +275,8 @@ export interface StageDefinition<P = any> {
   pixelsPerMetre?: number | ((sizes: Sizes) => number);
   build(kit: Kit, sizes: Sizes): Built | void;
   views?: Record<string, View>;
+  /** Names of the views on the keys 1 to 9, on the page and in the Unreal app. The first is also on 0. */
+  viewKeys?: string[];
   /** Where each mapping surface sits in the shared texture (left, bottom, width, height, 0 to 1) and its colour in the guide. */
   atlas?: Record<string, { at: [number, number, number, number]; color: string }>;
   /** Shows the laser controls. The laser itself is placed with kit.laser(). */
@@ -326,7 +330,7 @@ export interface Site {
     /** Middle of the wide picture, metres north and east. */
     centre: Point2;
   };
-  /** Clock time at which the page opens. Default: dusk at Why Not, 18.55. */
+  /** Clock time at which the page and the app open. Default: OPENS in sky.ts, dusk at Why Not. */
   opens?: number;
   /** Dry grass on the plain. */
   grass?: boolean;

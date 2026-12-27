@@ -52,6 +52,16 @@ static constexpr double Turn = 6.2832;  // once round, as the page writes it
 /** These patterns are sheets of light, the others single beams. */
 inline bool IsSheet(LaserPattern P) { return P == LaserPattern::LiquidSky || P == LaserPattern::Tunnel; }
 
+/** Hue: 0 and 1 are red. */
+inline void Rainbow(double Hue, float (&Out)[3])
+{
+	for (int C = 0; C < 3; C++)
+	{
+		const double At = std::fmod(Hue + (4 - C) / 3., 1.); // red a third ahead, blue a third behind
+		Out[C] = float(At < 1 / 6. ? At * 6 : At < .5 ? 1 : At < 2 / 3. ? (2 / 3. - At) * 6 : 0);
+	}
+}
+
 /** How far away a beam meets a block, or BeamFar. */
 inline double HitBlock(const LaserBlock& B, const double (&From)[3], const double (&Way)[3])
 {
@@ -152,16 +162,19 @@ inline std::vector<LaserBeam> BeamsNow(const LaserSettings& L, double Time, doub
 		LaserBeam B{{Room.From[0] + Way[0] * Far, Room.From[1] + Way[1] * Far, Room.From[2] + Way[2] * Far}, Far < BeamFar - 1, {L.Colour[0], L.Colour[1], L.Colour[2]}};
 		if (L.bRainbow)
 		{
-			const double Hue = std::fmod(double(I) / Count + Time * L.Speed * .12, 1.);
-			for (int C = 0; C < 3; C++)
-			{
-				const double At = std::fmod(Hue + (4 - C) / 3., 1.); // red a third ahead, blue a third behind
-				B.Colour[C] = float(At < 1 / 6. ? At * 6 : At < .5 ? 1 : At < 2 / 3. ? (2 / 3. - At) * 6 : 0);
-			}
+			Rainbow(double(I) / Count + Time * L.Speed * .12, B.Colour);
 		}
 		Out.push_back(B);
 	}
 	return Out;
+}
+
+/** The light of the haze round the laser, as scene.ts of the page has it. Haze: 0 to 1. */
+inline void GlowLight(const LaserSettings& L, double Time, float Night, float Haze, float (&Out)[3])
+{
+	if (L.bRainbow) Rainbow(std::fmod(Time * .1, 1.), Out);
+	else for (int C = 0; C < 3; C++) Out[C] = L.Colour[C];
+	for (float& One : Out) One *= 1.1f * float(L.Bright) * .0026f * Haze * Night * Night;
 }
 
 /** How bright the beams show in the dust, and the spots where they end. Night: 0 by day, 1 at night. */

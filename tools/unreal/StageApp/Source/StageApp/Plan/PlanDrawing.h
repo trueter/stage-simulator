@@ -142,6 +142,7 @@ namespace Stage::Plan
 		Vec At, Target;
 		double Fov = 50; // from the top to the bottom of the window, in degrees
 		bool bHigh = false; // far above the whole city, where the camera has limits of its own
+		Vec Home; // the camera stays near this place: the stage, or the burning heart
 	};
 
 	/** Parts of the screen. */
@@ -177,7 +178,7 @@ namespace Stage::Plan
 		/** As the stage's camera: a point to turn round, and how far away from it. */
 		struct Camera
 		{
-			Vec Target;
+			Vec Target, Home;
 			double Azimuth = 0, Height = 0, Distance = 1, Fov = 50;
 			bool bHigh = false, bGone = false;
 			void Hold(); // above the ground and near the stage

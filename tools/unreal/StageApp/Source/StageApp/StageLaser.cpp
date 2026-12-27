@@ -110,7 +110,7 @@ bool AStageLaser::IsPlayed() const { return !bLed && !bTaken && Show.IsValid() &
 
 int32 AStageLaser::PatternNow() const
 {
-	if (!Its.bOn || IsHeldBack()) return -1;
+	if (!Its.bOn || IsHeldBack() || IsAway()) return -1;
 	if (IsPlayed()) return int32(Show->PlayNow().LaserPattern);
 	return bLed && !Cued.bOn ? -1 : int32((bLed ? Cued : Its).Pattern);
 }
@@ -145,7 +145,9 @@ void AStageLaser::Set(ELaserPart Part, double Value)
 	Its.*LaserNumbers[int32(Part)] = FMath::Clamp(Limits.Least + FMath::RoundToDouble((Value - Limits.Least) / Limits.Step) * Limits.Step, Limits.Least, Limits.Most);
 }
 
-bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsDataArriving() || Show->IsSafeLight()); }
+bool AStageLaser::IsAway() const { return Show.IsValid() && Show->Parts().IsHidden(TEXT("Laser")); }
+
+bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsDataArriving() || Show->IsSafeLight() || Show->Check().HidesLaser()); }
 
 void AStageLaser::Tick(float Seconds)
 {
@@ -184,7 +186,7 @@ void AStageLaser::Tick(float Seconds)
 	Turned = Stage::TurnFurther(L.Pattern == Last ? Turned : 0, L.Rotation, Step); // a new pattern begins level
 	Last = L.Pattern;
 	L.Speed = 1; // it is in Moved
-	if (L.bOn && !IsHeldBack())
+	if (L.bOn && !IsHeldBack() && !IsAway())
 	{
 		const float Night = Sky->Light().Night;
 		Now.Beams = Stage::BeamsNow(L, Moved, Turned, Room);
@@ -193,6 +195,9 @@ void AStageLaser::Tick(float Seconds)
 		Now.Time = float(FMath::Fmod(Passed, 10000.));
 		Now.InDust = Stage::DustLight(L, Night) * Sky->Candela();
 		Now.OnThings = Stage::SpotLight(L, Night) * Sky->Candela();
+		float Glow[3];
+		Stage::GlowLight(L, Passed, Night, Sky->High() < 1 ? Sky->Haze() : 0, Glow);
+		Now.Glow = FVector3f(Glow[0], Glow[1], Glow[2]) * Sky->Candela();
 	}
-	Pass->Show(MoveTemp(Now));
+	Pass->Show(MoveTemp(Now), Sky->NoisePicture());
 }

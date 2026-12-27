@@ -66,7 +66,8 @@ public:
 
 	/** The most flashes in a second that any part of the stage may have, whatever a light demo does. */
 	int32 Flashes() const { return MostFlashes; }
-	void SetFlashes(int32 Number) { MostFlashes = FMath::Clamp(Number, FewestAllowed, MostAllowed); }
+	/** Stays within what is allowed, also the next time the app opens. */
+	void PickFlashes(int32 Number);
 	int32 FewestFlashes() const { return FewestAllowed; }
 	int32 HighestFlashes() const { return MostAllowed; }
 

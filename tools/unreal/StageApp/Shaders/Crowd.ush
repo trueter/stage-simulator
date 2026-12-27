@@ -133,7 +133,7 @@ float3 CrowdLamp(Texture2D Table, float Row, float InStuff, float Along, float S
 /** The light of a ring of LEDs on what is next to it, half of it at 18 cm. Off: metres from the ring. */
 float CrowdNear(float Across, float Along) { return 1 / (1 + 30 * (Across * Across + Along * Along)); }
 
-/** How the LEDs that somebody wears light their own clothes and skin. The page has nothing like it, and people away from the stage were black there at night. At: where a corner was made. */
+/** How the LEDs that somebody wears light their own clothes and skin. The page has the same in packages/renderer/src/crowd.ts. At: where a corner was made. */
 float3 CrowdGlow(Texture2D Table, float Row, float3 At, float2 Part)
 {
 	const int Bone = int(Part.x + .5f), Stuff = int(Part.y + .5f), Wears = int(CrowdCell(Table, Row, 11).x + .5f);

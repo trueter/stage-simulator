@@ -1,0 +1,41 @@
+// The parts of the stage that can be hidden, as under Setup > Show and hide on the page: trees, tent, people and so on. By hand, or by a view that they would be in the way of.
+#pragma once
+
+#include "CoreMinimal.h"
+
+class AActor;
+class UWorld;
+
+struct FStagePart
+{
+	FString Name;
+	TArray<FString> Meshes; // the meshes in the level that belong to it. Empty: something that the app itself draws
+};
+
+class FStageParts
+{
+public:
+	/** Has to be called when the level is there. */
+	void Begin(UWorld* World, const TArray<FStagePart>& InParts);
+	int32 Num() const { return All.Num(); }
+	const FString& Name(int32 Number) const { return All[Number].Name; }
+	/** By its name, or -1. */
+	int32 Find(const FString& Wanted) const;
+	bool IsHidden(int32 Number) const { return All.IsValidIndex(Number) && All[Number].bHidden; }
+	bool IsHidden(const TCHAR* Wanted) const { return IsHidden(Find(Wanted)); }
+	/** Not only because the view would have it in the way. */
+	bool IsHiddenByHand(int32 Number) const { return IsHidden(Number) && !All[Number].bByView; }
+	bool HidesAny() const { return All.ContainsByPredicate([](const FPart& One) { return One.bHidden; }); }
+	void Hide(int32 Number, bool bIt);
+	/** What the view before has hidden shows again, and these go. */
+	void HideForView(const TArray<FString>& Names);
+
+private:
+	struct FPart
+	{
+		FString Name;
+		bool bHidden = false, bByView = false;
+		TArray<TWeakObjectPtr<AActor>> Its;
+	};
+	TArray<FPart> All;
+};

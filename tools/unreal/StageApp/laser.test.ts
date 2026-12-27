@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { LASER_PATTERNS, LASER_RANGES, LASER_TURNS } from '@stage/lights'
 import type { Stage } from '@stage/core'
+import { HAZE } from '@stage/renderer/haze'
 import { beamsNow, laserDefaults, laserLight, laserRoom, turnOf, turnFurther } from '@stage/renderer/laser-beams'
 import type { LaserSettings } from '@stage/renderer/laser-beams'
 import { lightList } from '../../bridge/light-list.ts'
@@ -40,6 +41,14 @@ test('the laser of the app looks like the one of the stage page', { skip: !clang
   const page = readPng(fs.readFileSync(LASER_FILE)); assert.equal(page.note, laserShaders(), 'The laser of the stage page has changed. Change Shaders/Laser.ush too, and then run Tests/sky-pictures.ts')
   const { m, x, y, z } = LASER_BOX, { write, run } = program(t, 'laser'); room(write, { laser: new T.Vector3(...LASER_FROM), meshes: [], blocks: [{ m: new T.Matrix4().makeTranslation(m[0], m[1], m[2]), x0: x[0], x1: x[1], y0: y[0], y1: y[1], z0: z[0], z1: z[1] }] } as unknown as Stage)
   t.diagnostic(compare(LASERS, numbers(run(LASERS.flatMap(p => [...p.at, ...p.look, p.fov, WIDE * LASER_FINER, HIGH * LASER_FINER, ...words(p.time, p.laser, turnOf(p.laser) * Math.PI / 180 * p.time), 1]))), LASER_FINER, page, .06))
+})
+
+test('the haze round the laser glows as on the stage page', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {
+  const looks = [[.6, 1.7, 9, 0, 3, -1], [0, 1.7, 4, 0, 6, -30], [-9, 2.4, 3, 0, 2.6, 5], [0, 3.7, -1.2, 0, 3.7, -1.3], [3, 2, 8, 3, 2, 400], [20, 9, 30, -4, 0, 2]].flatMap(l => [0, 77.7, 4000].map(time => [...l, ...LASER_FROM, time]))
+  const { run } = program(t, 'haze', { 'page.h': HAZE.replace(/(?<![\w.])(\d+\.\d*|\.\d+|\d+(?=e))(e-?\d+)?/g, '$&f') }), both = numbers(run(looks.flat())); assert.equal(both.length, looks.length * 2)
+  looks.forEach((l, i) => { const [app, page] = both.subarray(i * 2); assert.ok(page > .001 && Math.abs(app - page) < page * 1e-3, `from ${l}: ${app} instead of ${page}`) })
+  const scene = fs.readFileSync(new URL('../../../packages/renderer/src/scene.ts', import.meta.url), 'utf8'), code = fs.readFileSync(new URL('Source/StageLight/LaserBeams.h', import.meta.url), 'utf8'), strong = /uHz\.value = high \? 0 : (\S+) \*/.exec(scene)![1], bright = /uHc\.value\[7\].*?multiplyScalar\((\S+) \*/.exec(scene)![1]
+  assert.ok(code.includes(`*= ${bright}f * float(L.Bright) * ${strong}f * Haze * Night * Night`), 'the strength of the haze')
 })
 
 test('the app knows the patterns, colours and limits of the laser', async () => {

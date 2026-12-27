@@ -46,11 +46,11 @@ export type Uniforms = ReturnType<typeof createUniforms>
 export const FETCH = 'vec3 px(float i){return i<0.?vec3(0.):pow(texelFetch(uPix,ivec2(int(i+.5)%64,int(i+.5)/64),0).rgb,vec3(2.2));}'
 
 export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Record<string, T.IUniform> } | null, look: Look, paint: Record<string, number>, textures: () => Textures) {
-  function lit(o: T.MeshStandardMaterialParameters & { side?: T.Side }, kind: Kind = '') {
+  function lit(o: T.MeshStandardMaterialParameters & { side?: T.Side }, kind: Kind = '', bends = { name: 'people', glsl: BODY_GLSL, uniforms: {} as Record<string, T.IUniform> }) {
     const m = new T.MeshStandardMaterial({ roughness: .85, ...o })
-    m.onBeforeCompile = s => { Object.assign(s.uniforms, U)
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, U, bends.uniforms)
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      ${kind === 'crowd' ? '' : 'attribute vec4 aE0,aE1;attribute vec2 aSky;attribute float aPx;'}uniform vec3 uCan;uniform vec3 uC[8];uniform sampler2D uPix;varying vec3 vLed,vGlow,vW;varying float vSky;${kind === 'petal' ? 'attribute float aSp;varying vec2 vSp;' : ''}${FETCH}${kind === 'crowd' ? BODY_GLSL : ''}`)
+      ${kind === 'crowd' ? '' : 'attribute vec4 aE0,aE1;attribute vec2 aSky;attribute float aPx;'}uniform vec3 uCan;uniform vec3 uC[8];uniform sampler2D uPix;varying vec3 vLed,vGlow,vW;varying float vSky;${kind === 'petal' ? 'attribute float aSp;varying vec2 vSp;' : ''}${FETCH}${kind === 'crowd' ? bends.glsl : ''}`)
       .replace('#include <beginnormal_vertex>', kind === 'crowd' ? 'vec3 pp,pn;person(position,normal,pp,pn);vec3 objectNormal=pn;' : '#include <beginnormal_vertex>')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vLed=uC[0]*aE0.x+uC[1]*aE0.y+uC[2]*aE0.z+uC[3]*aE0.w+uC[4]*aE1.x+uC[5]*aE1.y+uC[6]*aE1.z+uC[7]*aE1.w+uCan*aSky.y;${kind === 'flag' ? 'vLed*=.25;' : ''}vSky=aSky.x;vGlow=px(aPx);${kind === 'petal' ? 'vSp=vec2(aPx,aSp);' : ''}
@@ -86,7 +86,7 @@ export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Reco
         totalEmissiveRadiance+=vGlow*uGlow*(.04+1.9*low*low)*(.35+.9*k*k)+dot(vGlow,vec3(.4))*uGlow*vec3(.16,.09,.24)*(1.-low)*(.6+.4*k);diffuseColor.rgb*=.86+.14*nn(vW*21.);` : ''}
       ${kind === 'tent' ? `if(uProj>.001&&gl_FrontFacing){${TENT_VIDEO}totalEmissiveRadiance+=c*uProj*diffuseColor.rgb;}` : ''}`)
     }
-    m.customProgramCacheKey = () => 'stage-' + kind; m.userData.kind = kind; return m
+    m.customProgramCacheKey = () => `stage-${kind}${kind === 'crowd' ? `-${bends.name}` : ''}`; m.userData.kind = kind; return m
   }
   let X: Textures; const made: Record<string, T.Material> = {}
   const repeat = (tex: T.Texture, x: number, y: number) => { const k = tex.clone(); k.repeat.set(x, y); k.needsUpdate = true; return k }
@@ -109,6 +109,8 @@ export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Reco
       default: return lit({ color: c })
     }
   }
-  return { lit, get: (name: string) => made[name] ??= create(name) }
+  /** For others who move like the people, many from one shape. glsl: what BODY_GLSL has, a function person() that says where a corner is and which way it faces, and that fills aE0, aE1, aSky, aPx, vCol and vLamp. */
+  const moved = (name: string, glsl: string, uniforms: Record<string, T.IUniform>) => lit({ roughness: .9, side: T.DoubleSide }, 'crowd', { name, glsl, uniforms })
+  return { lit, moved, get: (name: string) => made[name] ??= create(name) }
 }
 export type Materials = ReturnType<typeof createMaterials>

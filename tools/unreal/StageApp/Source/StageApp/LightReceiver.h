@@ -77,6 +77,8 @@ namespace Stage
 		/** Fills Frame with all channels of the stage and returns true, if something has arrived since the call before. */
 		bool Newest(std::vector<uint8_t>& Frame);
 		Status Now();
+		/** Whether a universe of this stage counts as arriving. */
+		bool Arrives(int Number);
 
 	private:
 		struct Universe

@@ -1,23 +1,37 @@
 import fs from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { awayFrom as awayFromStreet, streetPoints } from '@stage/core'
-import { awayFrom, beams, fireData, fireViews, HEART, playa, SHAPES, shapesPicture, SYMBOLS } from './fire.ts'
+import { awayFrom as awayFromStreet, streetPoints, streetsOf } from '@stage/core'
+import type { Point3 } from '@stage/core'
+import { findStage } from '@tools/events'
+import { awayFrom, beams, HEART, SHAPES, SYMBOLS } from '../../../events/afrikaburn-2027/extras/fire-shapes.ts'
+import { fireData, shapesPicture } from './fire.ts'
+import { glslFiles } from './glsl.ts'
 import { skyPictures } from './sky.ts'
 import { clang, numbers, program } from './Tests/processor.ts'
 
 const WIDE = 320, HIGH = 180, read = (file: string) => fs.readFileSync(new URL(file, import.meta.url), 'utf8')
 
+/** Where the heart has to lie: the middle of the widest street. */
+async function playa() {
+  const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), streets = streetsOf(event.site, placement)!
+  const ring = streets.lines.reduce((a, b) => b.width > a.width ? b : a), points = streetPoints(ring.curves), middle = (i: number) => { const v = points.map(p => p[i]); return Math.round((Math.min(...v) + Math.max(...v)) / 2) }
+  return { at: [middle(0), middle(1)], streets, points }
+}
+async function fireViews() { const { views } = (await findStage('afrikaburn-2027', 'why-not')).placement.stage; return ['Burning sky', 'Burning heart'].map(name => ({ name, ...views![name], home: views![name].home ?? [0, 0, 0] as Point3 })) }
+
+test('the shaders that the page takes from the app are up to date', () => { for (const [file, text] of glslFiles()) assert.equal(fs.readFileSync(file, 'utf8'), text, 'run node tools/unreal/StageApp/glsl.ts') })
+
 test('the heart is 3 metres high, lies in the middle of the playa and stands on no street', async () => {
   const { at: [x, z], streets, points } = await playa(), all = beams(), up = all.flatMap(b => { const reach = b.half[0] * Math.abs(b.along[1]) + b.half[1] * Math.hypot(b.along[0], b.along[2]); return [b.at[1] - reach, b.at[1] + reach] })
-  assert.equal(HEART.high, 3); assert.ok(Math.max(...up) >= 3 && Math.max(...up) < 3.1, `${Math.max(...up)} metres high`); assert.ok(Math.min(...up) > -.15)
+  assert.equal(HEART.high, 3); assert.deepEqual(HEART.at, [x, z]); assert.ok(Math.max(...up) >= 3 && Math.max(...up) < 3.1, `${Math.max(...up)} metres high`); assert.ok(Math.min(...up) > -.15)
   const far = points.map(p => Math.hypot(p[0] - x, p[1] - z)); assert.ok(Math.min(...far) > 300, `${Math.min(...far)} metres to the ring`)
   const street = Math.min(...streets.lines.flatMap(l => streetPoints(l.curves).map(p => awayFromStreet(p, x, z) - l.width / 2))); assert.ok(street > HEART.long, `a street ${street} metres away`)
   for (const b of all) { assert.ok(Math.abs(Math.hypot(...b.along) - 1) < 1e-9 && Math.abs(Math.hypot(...b.across) - 1) < 1e-9); assert.ok(Math.abs(b.along.reduce((n, v, i) => n + v * b.across[i], 0)) < 1e-9); assert.ok(Math.hypot(b.at[0], b.at[2]) < HEART.long * .7) }
 })
 
 test('the app and its shaders count the fire alike', async () => {
-  const d = await fireData(), shader = read('Shaders/Fire.usf'), pass = read('Source/StageLight/FirePass.cpp'), header = read('Source/StageLight/FirePass.h')
+  const d = fireData(), shader = read('Shaders/Fire.usf'), pass = read('Source/StageLight/FirePass.cpp'), header = read('Source/StageLight/FirePass.h')
   assert.equal(SYMBOLS.length, 4); assert.equal(d.symbols.length, 20); assert.match(header, /Symbols = 4;/); assert.match(shader, /FireFirstWall = 24, FireFirstSpark = 60;/); assert.match(pass, /2 \* FFireStock::Symbols \+ 12 \+ 2 \* Sparks/)
   assert.equal(Buffer.from(d.beams, 'base64').length, beams().length * 13 * 4); assert.match(read('Source/StageApp/StageFire.cpp'), /BeamNumbers = 13;/)
   for (const v of await fireViews()) { const [x, y, z] = v.look.map((n, i) => n - v.home[i]); assert.ok(Math.abs(x) <= 60 && Math.abs(z) <= 60 && y <= 20 && Math.hypot(...v.at.map((n, i) => n - v.look[i])) <= 60, `${v.name}: the camera cannot go there`) }
@@ -26,7 +40,7 @@ test('the app and its shaders count the fire alike', async () => {
 })
 
 test('the symbols burn in the sky, and the heart on the playa', { skip: !clang && 'needs clang++', timeout: 120_000 }, async t => {
-  const { write, run } = program(t, 'fire'), d = await fireData(), [x, z] = d.at, views = await fireViews(), floats = (v: number[]) => Buffer.from(new Float32Array(v).buffer)
+  const { write, run } = program(t, 'fire'), d = fireData(), [x, z] = d.at, views = await fireViews(), floats = (v: number[]) => Buffer.from(new Float32Array(v).buffer)
   write('noise', skyPictures().Noise.pixels); write('shapes', shapesPicture().pixels); write('beams', Buffer.from(d.beams, 'base64')); write('about', floats([...d.shapes, ...d.symbols, x, z, d.high, d.size]))
   const draw = (at: number[], look: number[], fov: number, time: number) => numbers(run([...at, ...look, fov, WIDE, HIGH, time])), bright = (p: Float32Array, i: number) => p[i * 4] + p[i * 4 + 1] + p[i * 4 + 2]
 

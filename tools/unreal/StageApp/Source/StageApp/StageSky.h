@@ -58,6 +58,8 @@ public:
 
 	float Clouds() const { return CloudShare; }
 	float Haze() const { return HazeShare; }
+	/** The page's noise, for whatever else drifts. */
+	const UTexture2D* NoisePicture() const { return Noise; }
 	void SetClouds(float Share);
 	void SetHaze(float Share);
 
