@@ -11,7 +11,7 @@ export const artnet = (universe: number, sequence: number, data: Buffer) => {
   return Buffer.concat([h, data])
 }
 
-export const sacn = (universe: number, sequence: number, data: Buffer, sender = 'stage-simulation') => {
+export const sacn = (universe: number, sequence: number, data: Buffer, sender = 'fake-madmapper') => {
   const h = Buffer.alloc(126)
   h.writeUInt16BE(0x10, 0)
   h.write('ASC-E1.17\0\0\0', 4, 'latin1')
@@ -20,7 +20,7 @@ export const sacn = (universe: number, sequence: number, data: Buffer, sender = 
   h.write(sender, 22, 16, 'latin1')
   h.writeUInt16BE(0x7000 | 600, 38)
   h.writeUInt32BE(2, 40)
-  h.write('fake-madmapper', 44, 'latin1')
+  h.write(sender, 44, 'latin1')
   h[108] = 100
   h[111] = sequence
   h.writeUInt16BE(universe, 113)

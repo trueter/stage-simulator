@@ -127,6 +127,11 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
     assert.ok(same, `${protocol}: the app shows another frame than the bridge`)
     assert.match(newest, new RegExp(` ${universes.length}/${universes.length} $`))
   }
+  for (const [sender, says] of [['MAD', 'demo'], ['a desk', 'dark']]) { // all at zero, as MadMapper's demo does it by itself
+    const since = performance.now()
+    while (performance.now() - since < 5000 && !(newest.endsWith(` ${says}`) && /^0+ /.test(newest))) { sequence = sequence % 255 + 1; for (const u of universes) out.send(sacn(u, sequence, Buffer.alloc(512), sender), ports.sacn, `239.255.${u >> 8}.${u & 255}`); await new Promise(r => setTimeout(r, 60)) }
+    assert.match(newest, new RegExp(`^0+ .* ${says}$`), `${sender} at zero`)
+  }
 
   // Over Wi-Fi a packet can come a second time after newer ones. Both programs have to leave it out
   const [first1, at1] = runs[0], step = async (what: string, number: number, value: number, wanted: number, sender?: string) => {
