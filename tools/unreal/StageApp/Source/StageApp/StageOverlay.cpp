@@ -97,7 +97,6 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Card = FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, .9f), 3.f, FLinearColor(1, .73f, .01f, .8f), 1.f);
-	LitFrame = FSlateRoundedBoxBrush(FLinearColor(1, .73f, .01f, .12f), 8.f, FLinearColor(1, .73f, .01f), 1.5f);
 	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f, .72f), 8.f))
 		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.18f, .18f, .2f, .85f), 8.f))
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))
@@ -455,7 +454,7 @@ TSharedRef<SWidget> SStageOverlay::Button(const TAttribute<FText>& Words, TFunct
 		]
 		+ SOverlay::Slot()
 		[
-			SNew(SImage).Image(&LitFrame).Visibility_Lambda([Lit] { return Lit && Lit() ? EVisibility::HitTestInvisible : EVisibility::Hidden; }) // over the button, so that nothing moves when it lights up
+			SNew(SStageLitFrame).Visibility_Lambda([Lit] { return Lit && Lit() ? EVisibility::HitTestInvisible : EVisibility::Hidden; }) // over the button, so that nothing moves when it lights up
 		];
 }
 

@@ -160,7 +160,6 @@ private:
 	FText Line;
 	FButtonStyle Look, Plain; // of a button, and of a name with a box to tick
 	FSlateBrush Panel;
-	FSlateBrush LitFrame; // round a button that is on
 	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox, TopRow;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TSharedPtr<class SWrapBox> ViewList, MoreList;
