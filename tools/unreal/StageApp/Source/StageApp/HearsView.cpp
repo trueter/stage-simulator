@@ -121,6 +121,8 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 
 	// The last seconds
 	const auto Where = [this](double At) { return float(HearsWide - (Time - At) / HearsBack * HearsWide); };
+	const FString BassName(TEXT("Bass, bright marks on the beat"));
+	const float Named = float(Measure->Measure(BassName, Plain).X) + 8; // a word that has come this far would lie on the name of the curve
 	for (int32 I = 0; I < Past.Num(); I++)
 	{
 		const FMoment& M = Past[I];
@@ -133,9 +135,9 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 		if (M.Lost > .02f) Box(X, HearsCurves + 86, FMath::Max(W, 2.f), M.Lost * 38, Bad, 1);
 		if (M.bBeat) Box(X, HearsCurves, 1, 126, Ink.CopyWithNewOpacity(.25f), 1);
 		if (M.bKick) Box(X - 1, HearsCurves + (M.bBetween ? 2 : 0), 3, M.bBetween ? 3 : 5, M.bBetween ? Ink.CopyWithNewOpacity(.4f) : Ink, 2);
-		if (!M.Sign.IsEmpty()) Word(M.Sign, FMath::Min(X + 2, HearsWide - 40), HearsCurves + 5, Ink, 0, true);
+		if (!M.Sign.IsEmpty() && X > Named) Word(M.Sign, FMath::Min(X + 2, HearsWide - 40), HearsCurves + 5, Ink, 0, true);
 	}
-	Word(TEXT("Bass, bright marks on the beat"), 2, HearsCurves + 5, Ink);
+	Word(BassName, 2, HearsCurves + 5, Ink);
 	Word(TEXT("Middle"), 2, HearsCurves + 38, Ink);
 	Word(TEXT("Treble"), 2, HearsCurves + 62, Ink);
 	Word(TEXT("Light on the stage"), 2, HearsCurves + 84, Ink);
