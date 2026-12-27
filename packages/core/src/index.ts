@@ -1,5 +1,6 @@
 export * from './types.ts'
 export * from './geometry.ts'
+export * from './shapes.ts'
 export * from './kit.ts'
 export * from './patch.ts'
 export * from './build.ts'

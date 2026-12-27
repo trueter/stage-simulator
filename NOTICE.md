@@ -8,8 +8,9 @@ These stay with their owners, and all rights are reserved. Ask before you use th
 
 - **The Why Not design**: how the stage looks, its name, its sign and its emblem, also where the code, the exported files, the app's icon or a picture show them. The code that draws the stage is MIT, the design that it draws is not.
 - **The design of the prayer grove**, in the same way.
+- **The design of the Playground**, in the same way. The real textiles, the inflatable and the building belong to those who made them. The textiles in the model are a stand-in and not the maker's design.
 - **Pictures and files in `events/afrikaburn-2027/stages/why-not/reference/`**: the design pictures, the two photos of the Tankwa Karoo and the files of the earlier light show.
-- **Pictures of the stages**: `poster-wide.webp` and `poster-tall.webp` in the folders of the two events, `tools/bridge/preview.png` and `tools/unreal/pictures/`.
+- **Pictures of the stages**: `poster-wide.webp` and `poster-tall.webp` in the folders of the three events, `tools/bridge/preview.png` and `tools/unreal/pictures/`.
 
 `events/starter` is an example to copy, and is MIT as a whole.
 
