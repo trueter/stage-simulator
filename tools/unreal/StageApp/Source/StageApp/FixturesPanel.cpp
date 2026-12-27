@@ -84,7 +84,7 @@ bool SFixturesPanel::IsTyping() const { return Search && Search->HasKeyboardFocu
 TSharedRef<SWidget> SFixturesPanel::List()
 {
 	const TSharedRef<SVerticalBox> Out = SNew(SVerticalBox);
-	SAssignNew(Rows, SScrollBox).ConsumeMouseWheel(EConsumeMouseWheel::Always); // or the stage would come closer at the end of the list
+	SAssignNew(Rows, SScrollBox).ConsumeMouseWheel(EConsumeMouseWheel::Always).OnUserScrolled_Lambda([Use = Ui.OnUse](float) { if (Use) Use(); }); // or the stage would come closer at the end of the list
 	const int32 Count = int32(Data->Fixtures.size());
 	Fits.Init(true, Count);
 	TArray<std::string> Groups;

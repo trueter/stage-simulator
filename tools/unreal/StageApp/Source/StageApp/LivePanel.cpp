@@ -191,7 +191,7 @@ TSharedRef<SWidget> SLivePanel::Beat()
 			[
 				SNew(SBox).WidthOverride(72)
 				[
-					SAssignNew(Typed, SEditableTextBox).Style(&Field).Font(StageStyle::Font(12, true)).SelectAllTextWhenFocused(true).ToolTipText(LOCTEXT("Beats", "Beats a minute"))
+					SAssignNew(Typed, SEditableTextBox).Style(&Field).Font(StageStyle::Font(12, true)).SelectAllTextWhenFocused(true).ToolTip(FStageUi::Hint(LOCTEXT("Beats", "Beats a minute")))
 					.Text_Lambda([this] { return FText::FromString(FString::Printf(TEXT("%.1f"), Now().Bpm)); })
 					.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type How)
 					{

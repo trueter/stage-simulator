@@ -17,6 +17,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SNullWidget.h"
 #include "Widgets/SOverlay.h"
+#include "Widgets/SToolTip.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "StageUi"
@@ -106,6 +107,12 @@ FText FStageUi::WithCommand(int32 Digit)
 	return FText::Format(PLATFORM_MAC ? LOCTEXT("Command", "Command {0}") : LOCTEXT("Control", "Control {0}"), FText::AsNumber(Digit));
 }
 
+TSharedPtr<IToolTip> FStageUi::Hint(const FText& Text)
+{
+	if (Text.IsEmpty()) return nullptr;
+	return SNew(SToolTip).Text(Text).Font(StageStyle::Font(11)).ColorAndOpacity(FSlateColor(StageStyle::Ink)).BorderImage(&StageUiParts::List()).TextMargin(FMargin(9, 6));
+}
+
 // ---- One of a few ----
 TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStacked) const
 {
@@ -137,7 +144,7 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		+ SOverlay::Slot()[SNew(SImage).Image(&StageUiParts::Chosen(Face)).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(6, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTipText(One.Digit ? WithCommand(One.Digit) : One.Tip)
+			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(6, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
 			.OnClicked_Lambda([Ui = *this, Press = One.Press] { Press(); return Ui.Done(); })
 			[
 				Inside
@@ -187,7 +194,7 @@ TSharedRef<SWidget> FStageUi::Drop(const FText& Name, TFunction<TArray<FText>()>
 				Of->SetIsOpen(false);
 				return Ui.Done();
 			}
-			const TSharedRef<SScrollBox> Rows = SNew(SScrollBox).ConsumeMouseWheel(EConsumeMouseWheel::Always);
+			const TSharedRef<SScrollBox> Rows = SNew(SScrollBox).ConsumeMouseWheel(EConsumeMouseWheel::Always).OnUserScrolled_Lambda([Use = Ui.OnUse](float) { if (Use) Use(); });
 			const TArray<FText> All = Names();
 			for (int32 I = 0; I < All.Num(); I++)
 				Rows->AddSlot()
@@ -252,7 +259,7 @@ TSharedRef<SWidget> FStageUi::Act(const TAttribute<FText>& Name, TFunction<void(
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(8, 6)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTipText(Tip)
+			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(8, 6)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(Tip))
 			.OnClicked_Lambda([Ui = *this, Press = MoveTemp(Press)] { Press(); return Ui.Done(); })
 			[
 				Inside
@@ -267,7 +274,7 @@ TSharedRef<SWidget> FStageUi::Sign(const TCHAR* Picture, const FText& Tip, TFunc
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(9, 9)).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTipText(Tip)
+			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(9, 9)).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(Tip))
 			.OnClicked_Lambda([Ui = *this, Press = MoveTemp(Press)] { Press(); return Ui.Done(); })
 			[
 				Icon(Picture, 18, TAttribute<FSlateColor>::CreateLambda(Colour))
