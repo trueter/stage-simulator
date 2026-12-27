@@ -73,7 +73,7 @@ int main()
 			Out += "u" + std::to_string(U.Number) + Number(U.Size) + Number(U.Quiet) + Number(Sum) + Number(U.Still[0]) + Number(U.Still[511]);
 			for (const Stage::SenderNow& S : U.Senders)
 			{
-				Out += " [" + S.Who();
+				Out += " [" + S.Who(U.Senders);
 				for (const double V : {double(S.Priority), S.Quiet, S.Rate, double(S.Packets), double(S.Missing), double(S.Twice), double(S.Late), S.Behind, double(S.Steps), S.Gap}) Out += Number(V);
 				Out += "]";
 			}

@@ -11,7 +11,7 @@ export interface Arriving { protocol: 'artnet' | 'sacn'; universe: number; seque
 export interface Way { from: string; port: number; here: boolean; socket: number }
 
 /** Who sends: from is an IP address, here says whether it is this computer. */
-export interface Who { protocol: 'artnet' | 'sacn'; name: string; from: string; here: boolean; priority: number }
+export interface Who { protocol: 'artnet' | 'sacn'; name: string; from: string; port: number; here: boolean; priority: number }
 /** One program that sends a universe, with what it did in the last ten seconds. Times in seconds. */
 export interface SenderNow extends Who {
   quiet: number;
@@ -27,10 +27,12 @@ export interface Warning { about: 'senders' | 'no data' | 'short' | 'no light' |
 
 const COUNTED = 10, OTHERS = 200, SENDERS = 8, RECENT = 2 // seconds that are counted; universes that are not of this stage, at most; senders of a universe, at most; seconds after which one no longer counts as arriving
 interface Second { number: number; packets: number; missing: number; twice: number; late: number; steps: number; behind: number; gap: number }
-interface OneSender { its: Who; id: string; began: number; at: number; newest: number; /** How many steps back it is known what came. */ known: number; /** Whether an Art-Net sender counts on by one in every universe. Some count all their packets together. */ trust: number; /** Bit n: the packet n steps before the newest was here. */ came: number; when: number[]; socket: number[]; seconds: Second[] }
+interface OneSender { its: Who; id: string; began: number; at: number; newest: number; /** How many steps back it is known what came. */ known: number; /** Whether an Art-Net sender counts on by one in every universe. Some count all their packets together. */ trust: number; /** The numbers of its last four packets, copies too. */ last: number[]; /** Bit n: the packet n steps before the newest was here. */ came: number; when: number[]; socket: number[]; seconds: Second[] }
 interface OneUniverse { data: Uint8Array; changed: number[]; at: number; size: number; senders: OneSender[] }
 
-export const whoSends = (s: Omit<Who, 'priority'>) => `${s.protocol === 'sacn' ? 'sACN' : 'Art-Net'} from ${s.name ? `"${s.name}" on ` : ''}${s.here ? 'this computer' : `another computer, ${s.from}`}`
+const inWords = (s: Omit<Who, 'priority' | 'port'>) => `${s.protocol === 'sacn' ? 'sACN' : 'Art-Net'} from ${s.name ? `"${s.name}" on ` : ''}${s.here ? 'this computer' : `another computer, ${s.from}`}`
+/** among: the others that send the same. If two of them would be called the same, the port tells them apart. */
+export const whoSends = (s: Omit<Who, 'priority'>, among: Omit<Who, 'priority'>[] = []) => inWords(s) + (among.some(o => o !== s && inWords(o) === inWords(s)) ? `, port ${s.port}` : '')
 
 function senderNow(s: OneSender, t: number): SenderNow {
   const number = Math.floor(t), whole = Math.min(3, number - Math.floor(s.began) - 1), out: SenderNow = { ...s.its, quiet: t - s.at, rate: -1, packets: 0, missing: 0, twice: 0, late: 0, behind: 0, steps: 0, gap: 0 }; let few = 0
@@ -51,20 +53,29 @@ export function createArrivals(ours: Iterable<number>) {
 
   function senderOf(u: OneUniverse, p: Arriving, { from, port }: Way, t: number) {
     const id = p.sender || `${from}:${port}` // two programs on one computer can both send Art-Net. Only the port tells them apart
-    const known = u.senders.find(s => s.its.protocol === p.protocol && s.id === id); if (known) { known.its.from = from; return known }
+    const known = u.senders.find(s => s.its.protocol === p.protocol && s.id === id); if (known) { known.its.from = from; known.its.port = port; return known }
     if (u.senders.length >= SENDERS) u.senders.splice(u.senders.reduce((least, s, i) => s.at < u.senders[least].at ? i : least, 0), 1)
-    const made: OneSender = { its: { protocol: p.protocol, name: p.name, from, here: false, priority: -1 }, id, began: t, at: -Infinity, newest: -1, known: 0, trust: 0, came: 0, when: [], socket: [], seconds: [] }; u.senders.push(made); return made
+    const made: OneSender = { its: { protocol: p.protocol, name: p.name, from, port, here: false, priority: -1 }, id, began: t, at: -Infinity, newest: -1, known: 0, trust: 0, last: [], came: 0, when: [], socket: [], seconds: [] }; u.senders.push(made); return made
   }
   function judge(s: OneSender, p: Arriving, socket: number, t: number): boolean {
     const sacn = p.protocol === 'sacn', number = Math.floor(t), n = p.sequence; let here = s.seconds[number % COUNTED]
     if (here?.number !== number) here = s.seconds[number % COUNTED] = { number, packets: 0, missing: 0, twice: 0, late: 0, steps: 0, behind: 0, gap: 0 }
     const fresh = () => { if (s.at > -Infinity) here.gap = Math.max(here.gap, t - s.at); s.at = t; here.packets++; return true }, remember = () => { s.when[n] = t; s.socket[n] = socket }
     if (!sacn && n === 0) return fresh() // an Art-Net sender that does not count
-    const round = sacn ? 256 : 255 /* Art-Net counts from 1 to 255 */, steps = s.newest < 0 ? round : ((s.newest - n) % round + round) % round, came = steps < 20 && (s.came >>> steps & 1) === 1
+    const round = sacn ? 256 : 255 /* Art-Net counts from 1 to 255 */, back = (by: number) => (n - by - 1 + 2 * round) % round + 1, lately = (one: number) => t - (s.when[one] ?? -Infinity) < 1
     if (!sacn) {
-      const copy = came && t - s.when[n] < .005; if (!copy) s.trust = Math.min(20, Math.max(0, s.trust + (s.newest >= 0 && steps === round - 1 ? 1 : -1)))
-      if (!copy && s.trust < 5) { s.newest = n; s.came = s.known = 1; remember(); return fresh() } // its numbers say nothing yet, or never
+      const before = s.trust
+      if (t - (s.when[n] ?? -Infinity) >= .005) { // or it came through another socket
+        const by = s.last.length ? (n - s.last.at(-1)! + round) % round : round / 2, follows = Math.min(by, round - by) < 20 && s.last.includes(back(1)) // copies may stand between a packet and the one before it
+        s.trust = Math.min(20, Math.max(0, s.trust + (follows ? 1 : -1))); s.last = [...s.last, n].slice(-4)
+      } else if (before < 5) return false
+      if (s.trust < 5) { s.newest = -1; remember(); return fresh() } // its numbers say nothing yet, or never
+      if (before < 5) { // from now on they do. What came in the last second says where it is
+        let ahead = 19; while (ahead > 0 && !lately(back(-ahead))) ahead--
+        s.newest = back(-ahead); s.known = 1; s.came = 0; for (let i = 0; i < 20; i++) if (lately(back(i - ahead))) s.came = (s.came | 1 << i) >>> 0
+      }
     }
+    const steps = s.newest < 0 ? round : ((s.newest - n) % round + round) % round, came = steps < 20 && (s.came >>> steps & 1) === 1
     if (steps >= 20) {
       const on = s.newest < 0 ? 0 : round - steps
       if (on > 0 && on <= Math.floor(round / 2)) { here.missing += on - 1; s.came = on < 32 ? (s.came << on | 1) >>> 0 : 1; s.known = Math.min(32, s.known + on) } // further off, it has started again. If it lands closer by chance, some count as missing once
@@ -118,7 +129,7 @@ export function warningsOf(universes: UniverseNow[], lights: Fixture[]): Warning
   for (const [number, u] of here) {
     const sending = u.senders.filter(s => s.quiet < RECENT); if (sending.length < 2) continue
     const ranks = sending.every(s => s.priority >= 0) && sending.some(s => s.priority !== sending[0].priority)
-    const who = `${listed(sending.map(s => whoSends(s) + (s.priority < 0 ? '' : ` with priority ${s.priority}`)))}. This app shows whatever came last, so the light can jump between them${ranks ? '. Most controllers take only the one with the highest priority' : ''}.`
+    const who = `${listed(sending.map(s => whoSends(s, u.senders) + (s.priority < 0 ? '' : ` with priority ${s.priority}`)))}. This app shows whatever came last, so the light can jump between them${ranks ? '. Most controllers take only the one with the highest priority' : ''}.`
     shared.set(who, [...shared.get(who) ?? [], number])
   }
   for (const [who, which] of shared) out.push({ about: 'senders', says: `${said(which, 'comes', 'come')} from more than one program: ${who}`, universes: which })
@@ -155,7 +166,7 @@ export function warningsOf(universes: UniverseNow[], lights: Fixture[]): Warning
 export function arrivingText(universes: UniverseNow[], used: number) {
   const here = universes.filter(u => u.quiet < RECENT); if (!here.length) return universes.length ? 'No light data arrives any more.' : 'No light data has arrived yet.'
   const senders = here.flatMap(u => u.senders.filter(s => s.quiet < RECENT)), rates = senders.filter(s => s.rate >= 0).map(s => Math.floor(s.rate + .5)), low = Math.min(...rates), high = Math.max(...rates)
-  return `${listed([...new Set(senders.map(whoSends))])}: ${here.length} universe${here.length === 1 ? '' : 's'} (the stage has ${used})${rates.length ? `, ${low === high ? low : `${low} to ${high}`} packets a second each` : ''}.`
+  return `${listed([...new Set(senders.map(s => whoSends(s)))])}: ${here.length} universe${here.length === 1 ? '' : 's'} (the stage has ${used})${rates.length ? `, ${low === high ? low : `${low} to ${high}`} packets a second each` : ''}.`
 }
 /** The light that has a channel, or nothing. */
 export const lightAt = (lights: Fixture[], universe: number, channel: number) => lights.find(f => channelsOf(f).some(c => c.universe === universe && channel >= c.from && channel <= c.to))

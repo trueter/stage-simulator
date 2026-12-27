@@ -17,7 +17,7 @@ if (iface) await new Promise<void>((done) => socket.bind(0, () => { socket.setMu
 const wave = (x: number) => Math.round(127.5 + 127.5 * Math.sin(x))
 let sequence = 0
 setInterval(() => {
-  sequence = (sequence + 1) & 255
+  sequence = mode === 'sacn' ? (sequence + 1) & 255 : sequence % 255 + 1 // in Art-Net 0 means that nobody counts
   const t = Date.now() / 1000
   for (let u = 1; u <= UNIVERSES; u++) {
     const data = Buffer.alloc(512)
