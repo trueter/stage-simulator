@@ -10,6 +10,7 @@
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "FirePass.h"
+#include "LastPicked.h"
 #include "LessMotion.h"
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -52,9 +53,36 @@ static void Build(const TArray<float>& Beams, TArray<FMadeCorner>& Corners, TArr
 	}
 }
 
+static const TCHAR* const SymbolsOut = TEXT("Symbols");
+static const TCHAR* const HeartOut = TEXT("Heart");
+
+void AStageFire::ShowSky(bool bIt)
+{
+	bSymbols = bIt;
+	Keep();
+}
+
+void AStageFire::ShowHeart(bool bIt)
+{
+	bHeart = bIt;
+	Keep();
+}
+
+void AStageFire::Keep() const
+{
+	TArray<FString> Out;
+	if (!bSymbols) Out.Add(SymbolsOut);
+	if (!bHeart) Out.Add(HeartOut);
+	FLastPicked::Keep(FLastPicked::FireOut, FString::Join(Out, TEXT("|")));
+}
+
 FString AStageFire::Begin(AStageSky* InSky)
 {
 	Sky = InSky;
+	TArray<FString> Gone;
+	FLastPicked::Read(FLastPicked::FireOut).ParseIntoArray(Gone, TEXT("|"));
+	bSymbols = !Gone.Contains(SymbolsOut);
+	bHeart = !Gone.Contains(HeartOut);
 	Noise = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Sky/Noise.Noise"));
 	Shapes = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Sky/Symbols.Symbols"));
 	UMaterialInterface* Planks = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Wood.M_Wood"));

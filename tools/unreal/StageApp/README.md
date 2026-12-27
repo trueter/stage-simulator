@@ -27,9 +27,8 @@ The app and the stage page work the same, except for [what this list says](../..
 | F, H | Full screen, help |
 | Space, or Demo flight | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. The button opens its panel, which also has Play Dune, for [the sandworms](#the-sandworms) |
 | L, or the button Laser | Opens the panel for [the laser](#the-laser): on or off, pattern, colour and how it moves |
-| Fire | Switches [the burning symbols in the sky and the burning heart on the playa](#the-fire) on and off |
 | Fixtures, or a click on a light | [Checks one light](#checking-the-patch): its address, only this one, a pixel that runs along it, and whether its light data arrives |
-| Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and shows them again. Lit buttons are what shows |
+| Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and [the fire](#the-fire), and shows them again. A low bar has a checkbox for each part, and one above them for the whole group. What is hidden stays hidden when the app opens again |
 | The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the light demos the next time it opens, the views after a press on More views or back. They stay when the app opens again |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
@@ -399,7 +398,7 @@ The other joke of the page is in the panel for the time of day (T): no moop leve
 
 ## The fire
 
-Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and two characters of a neon sign. A wooden heart, 3 metres high, lies in the middle of the open playa and burns too. Both are on when the app starts. The button Fire, or the tool `set_fire` for agents, switches each of them. The stage page has the same fire, under Lights.
+Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and two characters of a neon sign. A wooden heart, 3 metres high, lies in the middle of the open playa and burns too. Both burn until somebody puts them out under Show and hide, which stays so when the app opens again. The button Fire, or the tool `set_fire` for agents, switches each of them. The stage page has the same fire, under Lights.
 
 **What is known and what is assumed**: only the height of the heart was given (by the project lead, 25 December 2026). Assumed are its length of 16 metres, the way it is built, and its exact place in the middle of the ring of the widest street, 455 metres from the stage. The size of the symbols and their place, behind the stage as the audience sees it, are assumed too. All of it is in `events/afrikaburn-2027/extras/fire-shapes.ts`, which the page uses too.
 

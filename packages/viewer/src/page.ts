@@ -52,7 +52,7 @@ ${laserSlider('Beams', 'beams', 14)}${laserSlider('Spread', 'spread', 70)}${lase
 <div id="rows"></div><p>What you check here changes only this page. Nothing is sent to a light.</p></section>
 <section id="p-setup" inert hidden><div class="chips" id="setup"></div>
 <div id="s-size"><div class="sizes" id="sizes"></div><button class="act" id="reset">Back to the original sizes</button></div>
-<div id="s-show" hidden><div class="checks" id="groups"></div></div>
+<div id="s-show" hidden><div id="groups"></div></div>
 <div id="s-gfx" hidden><div class="chips" id="gfx"></div><p id="gfx-is"></p><p id="gfx-now"></p></div>
 <div id="s-file" hidden><button class="act" id="save">Save all files (.zip)</button><p id="filenote">A 3D model, ${def.atlas ? 'the surfaces for projection with a texture guide, ' : ''}the light lines, a light list with suggested DMX addresses, and the position of every pixel. All use the sizes set on this page.</p></div></section>
 <nav id="tabs">

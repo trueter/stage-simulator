@@ -103,6 +103,7 @@ FString FStageData::Load()
 	{
 		FStagePart& Part = Parts.AddDefaulted_GetRef();
 		Part.Name = V->AsObject()->GetStringField(TEXT("name"));
+		Part.Group = V->AsObject()->GetStringField(TEXT("group"));
 		for (const auto& Mesh : V->AsObject()->GetArrayField(TEXT("meshes"))) Part.Meshes.Add(Mesh->AsString());
 	}
 	Read(TEXT("views"), Views);

@@ -282,6 +282,8 @@ export interface StageDefinition<P = any> {
   /** Shows the laser controls. The laser itself is placed with kit.laser(). */
   laser?: boolean;
   crowd?(stage: Stage<P>): CrowdPlan;
+  /** How Show and hide sorts the parts of the stage, on the page and in the Unreal app: the name of each group and the parts in it, in this order. A part that is in none of them comes last, under Other. */
+  partGroups?: Record<string, string[]>;
   show?: Show;
   /** The measured drawing for the builder. */
   drawing?: Drawing;

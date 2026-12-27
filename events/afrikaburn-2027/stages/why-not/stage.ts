@@ -502,6 +502,12 @@ export default defineStage<WhyNotPlan>({
   id: 'why-not', title: 'Why Not', marker: 'Our stage', sizes: SIZES, zones: ZONES, paint: PAINT, pixelsPerMetre: s => s.ppm,
   build, views: VIEWS, viewKeys: VIEW_KEYS, laser: true, crowd, show, drawing,
   words: { spirals: 'Flowers', poles: 'Pyramids', both: 'Flowers and pyramids', sign: 'Why Not sign', signParts: ['Inner logo', 'Outer edge'] },
+  partGroups: {
+    Stage: ['Main pyramid', 'Booth', 'Speakers', 'Front stage', 'Why Not sign', 'Laser'],
+    Overhead: ['Tent', 'Clouds', 'Stars', 'Star garland', 'Disco balls', 'Umbrellas'],
+    'Round the stage': ['Container left', 'Container right', 'Uplights', 'Trees', 'Flowers'],
+    'On the ground': ['Crowd', 'Lounge', 'Floor'],
+  },
   atlas: {
     tent_roof: { at: [.01, .51, .48, .48], color: '#7a2a9a' }, tent_back: { at: [.51, .51, .48, .30], color: '#b0452a' },
     container_left: { at: [.01, .27, .48, .22], color: '#c8324a' }, container_right: { at: [.51, .27, .48, .22], color: '#c8324a' },

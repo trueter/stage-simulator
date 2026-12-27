@@ -1,7 +1,7 @@
 // The page: panels, views, the demo and the files, for any stage of any event.
 import type { Quaternion } from 'three'
 import { MathUtils, Vector3 } from 'three'
-import { clock, createFlight, createSky, defaults, exportFiles, outline, wordsOf } from '@stage/core'
+import { clock, createFlight, createSky, defaults, exportFiles, outline, partGroups, wordsOf } from '@stage/core'
 import type { EventDefinition, Fixture, View } from '@stage/core'
 import { ALL_IN_TURN, byName, EVENING, FLASHES, inTurn, LASER_COLORS, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES, TURN, turnAt } from '@stage/lights'
 import { createScene, laserDefaults, QUALITIES, turnOf } from '@stage/renderer'
@@ -181,7 +181,21 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function laserUi() { press('l-pattern', LASER.pattern); press('l-color', LASER.color); $('l-on').checked = LASER.on; for (const [k, f] of [['beams', (v: number) => v], ['spread', (v: number) => v + '°'], ['tilt', (v: number) => (v > 0 ? '+' : '') + v + '°'], ['speed', (v: number) => v.toFixed(1) + '×'], ['bright', (v: number) => Math.round(v * 100) + '%']] as const) { $('l-' + k).value = LASER[k]; $('l-' + k).nextElementSibling.textContent = f(LASER[k]) } const turn = turnOf(LASER); $('l-turn').value = turn; $('l-turn').nextElementSibling.textContent = turn ? `${turn > 0 ? '+' : ''}${turn}°/s` : 'Off'; $('l-beams').disabled = ['Liquid sky', 'Tunnel'].includes(LASER.pattern) }
   // setup
   btns('setup', [['s-size', 'Sizes'], ['s-show', 'Show and hide'], ['s-gfx', 'Graphics'], ['s-file', 'Files']], k => { for (const i of ['s-size', 's-show', 's-gfx', 's-file']) $(i).hidden = i !== k; press('setup', k) }); press('setup', 's-size')
-  function groups() { const g = [...new Set([...(def.crowd ? ['Crowd'] : []), ...scene.stage.meshes.map(m => m.group), ...scene.stage.fixtures.map(f => f.group)])]; $('groups').replaceChildren(...g.map(n => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = !scene.hidden.has(n); i.onchange = () => { i.checked ? scene.hidden.delete(n) : scene.hidden.add(n); scene.show() }; l.append(i, n); return l })) }
+  /** What extras can hide, such as the fire: the names in each group, and what shows one or hides it. */
+  const extraGroups: { name: string; parts: string[] }[] = [], showExtra = new Map<string, (shown: boolean) => void>()
+  function canHide(group: string, parts: Record<string, (shown: boolean) => void>) { extraGroups.push({ name: group, parts: Object.keys(parts) }); for (const [name, show] of Object.entries(parts)) { showExtra.set(name, show); if (prefs.hides(name)) show(false) } }
+  /** Two levels: the box of a group shows or hides all that is in it. */
+  function groups() {
+    const isHidden = (n: string) => showExtra.has(n) ? prefs.hides(n) : scene.hidden.has(n), marks: (() => void)[] = [], mark = () => { for (const m of marks) m() }
+    const hide = (n: string, on: boolean) => { prefs.hide(n, on); const extra = showExtra.get(n); if (extra) extra(!on); else scene.hide(n, on) }
+    const check = (text: string, parts: string[]) => {
+      const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; l.append(i, text)
+      marks.push(() => { const gone = parts.filter(isHidden).length; i.checked = !gone; i.indeterminate = gone > 0 && gone < parts.length }); i.onchange = () => { const { checked } = i; for (const n of parts) hide(n, !checked); mark() }; return l
+    }
+    $('groups').replaceChildren(...[...partGroups(scene.stage), ...extraGroups].map(({ name, parts }) => {
+      const box = document.createElement('div'), list = document.createElement('div'); list.className = 'checks'; list.append(...parts.map(n => check(n, [n]))); if (name) { box.role = 'group'; box.ariaLabel = name; box.append(check(name, parts)) } box.append(list); return box
+    })); mark()
+  }
   function sizeInputs() { $('sizes').replaceChildren(...def.sizes.map(([k, name, , min, max, step, src]) => { const l = document.createElement('label'), s = document.createElement('span'), m = document.createElement('small'), i = document.createElement('input'); s.textContent = name; m.textContent = src; s.append(m); Object.assign(i, { type: 'number', id: 'size-' + k, min, max, step, value: sizes[k], inputMode: 'decimal' }); i.onchange = () => { const v = i.valueAsNumber; sizes[k] = Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : original[k]; i.value = String(sizes[k]); rebuild() }; l.append(s, i); return l })) }
   // graphics: one choice for every stage in this browser
   const GFX = 'stage/graphics', ABOUT: Record<QualityName, string> = { Auto: 'Everything is drawn. When the picture gets slow it becomes a little less sharp, and sharp again once there is room.', 'Battery saver': 'Fewer people, less grass and leaves, a softer picture and at most 30 frames a second.', Balanced: 'Somewhat fewer people and a slightly softer picture. It stays like this.', Ultra: 'As sharp as the screen allows, with finer shadows. For a fast computer.' }
@@ -297,10 +311,10 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     scene.draw(step === undefined ? raw : 0)
   }
   async function start() {
-    extras.push(...joins.map(join => join({ scene, sky, $, playButton, chips, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })) }, look: v => look(v), stopDemo: () => { play(false) }, closePanel: () => { if (!roomy.matches) tab(null) }, group, calm })))
+    extras.push(...joins.map(join => join({ scene, sky, $, playButton, chips, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })) }, look: v => look(v), stopDemo: () => { play(false) }, closePanel: () => { if (!roomy.matches) tab(null) }, group, canHide, calm })))
     values(); await scene.open(sizes, pause, k => progress(.5 + .47 * k, k < .7 ? undefined : 'Switching on the lights…')); built()
     setHour(scene.hour); sizeInputs(); laserUi(); tab('p-time'); setGraphics(QUALITIES.find(q => q === read<{ name: string }>(storage, GFX).name) ?? 'Auto'); fit(); if (calm) { $('speed').value = 0; $('speed').dispatchEvent(new Event('input')) }
-    const mine = prefs.last('views'); if (mine) pickView(mine, setHour, false); else go(first); { const last = prefs.last('programs'); inOrder = last === ALL_IN_TURN; if (last && !inOrder) setProgram(byName(programs, last), true); markProgram() } groups(); playUi(); keys() // what was picked last time
+    for (const n of prefs.hidden()) scene.hide(n, true); const mine = prefs.last('views'); if (mine) pickView(mine, setHour, false); else go(first); { const last = prefs.last('programs'); inOrder = last === ALL_IN_TURN; if (last && !inOrder) setProgram(byName(programs, last), true); markProgram() } groups(); playUi(); keys() // what was picked last time
     progress(1); await pause(); frame(0, 0); await pause() // the first frame takes longest, so it is drawn behind the picture
     $('wait').remove(); for (const e of document.querySelectorAll<HTMLElement>('[inert]')) e.inert = false; document.body.classList.remove('loading')
     then = performance.now(); gl.setAnimationLoop(n => { const { fps } = scene.quality; if (!planning() && !still && (!fps || n - then > 1000 / fps - 4)) frame(n) })
