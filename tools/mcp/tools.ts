@@ -245,7 +245,7 @@ export function addTools(server: McpServer) {
     }).refine(o => Object.values(o).some(v => v !== undefined), 'Say what to check'), annotations: CHANGES,
   }, ({ light, alone, chase, pixels_per_second: pace, look }) => answer(async () => say(await ask('fixture', { light: light === undefined ? undefined : light.trim().toLowerCase() === 'none' ? '' : oneLight(await stage(), light).id, alone, chase, pace, look }))))
   server.registerTool('mark_favourite', {
-    description: 'Marks a view or a light demo of the app as a favourite, or takes the mark away. Favourites come first in the list of buttons the next time it opens, and stay when the app opens again. They belong to the person at the computer: change them only when asked to. get_status lists them.',
+    description: 'Marks a view or a light demo of the app as a favourite, or takes the mark away. Favourites come first: light demos the next time their list opens, views when somebody turns to more views and back. They stay when the app opens again. They belong to the person at the computer: change them only when asked to. get_status lists them.',
     inputSchema: z.object({ view: z.string().optional().describe('Name of a view'), demo: z.string().optional().describe('Name of a light demo'), on: z.boolean().default(true).describe('false: no longer a favourite') }).refine(o => o.view || o.demo, 'Name a view or a light demo'), annotations: CHANGES,
   }, input => answer(async () => say(await ask('favourite', input))))
   server.registerTool('show_parts', {
