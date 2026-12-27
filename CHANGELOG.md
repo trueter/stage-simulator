@@ -20,6 +20,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - A meter under Play live shows how loud the sound is that arrives.
 - While somebody plays live, the message about a newer version stays away.
 - Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
+- A light says where its address begins and where it ends, for example "universe 17, channels 169 to 300", and what its channels do, such as red, green and blue.
 - Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again.
 - A button that is on has a yellow outline, not only yellow letters.
 - Favourites: a star beside every view and light demo puts it first in its list.

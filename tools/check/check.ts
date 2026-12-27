@@ -13,7 +13,7 @@ const CLEARANCE = .7
 
 export function zoneMistakes({ fixtures, zones }: Stage) {
   const known = new Set(zones.map(z => z.id))
-  return fixtures.filter(f => !known.has(f.zone)).map(f => f.zone ? `Light "${f.id}" is in the zone "${f.zone}", which this stage does not have.` : `Light "${f.id}" has no zone.`)
+  return fixtures.filter(f => f.px && !known.has(f.zone)).map(f => f.zone ? `Light "${f.id}" is in the zone "${f.zone}", which this stage does not have.` : `Light "${f.id}" has no zone.`)
 }
 
 /** The addresses a light takes, as [universe, first, last]. */

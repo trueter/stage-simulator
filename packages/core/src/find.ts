@@ -10,12 +10,31 @@ export function channelsOf(f: Pick<Fixture, 'kind' | 'px' | 'channels' | 'univer
   if (f.kind !== 'line') return [{ universe: f.universe, from: f.address, to: f.address + f.channels - 1 }]
   return universeParts(f).map(({ universe, address, pixels }) => ({ universe, from: address, to: address + pixels * 3 - 1 }))
 }
-export const channelText = (f: Parameters<typeof channelsOf>[0]) => { const all = channelsOf(f), a = all[0], b = all.at(-1)!; return all.length > 1 ? `${a.universe}.${a.from} to ${b.universe}.${b.to}` : `${a.universe}.${a.from}–${a.to}` }
+
+type Addressed = Parameters<typeof channelsOf>[0]
+/** Where a light begins and ends, short: "17.169–300", or "2.361 to 3.150" across universes. */
+export const channelText = (f: Addressed) => { const all = channelsOf(f), a = all[0], b = all.at(-1)!; return all.length > 1 ? `${a.universe}.${a.from} to ${b.universe}.${b.to}` : `${a.universe}.${a.from}${a.to > a.from ? `–${a.to}` : ''}` }
+/** The same as a sentence says it: "universe 17, channels 169 to 300 (132 channels)". */
+export function addressText(f: Addressed) {
+  const all = channelsOf(f), a = all[0], b = all.at(-1)!, count = f.px > 1 ? ` (${f.channels} channels)` : ''
+  return (all.length > 1 ? `universe ${a.universe}, channel ${a.from} to universe ${b.universe}, channel ${b.to}` : a.to > a.from ? `universe ${a.universe}, channels ${a.from} to ${a.to}` : `universe ${a.universe}, channel ${a.from}`) + count
+}
+
+const RGB = ['red', 'green', 'blue'], plural = (n: number) => `${n} channel${n === 1 ? '' : 's'}`
+/** What the channels of a light do, in order; of a strip, those of every pixel. Shorter than its channels if the rest is not known. */
+export const usesOf = (f: Pick<Fixture, 'kind' | 'uses' | 'channels'>) => f.kind === 'line' ? RGB : f.uses ?? (f.kind !== 'laser' && f.channels === 3 ? RGB : [])
+export function usesText(f: Pick<Fixture, 'kind' | 'uses' | 'channels'>) {
+  const uses = usesOf(f), open = f.channels - uses.length
+  if (f.kind === 'line') return `3 channels each (${uses.join(', ')})`
+  return uses.length ? `${plural(f.channels)}: ${uses.join(', ')}${open > 0 ? `, and ${open} not decided` : ''}` : `${plural(f.channels)} kept free, their use is not decided`
+}
+/** Which channel does what, for a single light or a machine: "10 red, 11 green, 12 blue". Empty for a strip, and if nothing is known. */
+export const usesByChannel = (f: Pick<Fixture, 'kind' | 'uses' | 'channels' | 'address'>) => f.kind === 'line' ? '' : usesOf(f).map((use, i) => `${f.address + i} ${use}`).join(', ')
 
 /** What a light is, in words. */
 export function aboutLight(f: Fixture) {
-  if (f.kind === 'line') return `${f.spiral ? 'LED spiral, centre to rim' : f.wrap ? `LED strip, ${f.wrap} turns${f.note ? '' : ' round the leg'}` : 'LED strip'}, ${f.len.toFixed(1)} m, ${f.px} pixels`
-  return f.kind === 'laser' ? `Laser, ${f.channels} channels. Its controls are under Laser` : `One light, ${f.channels} channels`
+  if (f.kind === 'line') return `${f.spiral ? 'LED spiral, centre to rim' : f.wrap ? `LED strip, ${f.wrap} turns${f.note ? '' : ' round the leg'}` : 'LED strip'}, ${f.len.toFixed(1)} m, ${f.px} pixels with ${usesText(f)}`
+  return f.kind === 'laser' ? `Laser, ${usesText(f)}. Its controls are under Laser` : `${f.kind === 'machine' ? 'Machine without light' : 'One light'}, ${usesText(f)}`
 }
 
 /** Universe and first channel of one pixel of a light. */

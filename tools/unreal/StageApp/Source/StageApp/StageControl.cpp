@@ -403,7 +403,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		}
 		const bool bChase = Ask.TryGetBoolField(TEXT("chase"), bIt);
 		if (Light < 0 && (Only > 0 || (bChase && bIt) || Ask.HasField(TEXT("look")))) return FString(TEXT("Name a light first"));
-		if (bChase && bIt && Data.Fixtures[size_t(Light)].bLaser) return FString(TEXT("The laser has no pixels"));
+		if (bChase && bIt && !Data.Fixtures[size_t(Light)].CanChase()) return FString(TEXT("It has no pixels"));
 		ToStage();
 		Overlay->ChooseLight(Light);
 		if (Only != INDEX_NONE) Check.ShowAlone(LightCheck::Alone(Only));
@@ -874,7 +874,10 @@ void FStageControl::FixtureStatus(FJsonObject& Out) const
 	Its->SetStringField(TEXT("id"), Text(Light->Id));
 	Its->SetStringField(TEXT("name"), Text(Light->Name));
 	Its->SetStringField(TEXT("group"), Text(Light->Group));
+	Its->SetStringField(TEXT("about"), Text(Light->About));
 	Its->SetStringField(TEXT("channels"), Text(Light->Channels));
+	Its->SetStringField(TEXT("address"), Text(Light->Address));
+	if (!Light->Uses.empty()) Its->SetStringField(TEXT("channelUse"), Text(Light->Uses));
 	Its->SetStringField(TEXT("lightData"), Show->DataSays().ToString());
 	Its->SetStringField(TEXT("showsAlone"), AloneWords[int32(Check.ShownAlone())]);
 	if (Check.IsChasing())

@@ -557,7 +557,7 @@ TSharedRef<SWidget> SStageOverlay::Tag()
 				SNew(STextBlock).Font(Font(12)).WrapTextAt(390).Text_Lambda([Its]
 				{
 					const Stage::Fixture* F = Its();
-					return F ? FText::FromString(FString::Printf(TEXT("%s. Suggested address: universe %d, channel %d."), UTF8_TO_TCHAR(F->About.c_str()), F->At[0].Universe, F->At[0].From)) : FText();
+					return F ? FText::FromString(FString::Printf(TEXT("%s. Suggested address: %s."), UTF8_TO_TCHAR(F->About.c_str()), UTF8_TO_TCHAR(F->Address.c_str()))) : FText();
 				})
 			]
 			+ SVerticalBox::Slot().AutoHeight()

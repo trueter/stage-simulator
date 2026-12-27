@@ -50,6 +50,9 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | Containers, trees, front stage | 20 pixels per metre, 185 m together | Assumed: the density is a guess, the length comes from the model |
 | Lights behind the DJ and on the booth | 4 behind, 3 in front of the booth, single RGB lights | Assumed: suggested by the first design picture, 26 December 2026. Not in our notes. Number, places and strength are guesses. The builder and whoever plans the lights would have to agree. |
 | Flowers | 16, with 120 LEDs each | Number of flowers assumed. LEDs documented, see Devices. |
+| Channels of a strip | 3 for every pixel: red, green, blue | Documented for the flower umbrellas, see Devices. Assumed for all other strips: a strip with white LEDs as well needs 4, which would move most addresses. Read the strip's label. The order of the colours is not known either. |
+| Channels of single lights | 3 each: red, green, blue | Assumed: no device is chosen |
+| Channels of the sign's filled areas and of the laser | 4 and 16 kept free | Assumed. The model colours the sign with the first three. What the others do depends on the devices. |
 | Whole stage | 7,218 pixels, 435 m of strip, 60 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
 | Brightness of a white pixel | about 18 lumens | Assumed: a guess for the Unreal picture |
 
