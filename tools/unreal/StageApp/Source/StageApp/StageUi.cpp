@@ -110,7 +110,7 @@ FText FStageUi::WithCommand(int32 Digit)
 TSharedPtr<IToolTip> FStageUi::Hint(const FText& Text)
 {
 	if (Text.IsEmpty()) return nullptr;
-	return SNew(SToolTip).Text(Text).Font(StageStyle::Font(11)).ColorAndOpacity(FSlateColor(StageStyle::Ink)).BorderImage(&StageUiParts::List()).TextMargin(FMargin(9, 6));
+	return SNew(SToolTip).BorderImage(&StageUiParts::List()).TextMargin(FMargin(9, 6))[SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Ink).Text(Text).WrapTextAt_Static(&SToolTip::GetToolTipWrapWidth)]; // its own text would be black on white
 }
 
 // ---- One of a few ----
@@ -242,7 +242,7 @@ TSharedRef<SWidget> FStageUi::Switch(const FText& Name, TFunction<bool()> Is, TF
 	if (Picture) Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 9, 0)[Icon(Picture, 16, FSlateColor(StageStyle::Soft))];
 	Inside->AddSlot().FillWidth(1).VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Ink).Text(Name)];
 	if (!Key.IsEmpty()) Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 9, 0)[SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Soft).Text(Key)];
-	Inside->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SStageSwitch).Is_Lambda(Is)];
+	Inside->AddSlot().AutoWidth().VAlign(VAlign_Center)[SNew(SStageSwitch).Is_Lambda([Is] { return Is(); })];
 	return SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(0, 6)).HAlign(HAlign_Fill).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
 		.OnClicked_Lambda([Ui = *this, Is, Turn = MoveTemp(Turn)] { Turn(!Is()); return Ui.Done(); })
 		[
