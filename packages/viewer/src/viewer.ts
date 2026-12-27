@@ -8,6 +8,7 @@ import { createScene, laserDefaults, QUALITIES, turnOf } from '@stage/renderer'
 import type { LaserSettings, Look, QualityName } from '@stage/renderer'
 import { drawingPage } from './drawing.ts'
 import type { Extra, MakeExtra } from './extras.ts'
+import { developer } from './dev.ts'
 import { fixturesPanel } from './fixtures.ts'
 import { fullScreen } from './full.ts'
 import { TAP, watchGrip } from './grip.ts'
@@ -293,6 +294,12 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   const goOn = () => { pauseScene(false) }
   $('still').onclick = goOn; for (const type of ['click', 'input']) document.addEventListener(type, e => { if (still && (e.target as Element).closest?.('section,#plays,#transport,#seekwrap,#follow,#tag')) goOn() }, true)
 
+  // ---- Developer mode ----
+  const dev = developer({
+    $, storage, open: opening && (arrive => { goOn(); play(false); help(false); openStage(arrive) }), forgets: [`${event.id}/${def.id}/choices`, OPENED, FLASH, GFX],
+    changed: on => { if (!on && $('v-debug').checked) live?.toggleDebug() }, about: () => `${event.title}, ${def.id}, sharpness ${scene.sharpness}`,
+  }); if (!live) $('v-debug').closest('label').hidden = true
+
   // ---- Keys, as in the Unreal app ----
   function help(on: boolean) { $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }
   const viewKeys = def.viewKeys ?? [], home = viewKeys[0] ?? first, step = (by: number) => { const all = names.programs; pickProgram(all[((inOrder ? 0 : progB + 1) + by + all.length) % all.length]) }
@@ -324,7 +331,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
         case 'laser': tab('p-lights'); $('laser').scrollIntoView({ block: 'nearest' }); break
         case 'live': tab('p-lights'); $('p-lights').scrollTop = 0; break
         case 'help': help($('help').hidden); break
-        case 'debug': if (runner.now === 'auto') live!.toggleDebug(); if ($('v-debug').checked) help(false); break
+        case 'debug': if (runner.now === 'auto' && dev.on) live!.toggleDebug(); if ($('v-debug').checked) help(false); break
         case 'tap': goOn(); live!.press('tap', 1, e); break
         case 'build': goOn(); live!.press('build', +!live!.live.now.building, e); break
         case 'drop': goOn(); live!.press('drop', 1, e); break

@@ -89,7 +89,7 @@ const answer = (work: () => Promise<CallToolResult>) => work().catch((e: unknown
 /** A key or a click can take the agent's own access away. Then the app hangs up before it can answer. */
 const byHand = async (how: 'key' | 'click', input: Record<string, unknown>, done: string) => {
   try { await (how === 'key' ? ask('key', input) : ask('click', input)); return say(done) } catch (e) { if (!(e instanceof Closed)) throw e }
-  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K. Otherwise the app was closed.')
+  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K, in developer mode (Control and D). Otherwise the app was closed.')
 }
 
 const place = (what: string) => z.array(z.number()).length(3).describe(`${what}, as [x, y, z] in metres`)
@@ -108,7 +108,7 @@ const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnly
 
 export function addTools(server: McpServer) {
   // ---- With the app ----
-  server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
+  server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and D for developer mode, if it is off, and then Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())))
   server.registerTool('restart_app', {
     description: 'Asks for a restart of the open app, for example because pnpm bundle has made a new one, which then takes the place of the old one. Never close an app that a person has opened: use this. It works also if agents have no access to the app, and does not give them any. A box in the app shows your name and reason with the buttons "Restart now" and "Later". It restarts by itself after a countdown of a minute once nobody has touched the app for 5 minutes, but never while light data arrives or somebody plays live. It comes back with the same view, time of day, light demo and settings; colours from set_light_colours are lost. The answer comes after 50 seconds at most. If it still waits then, the question stays in the app: go on with other work and call this again to see how it went. After the restart call begin_work again.',
@@ -191,6 +191,10 @@ export function addTools(server: McpServer) {
     description: 'Plays how the app opens when somebody starts it: the lights of the stage come on one after the other, and with arrive the camera flies in from the plain to the first view meanwhile, in about 6 seconds. Without arrive it takes 2 seconds in the view that shows. The buttons are hidden meanwhile, and any key or click of a person ends it. Ends the demo flight, playing live, a pause or plan mode. Refused while light data arrives, while no light demo plays, and when the computer is set to less motion. opening in get_status says whether it still plays. It is over once a picture of a view is taken.',
     inputSchema: z.object({ play: z.boolean().optional().describe('false ends it: all lights are on and the camera is where it was going. Default: true'), arrive: z.boolean().optional().describe('true, the default: as at the very first start. false: as at every later start') }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('opening', input))))
+  server.registerTool('developer_mode', {
+    description: 'Turns developer mode of the app on or off, and says what this build and computer are. Developer mode shows people a bar with the debug view, the speed, the log of slow frames and more, and lets the keys X and Control and R, G, K and L work. You do not need it: every one of those tools has a tool here too. It stays as you leave it when the app opens again, so put it back. start_over makes the app forget everything it remembers of this person (last view, light demo, favourites, what is hidden, the flash limit, developer mode) and plays the first start: ask the person before, because it cannot be undone. The sizes and corrections of plan mode stay.',
+    inputSchema: z.object({ on: z.boolean().optional(), start_over: z.boolean().optional().describe('true: as if the app had never been opened on this computer') }), annotations: CHANGES,
+  }, ({ on, start_over }) => answer(async () => say(await ask('developer', { on, startOver: start_over }))))
   server.registerTool('play_dune', {
     description: 'Brings sandworms to the plain around the stage, a joke from the stage page, or sends them away. One is beside the stage: it stands up between second 5 and 11, leaps between 17 and 22, and begins again after 26. A herd is further out. The camera flies there and drifts past them until somebody moves it. Ends the demo flight, and a pause or plan mode; the demo flight sends the worms away. For a picture of one moment: play, second, then set the camera or take_picture with a view or a place.',
     inputSchema: z.object({ play: z.boolean().optional().describe('true lets them come, false sends them away'), second: z.number().min(0).optional().describe('Is there at once, and goes on from there') }), annotations: CHANGES,

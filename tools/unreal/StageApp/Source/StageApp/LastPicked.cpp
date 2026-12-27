@@ -27,3 +27,10 @@ void FLastPicked::Keep(const TCHAR* What, const FString& Value)
 	GConfig->SetString(PickedSection, What, *Value, GGameUserSettingsIni);
 	GConfig->Flush(false, GGameUserSettingsIni);
 }
+
+void FLastPicked::Forget()
+{
+	if (!GConfig || IsATest()) return;
+	GConfig->EmptySection(PickedSection, GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+}

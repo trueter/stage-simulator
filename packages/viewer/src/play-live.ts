@@ -121,7 +121,7 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, linked: listener.linked, known: listener.planned.length > 0, heard: listener.heard, story, next: listener.next, mood: plan.moods[live.now.mood].name }) }
   return { live, set, press, hear, toggleDebug() { $('v-debug').checked = !$('v-debug').checked; $('v-debug').onchange() }, get heard() { return listener.heard }, get on() { return on },
     /** Where the music comes from, in words, or nothing. */
-    get source() { return source },
+    get source() { return source || (listener.linked ? 'the beat from Ableton Link' : '') },
     /** raw: seconds since the last frame. sharp: pixels of the screen for each point. */
     step(now: number, raw: number, sharp: number) { if (raw < 1) debug.frame(now, raw, sharp); if (on) { const at = sound?.position ?? null; if (at !== null) { listener.play(at, now); for (const b of $('v-song').children) b.style.setProperty('--p', String(Math.max(0, Math.min(1, (at - b.dataset.at) / (b.dataset.until - b.dataset.at))))) } live.step(now); remember(now); say() } show(now) } }
 }

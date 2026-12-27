@@ -10,6 +10,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 - An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
 - While the app starts, its window shows a picture of the dark stage instead of black.
+- Developer mode, at the bottom of the help (H), or in the app with Control and D: a bar with the debug view, the speed, a log of slow frames, agents, the opening to play again, and a way to start like the first time. The keys Control and R, G, K and L, and X, work only with it. The web page has it too, with fewer tools.
 - The app's mouse pointer goes away together with the buttons while the mouse rests.
 - Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
 - Playing live has four sets of colours: Ember, Ocean, Dusk and Oasis. The colours hold for minutes, and the beat only moves how bright the light is. The laser goes with it, in the same colours, and rests in calm parts.

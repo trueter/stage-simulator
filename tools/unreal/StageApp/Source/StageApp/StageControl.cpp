@@ -383,6 +383,19 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		Overlay->ClearView();
 		return Opening->Play(bFirst);
 	});
+	On(TEXT("developer"), TEXT("Changing developer mode"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		bool bIt = false;
+		if (Ask.TryGetBoolField(TEXT("startOver"), bIt) && bIt)
+		{
+			ToStage();
+			Overlay->StartOver();
+		}
+		if (Ask.TryGetBoolField(TEXT("on"), bIt)) Overlay->BeDeveloper(bIt);
+		Out.SetBoolField(TEXT("developerMode"), SDevBar::IsOn());
+		Out.SetStringField(TEXT("build"), SDevBar::ThisBuild());
+		return FString();
+	});
 	On(TEXT("fire"), TEXT("Lighting or putting out a fire"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Fire.IsValid() || !Fire->IsThere()) return FString(TEXT("The app has no fire. Its window says why"));
@@ -537,6 +550,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	AddHand();
 
 	Overlay->OnControl = [this] { Toggle(); };
+	Overlay->HasAgents = [this] { return IsOn(); };
 	Box = SNew(SControlBox).Visibility(EVisibility::Collapsed).OnStop_Lambda([this]
 	{
 		if (Door) Toggle();
@@ -567,6 +581,7 @@ FStageControl::~FStageControl()
 {
 	UGameViewportClient::OnScreenshotCaptured().Remove(Capturing);
 	Overlay->OnControl = nullptr;
+	Overlay->HasAgents = nullptr;
 	if (!GEngine || !GEngine->GameViewport) return;
 	GEngine->GameViewport->RemoveViewportWidgetContent(Box.ToSharedRef());
 	GEngine->GameViewport->RemoveViewportWidgetContent(RestartBox.ToSharedRef());
@@ -769,6 +784,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 
 	Out.SetStringField(TEXT("speed"), Overlay->SpeedNow().ToString());
 	Out.SetStringField(TEXT("shader"), Show->Shader());
+	Out.SetBoolField(TEXT("developerMode"), SDevBar::IsOn());
 	Out.SetBoolField(TEXT("paused"), Overlay->IsPaused());
 	if (Stage::WantsLessMotion()) Out.SetBoolField(TEXT("lessMotion"), true);
 	Out.SetBoolField(TEXT("windowCanBeSeen"), Stage::IsWindowInSight());

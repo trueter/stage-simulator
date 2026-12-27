@@ -1,4 +1,5 @@
 #include "LivePanel.h"
+#include "DevBar.h"
 
 #include "Brushes/SlateNoResource.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -51,11 +52,11 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 		}, [this, From = Place.Value] { return Source() == From; }));
 	const auto Picks = [this] { return Source() != Stage::SoundFrom::Nothing && Show->HeardNow().Follows > 0; };
 	Hearing.Add(Button(LOCTEXT("Follow", "The music picks the level"), Stage::Press::Follow, [Picks] { return Picks() ? 0. : 1.; }, Picks));
-	Hearing.Add(Args._Button(LOCTEXT("Debug", "Debug view (X)"), [this, Use = Args._OnUse]
+	Hearing.Add(SNew(SBox).Visibility_Lambda([] { return SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Args._Button(LOCTEXT("Debug", "Debug view (X)"), [this, Use = Args._OnUse]
 	{
 		if (Show.IsValid()) Show->bDebugs = !Show->bDebugs;
 		Use.ExecuteIfBound();
-	}, [this] { return Show.IsValid() && Show->bDebugs; }));
+	}, [this] { return Show.IsValid() && Show->bDebugs; })]);
 	Tempo.Add(Button(LOCTEXT("Tap", "Tap (J)"), Stage::Press::Tap, Same(1), Never));
 	Tempo.Add(SNew(SBox).WidthOverride(74)
 		[
