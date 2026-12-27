@@ -21,6 +21,7 @@
 #include "ProcessorTime.h"
 #include "FixturesPanel.h"
 #include "HearsView.h"
+#include "InputView.h"
 #include "LastPicked.h"
 #include "LightsPanel.h"
 #include "StageCamera.h"
@@ -155,6 +156,10 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SAssignNew(Notes, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[StateLine()]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)
+			[
+				FStageUi::When([this] { return Mode == Stage::Mode::Dmx && bIncoming; }, SNew(SInputView, InData, InShow).OnChoose_Lambda([this](int32 Number) { ChooseLight(Number); }))
+			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0) // not at the bottom, where the box about agents is
 			[
 				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
@@ -258,6 +263,7 @@ TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData
 						+ SVerticalBox::Slot().AutoHeight()
 						[
 							FStageUi::When([this] { return Mode == Stage::Mode::Dmx; }, SAssignNew(Fixtures, SFixturesPanel, InData, InShow).Ui(Ui)
+								.Incoming(Ui.Switch(LOCTEXT("Incoming", "Incoming data"), [this] { return bIncoming; }, [this](bool bIt) { bIncoming = bIt; }))
 								.OnChoose_Lambda([this](int32 Number) { ChooseLight(Number); }).OnLook_Lambda([this] { LookAtLight(); }).OnTyped_Lambda(Typed))
 						]
 					]

@@ -10,6 +10,7 @@
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SNullWidget.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "FixturesPanel"
@@ -41,6 +42,7 @@ void SFixturesPanel::Construct(const FArguments& Args, const FStageData& InData,
 			FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return Show.IsValid() ? Show->DataWords() : FText(); }),
 				TAttribute<FSlateColor>::CreateLambda([this] { return FSlateColor(Show.IsValid() && Show->Incoming().IsSending() ? StageStyle::Good : StageStyle::Soft); }))
 		]
+		+ SVerticalBox::Slot().AutoHeight()[Args._Incoming.IsValid() ? Args._Incoming.ToSharedRef() : SNullWidget::NullWidget]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
