@@ -197,7 +197,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			SAssignNew(Corner, SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[Side(Args, InData, InShow, InSky)]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Help()]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		.Padding(TAttribute<FMargin>::CreateLambda([this] // above the box about agents, as far as there is room
+		{
+			const float Room = float(GetTickSpaceGeometry().GetLocalSize().Y) - (HelpBox ? float(HelpBox->GetDesiredSize().Y) : 0);
+			return FMargin(0, 0, 0, FMath::Clamp(AgentsTop(), 0.f, FMath::Max(0.f, Room)));
+		}))
+		[SAssignNew(HelpBox, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Help()]]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(6, 0, 0, 2)[Version] // at the very edge, in the strip below the views, where nothing else is
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { const float Agents = AgentsHigh ? AgentsHigh() : 0; return FMargin(96, 20, 20, 84 + Lifts() + (Agents > 0 ? Agents + 8 : 0)); }))[News()] // beside the compass, above the box about agents
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
@@ -239,6 +245,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		if (Step == 2) ShowTab(Stage::Tab::Lights);
 		else SetMode(Stage::Mode::Stage);
 	};
+	Guide->Below = [this] { return double(AgentsTop()); };
 	Guide->OnPress = [this]
 	{
 		Awake();
@@ -324,6 +331,12 @@ TSharedRef<SWidget> SStageOverlay::Signs()
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("eye"), LOCTEXT("Parts", "Show and hide"), [this] { Open(bParts); }, Hides)]
 			+ SHorizontalBox::Slot().AutoWidth()[FStageUi::When([] { return SDevBar::IsOn(); }, Frame.Sign(TEXT("wrench"), LOCTEXT("Dev", "Developer tools"), [this] { Open(bDev); }, [this] { return bDev; }))]
 		];
+}
+
+float SStageOverlay::AgentsTop() const
+{
+	const float Its = AgentsHigh ? AgentsHigh() : 0;
+	return Its > 0 ? 84 + Lifts() + Its + 8 : 0;
 }
 
 float SStageOverlay::Lifts() const { return Low ? float(Low->GetDesiredSize().Y) : 0; }
@@ -934,8 +947,10 @@ TSharedRef<SWidget> SStageOverlay::Help()
 	Table->SetVisibility(EVisibility::HitTestInvisible);
 	Lines->AddSlot().AutoHeight()[Table];
 	Lines->SetVisibility(EVisibility::SelfHitTestInvisible);
-	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 14, 0, 0)[Ui.Act(LOCTEXT("ShowGuide", "Show the guide"), [this] { ShowGuide(); })];
-	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Check(LOCTEXT("DevSwitch", "Developer mode"), {FHideable{FString(), [] { return SDevBar::IsOn(); }, [this](bool bIt) { BeDeveloper(bIt); }}})];
+	const TSharedRef<SHorizontalBox> Last = SNew(SHorizontalBox).Visibility(EVisibility::SelfHitTestInvisible);
+	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Last];
+	Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 20, 0)[Ui.Act(LOCTEXT("ShowGuide", "Show the guide"), [this] { ShowGuide(); })];
+	Last->AddSlot().AutoWidth().VAlign(VAlign_Center)[Check(LOCTEXT("DevSwitch", "Developer mode"), {FHideable{FString(), [] { return SDevBar::IsOn(); }, [this](bool bIt) { BeDeveloper(bIt); }}})];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(StageStyle::Ink)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage, except for the switch
 }
@@ -1088,6 +1103,7 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 	Awake();
 	const bool bListed = FStageUi::CloseList();
 	Touched = FVector2D(Event.GetScreenSpacePosition());
+	if (Guide->IsOnCard(Touched)) return FReply::Handled().SetUserFocus(AsShared()); // the stage behind the card stays still
 	bTaps = !bListed && !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
 	bHelp = false;
 	Expected = FKey();

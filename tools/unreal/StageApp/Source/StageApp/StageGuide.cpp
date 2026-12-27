@@ -70,12 +70,7 @@ void SStageGuide::Construct(const FArguments& Args)
 					+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 12)
 					[
 						SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::OnInk).WrapTextAt(CardWide - 32)
-						.Text_Lambda([this]
-						{
-							if (Step < 0) return FText();
-							const Stage::GuideStep& Its = Stage::GuideSteps[Step];
-							return FText::FromString(bTried && *Its.Done ? Its.Done : Its.Says);
-						})
+						.Text_Lambda([this] { return Words(); })
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
@@ -91,6 +86,14 @@ void SStageGuide::Construct(const FArguments& Args)
 			]
 		]
 	];
+}
+
+FText SStageGuide::Words() const
+{
+	if (Step < 0) return FText();
+	const Stage::GuideStep& Its = Stage::GuideSteps[Step];
+	if (!bTried || !*Its.Done) return FText::FromString(Its.Says);
+	return FText::FromString(Step == 1 && Seen && Seen().Mode == 0 ? Stage::GuideBack : Its.Done);
 }
 
 void SStageGuide::Go(int32 To)
@@ -143,7 +146,7 @@ FVector2D SStageGuide::CardAt() const
 	if (Place(Ringed, Size))
 	{
 		if (Ringed.X > Room.X * .5) At = FVector2D(Ringed.X - Its.X - 20, Ringed.Y); // beside the panel on the right
-		else At = FVector2D(Ringed.X + Size.X / 2 - Its.X / 2, Ringed.Y - Its.Y - 16);
+		else At = FVector2D(Ringed.X + Size.X / 2 - Its.X / 2, FMath::Min(Ringed.Y - 16, Room.Y - (Below ? Below() : 0)) - Its.Y);
 	}
 	return FVector2D(FMath::Clamp(At.X, double(Edge), FMath::Max(double(Edge), Room.X - Its.X - Edge)), FMath::Clamp(At.Y, double(Edge), FMath::Max(double(Edge), Room.Y - Its.Y - Edge)));
 }
