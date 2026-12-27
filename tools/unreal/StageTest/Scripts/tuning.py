@@ -11,6 +11,7 @@ LINEAR = [(v / 255) ** 2.2 for v in range(256)]
 PER_METRE = {'Star garland': .55, 'Main pyramid': .72, 'Front stage': .7, 'Trees': .3, 'Flowers': .03, 'Why Not sign': .06}
 SINGLE = {'Clouds': .35, 'Stars': .03, 'Uplights': .3, 'Umbrellas': .25, 'Front stage': .3, 'Why Not sign': .75}
 PIECE = {'Star garland': 2.0, 'Main pyramid': .9, 'Front stage': 1.5, 'Trees': 1.5, 'Flowers': 99, 'Why Not sign': 99}  # metres of strip that share a light
+OFF = .25  # metres from a strip that lies on something to its lights. Closer, each one makes a bright spot on the wood
 # Decoration at the edge lights less of the stage. What lights the booth, the tent and the containers keeps its reach.
 EDGE = {'Front stage': .65, 'Trees': .7, 'Flowers': .7, 'Umbrellas': .75, 'Clouds': .75}
 # Shadows show most where people look: round the DJ and the booth, below the main pyramid and the sign. The garland near them comes next.
@@ -71,11 +72,12 @@ def _pieces(fixtures, longer, regions):
             out.append({'name': f['id'], 'group': group, 'at': at, 'candela': 12.5 * SINGLE.get(group, .3) * f.get('strength', 1), 'size': .15, 'parts': [(first, first + 3, 1.0)]})
             continue
         pixels, length = f['pixels'], f['length']
+        away = [v * OFF for v in f.get('facing', (0, 0, 0))]
         parts = max(1, round(length / PIECE.get(group, 1.2) / (1 if regions and group == 'Trees' else longer)))
         for k in range(parts):
             a, b = k * len(pixels) // parts, (k + 1) * len(pixels) // parts
             if b > a:
-                out.append({'name': f"{f['id']}_{k}", 'group': group, 'at': [sum(p[i] for p in pixels[a:b]) / (b - a) for i in range(3)], 'candela': 12.5 * PER_METRE.get(group, .5) * f.get('strength', 1) * length / parts, 'size': .03, 'parts': [(first + a * 3, first + b * 3, 1.0)]})
+                out.append({'name': f"{f['id']}_{k}", 'group': group, 'at': [sum(p[i] for p in pixels[a:b]) / (b - a) + away[i] for i in range(3)], 'candela': 12.5 * PER_METRE.get(group, .5) * f.get('strength', 1) * length / parts, 'size': .03, 'parts': [(first + a * 3, first + b * 3, 1.0)]})
     return out
 
 

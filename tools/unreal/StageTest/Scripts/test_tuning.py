@@ -51,6 +51,14 @@ def test_before_is_as_it_was():
     assert casting.count('Front stage') == 2 and casting.count('Star garland') == 6 and casting.count('Uplights') == 4 and len(casting) == 12  # the four behind the DJ are among the strongest
 
 
+def test_lights_of_a_strip_on_wood_stand_off_it():
+    strips = [f for f in fixtures if 'facing' in f]
+    assert len(strips) == 12  # one for each leg of the three pyramids
+    for f in strips:
+        for light in (light for light in lights_of(fixtures, NOW) if light['name'].rsplit('_', 1)[0] == f['id']):
+            assert min(math.dist(light['at'], p) for p in f['pixels']) > .2, light['name']
+
+
 def test_every_channel_lights_one_light():
     want = {start[f['id']] + i for f in fixtures if f['kind'] != 'laser' for i in range(len(f['pixels']) * 3 if 'pixels' in f else 3)}
     for tuning in (BEFORE, NOW, Tuning(regions=3), Tuning(regions=4, longer=1)):

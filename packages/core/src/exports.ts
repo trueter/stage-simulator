@@ -54,7 +54,7 @@ export function layout(st: Stage): string {
     units: 'metres', up: 'y', towardsAudience: '+z', handedness: 'right', sizes: st.sizes,
     fixtures: st.fixtures.map(f => {
       const base: Record<string, any> = { id: f.id, name: f.label, group: f.group, kind: f.kind === 'line' ? 'pixels' : f.kind === 'laser' ? 'laser' : 'single', colour: rgb(f.color), universe: f.universe, address: f.address, channels: f.channels }
-      if (f.strength) base.strength = f.strength; if (f.run) base.strip = f.run; if (f.wrap) base.turns = f.wrap; if (f.spiral) Object.assign(base, { shape: 'spiral, centre to rim', centre: at3(f.spiral.centre), radius: f.spiral.r, turns: f.spiral.turns })
+      if (f.strength) base.strength = f.strength; if (f.run) base.strip = f.run; if (f.wrap) base.turns = f.wrap; if (f.facing) base.facing = at3(f.facing); if (f.spiral) Object.assign(base, { shape: 'spiral, centre to rim', centre: at3(f.spiral.centre), radius: f.spiral.r, turns: f.spiral.turns })
       if (f.kind !== 'line') return { ...base, position: at3(f.pts[0]), ...(f.paths ? { outlines: f.paths.map(p => p.map(at3)) } : {}) }
       const p = outline(f)
       return { ...base, length: Math.round(f.len * 1000) / 1000, path: p.map(at3), pixels: pixelsAlong(p, f.px, f.len).map(at3) }

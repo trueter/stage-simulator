@@ -81,13 +81,17 @@ function build(kit: Kit, s: Sizes): Built {
     if (!turns) return [p, q].map(v => v.clone().addScaledVector(out, .055 + .018))
     return Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI / 4 + i * Math.PI / 2; return p.clone().addScaledVector(d, i / n).addScaledVector(out, Math.sin(a) * R).addScaledVector(side, Math.cos(a) * R) })
   }
-  const leg = (f: Fixture, turns: number) => { f.corners = true; f.wrap = turns; return f }
+  const leg = (f: Fixture, turns: number, top: Vector3) => { // top: where the strip begins, in the middle of the leg
+    f.corners = true; f.wrap = turns; f.density = s.pyrPpm; f.own = true // a universe to itself, so its length moves no other address
+    if (!turns) { f.tube = { radius: .022 }; f.facing = f.pts[0].clone().sub(top).normalize() }
+    return f
+  }
   const main = pyramid('main_pyramid', 'Main pyramid', V(0, 0, az), s.aW, s.aH);
   ['front left', 'front right', 'rear right', 'rear left'].forEach((n, i) => { // one strip per leg, from the top down. Straight, it is as long as in the notes, and those of the rear legs look to the rear: so the audience sees a single line on each side, as in the design picture
     const f = main.feet[i], u = f.clone().sub(main.top).normalize(), L = main.top.distanceTo(f), from = s.wrapA ? .16 : .24, to = s.wrapA ? L - .12 : Math.min(L - .04, from + LEG_STRIP)
-    const w = onLeg(main.top.clone().addScaledVector(u, from), main.top.clone().addScaledVector(u, to), s.wrapA, i < 2 ? 1 : -1)
+    const top = main.top.clone().addScaledVector(u, from), w = onLeg(top, main.top.clone().addScaledVector(u, to), s.wrapA, i < 2 ? 1 : -1)
     const k = i < 2 ? 1 : .55
-    const strip = leg(line('pyramid_' + n.replace(' ', '_'), 'Pyramid leg, ' + n, 'Main pyramid', 'pole', w, w.map(p => [p.x * k, p.y]), 0xff2fa0, 0xff7a1e), s.wrapA); strip.density = s.pyrPpm; strip.own = true; /* so its length moves no other address */ if (!s.wrapA) strip.tube = { radius: .022 }
+    leg(line('pyramid_' + n.replace(' ', '_'), 'Pyramid leg, ' + n, 'Main pyramid', 'pole', w, w.map(p => [p.x * k, p.y]), 0xff2fa0, 0xff7a1e), s.wrapA, top)
   })
   // The wooden block that joins the four legs, with a bolt on the front. Its size is read off the picture.
   add('main_pyramid_block', 'Main pyramid', box(.34, .26, .34), 'wood', at(0, s.aH - .03, az))
@@ -108,8 +112,8 @@ function build(kit: Kit, s: Sizes): Built {
       const side = sx < 0 ? 'left' : 'right', c = V(sx * sx0, 0, sz), p = pyramid('small_pyramid_' + side, G, c, sB, s.sH)
       add('small_pyramid_cap_' + side, G, box(.2, .16, .2), 'wood', at(c.x, s.sH, c.z));
       ['crowd left', 'crowd right', 'DJ right', 'DJ left'].forEach((n, i) => { // one strip per leg, from the top down to the deck. Straight, each looks away from the middle of the pyramid, as on the main one
-        const f = p.feet[i], u = f.clone().sub(p.top).normalize(), k = i < 2 ? 1 : .5, w = onLeg(p.top.clone().addScaledVector(u, .2), p.top.clone().addScaledVector(u, (s.sH - H - .06) / -u.y), s.wrapB, i < 2 ? 1 : -1)
-        const strip = leg(line(`small_pyramid_${side}_${n.replace(' ', '_').toLowerCase()}`, `Small pyramid ${side}, ${n} leg`, G, 'pole', w, w.map(q => [sx * (hw + 4.6) + (q.x - c.x) * k, q.y - 5]), 0xff2a9c, 0xe030ff), s.wrapB); strip.density = s.pyrPpm; strip.own = true; if (!s.wrapB) strip.tube = { radius: .022 }; strip.data = { front: true }
+        const f = p.feet[i], u = f.clone().sub(p.top).normalize(), k = i < 2 ? 1 : .5, top = p.top.clone().addScaledVector(u, .2), w = onLeg(top, p.top.clone().addScaledVector(u, (s.sH - H - .06) / -u.y), s.wrapB, i < 2 ? 1 : -1)
+        leg(line(`small_pyramid_${side}_${n.replace(' ', '_').toLowerCase()}`, `Small pyramid ${side}, ${n} leg`, G, 'pole', w, w.map(q => [sx * (hw + 4.6) + (q.x - c.x) * k, q.y - 5]), 0xff2a9c, 0xe030ff), s.wrapB, top).data = { front: true }
       })
       for (const k of [-1, 1]) point(`front_foot_${side}_${k < 0 ? 1 : 2}`, `Foot light, small pyramid ${side} ${k < 0 ? 1 : 2}`, G, 'uplight', V(c.x + k * 1.45, H + .06, sz + 1.32), [sx * (hw + 4.6) + k * 2, -5.3], 0xff8a2a, .05, LAMP)
       lounge(sx, side, H, zm)

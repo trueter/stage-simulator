@@ -64,6 +64,8 @@ export interface Fixture {
   note?: string;
   /** How much light it throws on its surroundings, compared with what is usual for its role: 1. Fairy lights give less than a neon tube. */
   strength?: number;
+  /** For a strip that lies on something: the direction it looks in, away from what it lies on. */
+  facing?: Vector3;
   /** Number of turns round a leg. */
   wrap?: number;
   size?: number;
