@@ -829,7 +829,7 @@ FKey SStageOverlay::LetGo()
 
 FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent& Event)
 {
-	Awake();
+	if (!FVector2D(Event.GetCursorDelta()).IsZero()) Awake(); // a mouse that rests over the window is reported too, as a move of no length
 	if (!Dragging.IsValid()) Dragging = Expected;
 	Expected = FKey();
 	if (!Dragging.IsValid()) return FReply::Unhandled();
