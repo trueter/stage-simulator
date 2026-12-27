@@ -33,6 +33,7 @@
 #include "StageData.h"
 #include "StageFire.h"
 #include "StageFlight.h"
+#include "StageGuide.h"
 #include "StageLaser.h"
 #include "StageOpening.h"
 #include "StageOverlay.h"
@@ -85,6 +86,17 @@ static bool NumberOf(const FString& Wanted, const char* const (&Names)[Count], i
 	return false;
 }
 static const TCHAR* const AloneWords[] = {TEXT("nothing"), TEXT("light"), TEXT("group")};
+
+void FStageControl::GuideStatus(FJsonObject& Out) const
+{
+	const SStageGuide& Its = Overlay->Guiding();
+	if (!Its.IsOn()) return;
+	const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+	One->SetNumberField(TEXT("step"), Its.Now() + 1);
+	One->SetStringField(TEXT("title"), Stage::GuideSteps[Its.Now()].Title);
+	One->SetBoolField(TEXT("tried"), Its.HasTried());
+	Out.SetObjectField(TEXT("guide"), One);
+}
 
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
@@ -446,6 +458,21 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("on"), bIt)) Overlay->BeDeveloper(bIt);
 		Out.SetBoolField(TEXT("developerMode"), SDevBar::IsOn());
 		Out.SetStringField(TEXT("build"), SDevBar::ThisBuild());
+		return FString();
+	});
+	On(TEXT("guide"), TEXT("Showing the guide"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		bool bIt = true;
+		int32 Step = 1;
+		Ask.TryGetBoolField(TEXT("show"), bIt);
+		if (Ask.TryGetNumberField(TEXT("step"), Step) && (Step < 1 || Step > Stage::GuideCount)) return FString::Printf(TEXT("The guide has the steps 1 to %d"), Stage::GuideCount);
+		if (bIt)
+		{
+			ToStage();
+			Overlay->ShowGuide(Step - 1);
+		}
+		else Overlay->Guiding().End(false); // the person has not seen it
+		GuideStatus(Out);
 		return FString();
 	});
 	On(TEXT("fire"), TEXT("Lighting or putting out a fire"), [this](const FJsonObject& Ask, FJsonObject& Out)
@@ -958,6 +985,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	CrowdStatus(Out);
 	AnimalsStatus(Out);
 	if (Overlay->ThereAfter() >= 0) Out.SetNumberField(TEXT("secondsToStart"), FMath::RoundToDouble(Overlay->ThereAfter() * 100) / 100);
+	GuideStatus(Out);
 	Out.SetBoolField(TEXT("opening"), Opening.IsValid() && Opening->IsOn());
 	FlightStatus(Out);
 	DuneStatus(Out);

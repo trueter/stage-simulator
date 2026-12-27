@@ -23,7 +23,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | T | The tab Scene: clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
-| Escape | Closes the help, leaves full screen, or goes back to Stage, one after the other |
+| Escape | Closes the help or the guide, leaves full screen, or goes back to Stage, one after the other |
 | F, H | Full screen, help |
 | Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. Its parts are in the tab Lights, under Demo, with Play Dune for [the sandworms](#the-sandworms) |
 | L | [The laser](#the-laser), in the tab Lights under Demo: on or off, pattern, colour and how it moves |
@@ -391,6 +391,12 @@ rekordbox, Ableton Live, MadMapper and many others share their tempo and beat ov
 - When the program is gone, the beat goes on as it was, or as the app hears it.
 - The app only reads. It doesn't join, so other programs do not count it, and it can never change their tempo.
 - `LinkIn` reads it, written by us and without Ableton's library, which is GPL or needs a license. `Tests/link.cpp` listens without Unreal and prints what it hears. On 26 December 2026 it agreed with Ableton's own library, on one Linux computer, to about a hundredth of a beat, also after changes of the tempo. Not tried with rekordbox yet.
+
+## The guide
+
+After the first opening, a card shows three things, each beside its place on the screen: go anywhere, three modes, and who runs the lights. It waits until you have tried a thing, or press Next. A last card speaks of the help. It comes by itself until somebody has gone to its end or pressed Skip, and "Show the guide" in the help brings it back. The app opens no help by itself any more.
+
+It does not come in tests or after an agent has restarted the app, and it stays away while light data arrives, except for its third card. The words are in `Guide.h` and, for the page, in `packages/viewer/src/guide.ts`; `guide.test.ts` compares them.
 
 ## Developer mode
 
