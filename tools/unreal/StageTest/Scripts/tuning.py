@@ -73,6 +73,8 @@ def _pieces(fixtures, longer, regions):
             continue
         pixels, length = f['pixels'], f['length']
         away = [v * OFF for v in f.get('facing', (0, 0, 0))]
+        if 'copy' in f:  # shines on both sides of a board: its light stands inside the board, where it leaves no bright spot on either side
+            away = [(b - a) / 2 for a, b in zip(f['path'][0], f['copy'][0])]
         parts = max(1, round(length / PIECE.get(group, 1.2) / (1 if regions and group == 'Trees' else longer)))
         for k in range(parts):
             a, b = k * len(pixels) // parts, (k + 1) * len(pixels) // parts
