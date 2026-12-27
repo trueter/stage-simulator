@@ -24,7 +24,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Show = InShow;
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 5.f);
-	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(FLinearColor(.2f, .2f, .22f), 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
+	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f), 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
 	Field = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
 
