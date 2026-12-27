@@ -1,5 +1,5 @@
 // The picture of the dark stage that fills the window while the engine loads, instead of black. A module of its own, because it has to be there before the engine is.
-// It is the first moment of the opening, taken from the stage page by pnpm poster. StageOverlay.cpp keeps it in front until the stage has been drawn, and fades it out.
+// It is the first moment of the opening, taken in the app itself (README.md, The opening). StageOverlay.cpp keeps it in front until the stage has been drawn, and fades it out.
 #pragma once
 
 #include "CoreMinimal.h"

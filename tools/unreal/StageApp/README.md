@@ -352,7 +352,7 @@ The first time the app starts, the camera comes in from the dark plain to the vi
 
 It does not play while light data arrives, after a restart for an agent, in tests, with `-StageDemo=`, or if the computer is set to less motion. From high above the city there is none either, because no light shows there.
 
-While the engine loads, the window shows a picture of the same first moment instead of black. The module `Source/StageStart` shows it before anything of the stage exists, and `StageOverlay.cpp` fades it out once the stage has been drawn. The picture is `poster-app.jpg` in the event's folder; `pnpm poster` takes it again. `get_status` says under `secondsToStart` how long the start took.
+While the engine loads, the window shows a picture of the same first moment instead of black. The module `Source/StageStart` shows it before anything of the stage exists, and `StageOverlay.cpp` fades it out once the stage has been drawn. The picture is `poster-app.jpg` in the event's folder, taken in the app itself at the first moment of an arrival, without buttons. Take it again when that moment looks different: the stage, the hour, the place of the camera in `show.ts`, the mountain or the fires. `get_status` says under `secondsToStart` how long the start took.
 
 - What comes when, and the way of the camera, are in the stage's `show.ts` under `opening`. The page and the app use the same.
 - The lights are part of the light programs: `packages/lights/src/opening.ts` dims each pixel, and `demos.ts` does that in the app too.

@@ -169,7 +169,7 @@ private:
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;
 	TWeakObjectPtr<AStageOpening> Opening;
-	EVisibility CornerWas, BarWas; // before the opening
+	EVisibility CornerWas, BarWas; // before the buttons faded
 	double SkippedAt = -1, There = -1, Waited = 0; // seconds
 	float Cover = 0; // how much of the start picture shows
 	int32 Drawn = 0; // frames, up to the first few
@@ -197,6 +197,8 @@ private:
 	uint32 PicksAtStart = 0; // of light demos: if it is still the same, nobody has picked one yet
 	double LogShown = 0; // seconds that the place of a finished log still shows
 	double Idle = 0, Asked = 1;
+	bool bGone = false; // the buttons have faded, and the pointer with them
+	int32 AskPointer = 0; // frames for which Slate is asked to look again which pointer it has to show
 	float Clear = 1; // how much of the buttons shows
 	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
 	FSlateBrush Card;
