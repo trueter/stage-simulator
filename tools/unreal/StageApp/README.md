@@ -286,7 +286,7 @@ Behind the sign, as on the page: five patterns of single beams and two that are 
 - The haze round the laser glows in its colour, by the same formula as on the page (`haze.ts` there, `LaserHaze` here). `stage.LaserGlow 0` leaves it out, to find out what it costs.
 - By day it hardly shows, as on the page.
 - **Rotation** turns the whole pattern round its middle. The slider is off in the middle. To the right the pattern turns clockwise as the audience sees it, to the left the other way, up to half a turn a second. Off brings it back to level, and a new pattern begins level. Until somebody moves the slider, Cone and Cross turn and the others do not. After that, all patterns turn as it says. The speed does not change it, the speed in the light settings does. A Tunnel is round, so only its rainbow shows the turning.
-- Not taken over: the glow round the laser in the haze. The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) and [playing live](#playing-live) do.
+- The light demos do not choose a pattern, only [the demo flight](#the-demo-flight) and [playing live](#playing-live) do.
 
 `laser.test.ts` runs both on the processor: every beam of all seven patterns ends within a tenth of a millimetre of where the page has it, and four pictures are 0.1 to 0.7% away from the page's (`Tests/laser.png`).
 
