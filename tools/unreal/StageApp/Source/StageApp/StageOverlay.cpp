@@ -96,6 +96,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Card = FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, .9f), 3.f, FLinearColor(1, .73f, .01f, .8f), 1.f);
+	LitFrame = FSlateRoundedBoxBrush(FLinearColor(1, .73f, .01f, .12f), 8.f, FLinearColor(1, .73f, .01f), 1.5f);
 	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f, .72f), 8.f))
 		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.18f, .18f, .2f, .85f), 8.f))
 		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))
@@ -457,10 +458,18 @@ void SStageOverlay::Freeze(int32 Width, int32 Height, const TArray<FColor>& Pict
 
 TSharedRef<SWidget> SStageOverlay::Button(const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit)
 {
-	return SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
-		.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
 		[
-			SNew(STextBlock).Font(Font(12)).Text(Words).ColorAndOpacity_Lambda([Lit = MoveTemp(Lit)] { return FSlateColor(Lit && Lit() ? FLinearColor(1, .73f, .01f) : FLinearColor::White); })
+			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
+			.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
+			[
+				SNew(STextBlock).Font(Font(12)).Text(Words).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit && Lit() ? FLinearColor(1, .73f, .01f) : FLinearColor::White); })
+			]
+		]
+		+ SOverlay::Slot()
+		[
+			SNew(SImage).Image(&LitFrame).Visibility_Lambda([Lit] { return Lit && Lit() ? EVisibility::HitTestInvisible : EVisibility::Hidden; }) // over the button, so that nothing moves when it lights up
 		];
 }
 
