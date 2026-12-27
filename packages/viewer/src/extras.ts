@@ -22,6 +22,8 @@ export interface Page {
   closePanel(): void;
   /** Adds a part to the Lights panel that opens and closes. by: "demo", "live" or both, if one of them may take it over. Gives back the place for its controls, and a function that says beside the title how it is set. The element `quick` of that panel is always in sight; it is for things to play. */
   group(id: string, title: string, by?: string): { box: HTMLElement; say(text: string): void };
+  /** Adds a group to Setup > Show and hide, for something that the extra draws. For each name a function that shows it or hides it: it is called at once if somebody had hidden it before. */
+  canHide(group: string, parts: Record<string, (shown: boolean) => void>): void;
   /** Someone asked their device for less motion. */
   calm: boolean;
 }

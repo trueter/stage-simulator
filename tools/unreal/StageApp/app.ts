@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
-import { aboutLight, addressText, channelsOf, channelText, outline, usesByChannel } from '@stage/core'
+import { aboutLight, addressText, channelsOf, channelText, outline, partGroups, usesByChannel } from '@stage/core'
 import type { Fixture, Stage } from '@stage/core'
 import { channelMap, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
@@ -52,10 +52,9 @@ export function fixturesData(fixtures: Fixture[]) {
   })
 }
 
-/** The parts of the stage that can be hidden, as on the page, with the names of their meshes in the level, see ../page.ts. */
-export function partsData({ def, meshes, fixtures }: Stage) {
-  const names = [...new Set([...(def.crowd ? ['Crowd'] : []), ...meshes.map(m => m.group), ...fixtures.map(f => f.group)])]
-  return names.map(name => ({ name, meshes: [...new Set([...meshes.filter(m => m.group === name).map(m => m.name), ...(name === 'Floor' ? ['ground'] : []), 'leds_' + name.replace(/\W+/g, '_').toLowerCase()])] }))
+/** The parts of the stage that can be hidden, in the groups and the order of the page, with the names of their meshes in the level, see ../page.ts. */
+export function partsData(stage: Stage) {
+  return partGroups(stage).flatMap(({ name: group, parts }) => parts.map(name => ({ name, group, meshes: [...new Set([...stage.meshes.filter(m => m.group === name).map(m => m.name), ...(name === 'Floor' ? ['ground'] : []), 'leds_' + name.replace(/\W+/g, '_').toLowerCase()])] })))
 }
 
 export async function appData(tuning = process.env.STAGE_TUNING ?? '') {

@@ -258,6 +258,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
     /** The time that people dance to, in beats. It stands still while the demo is paused. */
     get beat() { return beat },
     rebuild, open, compile, show, setHour, lookFrom, lens, light, draw, size, govern, setQuality, snapshot, snapshotsDone, mark,
+    /** Hides a part of the stage by hand, which has the last word over a view, or shows it again. */
+    hide(part: string, on: boolean) { hiddenByView = hiddenByView.filter(g => g !== part); if (on) hidden.add(part); else hidden.delete(part); show() },
     /** Shows again what the view had hidden. */
     reveal() { for (const g of hiddenByView) hidden.delete(g); hiddenByView = []; show() },
     render: () => comp.render(),

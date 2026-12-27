@@ -471,6 +471,14 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 					for (int32 I = 0; I < Parts.Num(); I++) Hides.Add(I, bHide);
 					continue;
 				}
+				bool bGroup = false;
+				for (int32 I = 0; I < Parts.Num(); I++)
+				{
+					if (!Parts.Group(I).Equals(Name, ESearchCase::IgnoreCase)) continue;
+					Hides.Add(I, bHide);
+					bGroup = true;
+				}
+				if (bGroup) continue;
 				const int32 Found = Parts.Find(Name);
 				if (Found < 0) return FString::Printf(TEXT("The stage has no part \"%s\". The status lists them"), *Name);
 				Hides.Add(Found, bHide);
@@ -879,6 +887,15 @@ void FStageControl::PartsStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetArrayField(TEXT("shown"), There);
 	Its->SetArrayField(TEXT("hidden"), Gone);
+	const TSharedRef<FJsonObject> Groups = MakeShared<FJsonObject>();
+	for (int32 I = 0; I < Show->Parts().Num(); I++)
+	{
+		const FString& Group = Show->Parts().Group(I);
+		TArray<TSharedPtr<FJsonValue>> Members = Groups->HasField(Group) ? Groups->GetArrayField(Group) : TArray<TSharedPtr<FJsonValue>>();
+		Members.Add(MakeShared<FJsonValueString>(Show->Parts().Name(I)));
+		Groups->SetArrayField(Group, Members);
+	}
+	Its->SetObjectField(TEXT("groups"), Groups);
 	Out.SetObjectField(TEXT("parts"), Its);
 }
 

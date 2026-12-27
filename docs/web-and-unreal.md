@@ -36,6 +36,7 @@ Each of the two has its own job.
 | Quality of the picture | Setup > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
 | Help when it opens | Closed. H or the question mark opens it | Open, once [the opening](../tools/unreal/StageApp/README.md#the-opening) is over | The page should show the stage first |
 | Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
+| Show and hide: smaller points | Checkboxes in the panel, under Setup | The same checkboxes in a low, wide bar below the buttons | The page's panel is narrow |
 | Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |
 | Changing the sizes of the stage | Setup > Sizes | No | The app's stage is built beforehand |
 | Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |
