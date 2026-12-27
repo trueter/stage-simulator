@@ -47,6 +47,8 @@ export interface Fixture {
   color: number;
   color2: number;
   closed?: boolean;
+  /** A second path that shows the same pixels, such as the back of a sign that is lit on both sides. */
+  copy?: Vector3[];
   /** The line bends at its points instead of running through them in a curve. */
   corners?: boolean;
   /** Pixels per metre, or a fixed number of pixels. */

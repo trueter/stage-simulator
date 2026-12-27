@@ -68,8 +68,10 @@ test('a question can be taken back', { timeout: 40_000 }, async t => {
 })
 
 test('an app that the person closes meanwhile stays closed', { timeout: 40_000 }, async t => {
-  const { env, app, log } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 }); app.kill()
-  const out = await ask({ name: 'Tester', why: 'A new build', longest: 20_000 }); assert.equal(out.over, 'done'); assert.match(out.text, /not opened again/); assert.equal(log().filter(line => line.startsWith('start')).length, 1)
+  const { env, app, log } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 })
+  while (log().filter(line => line.startsWith('ask')).length < 2) await new Promise(done => { setTimeout(done, 100) }) // on a busy computer the process that asks starts slowly. Its second question shows that it has the answer to the first, and so knows the app
+  app.kill()
+  const out = await ask({ name: 'Tester', why: 'A new build', longest: 20_000 }); assert.equal(out.over, 'done', out.text); assert.match(out.text, /not opened again/); assert.equal(log().filter(line => line.startsWith('start')).length, 1)
 })
 
 test('without an app the agent hears it at once', { timeout: 20_000 }, async t => {

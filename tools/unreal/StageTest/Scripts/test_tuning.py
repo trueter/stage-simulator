@@ -59,6 +59,16 @@ def test_lights_of_a_strip_on_wood_stand_off_it():
             assert min(math.dist(light['at'], p) for p in f['pixels']) > .2, light['name']
 
 
+def test_light_of_a_cloud_stands_inside_its_board():
+    for n in (1, 2):
+        lines = [f for f in fixtures if f.get('strip') == f'Neon cloud {n}']
+        light, = (light for light in lights_of(fixtures, NOW) if light['name'] == f'Neon cloud {n}')
+        front, back = (lines[0][side][0][2] for side in ('path', 'copy'))
+        near(light['at'][2], (front + back) / 2)
+        assert len(lines) == len(light['parts']) == 6
+        assert min(math.dist(light['at'], p) for f in lines for p in f['pixels']) > .09, 'no line glints'
+
+
 def test_every_channel_lights_one_light():
     want = {start[f['id']] + i for f in fixtures if f['kind'] != 'laser' for i in range(len(f['pixels']) * 3 if 'pixels' in f else 3)}
     for tuning in (BEFORE, NOW, Tuning(regions=3), Tuning(regions=4, longer=1)):
