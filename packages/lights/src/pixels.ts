@@ -20,7 +20,7 @@ export interface Pixel {
   /** How much light it throws, compared with what is usual for its role. */
   strength: number;
   nest: number;
-  /** Which spiral or pole it is on, or -1; turns of the strip; on a spiral the distance from the centre and the angle round it, 0 to 1. */
+  /** Which spiral or pole it is on, or -1; turns of the strip, or the parts that patterns divide a straight one into; on a spiral the distance from the centre and the angle round it, 0 to 1. */
   spiral: number; pole: number; turns: number; rad: number; ang: number;
   /** On a round sign: its part (or -1), the way round clockwise from the top, and the distance from the centre. */
   sign: number; round: number; out: number;
@@ -29,6 +29,9 @@ export interface Pixel {
   /** Share of its zone's light; filled in with lightPoints(). */
   weight?: number;
 }
+
+/** A strip straight down a pole has no turns. Patterns that run from turn to turn divide it into this many parts instead. */
+const STRAIGHT = 12
 
 export function pixelMap(st: Stage): Pixel[] {
   const px: Pixel[] = [], zones = st.zones.map(z => z.id), none = {}; let runS = 0, run: string | undefined, spirals = 0, poles = 0
@@ -48,7 +51,7 @@ export function pixelMap(st: Stage): Pixel[] {
       px.push({
         id: px.length, f: number, i, count: n, role: f.role, zone: f.zone, z8, x: v.x, y: v.y, z: v.z, u: q, s: runS + want, r: v.distanceTo(st.focus),
         base: a.map((c, j) => c + (b[j] - c) * q), len: f.kind === 'line' ? f.len / n : 0, size: f.size || 0, strength: f.strength ?? 1, nest: f.nest ?? 0,
-        spiral, pole, turns: f.wrap || 1, rad: s1 ? Math.min(1, Math.hypot(s1.x, s1.y) / f.spiral!.r) : 0, ang: s1 ? (Math.atan2(s1.y, s1.x) / 6.28318 + 1) % 1 : 0,
+        spiral, pole, turns: f.wrap || (pole < 0 ? 1 : STRAIGHT), rad: s1 ? Math.min(1, Math.hypot(s1.x, s1.y) / f.spiral!.r) : 0, ang: s1 ? (Math.atan2(s1.y, s1.x) / 6.28318 + 1) % 1 : 0,
         sign: f.sign ? f.sign.part : -1, round: f.sign ? (Math.atan2(dx, dy) / 6.28318 + 1) % 1 : 0, out: f.sign ? Math.hypot(dx, dy) / f.sign.R : 0, data: f.data ?? none,
       })
     }
