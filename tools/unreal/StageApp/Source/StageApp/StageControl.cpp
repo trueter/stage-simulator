@@ -1420,6 +1420,7 @@ bool FStageControl::Remember() const
 		const FLightLook& Look = Show->Look();
 		const auto One = Again(TEXT("looks"));
 		for (int32 I = 0; I < FLightLook::Parts; I++) One->SetNumberField(LookWords[I], Look.Get(ELightPart(I)));
+		One->SetNumberField(TEXT("flashes"), Look.Flashes());
 		for (int32 I = 0; I < FLightLook::Places; I++)
 		{
 			One->SetStringField(LookPlaces[I], Look.Patterns(ELightPlace(I))[Look.Pattern(ELightPlace(I))].ToString());
