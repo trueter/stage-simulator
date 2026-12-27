@@ -89,7 +89,7 @@ const answer = (work: () => Promise<CallToolResult>) => work().catch((e: unknown
 /** A key or a click can take the agent's own access away. Then the app hangs up before it can answer. */
 const byHand = async (how: 'key' | 'click', input: Record<string, unknown>, done: string) => {
   try { await (how === 'key' ? ask('key', input) : ask('click', input)); return say(done) } catch (e) { if (!(e instanceof Closed)) throw e }
-  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K. Otherwise the app was closed.')
+  return say('The app hung up. If that was Control and K or the Stop button, agents have no access any more, and the person can give it back with Control and K, in developer mode (Control and D). Otherwise the app was closed.')
 }
 
 const place = (what: string) => z.array(z.number()).length(3).describe(`${what}, as [x, y, z] in metres`)
@@ -108,7 +108,7 @@ const READS = { readOnlyHint: true, openWorldHint: false }, CHANGES = { readOnly
 
 export function addTools(server: McpServer) {
   // ---- With the app ----
-  server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
+  server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and D for developer mode, if it is off, and then Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())))
   server.registerTool('restart_app', {
     description: 'Asks for a restart of the open app, for example because pnpm bundle has made a new one, which then takes the place of the old one. Never close an app that a person has opened: use this. It works also if agents have no access to the app, and does not give them any. A box in the app shows your name and reason with the buttons "Restart now" and "Later". It restarts by itself after a countdown of a minute once nobody has touched the app for 5 minutes, but never while light data arrives or somebody plays live. It comes back with the same view, time of day, light demo and settings; colours from set_light_colours are lost. The answer comes after 50 seconds at most. If it still waits then, the question stays in the app: go on with other work and call this again to see how it went. After the restart call begin_work again.',

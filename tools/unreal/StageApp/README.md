@@ -30,6 +30,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | Fixtures, or a click on a light | [Checks one light](#checking-the-patch): where its address begins and ends, what its channels do, only this one, a pixel that runs along it, and whether its light data arrives |
 | Show and hide | Hides parts of the stage, such as the trees, the tent or the people, and [the fire](#the-fire), and shows them again. A low bar has a checkbox for each part, and one above them for the whole group. What is hidden stays hidden when the app opens again |
 | The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the light demos the next time it opens, the views after a press on More views or back. They stay when the app opens again |
+| Control and D | Turns [developer mode](#developer-mode) on or off. The four keys below and X work only while it is on |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
@@ -74,7 +75,7 @@ All of it lies on top of the light demo or the light data and changes only the p
 AI agents such as Claude Code can use the running app through an MCP server, `tools/mcp`. For example: "Show me the booth at sunset with only the pyramids lit."
 
 1. Once: `mise install` and `pnpm install`. Claude Code finds the server through `.mcp.json` in this repo and asks before it uses it the first time. Other programs start it with `mise exec -- node tools/mcp/server.ts`.
-2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, a box at the bottom left says so, in plan mode at the bottom in the middle. Its Stop button takes the access away, as Control and K does.
+2. Turn on [developer mode](#developer-mode) and press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, a box at the bottom left says so, in plan mode at the bottom in the middle. Its Stop button takes the access away, as Control and K does.
 3. The agent says who it is, what it wants and in which steps. The box shows that, the step it is at, and what it does right now.
 
 | `check_light` | [One light](#checking-the-patch): its address and channels, alone, with a pixel that runs along it, and whether its light data arrives |
@@ -223,7 +224,7 @@ Still pictures look the same. How thin strips look while the camera moves has no
 
 ### Frame drops
 
-Control and G starts a log, and the app says at the top left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, on Windows in `%LOCALAPPDATA%\StageApp\Saved\Logs`, and `./app.sh drops` (`windows.ts drops`) sums up the last one.
+In [developer mode](#developer-mode), Control and G starts a log, and the app says at the top left how many slow frames it has seen. Use the app as usual, and press Control and G again to end it. The logs are in `~/Library/Logs/Why Not Stage`, on Windows in `%LOCALAPPDATA%\StageApp\Saved\Logs`, and `./app.sh drops` (`windows.ts drops`) sums up the last one.
 
 - A frame counts as slow if it takes 1.8 times as long as usual, and at least 6 ms longer. Usual is the middle one of about the last second. The log holds each slow frame, the three before and the two after, a line every ten seconds, and when the window was covered or the scene paused.
 - For each frame: how long the parts of the app, the graphics chip, the light and Unreal's clean-up of memory took, shaders being compiled, whether the camera moved, how busy the whole computer was, and its three busiest programs. Unreal knows the times of its parts only for a frame or two earlier. The list of programs is a second or two old, so one that has only just started is missing: look at the next line of ten seconds too.
@@ -345,6 +346,14 @@ rekordbox, Ableton Live, MadMapper and many others share their tempo and beat ov
 - When the program is gone, the beat goes on as it was, or as the app hears it.
 - The app only reads. It doesn't join, so other programs do not count it, and it can never change their tempo.
 - `LinkIn` reads it, written by us and without Ableton's library, which is GPL or needs a license. `Tests/link.cpp` listens without Unreal and prints what it hears. On 26 December 2026 it agreed with Ableton's own library, on one Linux computer, to about a hundredth of a beat, also after changes of the tempo. Not tried with rekordbox yet.
+
+## Developer mode
+
+A switch at the bottom of the help, or Control and D. It is off at first and stays as you leave it. It adds the button Developer with a low bar: debug view, speed, log of slow frames, agents, one shader for all LEDs, the opening to play again, and what this build and computer are, to copy into a report. While it is off, the keys of these tools only say where to turn it on. Control and K still sends agents away then, because everybody must be able to stop one.
+
+"Like the first time" forgets what the app remembers: last view and light demo, favourites, what is hidden, the flash limit and developer mode itself. Then it plays the first opening. It asks before. The sizes and corrections of plan mode stay. The flash limit goes back at the next start.
+
+Agents do not need developer mode, see `developer_mode` and the other tools. The code is in `DevBar.cpp`, and for the page in `packages/viewer/src/dev.ts`.
 
 ## The opening
 

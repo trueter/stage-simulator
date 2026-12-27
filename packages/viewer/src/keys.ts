@@ -1,10 +1,11 @@
 // The keys of the page. They do the same as in the Unreal app: tools/unreal/StageApp/keys.test.ts compares the two.
+import { MODES } from './modes.ts'
 
 /** Pressed once. */
 export const KEYS = {
-  0: 'home', home: 'home', f: 'full', n: 'next', b: 'previous', p: 'pause', ' ': 'demo', g: 'plan', t: 'time', l: 'laser', m: 'live', h: 'help', ',': 'earlier', '.': 'later',
+  0: 'home', home: 'home', f: 'full', n: 'next', b: 'previous', p: 'pause', ' ': 'demo', t: 'time', l: 'laser', m: 'live', h: 'help', ',': 'earlier', '.': 'later',
 } as const
-/** Only while the Live panel is open or somebody plays. */
+/** Only in Live and Autopilot. */
 export const LIVE_KEYS = { j: 'tap', u: 'build', i: 'drop', x: 'debug' } as const
 /** With Shift, at the same times. Shift and a digit is a level, counted from 1, or with 0 the safe light. */
 export const ACCENTS = ['q', 'w', 'e', 'r']
@@ -19,6 +20,7 @@ export type Action =
   /** Number of the view, the level or the accent, counted from 0. */
   | { do: 'view' | 'level' | 'accent'; n: number }
   | { do: 'walk'; key: string }
+  | { do: 'mode'; n: number }
 type Press = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>
 
 const has = <T extends object>(o: T, k: PropertyKey): k is keyof T => Object.hasOwn(o, k)
@@ -27,8 +29,9 @@ const digitOf = ({ key, code }: Press) => { const d = /^Digit(\d)$/.exec(code)?.
 
 /** What a key means. playing: the keys for playing live count. */
 export function actionOf(e: Press, playing: boolean): Action | null {
-  if (e.ctrlKey || e.metaKey || e.altKey) return null // these belong to the browser
   const key = e.key.toLowerCase(), digit = digitOf(e)
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && digit && digit <= MODES.length) return { do: 'mode', n: digit - 1 } // Command and Control with a digit change the browser's tab
+  if (e.ctrlKey || e.metaKey || e.altKey) return null // these belong to the browser
   if (playing && e.shiftKey) {
     if (digit !== undefined) return digit ? { do: 'level', n: digit - 1 } : { do: 'safe' }
     if (ACCENTS.includes(key)) return { do: 'accent', n: ACCENTS.indexOf(key) }
@@ -57,10 +60,10 @@ export function helpRows({ views, flight, live, laser, plan, more }: Has, mac: b
     ['Drag', 'Turn round the stage'], ['Two fingers up or down, pinch, or the mouse wheel', 'Closer or further away'], ['Shift and drag, or drag with the right button', 'Move sideways, up and down'],
     [mac ? 'Option and drag' : 'Alt and drag', 'Look around from where you stand'], ['Arrow keys or W A S D, and Q E', 'Walk, and go down or up'],
     views > 0 && [`1 to ${views}`, 'Fly to a view, as with the cards under Views'], ['0 or a double-click', 'Back to the first view'], ['F', 'Full screen and back'],
-    ['N and B', 'Next light program, and the one before'], live && ['M, then J, U, I and X', 'Play the lights live or let them listen: tap the beat, build, drop, debug view'],
-    live && [`Shift and 1 to ${live.levels}, 0, ${ACCENTS.slice(0, live.accents).join(' ').toUpperCase()}`, 'While playing live: levels, safe light, accents'],
-    flight && ['Space', 'The demo flight through a whole day. Again: it stands still, or goes on'], laser && ['L', 'The laser: patterns, colours, on and off'],
-    ['T, comma and full stop', 'Time of day, a little earlier, a little later'], plan && ['G', 'Plan mode: the measured drawing, where you can measure too'], ...more,
+    ['N and B', 'Next light program, and the one before'], ['M', 'Lights, and who runs them'], live && ['J, U, I and X', 'In Live and Autopilot: tap the beat, build, drop, debug view'],
+    live && [`Shift and 1 to ${live.levels}, 0, ${ACCENTS.slice(0, live.accents).join(' ').toUpperCase()}`, 'In Live and Autopilot: levels, safe light, accents'],
+    flight && ['Space', 'The demo flight through a whole day. Again: it stands still, or goes on'], laser && ['L', 'The laser, in Demo: patterns, colours, on and off'],
+    ['T, comma and full stop', 'Time of day, a little earlier, a little later'], [`${mac ? 'Option' : 'Alt'} and 1, 2 or 3`, `The three modes: Stage, ${plan ? 'Planning with the measured drawing' : 'Planning with its sizes'}, and DMX`], ...more,
     ['P', 'Pause the scene to save resources, and go on'], ['H', 'Show or hide this help'],
   ]
   return rows.filter(r => !!r)

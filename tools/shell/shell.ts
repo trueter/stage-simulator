@@ -18,6 +18,8 @@ export function shell(): Plugin {
   return {
     name: 'stage-shell',
     configResolved(config) { dir = config.root },
+    /** The icons in the page may be shared only with their license beside them. */
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'icons-license.txt', source: fs.readFileSync(path.join(import.meta.dirname, '../../packages/viewer/src/icons-license.txt')) }) },
     transformIndexHtml: {
       order: 'pre',
       async handler(html) {
