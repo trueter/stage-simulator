@@ -166,7 +166,7 @@ export function warningsOf(universes: UniverseNow[], lights: Fixture[]): Warning
 export function arrivingText(universes: UniverseNow[], used: number) {
   const here = universes.filter(u => u.quiet < RECENT); if (!here.length) return universes.length ? 'No light data arrives any more.' : 'No light data has arrived yet.'
   const senders = here.flatMap(u => u.senders.filter(s => s.quiet < RECENT)), rates = senders.filter(s => s.rate >= 0).map(s => Math.floor(s.rate + .5)), low = Math.min(...rates), high = Math.max(...rates)
-  return `${listed([...new Set(senders.map(whoSends))])}: ${here.length} universe${here.length === 1 ? '' : 's'} (the stage has ${used})${rates.length ? `, ${low === high ? low : `${low} to ${high}`} packets a second each` : ''}.`
+  return `${listed([...new Set(senders.map(s => whoSends(s)))])}: ${here.length} universe${here.length === 1 ? '' : 's'} (the stage has ${used})${rates.length ? `, ${low === high ? low : `${low} to ${high}`} packets a second each` : ''}.`
 }
 /** The light that has a channel, or nothing. */
 export const lightAt = (lights: Fixture[], universe: number, channel: number) => lights.find(f => channelsOf(f).some(c => c.universe === universe && channel >= c.from && channel <= c.to))
