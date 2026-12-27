@@ -66,6 +66,7 @@ def test_light_of_a_cloud_stands_inside_its_board():
         front, back = (lines[0][side][0][2] for side in ('path', 'copy'))
         near(light['at'][2], (front + back) / 2)
         assert len(lines) == len(light['parts']) == 6
+        assert min(math.dist(light['at'], p) for f in lines for p in f['pixels']) > .09, 'no line glints'
 
 
 def test_every_channel_lights_one_light():

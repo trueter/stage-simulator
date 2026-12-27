@@ -122,7 +122,12 @@ def lights_of(fixtures, tuning):
     for p in pieces:
         if p['group'] == 'Umbrellas':
             clouds.setdefault(p['strip'], []).append(p)
-    pieces = [p for p in pieces if p['group'] != 'Umbrellas'] + [_joined(strip, 'Umbrellas', lines) if len(lines) > 1 else lines[0] for strip, lines in clouds.items()]
+    pieces = [p for p in pieces if p['group'] != 'Umbrellas']
+    for strip, lines in clouds.items():
+        light = _joined(strip, 'Umbrellas', lines) if len(lines) > 1 else lines[0]
+        if len(lines) > 1:
+            light['at'][1] -= .11  # between the big curl and the lower edge. Its middle is right behind the curl, which would glint
+        pieces.append(light)
     if tuning.regions:
         trees = {}
         for p in pieces:
