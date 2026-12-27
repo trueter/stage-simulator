@@ -1,6 +1,6 @@
 // Runs the light receiver of the app without Unreal, for app.test.ts.
 // receiver <Art-Net port> <sACN port> <interface> <channels> [<universe> <at> <size> <out>]...
-// Prints a line for every new frame: the frame in hex, and what the status says.
+// Prints a line for every new frame: the frame in hex, and what the status says. Another one when somebody else sends.
 // Without all that it prints what it finds out about this computer: the processor time before and after some work, its addresses,
 // and in a second line how busy it is, the seconds that other programs have worked, and their names.
 #include "../Source/StageApp/LightReceiver.h"
@@ -36,6 +36,7 @@ int main(int Count, char** Words)
 	Options.Interface = Words[3];
 	Stage::Receiver Receiver(Runs, std::atoi(Words[4]), Options);
 	std::vector<uint8_t> Frame;
+	std::string Sender;
 	for (int I = 0; I < 1500; I++) // 15 seconds at most
 	{
 		if (Receiver.Newest(Frame))
@@ -43,6 +44,7 @@ int main(int Count, char** Words)
 			for (uint8_t V : Frame) std::printf("%02x", V);
 			const Stage::Status S = Receiver.Now();
 			std::printf(" %d/%d %s%s\n", S.Arriving, S.Used, S.Problem.c_str(), S.Dark < 0 ? "" : S.IsLikeDemo() ? "demo" : "dark");
+			if (S.Sender != Sender) std::printf("sender %s%s\n", (Sender = S.Sender).c_str(), S.IsSending() ? "" : ", but gone");
 			std::fflush(stdout);
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));

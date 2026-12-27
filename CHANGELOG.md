@@ -18,6 +18,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - The app opens at dusk, 18:33, as the web page does, instead of at 23:00.
 - It begins with one light program instead of all in turn, and remembers the last view, the last light demo and the flash limit until the next time. All in turn is still the first choice under Light demos, and now on the web page too.
 - A meter under Play live shows how loud the sound is that arrives.
+- While light data arrives, for example from MadMapper, playing live waits. The panel says which program sends it and from which computer.
 - While somebody plays live, the message about a newer version stays away.
 - Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
 - Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again. A low bar has a checkbox for each part and for each group of parts, and what you hide stays hidden when the app opens again. The fire is in this bar too, no longer in the top row. The web page has the same groups and remembers them too.
