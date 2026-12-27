@@ -5,7 +5,7 @@
 [![Download for Mac](https://img.shields.io/badge/download-Mac%20(Apple%20chip)-555?logo=apple)](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip)
 [![Download for Windows](https://img.shields.io/badge/download-Windows-0078d4)](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip)
 
-Virtual festival stages, for planning the build and preparing MadMapper and DMX work. There are two: Why Not at AfrikaBurn 2027, and the prayer grove, an installation of LED prayer flags, trees and a prayer tent (`pnpm dev prayer-grove`).
+Virtual festival stages, for planning the build and preparing MadMapper and DMX work. There are three: Why Not at AfrikaBurn 2027, the prayer grove, an installation of LED prayer flags, trees and a prayer tent (`pnpm dev prayer-grove`), and the Playground, a party in the courtyard of a Spanish-style finca in Thailand (`pnpm dev playground`).
 
 New here, or an AI agent? Read [AGENTS.md](AGENTS.md) first. Much of the model is still assumed, and it says how to turn an assumption into a fact.
 
@@ -59,6 +59,8 @@ Both copy the smallest working stage, one box with one LED strip, from `events/s
 - A laser, a crowd, projection surfaces.
 
 The prayer grove was built from a single picture. Its sizes are measured in that picture, except the flags, which follow the drawing for the factory. Its place and month are not known yet: `events/prayer-grove/site/site.ts` uses Berlin in June. Its six drums can be played on the page, and every beat runs through the lights. Under Lights, the part "Prayer flags" compares ways to light the flags: the planned LED garland, a light in every flag, floodlights and black light, each with its own patterns and colours. Only the garland is in the plan and in the exported files.
+
+The Playground is a proposal to talk about. The courtyard follows photos, and what the group wants to put in it stands where we guessed: three parachutes lit from above, an inflatable, a ring of light, a shark made of mirrors, a smoke ring cannon (Lights, "Smoke ring"), two textiles on the tower and four letters to sit on. Under Setup, the ring and the inflatable can be moved to the other places that were suggested. [Its facts](events/playground/stages/main-stage/facts.md) say what is known, and what to measure first.
 
 Every page has the same frame: title and clock at the top left, full screen at the bottom left, play buttons at the bottom right, panels below or beside the picture. An event adds its own things to it through `extras` in its `main.ts`. For example, Why Not has a compass (`compass` from `@stage/viewer`) and Play Dune (`playButton` in `extras/dune.ts`), and the grove adds a part to the Lights panel (`group` in `extras/flag-lights.ts`) and its drums to the place that is always in sight there (`quick`, in `extras/play-drums.ts`). On a phone held upright, full screen turns the picture on its side.
 
