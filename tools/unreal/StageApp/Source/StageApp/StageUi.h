@@ -61,6 +61,8 @@ struct FStageUi
 	static TSharedRef<SWidget> Icon(const TCHAR* Name, float Size, const TAttribute<FSlateColor>& Colour);
 	/** Shows something only while it is needed. */
 	static TSharedRef<SWidget> When(TFunction<bool()> Is, const TSharedRef<SWidget>& Its);
+	/** What a button says while the pointer rests on it, in our colours. */
+	static TSharedPtr<class IToolTip> Hint(const FText& Text);
 	/** A key as people say it: Command on a Mac, Control elsewhere. */
 	static FText WithCommand(int32 Digit);
 

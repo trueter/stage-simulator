@@ -12,7 +12,7 @@
 // Seconds that the curves go back, and how often they are written down
 static constexpr double HearsSong = 240; // the same for the chapters
 static constexpr double HearsBack = 10, HearsEvery = 1. / 30;
-static constexpr float HearsWide = 500, HearsCurves = 92, HearsList = 370, HearsLine = 18, HearsSure = .3f; // units of the window. Sure: as in packages/lights/src/ear.ts
+static constexpr float HearsWide = 500, HearsNames = 112, HearsCurves = 92, HearsList = 370, HearsLine = 18, HearsSure = .3f; // units of the window. Sure: as in packages/lights/src/ear.ts
 
 void SHearsView::Construct(const FArguments& Args, AStageShow* InShow)
 {
@@ -69,6 +69,7 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	const FLivePlan& Plan = Show->Look().Live();
 	const FLinearColor Ink = StageStyle::Ink, Soft = StageStyle::Soft, Low = StageStyle::On, Mid = StageStyle::Pink, High = StageStyle::Cold, Good = StageStyle::Good, Bad = StageStyle::Stop, Light = StageStyle::Lamp, Empty = Ink.CopyWithNewOpacity(.1f);
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	const float Scale = FMath::Max(Geometry.Scale, .01f);
 	const FSlateFontInfo Plain = StageStyle::Font(9), Bold = StageStyle::Font(9, true);
 	const auto Box = [&](float X, float Y, float W, float H, const FLinearColor& Colour, int32 Above = 0)
 	{
@@ -78,7 +79,7 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	const auto Word = [&](const FString& Text, float X, float Y, const FLinearColor& Colour, float Side = 0, bool bBold = false)
 	{
 		const FSlateFontInfo& Font = bBold ? Bold : Plain;
-		const FVector2f Size(FVector2D(Measure->Measure(Text, Font)));
+		const FVector2f Size(FVector2D(Measure->Measure(Text, Font, Scale)) / Scale); // letters are not exactly as wide in every size of the window
 		FSlateDrawElement::MakeText(Out, Layer + 3, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(FVector2f(X - Size.X * Side, Y))), Text, Font, ESlateDrawEffect::None, Colour);
 	};
 	const auto Bar = [&](float X, float Y, float W, float H, float Share, const FLinearColor& Colour)
@@ -116,11 +117,11 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	if (Hears.Gap > 0) Word(FString::Printf(TEXT("no bass for %.1f s"), Hears.Gap), HearsWide, 69, Bad, 1);
 
 	// The last seconds
-	const auto Where = [this](double At) { return float(HearsWide - (Time - At) / HearsBack * HearsWide); };
+	const auto Where = [this](double At) { return float(HearsWide - (Time - At) / HearsBack * (HearsWide - HearsNames)); };
 	for (int32 I = 0; I < Past.Num(); I++)
 	{
 		const FMoment& M = Past[I];
-		const float X = FMath::Max(0.f, Where(M.At)), W = (I + 1 < Past.Num() ? Where(Past[I + 1].At) : HearsWide) - X;
+		const float X = FMath::Max(HearsNames, Where(M.At)), W = (I + 1 < Past.Num() ? Where(Past[I + 1].At) : HearsWide) - X;
 		const auto Column = [&](float From, float Height, float Share, const FLinearColor& Colour) { Box(X, From + Height * (1 - FMath::Clamp(Share, 0.f, 1.f)), W, Height * FMath::Clamp(Share, 0.f, 1.f), Colour.CopyWithNewOpacity(.7f)); };
 		Column(HearsCurves + 6, 30, M.Bass, Low);
 		Column(HearsCurves + 39, 22, M.Middle, Mid);
@@ -131,10 +132,10 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 		if (M.bKick) Box(X - 1, HearsCurves, 3, 5, Ink, 2);
 		if (!M.Sign.IsEmpty()) Word(M.Sign, FMath::Min(X + 2, HearsWide - 40), HearsCurves + 5, Ink, 0, true);
 	}
-	Word(TEXT("Bass"), 2, HearsCurves + 5, Ink);
-	Word(TEXT("Middle"), 2, HearsCurves + 38, Ink);
-	Word(TEXT("Treble"), 2, HearsCurves + 62, Ink);
-	Word(TEXT("Light on the stage"), 2, HearsCurves + 84, Ink);
+	Word(TEXT("Bass"), 0, HearsCurves + 5, Ink);
+	Word(TEXT("Middle"), 0, HearsCurves + 38, Ink);
+	Word(TEXT("Treble"), 0, HearsCurves + 62, Ink);
+	Word(TEXT("Light on the stage"), 0, HearsCurves + 84, Ink);
 
 	// The chapters of the last minutes, with their colours
 	Word(TEXT("The song so far"), 0, 226, Ink, 0, true);
@@ -150,7 +151,7 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 		Box(X, 257, FMath::Max(1.f, W - 1), 6, Story[I].Colours[1], 1);
 		Box(X, 263, FMath::Max(1.f, W - 1), 4, Story[I].Colours[2], 1);
 		if (Story[I].bBuild) Box(X + W - 4, 245, 2, 22, Ink, 2);
-		const float Wide = float(Measure->Measure(Story[I].Name, Bold).X);
+		const float Wide = float(Measure->Measure(Story[I].Name, Bold, Scale).X) / Scale;
 		if (W < Wide + 10) continue;
 		Box(X + 2, 246, Wide + 4, 13, FLinearColor(0, 0, 0, .55f), 2);
 		Word(Story[I].Name, X + 4, 244, Ink, 0, true);

@@ -6,6 +6,7 @@
 #include "Engine/GameViewportClient.h"
 #include "LastPicked.h"
 #include "RHI.h"
+#include "RHIGlobals.h"
 #include "StageData.h"
 #include "StageStyle.h"
 #include "Widgets/Layout/SBorder.h"

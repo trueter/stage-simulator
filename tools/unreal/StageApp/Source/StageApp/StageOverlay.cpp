@@ -244,7 +244,7 @@ TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData
 				SNew(SBox).MaxDesiredHeight_Lambda([this] { return FOptionalSize(FMath::Max(120.f, float(GetTickSpaceGeometry().GetLocalSize().Y) - Rest)); })
 				.Visibility_Lambda([this] { return bPanel || Mode == Stage::Mode::Dmx ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				[
-					SAssignNew(Content, SScrollBox).ScrollBarThickness(FVector2D(5, 5))
+					SAssignNew(Content, SScrollBox).ScrollBarThickness(FVector2D(5, 5)).OnUserScrolled_Lambda([this](float) { Awake(); })
 					+ SScrollBox::Slot().Padding(0, 0, 4, 2)
 					[
 						SNew(SVerticalBox)
@@ -411,7 +411,7 @@ TSharedRef<SWidget> SStageOverlay::Starred(EShelf Shelf, const FString& Name, co
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
 			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(5, 6)).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
-			.ToolTipText(FText::Format(LOCTEXT("Star", "Favourite: {0}"), FText::FromString(Name)))
+			.ToolTip(FStageUi::Hint(FText::Format(LOCTEXT("Star", "Favourite: {0}"), FText::FromString(Name))))
 			.OnClicked_Lambda([this, Shelf, Name] { Awake(); Star(Shelf, Name, !IsStarred(Shelf, Name)); return FReply::Handled().SetUserFocus(AsShared()); })
 			[
 				SNew(SStageStar).Lit_Lambda([this, Shelf, Name] { return IsStarred(Shelf, Name); })
