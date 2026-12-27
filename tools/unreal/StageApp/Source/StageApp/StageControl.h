@@ -75,6 +75,8 @@ private:
 	void StarStatus(FJsonObject& Out) const;
 	void UpdateStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
+	/** The light data as it arrives, universe by universe, and a recording of it. */
+	void AddInput();
 	bool IsPlanOpen() const;
 	/** Closes plan mode, for whatever only shows on the stage. */
 	void ToStage();

@@ -169,7 +169,7 @@ Then switch on Fixtures > Live light data > Show what the bridge receives. The L
 
 - The bridge and the page must have the same stage with the same addresses. After a change of sizes under Setup that moves an address, the page shows no live light until the original sizes are back.
 - The bridge can be reached only from the computer it runs on, and only by pages from that computer. For a stage page on the web, name its address: `pnpm bridge afrikaburn-2027 why-not --allow https://stage.example.com`. Some browsers still refuse, or ask first.
-- To try it without MadMapper, on this computer only: `pnpm bridge afrikaburn-2027 why-not --interface 127.0.0.1` and `pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1`. Never run `fake-madmapper sacn` without `--interface 127.0.0.1` on a network with real lights: it would light them. With `--blackouts` it goes dark for 9 of every 30 seconds and calls itself MAD.
+- To try it without MadMapper, on this computer only: `pnpm bridge afrikaburn-2027 why-not --interface 127.0.0.1` and `pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1`. Never run `fake-madmapper sacn` without `--interface 127.0.0.1` on a network with real lights: it would light them. With `--blackouts` it goes dark for 9 of every 30 seconds and calls itself MAD. With `--copies 100` every packet comes a second time, 100 ms later.
 
 ### Playing live
 
