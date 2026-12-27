@@ -23,6 +23,8 @@ public:
 	int32 Find(const FString& Wanted) const;
 	bool IsHidden(int32 Number) const { return All.IsValidIndex(Number) && All[Number].bHidden; }
 	bool IsHidden(const TCHAR* Wanted) const { return IsHidden(Find(Wanted)); }
+	/** Not only because the view would have it in the way. */
+	bool IsHiddenByHand(int32 Number) const { return IsHidden(Number) && !All[Number].bByView; }
 	bool HidesAny() const { return All.ContainsByPredicate([](const FPart& One) { return One.bHidden; }); }
 	void Hide(int32 Number, bool bIt);
 	/** What the view before has hidden shows again, and these go. */
