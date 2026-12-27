@@ -107,7 +107,7 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
   const free = async () => { const s = dgram.createSocket('udp4'); await new Promise<void>(done => s.bind(0, HERE, done)); const { port } = s.address(); await new Promise<void>(done => s.close(done)); return port }
   const ports = { artnet: await free(), sacn: await free() }
   const app = spawn(file, [...first, ...[ports.artnet, ports.sacn, HERE, size, ...runs.flat()].map(String)], { env }); t.after(() => app.kill())
-  let newest = ''; createInterface(app.stdout).on('line', line => { newest = line })
+  let newest = '', sender = ''; createInterface(app.stdout).on('line', line => { if (line.startsWith('sender ')) sender = line.slice(7); else newest = line })
   const out = dgram.createSocket('udp4'); t.after(() => out.close())
   await new Promise<void>(done => out.bind(0, () => { out.setMulticastInterface(HERE); done() }))
 
@@ -126,12 +126,12 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
       same = theirs !== '' && !/^0*$/.test(theirs) && newest.split(' ')[0] === theirs && Buffer.from(theirs, 'hex').subarray(0, 3).equals(data(runs[0][0]).subarray(runs[0][1], runs[0][1] + 3))
     }
     assert.ok(same, `${protocol}: the app shows another frame than the bridge`)
-    assert.match(newest, new RegExp(` ${universes.length}/${universes.length} $`))
+    assert.match(newest, new RegExp(` ${universes.length}/${universes.length} $`)); assert.match(sender, protocol === 'sacn' ? /^sACN from ".+" on this computer$/ : /^Art-Net from this computer$/)
   }
-  for (const [sender, says] of [['MAD', 'demo'], ['a desk', 'dark']]) { // all at zero, as MadMapper's demo does it by itself
+  for (const [name, says] of [['MAD', 'demo'], ['a desk', 'dark']]) { // all at zero, as MadMapper's demo does it by itself
     const since = performance.now()
-    while (performance.now() - since < 5000 && !(newest.endsWith(` ${says}`) && /^0+ /.test(newest))) { sequence = sequence % 255 + 1; for (const u of universes) out.send(sacn(u, sequence, Buffer.alloc(512), sender), ports.sacn, `239.255.${u >> 8}.${u & 255}`); await new Promise(r => setTimeout(r, 60)) }
-    assert.match(newest, new RegExp(`^0+ .* ${says}$`), `${sender} at zero`)
+    while (performance.now() - since < 5000 && !(newest.endsWith(` ${says}`) && /^0+ /.test(newest))) { sequence = sequence % 255 + 1; for (const u of universes) out.send(sacn(u, sequence, Buffer.alloc(512), name), ports.sacn, `239.255.${u >> 8}.${u & 255}`); await new Promise(r => setTimeout(r, 60)) }
+    assert.match(newest, new RegExp(`^0+ .* ${says}$`), `${name} at zero`); assert.equal(sender, `sACN from "${name}" on this computer`)
   }
 
   // Over Wi-Fi a packet can come a second time after newer ones. Both programs have to leave it out

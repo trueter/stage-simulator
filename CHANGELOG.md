@@ -18,6 +18,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - The app opens at dusk, 18:33, as the web page does, instead of at 23:00.
 - It begins with one light program instead of all in turn, and remembers the last view, the last light demo and the flash limit until the next time. All in turn is still the first choice under Light demos, and now on the web page too.
 - A meter under Play live shows how loud the sound is that arrives.
+- While light data arrives, for example from MadMapper, playing live waits. The panel says which program sends it and from which computer.
 - While somebody plays live, the message about a newer version stays away.
 - Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
 - A light says where its address begins and where it ends, for example "universe 17, channels 169 to 300", and what its channels do, such as red, green and blue.

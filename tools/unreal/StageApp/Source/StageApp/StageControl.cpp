@@ -249,7 +249,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	On(TEXT("live"), TEXT("Playing the lights live"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Show.IsValid() || !Show->Look().IsThere()) return FString(TEXT("The app cannot be played live. Its window says why"));
-		if (Show->IsDataArriving()) return FString(TEXT("Light data is arriving and would take over at once. Stop it first"));
+		if (const FText Why = Show->WhyNotLive(); !Why.IsEmpty()) return Why.ToString();
 		const FLivePlan& Buttons = Show->Look().Live();
 		FString Missing;
 		/** The number of a button that is asked for by its name, or -1. */
@@ -733,6 +733,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	const Stage::Status S = Show->Incoming();
 	const TSharedRef<FJsonObject> In = MakeShared<FJsonObject>();
 	In->SetBoolField(TEXT("arriving"), Show->IsDataArriving());
+	if (!S.Sender.empty()) In->SetStringField(TEXT("lastSender"), UTF8_TO_TCHAR(S.Sender.c_str()));
 	In->SetNumberField(TEXT("artNetPacketsPerSecond"), S.ArtNet);
 	In->SetNumberField(TEXT("sacnPacketsPerSecond"), S.Sacn);
 	In->SetNumberField(TEXT("universesArriving"), S.Arriving);
@@ -933,6 +934,7 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	const bool bPlayed = Show->IsPlayedLive() && Now.On > 0;
 	Its->SetBoolField(TEXT("playing"), Show->IsPlayedLive());
+	if (const FText Why = Show->WhyNotLive(); !Why.IsEmpty()) Its->SetStringField(TEXT("cannotStart"), Why.ToString());
 	Its->SetNumberField(TEXT("tempo"), FMath::RoundToDouble(Now.Bpm * 10) / 10);
 	Its->SetBoolField(TEXT("tempoIsKnown"), Now.Known > 0);
 	Its->SetBoolField(TEXT("changesLooks"), Now.Auto > 0);

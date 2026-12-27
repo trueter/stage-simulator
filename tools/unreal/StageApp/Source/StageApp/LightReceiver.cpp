@@ -20,7 +20,7 @@ namespace Stage
 	bool ParseArtNet(const uint8_t* P, size_t Size, Packet& Out)
 	{
 		if (Size < 18 || std::memcmp(P, "Art-Net\0", 8) != 0 || (P[8] | P[9] << 8) != 0x5000) return false;
-		Out = {Packet::Kind::ArtNet, (P[14] | P[15] << 8) & 0x7fff, P[12], P + 18, std::min<size_t>(Size - 18, Two(P + 16)), true};
+		Out = {Packet::Kind::ArtNet, (P[14] | P[15] << 8) & 0x7fff, P[12], P + 18, std::min<size_t>(Size - 18, Two(P + 16)), nullptr, true};
 		return true;
 	}
 
@@ -31,8 +31,17 @@ namespace Stage
 		if (P[112] & 0xc0) return false; // a preview, or the end of the stream
 		const int Channels = Two(P + 123) - 1;
 		if (Channels < 0) return false;
-		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels), std::memcmp(P + 44, "MAD", 3) == 0, P + 22};
+		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels), P + 44, std::memcmp(P + 44, "MAD", 3) == 0, P + 22};
 		return true;
+	}
+
+	/** Who sends, in words for people. The name comes from the network, so whatever is no letter in it is left out. */
+	static std::string Who(const Packet& P, const std::string& From, bool bHere)
+	{
+		std::string Name;
+		for (int I = 0; P.Name && I < 64 && P.Name[I]; I++)
+			if (P.Name[I] >= 32 && P.Name[I] < 127) Name += char(P.Name[I]);
+		return std::string(P.Protocol == Packet::Kind::Sacn ? "sACN" : "Art-Net") + " from " + (Name.empty() ? "" : "\"" + Name + "\" on ") + (bHere ? "this computer" : "another computer, " + From);
 	}
 
 	Receiver::Receiver(std::vector<Run> InRuns, int InSize, Options InOptions)
@@ -91,7 +100,7 @@ namespace Stage
 		Sockets.clear();
 	}
 
-	void Receiver::Store(const Packet& P)
+	void Receiver::Store(const Packet& P, const std::string& From, bool bHere)
 	{
 		if (!std::binary_search(Groups.begin(), Groups.end(), P.Universe)) return;
 		const double T = Clock();
@@ -110,6 +119,7 @@ namespace Stage
 		if (Lit > 0) DarkSince = -1;
 		else if (bBefore) DarkSince = T;
 		bMadMapper = P.bMadMapper;
+		Sender = Who(P, From, bHere);
 		U.At = T;
 		U.Sequence = P.Sequence;
 		U.Protocol = P.Protocol;
@@ -122,6 +132,8 @@ namespace Stage
 	void Receiver::Listen()
 	{
 		std::vector<std::string> Known;
+		std::string From;
+		int FromPort = 0;
 		double Look = -1e9;
 		std::vector<uint8_t> Buffer(65536);
 		while (!Stop)
@@ -142,10 +154,10 @@ namespace Stage
 				continue;
 			}
 			for (const size_t I : Net::Wait(Sockets, 100))
-				for (int N; (N = Net::Receive(Sockets[I].first, Buffer)) >= 0;)
+				for (int N; (N = Net::Receive(Sockets[I].first, Buffer, From, FromPort)) >= 0;)
 				{
 					Packet P;
-					if (Sockets[I].second ? ParseSacn(Buffer.data(), size_t(N), P) : ParseArtNet(Buffer.data(), size_t(N), P)) Store(P);
+					if (Sockets[I].second ? ParseSacn(Buffer.data(), size_t(N), P) : ParseArtNet(Buffer.data(), size_t(N), P)) Store(P, From, From.rfind("127.", 0) == 0 || std::find(Known.begin(), Known.end(), From) != Known.end());
 				}
 		}
 		Close();
@@ -194,6 +206,7 @@ namespace Stage
 		Out.Quiet = Last < 0 ? -1 : T - Last;
 		Out.Dark = DarkSince < 0 ? -1 : T - DarkSince;
 		Out.bMadMapper = bMadMapper;
+		Out.Sender = Sender;
 		Out.Problem = Problem;
 		return Out;
 	}
