@@ -30,7 +30,7 @@ What is known about the gear and its power, and what is only assumed, is in [`fa
 
 ## How many pixels
 
-The "Lights 2k27" notes cover only about 920 pixels: 400 on the main pyramid (4 strips of 5 m, 20 pixels per metre) and about 520 on the star (5 per metre). The model has 7,218. The rest comes from the design pictures and our guesses.
+The "Lights 2k27" notes cover only about 920 pixels: 400 on the main pyramid (4 strips of 5 m, 20 pixels per metre) and about 520 on the star (5 per metre). The model has 7,470. The rest comes from the design pictures and our guesses.
 
 | Part | Pixels in the model | Strip | In the notes |
 | --- | ---: | ---: | --- |
@@ -40,9 +40,10 @@ The "Lights 2k27" notes cover only about 920 pixels: 400 on the main pyramid (4 
 | Flowers (16) | 1,920 | 109 m | Idea only |
 | Trees | 1,272 | 64 m | Idea only |
 | Front stage: deck edges and small pyramids | 936 | 47 m | No |
+| Neon clouds (2) | 252 | 12 m | No |
 | Containers, both | 1,492 | 75 m | Idea only |
-| **Total** | **7,218** | **435 m** | |
+| **Total** | **7,470** | **447 m** | |
 
-Lengths are rounded. The model also has 54 lights without pixels, such as uplights and clouds, and a laser. Seven of them, behind the DJ and in front of the booth, only follow the first design picture. Everything together takes 60 universes.
+Lengths are rounded. The model also has 52 lights without pixels, such as uplights and the clouds below the tent, and a laser. Seven of them, behind the DJ and in front of the booth, only follow the first design picture. Everything together takes 62 universes.
 
 The numbers come from [`exports/light-list.csv`](exports/light-list.csv). The addresses in it are placeholders until step 5, and they differ from the [old show's](reference/old-show/old-light-list.csv).
