@@ -43,6 +43,6 @@ The "Lights 2k27" notes cover only about 920 pixels: 400 on the main pyramid (4 
 | Containers, both | 1,492 | 75 m | Idea only |
 | **Total** | **7,826** | **465 m** | |
 
-Lengths are rounded. The model also has 47 lights without pixels, such as uplights and clouds, and a laser. Everything together takes 60 universes.
+Lengths are rounded. The model also has 54 lights without pixels, such as uplights and clouds, and a laser. Seven of them, behind the DJ and in front of the booth, only follow the first design picture. Everything together takes 60 universes.
 
 The numbers come from [`exports/light-list.csv`](exports/light-list.csv). The addresses in it are placeholders until step 5, and they differ from the [old show's](reference/old-show/old-light-list.csv).
