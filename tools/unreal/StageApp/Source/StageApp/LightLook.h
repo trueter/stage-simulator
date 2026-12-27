@@ -40,6 +40,8 @@ public:
 	void Lead(bool bIt) { bLed = bIt; }
 	/** Somebody plays live to this many beats a minute: every program with its own patterns again, and everything that moves goes with the music. 0 when it is over. */
 	void Follow(double InBeats) { Beats = InBeats; }
+	/** The stage opens, and its lights come on one after the other: the second of that. -1 when all are on. */
+	void Open(double Second) { Opens = Second; }
 	/** Whether one of the two runs the lights. */
 	bool IsLed() const { return bLed || Beats > 0; }
 	const FLivePlan& Live() const { return Plan; }
@@ -86,6 +88,6 @@ private:
 	uint32 Picking = 0;
 	bool bLed = false;
 	FLivePlan Plan;
-	double Beats = 0;
+	double Beats = 0, Opens = -1;
 	int32 FewestAllowed = 1, MostAllowed = 3, MostFlashes = 3;
 };

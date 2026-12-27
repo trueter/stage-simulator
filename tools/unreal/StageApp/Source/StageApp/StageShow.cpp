@@ -129,7 +129,7 @@ void AStageShow::Tick(float Seconds)
 		bPainted = false;
 		bAgain = true;
 	}
-	else if (!bLive && Choice >= 0 && Player->Newest(Newest, Video, Playing, Hears))
+	else if (!bLive && Choice >= 0 && FPlatformTime::Seconds() >= DarkUntil && Player->Newest(Newest, Video, Playing, Hears))
 	{
 		bAgain = true;
 		Remember();
@@ -265,6 +265,17 @@ void AStageShow::Pick(int32 Demo)
 	if (Player) Player->Play(bPaused ? -1 : Demo);
 	if (Demo >= 0) return;
 	Newest = Data->Plan;
+	Show(Newest);
+}
+
+void AStageShow::Open(double Second)
+{
+	Looks.Open(Second);
+	if (!Player || Second != 0 || IsDataArriving()) return;
+	Looks.Send(*Player);
+	DarkUntil = FPlatformTime::Seconds() + .1; // the frames of before are still as bright as usual
+	Video.Strength = 0;
+	std::fill(Newest.begin(), Newest.end(), uint8_t(0));
 	Show(Newest);
 }
 

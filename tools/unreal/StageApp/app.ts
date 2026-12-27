@@ -14,6 +14,7 @@ import { animalsData } from './animals.ts'
 import { crowdData } from './crowd.ts'
 import { fireData, shapesPicture } from './fire.ts'
 import { flightData } from './flight.ts'
+import { openingData } from './opening.ts'
 import { planText } from './plan.ts'
 import type { PackedLight } from './demos.ts'
 import { plainData } from './plain.ts'
@@ -104,7 +105,7 @@ export async function demoScript(windows = process.platform === 'win32') {
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
   const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData()
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, string, flame }
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), opening: openingData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, string, flame }
 }
 
 if (import.meta.main) {
@@ -114,6 +115,7 @@ if (import.meta.main) {
   fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string, flame }))
   fs.writeFileSync(path.join(paints, 'tent.json'), JSON.stringify(tentCloth()))
   for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures, Symbols: shapesPicture() })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels))
+  fs.copyFileSync(path.join(here, '../../../events/afrikaburn-2027/poster-app.jpg'), path.join(folder, 'start.jpg')) // fills the window while the engine loads
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script)
   fs.writeFileSync(path.join(folder, 'version.txt'), appVersion())
   fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built))

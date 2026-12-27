@@ -8,6 +8,8 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **New**
 
+- An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
+- While the app starts, its window shows a picture of the dark stage instead of black.
 - Play live (M): play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
 - When a new chapter of the song begins, the light on the stage moves in a new way: from side to side, from the ground into the roof, round the stage or in rings from the sign outwards. Only the legs of the pyramid keep the beat, and softly, so the other lights no longer blink with it.
 - Playing live has four sets of colours: Ember, Ocean, Dusk and Oasis. The colours hold for minutes, and the beat only moves how bright the light is. The laser goes with it, in the same colours, and rests in calm parts.

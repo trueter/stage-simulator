@@ -35,6 +35,10 @@ public:
 	const TArray<FText>& Demos();
 	/** Plays a program from Demos, or shows the planned colours for -1. Light data that arrives takes over again. */
 	void Pick(int32 Demo);
+	/** The lights come on one after the other while the stage opens: the second of that, or -1 when all are on. Light data does not wait for it. */
+	void Open(double Second);
+	/** A light demo plays, and its first frame is there. */
+	bool IsDrawn() const { return Player && Player->Showing() >= 0; }
 	/** Shows one frame for good, colours that somebody chose. Light data that arrives takes over again. */
 	void Paint(const std::vector<uint8_t>& Frame);
 	/** The frame that shows now, with what somebody checks on top. */
@@ -149,7 +153,7 @@ private:
 	TArray<FText> DemoNames;
 	int32 Choice = 0;
 	uint32 Picking = 0;
-	double LightMs = 0;
+	double LightMs = 0, DarkUntil = 0; // DarkUntil: in seconds of FPlatformTime
 	bool bLive = false, bPaused = false, bPainted = false; // bLive: light data from outside
 	bool bPlayed = false, bChecked = false; // bChecked: Checked is what shows
 	uint32 PatternPicks = 0;

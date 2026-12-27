@@ -50,12 +50,12 @@ void AStageCamera::Take()
 	}
 }
 
-void AStageCamera::Lead(bool bIt)
+void AStageCamera::Lead(bool bIt, bool bKeepHidden)
 {
 	if (bIt)
 	{
 		Take();
-		Hide({});
+		if (!bKeepHidden) Hide({});
 	}
 	bLed = bIt;
 }
