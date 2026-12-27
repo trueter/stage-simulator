@@ -23,7 +23,7 @@ export interface FixturesOptions {
   /** Live light data has begun or ended. */
   live(on: boolean): void;
 }
-const SHORT: Record<LiveState, string> = { off: 'Off', connecting: 'Connecting…', waiting: 'Waiting for light', live: 'Live', quiet: 'No new light', mismatch: 'Another patch', lost: 'No bridge' }
+const SHORT: Record<LiveState, string> = { off: 'Off', connecting: 'Connecting…', waiting: 'Waiting for light', live: 'Live', dark: 'Dark: MadMapper demo?', quiet: 'No new light', mismatch: 'Another patch', lost: 'No bridge' }
 const KEY = 'stage/bridge'
 
 /** What a light is, in words. */
