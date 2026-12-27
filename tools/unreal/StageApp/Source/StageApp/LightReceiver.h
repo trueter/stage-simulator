@@ -23,10 +23,14 @@ namespace Stage
 		size_t Size;
 		const uint8_t* Name; // what the sender calls itself, up to 64 letters, or null for Art-Net, which does not say
 		bool bMadMapper; // it may come from MadMapper. sACN names its sender, Art-Net does not, so there it always may
+		const uint8_t* Sender = nullptr; // 16 bytes that name the program that sent it. Art-Net has no such name
 	};
 
 	bool ParseArtNet(const uint8_t* P, size_t Size, Packet& Out);
 	bool ParseSacn(const uint8_t* P, size_t Size, Packet& Out);
+
+	/** Is an sACN packet a copy, or older than the newest one of the same sender? The sACN standard says to leave out those up to 19 steps behind. A sender that starts again is further off. */
+	inline bool IsLate(int Sequence, int Newest) { return ((Newest - Sequence) & 255) < 20; }
 
 	/** Channels that lie next to each other both in a universe and in a frame. */
 	struct Run
@@ -82,6 +86,7 @@ namespace Stage
 			int Sequence = -1;
 			bool bLit = false; // any channel above zero
 			Packet::Kind Protocol = Packet::Kind::ArtNet;
+			uint8_t Sender[16] = {};
 		};
 
 		void Listen();
