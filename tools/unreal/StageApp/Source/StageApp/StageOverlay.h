@@ -12,6 +12,7 @@ class AStageCamera;
 class AStageFire;
 class FStageUpdate;
 class AStageFlight;
+class AStageOpening;
 class AStageWorms;
 class AStageLaser;
 class AStageCrowd;
@@ -25,7 +26,7 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Opening(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 		SLATE_ARGUMENT(AStageTent*, Tent)
 		SLATE_ARGUMENT(AStageCrowd*, Crowd)
@@ -33,6 +34,7 @@ public:
 		SLATE_ARGUMENT(AStageFlight*, Flight)
 		SLATE_ARGUMENT(AStageWorms*, Worms)
 		SLATE_ARGUMENT(AStageFire*, Fire)
+		SLATE_ARGUMENT(AStageOpening*, Opening)
 		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
 	SLATE_END_ARGS()
 
@@ -71,6 +73,8 @@ public:
 	void Star(EShelf Shelf, const FString& Name, bool bIt);
 	/** Turns the camera towards the light that is chosen. */
 	void LookAtLight();
+	/** The app begins with the opening, and the help waits until that is over. */
+	void WaitForOpening();
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
 	/** Shows the buttons, which go when nobody touches anything for a while. */
@@ -133,6 +137,9 @@ private:
 	/** Some views belong to an hour of the night. */
 	void TakeHour(const FStageView& View, bool bAtOnce);
 	void Steer();
+	/** While the stage opens: nothing lies on the picture, and what comes from the hand only ends it. */
+	void WatchOpening();
+	bool SkipOpening();
 	bool PlayWithShift(const FKey& Key, bool bRepeat);
 	void Measure(double Now);
 	void Log();
@@ -144,6 +151,10 @@ private:
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;
+	TWeakObjectPtr<AStageOpening> Opening;
+	EVisibility CornerWas, BarWas; // before the opening
+	double SkippedAt = -1; // seconds
+	bool bOpens = false, bHelpAfter = false;
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
 	FText Line;

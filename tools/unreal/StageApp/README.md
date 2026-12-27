@@ -91,6 +91,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
+| `play_opening` | Plays [the opening](#the-opening), or ends it |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
@@ -345,6 +346,16 @@ rekordbox, Ableton Live, MadMapper and many others share their tempo and beat ov
 - When the program is gone, the beat goes on as it was, or as the app hears it.
 - The app only reads. It doesn't join, so other programs do not count it, and it can never change their tempo.
 - `LinkIn` reads it, written by us and without Ableton's library, which is GPL or needs a license. `Tests/link.cpp` listens without Unreal and prints what it hears. On 26 December 2026 it agreed with Ableton's own library, on one Linux computer, to about a hundredth of a beat, also after changes of the tempo. Not tried with rekordbox yet.
+
+## The opening
+
+The first time the app starts, the camera comes in from the dark plain to the view Crowd, and the lights come on one after the other: the sign, the pyramids, the star, the flowers and containers, the clouds, and at last the tent and the laser. That takes 6 seconds. At every later start only the lights come on, within 2 seconds, in the last view. Any key, click or turn of the wheel ends it, and does nothing else.
+
+It does not play while light data arrives, after a restart for an agent, in tests, with `-StageDemo=`, or if the computer is set to less motion. From high above the city there is none either, because no light shows there.
+
+- What comes when, and the way of the camera, are in the stage's `show.ts` under `opening`. The page and the app use the same.
+- The lights are part of the light programs: `packages/lights/src/opening.ts` dims each pixel, and `demos.ts` does that in the app too.
+- `opening.ts` writes the way into `Content/Data/opening.json`, `Source/StageApp/Opening.h` does the sums without Unreal, and `StageOpening.cpp` plays it. `opening.test.ts` compares the sums with those of the page.
 
 ## The demo flight
 

@@ -183,6 +183,8 @@ void AStageLaser::Tick(float Seconds)
 		Moved += FMath::Abs(Off) > .3 ? Off : Off * (1 - FMath::Exp(-4. * Seconds));
 	}
 	else Moved += Step * L.Speed;
+	L.bOn &= Opened > 0;
+	L.Bright *= Opened;
 	Turned = Stage::TurnFurther(L.Pattern == Last ? Turned : 0, L.Rotation, Step); // a new pattern begins level
 	Last = L.Pattern;
 	L.Speed = 1; // it is in Moved

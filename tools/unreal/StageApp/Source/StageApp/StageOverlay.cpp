@@ -30,6 +30,7 @@
 #include "StageFire.h"
 #include "StageFlight.h"
 #include "StageMarks.h"
+#include "StageOpening.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageStar.h"
@@ -77,12 +78,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Flight = Args._Flight;
 	Worms = Args._Worms;
 	Fire = Args._Fire;
+	Opening = Args._Opening;
 	Update = Args._Update;
 	Problem = InProblem;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
 	ViewName = Data->Views.IsEmpty() ? FString() : Data->Views[0].Name;
-	const FString Before = FLastPicked::Read(FLastPicked::View);
+	const FString Before = AStageOpening::ComesAtStart() && AStageOpening::IsFirst() ? FString() : FLastPicked::Read(FLastPicked::View); // the first opening ends in the first view
 	for (const TArray<FStageView>* Some : {&Data->Views, &Data->MoreViews})
 		for (const FStageView& View : *Some)
 			if (View.Name == Before && Camera.IsValid())
@@ -403,6 +405,45 @@ void SStageOverlay::ChangeTime(double Hours)
 	if (Hours != 0 && Sky.IsValid()) Sky->SetHour(Sky->Hour() + Hours);
 }
 
+// ---- The opening ----
+void SStageOverlay::WaitForOpening()
+{
+	bHelpAfter = bHelp;
+	bHelp = false;
+}
+
+void SStageOverlay::WatchOpening()
+{
+	const bool bNow = Opening.IsValid() && Opening->IsOn();
+	if (bNow != bOpens)
+	{
+		bOpens = bNow;
+		if (bOpens)
+		{
+			CornerWas = Corner->GetVisibility();
+			BarWas = Bar->GetVisibility();
+			if (Opening->Arrives() && !Data->Views.IsEmpty()) ViewName = Data->Views[0].Name;
+		}
+		else
+		{
+			Awake();
+			bHelp |= bHelpAfter && Opening.IsValid() && Opening->HasSettled();
+			bHelpAfter = false;
+		}
+		Corner->SetVisibility(bOpens ? EVisibility::HitTestInvisible : CornerWas); // nobody can press what does not show
+		Bar->SetVisibility(bOpens ? EVisibility::HitTestInvisible : BarWas);
+	}
+	if (bOpens) Idle = HideAfter + .5;
+}
+
+bool SStageOverlay::SkipOpening()
+{
+	if (!Opening.IsValid() || !Opening->IsOn()) return false;
+	Opening->End();
+	SkippedAt = FPlatformTime::Seconds();
+	return true;
+}
+
 // ---- Demo flight ----
 void SStageOverlay::ClearView()
 {
@@ -615,6 +656,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	if (bDebugs && !bDebugged) bHelp = false; // also when an agent opens it
 	bDebugged = bDebugs;
 	Idle = bHelp ? 0 : Idle + Seconds;
+	WatchOpening();
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
@@ -728,6 +770,7 @@ bool SStageOverlay::IsOnPanel(const FVector2D& Screen) const
 
 FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
+	if (SkipOpening()) return FReply::Handled().SetUserFocus(AsShared());
 	Awake();
 	Touched = FVector2D(Event.GetScreenSpacePosition());
 	bTaps = !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
@@ -740,6 +783,7 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 FReply SStageOverlay::OnMouseButtonDoubleClick(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	bTaps = false;
+	if (FPlatformTime::Seconds() - SkippedAt < 1) return FReply::Handled(); // its first click has only ended the opening
 	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || IsOnPanel(FVector2D(Event.GetScreenSpacePosition()))) return FReply::Handled();
 	if (Show.IsValid()) Show->Check().Choose(-1); // its first click may have chosen one
 	Go(0);
@@ -794,6 +838,7 @@ FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent
 
 FReply SStageOverlay::OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)
 {
+	if (SkipOpening()) return FReply::Handled();
 	Awake();
 	bHelp = false;
 	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetWheelDelta()), -5., 5.));
@@ -804,6 +849,7 @@ FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEv
 {
 	// Two fingers that scroll come as a wheel, because this leaves them alone
 	if (Event.GetGestureType() != EGestureEvent::Magnify) return FReply::Unhandled();
+	if (SkipOpening()) return FReply::Handled();
 	Awake();
 	bHelp = false;
 	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetGestureDelta().X) * 10, -5., 5.));
@@ -853,6 +899,7 @@ bool SStageOverlay::PlayWithShift(const FKey& Key, bool bRepeat)
 FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
+	if (SkipOpening() && !Event.IsCommandDown() && !Event.IsControlDown()) return FReply::Handled();
 	if ((Live && Live->IsTyping()) || (Fixtures && Fixtures->IsTyping())) // the field for the tempo takes the digits, and the search everything
 	{
 		if (Key != EKeys::Escape) return FReply::Unhandled();

@@ -24,7 +24,7 @@ const { stage } = window as any
 const linear = (v: number) => (v / 255) ** 2.2
 
 export function setUp() {
-  const s = stage.scene; stage.stop()
+  const s = stage.scene; stage.stop(); stage.opening?.end()
   for (const g of LEFT_OUT) s.hidden.add(g)
   s.show()
   const program = stage.programs[0] as Program, f = program.f // "Like the picture", with every other light off
