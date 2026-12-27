@@ -28,6 +28,7 @@
 #include "StageData.h"
 #include "StageFire.h"
 #include "StageFlight.h"
+#include "StageGuide.h"
 #include "StageMarks.h"
 #include "StageOpening.h"
 #include "StageShow.h"
@@ -84,7 +85,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Problem = InProblem;
 	Cover = Stage::StartPicture() ? 1 : 0;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
-	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
+	bHelp = false;
 	ViewName = Data->Views.IsEmpty() ? FString() : Data->Views[0].Name;
 	const FString Before = AStageOpening::ComesAtStart() && AStageOpening::IsFirst() ? FString() : FLastPicked::Read(FLastPicked::View); // the first opening ends in the first view
 	for (const TArray<FStageView>* Some : {&Data->Views, &Data->MoreViews})
@@ -97,7 +98,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			}
 	PicksAtStart = Show.IsValid() ? Show->Picks() : 0;
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageLog"))) DropLog.Start();
-	bPanel = bHelp || FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
+	bPanel = !(FParse::Param(FCommandLine::Get(), TEXT("StageTest")) || FParse::Param(FCommandLine::Get(), TEXT("StageDay"))) || FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
 	Panel = StageStyle::Panel();
 	Asks = StageStyle::Asks();
 	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 4.f);
@@ -203,7 +204,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SAssignNew(Bar, SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[Signs()]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)[Strip()]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)[SAssignNew(ViewsRow, SBox)[Strip()]]
 			+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
 			[
 				Frame.Act(TAttribute<FText>::CreateLambda([this] { return Flies() ? LOCTEXT("Stop", "Stop the demo") : LOCTEXT("PlayDemo", "Play demo"); }), [this]
@@ -213,7 +214,36 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				}, TEXT("play"), [this] { return Flies(); }, LOCTEXT("PlayDemoTip", "The demo flight through a whole day (Space)"))
 			]
 		]
+		+ SOverlay::Slot()[SAssignNew(Guide, SStageGuide)]
 	];
+	Guide->Places = {ViewsRow, ModesRow, Lights ? Lights->WhoPart() : nullptr, HelpSign};
+	Guide->Seen = [this]
+	{
+		Stage::GuideSeen Its;
+		if (Camera.IsValid())
+		{
+			const FStageView View = Camera->Now();
+			for (int32 I = 0; I < 3; I++)
+			{
+				Its.Eye[I] = View.At[I] / 100;
+				Its.Look[I] = View.Look[I] / 100;
+			}
+		}
+		Its.Mode = int32(Mode);
+		Its.Runner = Show.IsValid() ? int32(Show->Runs().Now()) : 0;
+		return Its;
+	};
+	Guide->Covered = [this] { return bHelp || bPaused || bOpens || Flies() || Cover > 0 || (Guide->Now() != 2 && Show.IsValid() && Show->IsFromOutside()); }; // light data: somebody is at work
+	Guide->Prepare = [this](int32 Step)
+	{
+		if (Step == 2) ShowTab(Stage::Tab::Lights);
+		else SetMode(Stage::Mode::Stage);
+	};
+	Guide->OnPress = [this]
+	{
+		Awake();
+		return FReply::Handled().SetUserFocus(AsShared());
+	};
 }
 
 /** The column on the right: the three modes, and what belongs to the one that is on. */
@@ -237,7 +267,7 @@ TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData
 		SNew(SBox).WidthOverride(Wide - 2 * Around)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Frame.Group(Modes, FStageUi::EFace::White)]
+			+ SVerticalBox::Slot().AutoHeight()[SAssignNew(ModesRow, SBox)[Frame.Group(Modes, FStageUi::EFace::White)]]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[FStageUi::When([this] { return Mode == Stage::Mode::Stage; }, Frame.Group(Tabs, FStageUi::EFace::Framed, true))]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
@@ -289,7 +319,7 @@ TSharedRef<SWidget> SStageOverlay::Signs()
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("full"), LOCTEXT("Full", "Full screen (F)"), [] { ToggleFullScreen(); })]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("help"), LOCTEXT("Help", "Help (H)"), [this] { bHelp = !bHelp; }, [this] { return bHelp; })]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[SAssignNew(HelpSign, SBox)[Frame.Sign(TEXT("help"), LOCTEXT("Help", "Help (H)"), [this] { bHelp = !bHelp; }, [this] { return bHelp; })]]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("pause"), LOCTEXT("Pause", "Pause to save resources (P)"), [this] { TogglePause(); }, [this] { return bPaused; })]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("eye"), LOCTEXT("Parts", "Show and hide"), [this] { Open(bParts); }, Hides)]
 			+ SHorizontalBox::Slot().AutoWidth()[FStageUi::When([] { return SDevBar::IsOn(); }, Frame.Sign(TEXT("wrench"), LOCTEXT("Dev", "Developer tools"), [this] { Open(bDev); }, [this] { return bDev; }))]
@@ -377,6 +407,7 @@ void SStageOverlay::SetMode(Stage::Mode To)
 	Awake();
 	if (To == Stage::Mode::Planning) // this overlay is not there meanwhile
 	{
+		Guide->SawPlan();
 		if (OnPlan) OnPlan();
 		return;
 	}
@@ -521,8 +552,22 @@ void SStageOverlay::ChangeTime(double Hours)
 // ---- The opening ----
 void SStageOverlay::WaitForOpening()
 {
-	bHelpAfter = bHelp;
-	bHelp = false;
+	bGuideAfter = Guide->IsOn() || SStageGuide::IsNew();
+	Guide->End(false);
+}
+
+void SStageOverlay::Greet()
+{
+	if (!SStageGuide::IsNew() || FParse::Param(FCommandLine::Get(), TEXT("StageResume"))) return; // nobody is there after an agent has restarted the app
+	if (Opening.IsValid() && Opening->IsOn()) WaitForOpening();
+	else Guide->Go(0);
+}
+
+void SStageOverlay::ShowGuide(int32 Step)
+{
+	ClearView();
+	if (Flight.IsValid() && Flight->Clock().IsOn()) Flight->Stop();
+	Guide->Go(Step);
 }
 
 void SStageOverlay::WatchOpening()
@@ -538,8 +583,8 @@ void SStageOverlay::WatchOpening()
 		else
 		{
 			Awake();
-			bHelp |= bHelpAfter && Opening.IsValid() && Opening->HasSettled();
-			bHelpAfter = false;
+			if (bGuideAfter && Opening.IsValid() && Opening->HasSettled()) Guide->Go(0);
+			bGuideAfter = false;
 		}
 	}
 	if (bOpens) Idle = HideAfter + .5;
@@ -714,8 +759,8 @@ void SStageOverlay::StartOver()
 	ShowTab(Stage::Tab::Lights);
 	if (Show.IsValid() && !Show->Demos().IsEmpty()) Show->Pick(FMath::Min(1, Show->Demos().Num() - 1)); // as AStageShow begins
 	FLastPicked::Forget(); // last, because all this has been written down as if a hand had done it
-	bHelp = !Opening.IsValid() || !Opening->Play(true).IsEmpty();
-	bHelpAfter = !bHelp;
+	if (Opening.IsValid()) Opening->Play(true);
+	Greet();
 }
 
 TSharedRef<SWidget> SStageOverlay::Developer()
@@ -730,6 +775,7 @@ TSharedRef<SWidget> SStageOverlay::Developer()
 			{LOCTEXT("DevAgents", "Agents may control the app"), [this] { return HasAgents && HasAgents(); }, [this](bool) { if (OnControl) OnControl(); }},
 			{LOCTEXT("DevShader", "One shader for all LEDs"), [] { return FLedLight::IsOn(); }, [](bool bIt) { FLedLight::TurnOn(bIt); }}})
 		.Acts({
+			{LOCTEXT("DevGuide", "Show the guide"), [this] { ShowGuide(); }},
 			{LOCTEXT("DevArrive", "Play the arrival"), [this] { PlayOpening(true); }},
 			{LOCTEXT("DevLights", "Play the lights coming on"), [this] { PlayOpening(false); }}})
 		.OnForget_Lambda([this] { StartOver(); });
@@ -887,6 +933,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 	Table->SetVisibility(EVisibility::HitTestInvisible);
 	Lines->AddSlot().AutoHeight()[Table];
 	Lines->SetVisibility(EVisibility::SelfHitTestInvisible);
+	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 14, 0, 0)[Ui.Act(LOCTEXT("ShowGuide", "Show the guide"), [this] { ShowGuide(); })];
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Check(LOCTEXT("DevSwitch", "Developer mode"), {FHideable{FString(), [] { return SDevBar::IsOn(); }, [this](bool bIt) { BeDeveloper(bIt); }}})];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(StageStyle::Ink)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage, except for the switch
@@ -898,7 +945,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	const bool bDebugs = IsDebugging();
 	if (bDebugs && !bDebugged) bHelp = false; // also when an agent opens it
 	bDebugged = bDebugs;
-	Idle = bHelp ? 0 : Idle + Seconds;
+	Idle = bHelp || (Guide->IsOn() && !Guide->Covered()) ? 0 : Idle + Seconds;
 	WatchOpening();
 	Uncover(Seconds);
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
@@ -1022,6 +1069,7 @@ void SStageOverlay::ToggleLog()
 // ---- Mouse and trackpad ----
 bool SStageOverlay::IsOnPanel(const FVector2D& Screen) const
 {
+	if (Guide->IsOnCard(Screen)) return true;
 	for (const TSharedPtr<SWidget>& Column : {Notes, Corner, Low})
 	{
 		FChildren* const All = Column->GetChildren();
@@ -1246,6 +1294,7 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	{
 		const UGameUserSettings* Settings = GEngine->GetGameUserSettings();
 		if (bHelp) bHelp = false;
+		else if (Guide->IsOn() && !Guide->Covered()) Guide->End();
 		else if (Settings && Settings->GetFullscreenMode() != EWindowMode::Windowed) ToggleFullScreen();
 		else SetMode(Stage::Mode::Stage);
 	}
