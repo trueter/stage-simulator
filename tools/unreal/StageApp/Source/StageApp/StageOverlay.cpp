@@ -430,8 +430,6 @@ void SStageOverlay::WatchOpening()
 		bOpens = bNow;
 		if (bOpens)
 		{
-			CornerWas = Corner->GetVisibility();
-			BarWas = Bar->GetVisibility();
 			if (Opening->Arrives() && !Data->Views.IsEmpty()) ViewName = Data->Views[0].Name;
 		}
 		else
@@ -440,8 +438,6 @@ void SStageOverlay::WatchOpening()
 			bHelp |= bHelpAfter && Opening.IsValid() && Opening->HasSettled();
 			bHelpAfter = false;
 		}
-		Corner->SetVisibility(bOpens ? EVisibility::HitTestInvisible : CornerWas); // nobody can press what does not show
-		Bar->SetVisibility(bOpens ? EVisibility::HitTestInvisible : BarWas);
 	}
 	if (bOpens) Idle = HideAfter + .5;
 }
@@ -690,6 +686,23 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Bar->SetRenderOpacity(Clear);
 	NewsBox->SetRenderOpacity(Clear);
 	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
+	if (const bool bNone = Clear <= 0; bNone != bGone)
+	{
+		bGone = bNone;
+		if (bGone)
+		{
+			CornerWas = Corner->GetVisibility();
+			BarWas = Bar->GetVisibility();
+		}
+		Corner->SetVisibility(bGone ? EVisibility::HitTestInvisible : CornerWas); // nobody can press what does not show, and it does not turn the pointer into a hand
+		Bar->SetVisibility(bGone ? EVisibility::HitTestInvisible : BarWas);
+		AskPointer = 3;
+	}
+	if (AskPointer > 0) // Slate itself asks for the pointer only when the mouse moves. Not at once, because during a tick it does not know what lies under it
+	{
+		AskPointer--;
+		FSlateApplication::Get().OnCursorSet();
+	}
 	Measure(Now);
 	LogShown = FMath::Max(0., LogShown - Seconds);
 	Log();
@@ -887,7 +900,7 @@ FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEv
 FCursorReply SStageOverlay::OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const
 {
 	if (Dragging.IsValid()) return FCursorReply::Cursor(EMouseCursor::GrabHandClosed);
-	return FCursorReply::Cursor(Idle > HideAfter ? EMouseCursor::None : EMouseCursor::Default);
+	return FCursorReply::Cursor(bGone ? EMouseCursor::None : EMouseCursor::Default);
 }
 
 // ---- Keys ----
