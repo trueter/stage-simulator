@@ -23,6 +23,8 @@ public:
 		SLATE_EVENT(FSimpleDelegate, OnLook)
 		/** The keys can go back to the stage. */
 		SLATE_EVENT(FSimpleDelegate, OnTyped)
+		/** The switch for the view of InputView.h, which stands at the other side of the window. */
+		SLATE_ARGUMENT(TSharedPtr<SWidget>, Incoming)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageShow* InShow);
