@@ -91,12 +91,12 @@ class Stage:
         if [f['id'] for f in fixtures if f['id'] in places] != list(places) or len(fixtures) != len(places):
             raise RuntimeError('Scene/scene.json is older or newer than the stage. Run prepare.ts again.')
         for f in fixtures:
-            start, count = self.size, len(f['pixels']) if 'pixels' in f else 1
+            start, count = self.size, len(f['pixels']) if 'pixels' in f else int(f['kind'] != 'machine')
             self.size += f['channels']
             column, row, known = places[f['id']]
             if known != count:
                 raise RuntimeError(f"{f['id']} has {count} pixels, but {known} in Scene/scene.json. Run prepare.ts again.")
-            if f['kind'] != 'laser':
+            if count and f['kind'] != 'laser':
                 self.rows[row].append((column, start, count))
         self.lights = lights_of(fixtures, tuning)
 

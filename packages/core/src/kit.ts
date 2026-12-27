@@ -5,9 +5,10 @@ import { at as position, place } from './geometry.ts'
 import type { Block, Fixture, Mesh, MirrorBall, Point2, Role } from './types.ts'
 
 export interface PropOptions extends Omit<Partial<Mesh>, 'name' | 'geo' | 'mat'> { group: string; material: string; shape: BufferGeometry; at?: Matrix4 }
-interface LightOptions extends Partial<Pick<Fixture, 'run' | 'own' | 'last' | 'reserve' | 'note' | 'nest' | 'data' | 'tube' | 'channels' | 'size' | 'strength'>> { label?: string; group: string; role: Role; zone: string; color?: number; color2?: number }
-export interface LineOptions extends LightOptions, Partial<Pick<Fixture, 'closed' | 'corners' | 'wrap' | 'spiral' | 'sign'>> { path: Vector3[]; flat?: Point2[]; pixelsPerMetre?: number; pixels?: number }
+interface LightOptions extends Partial<Pick<Fixture, 'run' | 'own' | 'last' | 'reserve' | 'note' | 'nest' | 'data' | 'tube' | 'channels' | 'uses' | 'size' | 'strength'>> { label?: string; group: string; role: Role; zone: string; color?: number; color2?: number }
+export interface LineOptions extends LightOptions, Partial<Pick<Fixture, 'closed' | 'copy' | 'corners' | 'wrap' | 'spiral' | 'sign'>> { path: Vector3[]; flat?: Point2[]; pixelsPerMetre?: number; pixels?: number }
 export interface PointOptions extends LightOptions { at: Vector3; flat?: Point2 }
+export interface MachineOptions extends Partial<Pick<Fixture, 'reserve' | 'note' | 'data' | 'channels'>> { label?: string; group: string; at: Vector3; flat?: Point2; uses: string[] }
 export interface SignOptions extends PointOptions { paths: Vector3[][]; flatPaths: Point2[][] }
 
 export type Kit = ReturnType<typeof createKit>
@@ -37,6 +38,8 @@ export function createKit() {
     sign(id: string, { at, flat = front(at), ...o }: SignOptions) { return fixture(id, 'sign', [at], [flat], o) },
     /** A laser; its beams start here. The page shows one laser per stage. */
     laser(id: string, { at, flat = front(at), ...o }: PointOptions) { parts.laser = at; return fixture(id, 'laser', [at], [flat], { channels: 16, ...o }) },
+    /** A device with an address that gives no light, such as a smoke machine or a fan. uses: what its channels do, in the order of its manual, in the mode it is set to. It has no picture on the page yet. */
+    machine(id: string, { at, flat = front(at), ...o }: MachineOptions) { return fixture(id, 'machine', [at], [flat], { role: 'machine', zone: '', ...o }) },
     /** A candle: warm, flickering light without an address. */
     candle(at: Vector3) { lamps.push(at) },
     /** A mirror ball. The page throws moving spots from two of them: those marked with spots, or the first two. */

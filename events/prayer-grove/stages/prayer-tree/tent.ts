@@ -36,7 +36,7 @@ export function tent(kit: Kit, { x, z, turn, radius: R, height: H }: TentSizes) 
   }
   prop('tent_poles', { group: GROUP, material: 'wood_dark', shape: merge(poles), at: p(0, 0, 0) })
   line('tent_eave', { label: 'Tent, edge of the roof', group: GROUP, role: 'edge', zone: 'tent', color: 0xff8a2a, closed: true, path: Array.from({ length: SIDES }, (_, i) => world(spoke(i, rEave + .06, eave + .02))), strength: .3, tube: { dots: true, radius: .015 } })
-  for (let i = 0; i < 4; i++) { const a = (i + .5) / 4 * 2 * Math.PI; light(`black_light_${i + 1}`, { label: `Black light ${i + 1}`, group: GROUP, role: 'uv', zone: 'tent', color: 0x7a30ff, size: .3, note: 'black light, one channel for brightness is enough', at: world(V(Math.sin(a) * rEave * .72, eave * .97, Math.cos(a) * rEave * .72)), tube: { stub: true, radius: .03 } }) }
+  for (let i = 0; i < 4; i++) { const a = (i + .5) / 4 * 2 * Math.PI; light(`black_light_${i + 1}`, { label: `Black light ${i + 1}`, group: GROUP, role: 'uv', zone: 'tent', color: 0x7a30ff, size: .3, uses: [], note: 'black light, one channel for brightness is enough', at: world(V(Math.sin(a) * rEave * .72, eave * .97, Math.cos(a) * rEave * .72)), tube: { stub: true, radius: .03 } }) }
 
   // ---- Inside: a low table with candles, where people write ----
   const F = 'Inside the tent'

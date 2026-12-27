@@ -21,6 +21,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - While light data arrives, for example from MadMapper, playing live waits. The panel says which program sends it and from which computer.
 - While somebody plays live, the message about a newer version stays away.
 - Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
+- A light says where its address begins and where it ends, for example "universe 17, channels 169 to 300", and what its channels do, such as red, green and blue.
 - Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again. A low bar has a checkbox for each part and for each group of parts, and what you hide stays hidden when the app opens again. The fire is in this bar too, no longer in the top row. The web page has the same groups and remembers them too.
 - A button that is on has a yellow outline, not only yellow letters.
 - Favourites: a star beside every view and light demo puts it first in its list.
@@ -33,6 +34,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - In the app, the picture on the tent now lights the carpets, the floor and the people below it, as on the web page. They were nearly black.
 - Seven new lights: four make a warm glow behind the DJ, three light the front of the booth. If you control the stage from MadMapper, import the light list again. No other light has a new address, only the laser.
 - The LED strips on the DJ's pyramid and on the two small ones are straight, as in the first design picture, no longer wound round the legs. From the front you see one line on each side. Each strip has fewer LEDs, 100 and 70, so import the light list again. Every light keeps its first address.
+- The lines of the two neon clouds can be controlled LED by LED, like the flowers: the outline and five curls of each, 126 LEDs per cloud. Before, a cloud had one color for all its lines. Front and back show the same, and the board behind the lines is darker. Import the light list again, and make sure that MadMapper sends universes 61 and 62 too. No other light has a new address, and channels 13 to 15 and 19 to 21 of universe 1 stay free.
 - When all light from MadMapper goes to zero, the app says that MadMapper's demo does this by itself. It cannot tell such a blackout from one in your show for sure, so it only says that it may be the reason.
 
 **Repaired**

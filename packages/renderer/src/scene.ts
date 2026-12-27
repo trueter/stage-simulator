@@ -149,7 +149,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function show() { root?.children.forEach(o => { o.visible = !hidden.has(o.userData.group) }); gl.shadowMap.needsUpdate = true }
   const target = ring(scene)
   /** Marks one light, or none: a strip turns white, and a ring stands round a single light. */
-  function mark(f: Fixture | null) { U.uHit.value = f ? f.first! : -1; target.visible = !!f && f.kind !== 'line'; if (f) target.position.copy(f.pts[0]) }
+  function mark(f: Fixture | null) { U.uHit.value = f?.first ?? -1; target.visible = !!f && f.kind !== 'line'; if (f) target.position.copy(f.pts[0]) }
 
   // ---- Time of day ----
   const lastKey = new T.Vector3(); let hour = site.opens ?? OPENS, colours: Daylight, high = false, plain: T.Mesh | undefined; const pin = marker(scene, def.marker ?? def.title)

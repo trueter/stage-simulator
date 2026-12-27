@@ -58,6 +58,12 @@ Both copy the smallest working stage, one box with one LED strip, from `events/s
 - `drawing.ts`: the measured drawing for the builder.
 - A laser, a crowd, projection surfaces.
 
+Every light takes as many DMX channels as it needs, and says what they do. A strip has red, green and blue for every pixel, a single light has them once. For anything else, `uses` names the channels in the order of the device's manual, in the mode it is set to, and `channels` says how many it takes in all. Name only what you know: the page shows the rest as "not decided". A device that gives no light, such as a smoke machine, is a `kit.machine()`:
+
+    kit.machine('smoke_left', { label: 'Smoke machine, left', group: 'Machines', at: V(-3, 0, 1), uses: ['smoke', 'fan'] })
+
+It gets an address behind the single lights and the laser, so it moves no other light, and stands in the light list. It does not smoke in the picture, and it is not in the file for MadMapper, where you add it by hand. Strips with a fourth channel for white are not possible yet.
+
 The prayer grove was built from a single picture. Its sizes are measured in that picture, except the flags, which follow the drawing for the factory. Its place and month are not known yet: `events/prayer-grove/site/site.ts` uses Berlin in June. Its six drums can be played on the page, and every beat runs through the lights. Under Lights, the part "Prayer flags" compares ways to light the flags: the planned LED garland, a light in every flag, floodlights and black light, each with its own patterns and colours. Only the garland is in the plan and in the exported files.
 
 Every page has the same frame: title and clock at the top left, full screen at the bottom left, play buttons at the bottom right, panels below or beside the picture. An event adds its own things to it through `extras` in its `main.ts`. For example, Why Not has a compass (`compass` from `@stage/viewer`) and Play Dune (`playButton` in `extras/dune.ts`), and the grove adds a part to the Lights panel (`group` in `extras/flag-lights.ts`) and its drums to the place that is always in sight there (`quick`, in `extras/play-drums.ts`). On a phone held upright, full screen turns the picture on its side.

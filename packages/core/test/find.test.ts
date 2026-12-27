@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { channelsOf, channelText, findFixtures, patchKey, pixelAddress } from '@stage/core'
+import { aboutLight, addressText, buildStage, channelsOf, channelText, csv, defineStage, layout, madmapperSvg, usesByChannel, usesText, V, findFixtures, patchKey, pixelAddress } from '@stage/core'
 import type { Fixture } from '@stage/core'
 
 const strip = (id: string, label: string, px: number, universe: number, address: number, group = 'Strips') => ({ id, label, group, kind: 'line', px, channels: px * 3, universe, address }) as Fixture
@@ -12,6 +12,24 @@ test('a strip that spans universes has its channels in each of them', () => {
   assert.deepEqual(channelsOf(LIGHTS[3]), [{ universe: 2, from: 361, to: 510 }, { universe: 3, from: 1, to: 150 }])
   assert.deepEqual(channelsOf(LIGHTS[4]), [{ universe: 4, from: 31, to: 510 }, { universe: 5, from: 1, to: 510 }, { universe: 6, from: 1, to: 210 }])
   assert.deepEqual(channelsOf(LIGHTS[1]), [{ universe: 1, from: 10, to: 13 }]); assert.equal(channelText(LIGHTS[1]), '1.10–13'); assert.equal(channelText(LIGHTS[3]), '2.361 to 3.150')
+})
+test('the address says where a light begins and where it ends', () => {
+  assert.equal(addressText(LIGHTS[2]), 'universe 2, channels 1 to 357 (357 channels)'); assert.equal(addressText(LIGHTS[3]), 'universe 2, channel 361 to universe 3, channel 150 (300 channels)')
+  assert.equal(addressText(LIGHTS[0]), 'universe 1, channels 1 to 3'); const one = lamp('dimmer', 'Dimmer', 1, 7, 1); assert.equal(addressText(one), 'universe 1, channel 7'); assert.equal(channelText(one), '1.7')
+})
+test('a light says what its channels do, and what is not known', () => {
+  assert.equal(usesText(LIGHTS[2]), '3 channels each (red, green, blue)'); assert.equal(usesByChannel(LIGHTS[2]), ''); assert.equal(usesByChannel(LIGHTS[0]), '1 red, 2 green, 3 blue')
+  assert.equal(usesText(LIGHTS[1]), '4 channels kept free, their use is not decided'); assert.equal(usesByChannel(LIGHTS[1]), ''); assert.equal(usesText({ ...LIGHTS[1], uses: ['red', 'green', 'blue'] }), '4 channels: red, green, blue, and 1 not decided')
+  assert.equal(usesText({ ...LIGHTS[0], kind: 'laser' }), '3 channels kept free, their use is not decided')
+})
+test('a smoke machine has an address and channels, but no pixels, and moves no light', () => {
+  const build = (smoke: boolean) => buildStage(defineStage({ id: 'test', title: 'Test', sizes: [], zones: [{ id: 'a' }], build: kit => {
+    if (smoke) kit.machine('smoke', { label: 'Smoke machine', group: 'Machines', at: V(1, 0, 0), uses: ['smoke', 'fan'] })
+    kit.light('lamp', { group: 'g', role: 'uplight', zone: 'a', at: V(0, 0, 0) }); kit.laser('laser', { group: 'g', role: 'laser', zone: 'a', at: V(0, 1, 0) }); kit.line('strip', { group: 'g', role: 'edge', zone: 'a', path: [V(0, 0, 0), V(1, 0, 0)], pixels: 5 })
+  } })), st = build(true), [smoke, ...rest] = st.fixtures
+  assert.deepEqual([smoke.px, smoke.channels, addressText(smoke), aboutLight(smoke), usesByChannel(smoke)], [0, 2, 'universe 1, channels 20 to 21', 'Machine without light, 2 channels: smoke, fan', '20 smoke, 21 fan'])
+  assert.deepEqual(rest.map(channelText), build(false).fixtures.map(channelText)); assert.deepEqual(findFixtures(st.fixtures, '1.21').map(f => f.id), ['smoke'])
+  assert.match(csv(st), /smoke,"Smoke machine",Machines,"machine without light",.*,0,2,1,20,1,21,"smoke fan"/); assert.doesNotMatch(madmapperSvg(st), /smoke/); const listed = JSON.parse(layout(st)).fixtures[0]; assert.deepEqual([listed.kind, listed.uses], ['machine', ['smoke', 'fan']])
 })
 test('every pixel has its own address', () => {
   assert.deepEqual(pixelAddress(LIGHTS[3], 0), { universe: 2, address: 361 }); assert.deepEqual(pixelAddress(LIGHTS[3], 49), { universe: 2, address: 508 }); assert.deepEqual(pixelAddress(LIGHTS[3], 50), { universe: 3, address: 1 }); assert.deepEqual(pixelAddress(LIGHTS[4], 399), { universe: 6, address: 208 })

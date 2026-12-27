@@ -56,6 +56,8 @@ FString FStageData::Load()
 		F.Strip = Words(TEXT("strip"));
 		F.About = Words(TEXT("about"));
 		F.Channels = Words(TEXT("channels"));
+		F.Address = Words(TEXT("address"));
+		F.Uses = Words(TEXT("uses"));
 		F.bLaser = O->GetBoolField(TEXT("laser"));
 		F.Out = O->GetIntegerField(TEXT("out"));
 		F.Pixels = O->GetIntegerField(TEXT("pixels"));

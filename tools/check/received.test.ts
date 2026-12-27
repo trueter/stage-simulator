@@ -9,7 +9,7 @@ for (const { event, placement } of await allStages()) {
   const name = `${event.id} / ${placement.stage.id}`, st = buildStage(placement.stage), px = pixelMap(st); lightPoints(px, st); const map = channelMap(st, px)
   const room = () => ({ buf: new Uint8Array(px.length * 4), spill: new Float32Array(24) })
   /** A frame as the bridge makes it, from a colour for every pixel. */
-  const frame = (colour: (id: number) => number[]) => { const out: number[] = []; let id = 0; for (const f of st.fixtures) { if (f.kind === 'line') for (let i = 0; i < f.px; i++) out.push(...colour(id++)); else out.push(...[...colour(id++), ...Array(f.channels).fill(200)].slice(0, f.channels)) } return Uint8Array.from(out) }
+  const frame = (colour: (id: number) => number[]) => { const out: number[] = []; let id = 0; for (const f of st.fixtures) { if (f.kind === 'line') for (let i = 0; i < f.px; i++) out.push(...colour(id++)); else if (!f.px) out.push(...Array(f.channels).fill(200)); else out.push(...[...colour(id++), ...Array(f.channels).fill(200)].slice(0, f.channels)) } return Uint8Array.from(out) }
   const mark = (id: number) => [id % 251, (id >> 8) + 1, 7]
 
   test(`${name}: every pixel finds its own channels in a frame`, () => {
@@ -28,7 +28,7 @@ for (const { event, placement } of await allStages()) {
     const z = px.find(p => p.f === f)!.z8, share = px.reduce((sum, p) => sum + (p.f === f ? p.weight! : 0), 0); spill.forEach((v, i) => assert.ok(Math.abs(v - (Math.floor(i / 3) === z ? share : 0)) < 1e-4))
   })
   test(`${name}: a chase visits every pixel once, in the order of the light list`, () => {
-    const lines = st.fixtures.flatMap((f, i) => f.kind === 'laser' ? [] : [i]).slice(0, 3), chase = new Set(lines), way = chased(px, chase); assert.equal(way.length, lines.reduce((n, i) => n + (st.fixtures[i].kind === 'line' ? st.fixtures[i].px : 1), 0))
+    const lines = st.fixtures.flatMap((f, i) => f.kind === 'laser' ? [] : [i]).slice(0, 3), chase = new Set(lines), way = chased(px, chase); assert.equal(way.length, lines.reduce((n, i) => n + (st.fixtures[i].px), 0))
     for (const step of [0, 1, way.length - 1, way.length, way.length * 3 + 2.7]) { const { on } = white({ only: chase, chase, step }); assert.deepEqual(on(255).map(p => p.id), [way[Math.floor(step) % way.length].id]); assert.equal(on(1).length, way.length) }
     assert.equal(white({ chase, step: 0 }).on(255).length, px.filter(p => p.role !== 'laser').length - way.length + 1) // the others go on as they were
   })

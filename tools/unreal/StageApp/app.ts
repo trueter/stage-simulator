@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
-import { aboutLight, channelsOf, channelText, outline, partGroups } from '@stage/core'
+import { aboutLight, addressText, channelsOf, channelText, outline, partGroups, usesByChannel } from '@stage/core'
 import type { Fixture, Stage } from '@stage/core'
 import { channelMap, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
@@ -46,7 +46,7 @@ export function runsOf(fixtures: ListedLight[]) {
 export function fixturesData(fixtures: Fixture[]) {
   let out = 0
   return fixtures.map(f => {
-    const its = { id: f.id, name: f.label, group: f.group, strip: f.run ?? '', about: aboutLight(f), channels: channelText(f), laser: f.kind === 'laser', out, pixels: f.kind === 'line' ? f.px : 1, at: channelsOf(f).map(c => [c.universe, c.from, c.to]), along: outline(f).map(p => p.toArray().map(v => +v.toFixed(3))) }
+    const its = { id: f.id, name: f.label, group: f.group, strip: f.run ?? '', about: aboutLight(f), channels: channelText(f), address: addressText(f), uses: usesByChannel(f), laser: f.kind === 'laser', out, pixels: f.px, at: channelsOf(f).map(c => [c.universe, c.from, c.to]), along: outline(f).map(p => p.toArray().map(v => +v.toFixed(3))) }
     out += f.channels; return its
   })
 }
@@ -67,9 +67,9 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
   // Where the LEDs are in the small picture that the shining surfaces look at
   const dots: [number, number, number, number][] = []; let out = 0
   for (const f of fixtures) {
-    const place = live.places[f.id], count = f.pixels?.length ?? 1
+    const place = live.places[f.id], count = f.kind === 'machine' ? 0 : f.pixels?.length ?? 1
     if (!place || place[2] !== count) throw new Error(`${f.id} is not as in StageTest/Scene/scene.json. Run prepare.ts again.`)
-    if (f.kind !== 'laser') dots.push([out, place[0], place[1], count])
+    if (count && f.kind !== 'laser') dots.push([out, place[0], place[1], count])
     out += f.channels
   }
   const all = built.def.views ?? {}

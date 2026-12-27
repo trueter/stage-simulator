@@ -67,7 +67,8 @@ async function carry(id: string) {
   if (closed) return say(`The person has closed the app.${about} It was not opened again: start_app or pnpm app does that.`, trouble ? 'failed' : 'done')
   const [program, words] = toStart(last.program, last.words ?? [], last.project)
   say('The app starts again.')
-  try { await launch(program, words) } catch (e) { return say(`The app has closed, but did not start again: ${(e as Error).message}`, 'failed') }
+  let beats = 60; const alive = setInterval(() => { if (beats-- > 0) say('The app starts again.') }, 1000) // on a busy Windows computer the start alone can take longer than FRESH, and the agent would think that this process has stopped
+  try { await launch(program, words) } catch (e) { return say(`The app has closed, but did not start again: ${(e as Error).message}`, 'failed') } finally { clearInterval(alive) }
   for (const until = Date.now() + 90_000; Date.now() < until; await wait(500)) {
     say('The app starts again.')
     const now = await askApp().catch(() => undefined)
