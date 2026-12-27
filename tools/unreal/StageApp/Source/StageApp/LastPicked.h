@@ -1,4 +1,4 @@
-// What somebody picked last, kept until the app opens again, as the page keeps it in the browser: the view, the light demo, the most flashes in a second and the favourites.
+// What somebody picked last, kept until the app opens again, as the page keeps it in the browser: the view, the light demo, the most flashes in a second, the favourites and what is hidden.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -12,6 +12,8 @@ public:
 	/** Names with a line between them. */
 	static constexpr const TCHAR* ViewStars = TEXT("FavouriteViews");
 	static constexpr const TCHAR* DemoStars = TEXT("FavouriteDemos");
+	static constexpr const TCHAR* HiddenParts = TEXT("HiddenParts");
+	static constexpr const TCHAR* FireOut = TEXT("FireOut");
 
 	/** Empty if nobody has picked anything, and in a test, which always begins the same way. */
 	static FString Read(const TCHAR* What);

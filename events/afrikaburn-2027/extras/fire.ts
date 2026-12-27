@@ -81,10 +81,9 @@ export const fire: MakeExtra = (scene, noise) => {
   const show = () => { sky.visible = lit.symbols && ready; for (const o of [wood, ground, flames, sparks]) o.visible = lit.heart }
   function draw() { if (ready || !strips.next().done) return; const t = new T.DataTexture(picture, SHAPES.pixels * 2, SHAPES.pixels * 2, T.RedFormat); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; U.shapesT.value = t; ready = true; show() }
 
-  return ({ scene: s, group, calm }) => {
-    const { box: part, say } = group('fire', 'Fire'), told = () => say(lit.symbols && lit.heart ? 'On' : lit.symbols ? 'Sky' : lit.heart ? 'Playa' : 'Off')
-    const sw = (key: keyof typeof lit, text: string) => { const label = document.createElement('label'), input = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true }); label.className = 'sw'; label.append(input, ` ${text}`); input.onchange = () => { lit[key] = input.checked; show(); told() }; part.append(label) }
-    sw('symbols', 'Symbols in the sky'); sw('heart', 'Heart on the playa'); told()
+  return ({ scene: s, canHide, calm }) => {
+    const part = (key: keyof typeof lit) => (shown: boolean) => { lit[key] = shown; show() }
+    canHide('Fire', { 'Symbols in the sky': part('symbols'), 'Heart on the playa': part('heart') })
     return {
       fire: { lit, show, U },
       update(dt) { draw(); U.glow.value = (1 + 1.7 * s.night) / 2.7; if (!calm) U.time.value = (U.time.value + dt) % AGAIN },
