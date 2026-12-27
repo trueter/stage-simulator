@@ -4,6 +4,7 @@ import dgram from 'node:dgram'
 import http from 'node:http'
 import { after, test } from 'node:test'
 import { patchKey } from '@stage/core'
+import { readInput } from '../../packages/viewer/src/input-view.ts'
 import { lightList } from './light-list.ts'
 import { artnet, sacn } from './packets.ts'
 import { mayListen, parseArtnet, parseSacn, wsFrame } from './protocol.ts'
@@ -48,6 +49,11 @@ test('the page hears since when all light is at zero, and whether MadMapper may 
   await all(0, 23, 'desk'); await wait(600); assert.ok(p.texts.at(-1).dark > 600, 'more zeros do not start it again'); assert.equal(p.texts.at(-1).madmapper, false); await sendTo(bridge.sacn, sacn(used[0], 24, full(1))); await wait(600); assert.equal(p.texts.at(-1).dark, null); p.ws.close()
 })
 test('universes of other stages do not count', async () => { const p = connect('/page'); await p.open; await wait(50); const n = p.frames.length; await sendTo(bridge.artnet, artnet(900, 1, full(5))); await wait(600); assert.equal(p.frames.length, n); p.ws.close() })
+test('the view of the light data hears every universe, who sends it and what is wrong', async () => {
+  const v = connect('/input'), { universe } = list.built.fixtures[0]; await v.open; for (let n = 1; n < 4; n++) await sendTo(bridge.sacn, sacn(universe, 100 + n, full(n), 'two')); await sendTo(bridge.artnet, artnet(universe, 0, full(77))); await wait(400)
+  const now = readInput(JSON.stringify(v.texts.at(-1)))!, its = now.universes.find(u => u.number === universe)!; assert.equal(now.key, patchKey(list.built)); assert.ok(its.arrives); assert.equal(its.data.length, 512); assert.equal(its.data[511], 77); assert.match(now.says, /sACN from "two" on this computer/); assert.ok(now.warnings.some(w => w.about === 'senders' && w.universes.includes(universe)))
+  assert.equal(v.frames.length, 0); assert.equal(readInput('{"type":"hello"}'), null); assert.equal(readInput('no'), null); v.ws.close()
+})
 test('a browser that says goodbye gets an answer', async () => { const p = connect('/page'); await p.open; const closed = new Promise<CloseEvent>(r => { p.ws.onclose = r as any }); p.ws.close(); const e = await Promise.race([closed, wait(1000)]); assert.ok(e, 'the connection closed within a second') })
 
 test('only pages from this computer, and those allowed, may listen', async () => {
