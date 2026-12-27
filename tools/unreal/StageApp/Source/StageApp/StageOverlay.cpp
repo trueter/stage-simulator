@@ -201,7 +201,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		.Padding(TAttribute<FMargin>::CreateLambda([this] // above the box about agents, as far as there is room
 		{
 			const float Room = float(GetTickSpaceGeometry().GetLocalSize().Y) - (HelpBox ? float(HelpBox->GetDesiredSize().Y) : 0);
-			return FMargin(0, 0, 0, FMath::Clamp(AgentsTop(), 0.f, FMath::Max(0.f, Room)));
+			return FMargin(0, 0, 0, FMath::Clamp(AgentsTop() - Room / 2, 0.f, FMath::Max(0.f, Room / 2))); // Slate moves what is centred by the whole padding, not by half of it
 		}))
 		[SAssignNew(HelpBox, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Help()]]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(6, 0, 0, 2)[Version] // at the very edge, in the strip below the views, where nothing else is
