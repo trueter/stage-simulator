@@ -1,10 +1,10 @@
-// The debug view of the Live panel: what sound arrives, what the page makes of it, and what the lights do and why. It lies over the picture and only shows, it changes nothing.
+// The debug view of the Autopilot: how fast the page runs, what sound arrives, what the page makes of it, and what the lights do and why. It lies over the picture and only shows, it changes nothing.
 import { BANDS, STEPS, SURE } from '@stage/lights'
 import type { Heard, LaserNow, LiveNow, Note } from '@stage/lights'
 import { LOOK } from './look.ts'
 
-/** Seconds that the curves go back. */
-const BACK = 10, SONG = 240 // the second one for the chapters
+/** Seconds that the curves go back. A frame that takes longer than SLOW shows as a jerk, and MOST is the height of the picture. */
+const BACK = 10, SLOW = 1 / 25, MOST = 1 / 15, SONG = 240 // the second one for the chapters
 const COLOURS = { bass: LOOK.on, mid: LOOK.pink, high: LOOK.cold, ink: LOOK.ink, soft: LOOK.soft, line: LOOK.line, held: LOOK.stop, good: LOOK.good, light: LOOK.lamp }
 /** Something that held for a while: a level, a moment or the safe light, from second `at` on. build: something built up in it. */
 export interface Chapter { at: number; name: string; mood: number; colours: string[]; build: boolean }
@@ -13,8 +13,26 @@ export const webColour = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255))
 export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; /** The song is known beforehand, its beat too. */ known: boolean; heard: Heard | null; /** The chapters so far, the newest at the end, and the name of the colours that they have now. */ story: Chapter[]; /** What comes next in a song that is known beforehand. */ next: { name: string; bars: number; drop: boolean } | null; mood: string; laser: LaserNow | null; zones: { name: string; light: number }[]; lost: number; flashes: number }
 interface Moment { t: number; bass: number; mid: number; high: number; kick: boolean; beat: boolean; level: number; light: number; lost: number; mark: string }
 
+/** How many frames a second, and every frame of the last seconds, so that a single slow one shows, which a number hides. */
+function speedView() {
+  const canvas = document.createElement('canvas'), g = canvas.getContext('2d')!, HIGH = 70; const past: { t: number; long: number }[] = []; let sharp = 1
+  return {
+    canvas,
+    frame(now: number, long: number, sharpness: number) { sharp = sharpness; past.push({ t: now, long }); while (past[0].t < now - BACK) past.shift() },
+    draw(now: number, W: number) {
+      const dpr = devicePixelRatio; if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(HIGH * dpr); canvas.style.height = `${HIGH}px` } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, HIGH)
+      const word = (text: string, x: number, y: number, colour: string, bold = false, align: CanvasTextAlign = 'left', size = 12) => { g.font = `${bold ? 700 : 500} ${size}px "Familjen Grotesk",system-ui,sans-serif`; g.textAlign = align; g.fillStyle = colour; g.fillText(text, x, y); return g.measureText(text).width }
+      const last = past.filter(p => p.t > now - 1), usual = last.length ? last.reduce((n, p) => n + p.long, 0) / last.length : 0, slow = past.filter(p => p.long > SLOW).length
+      word('How fast it runs', 0, 11, COLOURS.ink, true); word(`${sharp.toFixed(2).replace(/\.?0+$/, '')} pixels for each point`, W, 11, COLOURS.soft, false, 'right')
+      const wide = word(usual ? String(Math.round(1 / usual)) : '–', 0, 33, COLOURS.ink, true, 'left', 20); word('frames a second', wide + 6, 33, COLOURS.soft); word(slow ? `${slow} slow frame${slow === 1 ? '' : 's'} in ${BACK} s` : '', W, 33, COLOURS.held, false, 'right')
+      for (const p of past) { const h = Math.min(1, p.long / MOST) * 28; g.fillStyle = p.long > SLOW ? COLOURS.held : '#ffeadb80'; g.fillRect(W - (now - p.t) / BACK * W - 1, 66 - h, Math.max(1, W * p.long / BACK - 1), h) }
+      g.fillStyle = '#ffeadb80'; for (let x = 0; x < W; x += 7) g.fillRect(x, 66 - SLOW / MOST * 28, 3, 1)
+    },
+  }
+}
+
 export function debugView(box: HTMLElement) {
-  const canvas = document.createElement('canvas'), list = document.createElement('ol'), g = canvas.getContext('2d')!; box.append(canvas, list); list.setAttribute('aria-label', 'What happened last')
+  const canvas = document.createElement('canvas'), list = document.createElement('ol'), g = canvas.getContext('2d')!, speed = speedView(); box.append(speed.canvas, canvas, list); list.setAttribute('aria-label', 'What happened last')
   let past: Moment[] = [], kick = false, mark = '', lastBeat = -1, brightest = .5
   const word = (text: string, x: number, y: number, colour: string, align: CanvasTextAlign = 'left', bold = false) => { g.font = `${bold ? 700 : 500} 12px "Familjen Grotesk",system-ui,sans-serif`; g.textAlign = align; g.fillStyle = colour; g.fillText(text, x, y) }
   const bar = (x: number, y: number, w: number, h: number, v: number, colour: string) => { g.fillStyle = '#ffeadb1f'; g.fillRect(x, y, w, h); g.fillStyle = colour; g.fillRect(x, y, w * Math.max(0, Math.min(1, v)), h) }
@@ -25,10 +43,12 @@ export function debugView(box: HTMLElement) {
       const line = document.createElement('li'), time = document.createElement('time'), by = document.createElement('b'); time.textContent = new Date().toTimeString().slice(0, 8); by.textContent = who; by.className = who; line.append(time, by, what); list.prepend(line); while (list.children.length > 7) list.lastChild!.remove(); if (sign) mark = sign
     },
     clear() { past = [] },
+    /** A frame was drawn. It counts also while the view is closed, so that it shows the last seconds at once. */
+    frame: speed.frame,
     draw(now: number, { live, on, linked, known, heard, story, next, mood, laser, zones, lost, flashes }: DebugNow) {
       const light = zones.reduce((s, z) => s + z.light, 0); brightest = Math.max(light, brightest * .9995, .5); const whole = Math.floor(live.beat)
       past.push({ t: now, bass: heard?.sound.bass ?? 0, mid: heard?.sound.mid ?? 0, high: heard?.sound.high ?? 0, kick, beat: on && whole !== lastBeat, level: on ? live.level : -1, light: light / brightest, lost, mark }); kick = false; mark = ''; lastBeat = whole; while (past.length && past[0].t < now - BACK) past.shift()
-      const room = (box.parentElement?.clientHeight ?? 999) - 142, W = box.clientWidth - 24, H = room < 360 ? 222 : 364 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
+      const room = (box.parentElement?.clientHeight ?? 999) - 224, W = box.clientWidth - 24, H = room < 360 ? 222 : 364 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; speed.draw(now, W); if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
       const half = Math.floor(W * .5) - 8, right = half + 16, rest = W - right
 
       // what arrives

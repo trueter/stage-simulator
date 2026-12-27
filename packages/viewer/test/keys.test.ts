@@ -19,7 +19,11 @@ test('the keys for playing live count only while somebody plays', () => {
 test('Control, Command and Alt belong to the browser', () => {
   for (const held of ['ctrlKey', 'metaKey', 'altKey'] as const) assert.equal(actionOf(press('l', 'KeyL', { [held]: true }), true), null)
 })
+test('Alt and a digit is a mode, also where the key then writes another sign. With Control as well it is AltGr, which writes', () => {
+  assert.deepEqual(actionOf(press('¡', 'Digit1', { altKey: true }), true), { do: 'mode', n: 0 }); assert.deepEqual(actionOf(press('3', 'Digit3', { altKey: true }), false), { do: 'mode', n: 2 })
+  assert.equal(actionOf(press('4', 'Digit4', { altKey: true }), false), null); assert.equal(actionOf(press('2', 'Digit2', { altKey: true, ctrlKey: true }), false), null); assert.equal(actionOf(press('1', 'Digit1', { metaKey: true }), false), null)
+})
 test('the help names only what the stage has', () => {
   const keys = helpRows({ views: 0, flight: false, live: null, laser: false, plan: false, more: [['1 to 6', 'Play the drums']] }, false).map(([key]) => key)
-  assert.ok(keys.includes('H') && keys.includes('1 to 6') && keys.includes('Alt and drag')); assert.ok(!keys.some(k => ['L', 'G', 'Space'].includes(k) || k.startsWith('M')))
+  assert.ok(keys.includes('H') && keys.includes('1 to 6') && keys.includes('Alt and drag')); assert.ok(!keys.some(k => ['L', 'Space'].includes(k) || k.startsWith('J')))
 })
