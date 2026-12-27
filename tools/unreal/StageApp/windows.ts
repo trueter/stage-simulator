@@ -16,7 +16,7 @@ import type { StdioOptions } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { begin, done } from './bundled.ts'
+import { begin, done, OPEN } from './bundled.ts'
 import { findEngine } from './engine.ts'
 
 const here = import.meta.dirname, at = (...parts: string[]) => path.join(here, ...parts), project = at('StageApp.uproject'), saved = at('Saved'), app = at('App', 'Why Not Stage')
@@ -114,8 +114,10 @@ function makePackage(engine: string) {
   const made = path.join(fresh, 'Windows')
   if (status !== 0) failed('Packaging failed', log)
   if (!fs.existsSync(path.join(made, 'StageApp.exe'))) stop(`Unreal made no app, see ${log}`)
-  try { remove(app); fs.mkdirSync(path.dirname(app), { recursive: true }); fs.renameSync(made, app) } catch (e) { stop(`The new app is in ${made}. It could not take the place of the old one, which may still be running: ${(e as Error).message}`) }
-  fs.writeFileSync(madeFile(name), now); done()
+  fs.writeFileSync(madeFile(name), now)
+  try {
+    if (done(made) === 'open') { console.log('The new app is ready, but the old one is open. It takes its place when that is closed. To ask for it in the app: pnpm app restart'); process.exitCode = OPEN; return }
+  } catch (e) { stop(`The new app is in ${made}. It could not take the place of the old one: ${(e as Error).message}`) }
   console.log(`Done: ${path.join(app, 'StageApp.exe')}\nTo hand it on, give away the whole folder.`)
 }
 

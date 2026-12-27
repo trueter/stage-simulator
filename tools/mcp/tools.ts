@@ -7,6 +7,7 @@ import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, 
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
 import { ask, Closed, start } from './app.ts'
+import { cancel, restart } from './restart.ts'
 
 const stage = async () => (await lightList('afrikaburn-2027', 'why-not')).built
 type Built = Awaited<ReturnType<typeof stage>>
@@ -109,7 +110,18 @@ export function addTools(server: McpServer) {
   // ---- With the app ----
   server.registerTool('start_app', { description: 'Starts the packaged app on this computer and lets agents in. If the app is open already but cannot be reached, do not start a second one: ask the person to press Control and K in its window.', annotations: CHANGES },
     () => answer(async () => say(await start())))
-  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, playing live, video on the tent, people, animals, demo flight, sandworms, fire, whether there is a newer version, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
+  server.registerTool('restart_app', {
+    description: 'Asks for a restart of the open app, for example because pnpm bundle has made a new one, which then takes the place of the old one. Never close an app that a person has opened: use this. It works also if agents have no access to the app, and does not give them any. A box in the app shows your name and reason with the buttons "Restart now" and "Later". It restarts by itself after a countdown of a minute once nobody has touched the app for 5 minutes, but never while light data arrives or somebody plays live. It comes back with the same view, time of day, light demo and settings; colours from set_light_colours are lost. The answer comes after 50 seconds at most. If it still waits then, the question stays in the app: go on with other work and call this again to see how it went. After the restart call begin_work again.',
+    inputSchema: z.object({
+      name: z.string().min(1).max(40).describe('Who you are, for the person, such as "Plan mode agent"').optional(), why: z.string().min(1).max(160).describe('Why, in a few plain words, such as "The new build with the cats is ready"').optional(),
+      cancel: z.boolean().optional().describe('Takes your question back instead'),
+    }), annotations: { ...CHANGES, idempotentHint: false },
+  }, ({ name, why, cancel: back }) => answer(async () => {
+    if (back) return say(await cancel())
+    if (!name || !why) throw new Error('Say who you are and why the app has to restart.')
+    const { over, text } = await restart({ name, why }, 50_000); return { ...say(text), isError: over === 'failed' }
+  }))
+  server.registerTool('get_status', { description: 'The version of the app and what it shows now: light demo or live light data and whether it arrives, frames a second, CPU and GPU, camera and which way it looks on the compass, time of day, laser, light settings, playing live, video on the tent, people, animals, demo flight, sandworms, fire, whether there is a newer version, whether an agent asks for a restart, pause, which agent controls the app and what it does, and the names of all views and light demos.', annotations: READS },
     () => answer(async () => say(await ask('status'))))
   server.registerTool('begin_work', {
     description: 'Takes control of the app. Needed before anything that changes what the app shows. Only one agent has it at a time: if another one does, wait or ask the person. A box in the app shows the person your name, goal and step. If you are silent for two minutes, another agent may take over. Call it again for a new goal, and finish_work when you are done.',

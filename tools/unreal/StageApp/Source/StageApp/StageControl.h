@@ -6,6 +6,7 @@
 #include "ControlDoor.h"
 #include "ControlTurn.h"
 #include "CoreMinimal.h"
+#include "RestartAsk.h"
 #include "UObject/WeakObjectPtr.h"
 
 class AStageCamera;
@@ -21,6 +22,7 @@ class AStageWorms;
 class FJsonObject;
 class FPlanMode;
 class SControlBox;
+class SRestartBox;
 class SStageOverlay;
 class FStageUpdate;
 struct FStageData;
@@ -50,6 +52,7 @@ private:
 
 	void Answer(const Stage::ControlDoor::Question& Q);
 	void Send(int32 To, const FString& Problem, const TSharedRef<FJsonObject>& Out);
+	static void SendTo(Stage::ControlDoor& Through, int32 To, const FString& Problem, const TSharedRef<FJsonObject>& Out);
 	/** Who has the turn, and saying so. */
 	void AddTurn();
 	void SayTurn();
@@ -85,6 +88,16 @@ private:
 	/** The camera that a question names: a view, or a place to stand and one to look at, in metres. False with an empty Problem: it names none. */
 	bool ViewOf(const FJsonObject& Ask, FStageView& Out, FString& Problem) const;
 
+	/** An agent asks for a restart. That works through a door of its own, which is always open but knows no other question. tools/mcp/restart.ts asks, waits until the app has closed, and starts it again. */
+	void TickRestart();
+	void AnswerRestart(const Stage::ControlDoor::Question& Q);
+	void RestartStatus(FJsonObject& Out) const;
+	/** Seconds since a person touched the app. What agents do with keys and mouse does not count. */
+	double Quiet();
+	/** Writes down what shows now, as questions, and asks them again after the restart. */
+	bool Remember() const;
+	void Recall();
+
 	/** A picture takes some frames, so its answer comes later than the others. */
 	FString BeginPicture(const FJsonObject& Ask, int32 For);
 	void Captured(int32 Width, int32 Height, const TArray<FColor>& Pixels);
@@ -108,6 +121,14 @@ private:
 	TUniquePtr<Stage::ControlDoor> Door;
 	Stage::ControlTurn Turn;
 	TSharedPtr<SControlBox> Box;
+
+	TUniquePtr<Stage::ControlDoor> RestartDoor;
+	Stage::RestartAsk Restart;
+	TSharedPtr<SRestartBox> RestartBox;
+	double Began = 0, CloseAt = 0, LastTouch = 0, LastHand = 0, Reminded = 0; // seconds. CloseAt: 0 if it does not close
+	TArray<TSharedPtr<FJsonValue>> Recalled; // what still has to be asked again
+	bool bAgentsHand = false;             // an agent presses keys or the mouse just now, and may not say yes to a restart itself
+	bool bRecallLate = false;             // only a pause or plan mode is left
 
 	int32 PictureFor = 0;                 // who waits for one, or 0
 	std::string PictureBy;
