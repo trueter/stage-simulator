@@ -17,7 +17,7 @@ export const sacn = (universe: number, sequence: number, data: Buffer, sender = 
   h.write('ASC-E1.17\0\0\0', 4, 'latin1')
   h.writeUInt16BE(0x7000 | 622, 16)
   h.writeUInt32BE(4, 18)
-  h.write('stage-simulation', 22, 'latin1')
+  h.write(sender, 22, 16, 'latin1')
   h.writeUInt16BE(0x7000 | 600, 38)
   h.writeUInt32BE(2, 40)
   h.write(sender, 44, 'latin1')
