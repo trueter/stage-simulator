@@ -66,7 +66,7 @@ export async function scene() {
   }
   // For live light: every pixel of every light has a place in one small picture. The second texture coordinates point there.
   const WIDE = 320, places: Record<string, [number, number, number]> = {}, byFirst = new Map<number, any>(); let column = 0, row = 0
-  for (const f of st.fixtures as any[]) { const count = f.kind === 'line' ? f.px : 1; if (column + count > WIDE) { column = 0; row++ } places[f.id] = [column, row, count]; byFirst.set(f.first, f); column += count }
+  for (const f of st.fixtures as any[]) { const count = f.px; if (column + count > WIDE) { column = 0; row++ } places[f.id] = [column, row, count]; byFirst.set(f.first, f); column += count }
   const tallest = row + 1
   const pointTo = (g: T.BufferGeometry, id: string | ((i: number) => string), pixel: (i: number) => number) => { const out = new Float32Array(g.attributes.position.count * 2); for (let i = 0; i < out.length / 2; i++) { const [x, y, count] = places[typeof id === 'string' ? id : id(i)]; out[i * 2] = (x + Math.min(count - .5, Math.max(.5, pixel(i)))) / WIDE; out[i * 2 + 1] = (y + .5) / tallest } g.setAttribute('uv1', new T.BufferAttribute(out, 2)) }
   // How each kind of surface shines: on its own, through its paint, and only from below. The numbers are those of packages/renderer/src/materials.ts.
@@ -118,8 +118,8 @@ export async function scene() {
   for (const f of st.fixtures as any[]) {
     if (!LIT.has(f.group)) continue
     const step = TOGETHER[f.role] ?? 1
-    for (let a = 0; a < f.px || (a === 0 && f.kind !== 'line'); a += step) {
-      const at = [0, 0, 0], sum = [0, 0, 0]; let k = 0; const end = Math.min(a + step, f.kind === 'line' ? f.px : 1)
+    for (let a = 0; a < f.px; a += step) {
+      const at = [0, 0, 0], sum = [0, 0, 0]; let k = 0; const end = Math.min(a + step, f.px)
       for (let i = f.first + a; i < f.first + end; i++) { const p = px[i], w = p.len ? p.len * (STRENGTH[p.role] ?? .5) : .9 * Math.max(.4, p.size * 2.4), c = rgb(i); at[0] += p.x; at[1] += p.y; at[2] += p.z; k++; for (let j = 0; j < 3; j++) sum[j] += c[j] * w * 1.25 * night * CANDELA }
       const top = Math.max(...sum); if (top > 0) lights.push({ name: `${f.id}_${a}`, at: at.map(v => +(v / k).toFixed(4)), colour: sum.map(v => +(v / top).toFixed(4)), candela: +top.toFixed(4), size: f.kind === 'line' ? .02 : +(f.size as number).toFixed(3) })
     }

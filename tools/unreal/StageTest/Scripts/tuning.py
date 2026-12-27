@@ -63,7 +63,7 @@ def _pieces(fixtures, longer, regions):
     for f in fixtures:
         first, group = start, f['group']
         start += f['channels']
-        if f['kind'] == 'laser':
+        if f['kind'] in ('laser', 'machine'):
             continue
         if 'pixels' not in f:
             at = list(f['position'])

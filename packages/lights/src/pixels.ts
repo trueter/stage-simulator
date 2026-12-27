@@ -36,8 +36,9 @@ const STRAIGHT = 12
 export function pixelMap(st: Stage): Pixel[] {
   const px: Pixel[] = [], zones = st.zones.map(z => z.id), none = {}; let runS = 0, run: string | undefined, spirals = 0, poles = 0
   st.fixtures.forEach((f, number) => {
+    if (!f.px) return // a machine gives no light
     f.first = px.length; const z8 = zones.indexOf(f.zone); if (z8 < 0) throw new Error(`The light "${f.id}" is in the zone "${f.zone}", which ${st.def.id} does not have.`)
-    const p = outline(f), n = f.kind === 'line' ? f.px : 1; let k = 0, done = 0
+    const p = outline(f), n = f.px; let k = 0, done = 0
     if (f.run !== run) { runS = 0; run = f.run }
     const spiral = f.spiral ? spirals++ : -1, pole = f.role === 'pole' ? poles++ : -1
     const col = (c: number) => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255], a = col(f.color), b = col(f.color2)
