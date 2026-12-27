@@ -17,6 +17,8 @@ namespace Stage
 		{"Choose who runs the lights", "You, the music, a demo or MadMapper. Try another one.", "What is below changes with it, so you only see what works right now."},
 		{"Have a look around", "H shows every key, and this guide again. The buttons fade while the mouse rests. Move it and they come back.", ""},
 	};
+	/** Step 2, once somebody has been in another mode and is back in Stage. */
+	inline constexpr const char* GuideBack = "That is it. You are back at the show.";
 	inline constexpr int GuideCount = 4;
 
 	/** What the guide watches to see that somebody has done a thing. Metres. */

@@ -22,6 +22,8 @@ public:
 	TFunction<bool()> Covered;
 	/** Everything to be where a step points at. */
 	TFunction<void(int32 Step)> Prepare;
+	/** How much of the lower edge something else covers, in units of this widget. */
+	TFunction<double()> Below;
 	/** After every press: a hand is here. */
 	TFunction<FReply()> OnPress;
 
@@ -49,6 +51,8 @@ private:
 	FVector2D CardAt() const;
 
 	int32 Step = -1;
+	FText Words() const;
+
 	bool bTried = false, bCovered = false;
 	Stage::GuideSeen Was;
 	TSharedPtr<SWidget> Card;

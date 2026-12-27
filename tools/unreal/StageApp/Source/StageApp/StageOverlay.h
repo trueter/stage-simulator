@@ -104,6 +104,8 @@ public:
 	TFunction<bool()> HasAgents;
 	/** How much room the box about them takes at the bottom left. */
 	TFunction<float()> AgentsHigh;
+	/** Where the box about agents begins, up from the lower edge of the window, or 0 while it is not there. */
+	float AgentsTop() const;
 	/** Turns developer mode on or off, see DevBar.h. */
 	void BeDeveloper(bool bIt);
 	/** As if the app had never been opened on this computer: forgets all it remembers and arrives from the plain. The sizes of plan mode stay. */
@@ -217,6 +219,7 @@ private:
 	int32 Drawn = 0; // frames, up to the first few
 	bool bOpens = false, bGuideAfter = false;
 	TSharedPtr<class SStageGuide> Guide;
+	TSharedPtr<SWidget> HelpBox;
 	TSharedPtr<SWidget> ModesRow, HelpSign, ViewsRow; // where the guide points
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
