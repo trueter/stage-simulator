@@ -24,7 +24,7 @@
 
 namespace StageUiParts
 {
-	static constexpr float High = 30, NameWide = 104, SaysWide = 50, DropWide = 210, DropHigh = 420, FaceRound = 7; // units of the window
+	static constexpr float High = 30, NameWide = 104, SaysWide = 50, DropWide = 210, DropHigh = 420; // units of the window
 
 	/** Slate keeps only pointers to brushes and styles, so these live as long as the app. */
 	static const FButtonStyle& Quiet()
@@ -41,12 +41,6 @@ namespace StageUiParts
 	{
 		static const FSlateBrush Its = FSlateRoundedBoxBrush(StageStyle::Deep.CopyWithNewOpacity(.8f), 8.f);
 		return Its;
-	}
-	static const FSlateBrush& Chosen(FStageUi::EFace Face)
-	{
-		static const FSlateBrush Filled = FSlateRoundedBoxBrush(StageStyle::On, FaceRound, StageStyle::Ink, 1.5f), White = FSlateRoundedBoxBrush(StageStyle::Ink, FaceRound),
-			Framed = FSlateRoundedBoxBrush(StageStyle::On.CopyWithNewOpacity(.15f), FaceRound, StageStyle::On, 1.5f);
-		return Face == FStageUi::EFace::Filled ? Filled : Face == FStageUi::EFace::White ? White : Framed;
 	}
 	static const FSlateBrush& List()
 	{
@@ -66,12 +60,28 @@ namespace StageUiParts
 		}
 		return Its.Get();
 	}
+	/** The dropdown that is open. Slate closes one only when the keys go elsewhere, and here they stay with the stage. */
+	static TWeakPtr<SMenuAnchor>& OpenList()
+	{
+		static TWeakPtr<SMenuAnchor> Its;
+		return Its;
+	}
 	static bool Is(const TFunction<bool()>& Lit) { return Lit && Lit(); }
 }
 
 // ---- Small things ----
+bool FStageUi::CloseList()
+{
+	const TSharedPtr<SMenuAnchor> Its = StageUiParts::OpenList().Pin();
+	StageUiParts::OpenList().Reset();
+	if (!Its || !Its->IsOpen()) return false;
+	Its->SetIsOpen(false);
+	return true;
+}
+
 FReply FStageUi::Done() const
 {
+	CloseList();
 	if (OnUse) OnUse();
 	FReply Out = FReply::Handled();
 	if (const TSharedPtr<SWidget> To = Home.Pin()) Out.SetUserFocus(To.ToSharedRef());
@@ -141,7 +151,7 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		Inside = With;
 	}
 	return SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SImage).Image(&StageUiParts::Chosen(Face)).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
+		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Face == EFace::Filled ? StageStyle::On : Face == EFace::White ? StageStyle::Ink : StageStyle::On.CopyWithNewOpacity(.15f)).Edge(Face == EFace::Framed ? StageStyle::On : StageStyle::Ink).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
 		[
 			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(6, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
@@ -158,7 +168,7 @@ TSharedRef<SWidget> FStageUi::Group(const TArray<FChoice>& All, EFace Face, bool
 	for (const FChoice& One : All)
 	{
 		// A longer name gets more room, so that none is cut off
-		const float Share = 3 + float(One.Name.Get().ToString().Len()) + (One.Icon && !bStacked ? 3 : 0);
+		const float Share = 3 + float(One.Name.Get().ToString().Len()) + (One.Icon && !bStacked ? 3 : 0) + (!One.Digit ? 0 : PLATFORM_MAC ? 3 : 7);
 		Inside->AddSlot().FillWidth(bStacked ? 1.f : Share).Padding(1, 0)[Choice(One, Face, bStacked)];
 	}
 	return SNew(SBorder).BorderImage(&StageUiParts::Holder()).Padding(FMargin(2, 3)).Visibility(EVisibility::SelfHitTestInvisible)[Inside];
@@ -191,19 +201,18 @@ TSharedRef<SWidget> FStageUi::Drop(const FText& Name, TFunction<TArray<FText>()>
 			if (!Of) return FReply::Handled();
 			if (Of->IsOpen())
 			{
-				Of->SetIsOpen(false);
-				return Ui.Done();
+				return Ui.Done(); // closes it
 			}
+			CloseList(); // another one
 			const TSharedRef<SScrollBox> Rows = SNew(SScrollBox).ConsumeMouseWheel(EConsumeMouseWheel::Always).OnUserScrolled_Lambda([Use = Ui.OnUse](float) { if (Use) Use(); });
 			const TArray<FText> All = Names();
 			for (int32 I = 0; I < All.Num(); I++)
 				Rows->AddSlot()
 				[
 					SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(10, 5)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand)
-					.OnClicked_Lambda([Ui, Its, Choose, I]
+					.OnClicked_Lambda([Ui, Choose, I]
 					{
 						Choose(I);
-						if (const TSharedPtr<SMenuAnchor> Open = Its.Pin()) Open->SetIsOpen(false);
 						return Ui.Done();
 					})
 					[
@@ -212,6 +221,7 @@ TSharedRef<SWidget> FStageUi::Drop(const FText& Name, TFunction<TArray<FText>()>
 				];
 			Of->SetMenuContent(SNew(SBorder).BorderImage(&StageUiParts::List()).Padding(FMargin(4))[SNew(SBox).MinDesiredWidth(StageUiParts::DropWide - 8).MaxDesiredHeight(StageUiParts::DropHigh)[Rows]]);
 			Of->SetIsOpen(true, false); // the keys stay with the stage
+			StageUiParts::OpenList() = Of;
 			return FReply::Handled();
 		})
 		[
@@ -259,7 +269,7 @@ TSharedRef<SWidget> FStageUi::Act(const TAttribute<FText>& Name, TFunction<void(
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(8, 6)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(Tip))
+			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(5, 6)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(Tip))
 			.OnClicked_Lambda([Ui = *this, Press = MoveTemp(Press)] { Press(); return Ui.Done(); })
 			[
 				Inside

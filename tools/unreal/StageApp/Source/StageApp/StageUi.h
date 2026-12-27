@@ -31,6 +31,8 @@ struct FStageUi
 	};
 
 	FReply Done() const;
+	/** Closes the dropdown that is open. False if there was none. */
+	static bool CloseList();
 	/** One of a few, in one row. */
 	TSharedRef<SWidget> Group(const TArray<FChoice>& All, EFace Face = EFace::Filled, bool bStacked = false) const;
 	/** One of many short ones, which takes as many rows as it needs. */

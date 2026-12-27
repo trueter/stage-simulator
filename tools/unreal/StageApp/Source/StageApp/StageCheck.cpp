@@ -58,10 +58,14 @@ int32 SStageSwitch::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, c
 	return Layer + 1;
 }
 
-void SStageLitFrame::Construct(const FArguments& Args) { Frame = FSlateRoundedBoxBrush(StageStyle::On.CopyWithNewOpacity(.15f), 7.f, StageStyle::On, 1.5f); }
+void SStageLitFrame::Construct(const FArguments& Args)
+{
+	Edge = Args._Edge;
+	Frame = FSlateRoundedBoxBrush(Args._Fill, 7.f, Args._Edge, 1.5f);
+}
 
 int32 SStageLitFrame::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
 {
-	DrawOutlined(Frame, StageStyle::On, Geometry, Out, Layer, Style);
+	DrawOutlined(Frame, Edge, Geometry, Out, Layer, Style);
 	return Layer;
 }

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "StageStyle.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/SLeafWidget.h"
@@ -43,11 +44,13 @@ private:
 	FSlateBrush On, Off, Knob, DarkKnob;
 };
 
-/** Lies over a button that is on, and takes no room. */
+/** Lies over or under a button that is on, and takes no room. */
 class SStageLitFrame : public SLeafWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageLitFrame) {}
+	SLATE_BEGIN_ARGS(SStageLitFrame) : _Fill(StageStyle::On.CopyWithNewOpacity(.15f)), _Edge(StageStyle::On) {}
+		SLATE_ARGUMENT(FLinearColor, Fill)
+		SLATE_ARGUMENT(FLinearColor, Edge)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
@@ -55,5 +58,6 @@ public:
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
 
 private:
+	FLinearColor Edge;
 	mutable FSlateBrush Frame;
 };

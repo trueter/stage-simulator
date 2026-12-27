@@ -374,6 +374,7 @@ void SStageOverlay::Open(bool& bBar)
 // ---- Modes and tabs ----
 void SStageOverlay::SetMode(Stage::Mode To)
 {
+	FStageUi::CloseList();
 	Awake();
 	if (To == Stage::Mode::Planning) // this overlay is not there meanwhile
 	{
@@ -410,7 +411,7 @@ TSharedRef<SWidget> SStageOverlay::Starred(EShelf Shelf, const FString& Name, co
 		+ SHorizontalBox::Slot().FillWidth(1)[Its]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(5, 6)).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
+			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(3, 6)).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
 			.ToolTip(FStageUi::Hint(FText::Format(LOCTEXT("Star", "Favourite: {0}"), FText::FromString(Name))))
 			.OnClicked_Lambda([this, Shelf, Name] { Awake(); Star(Shelf, Name, !IsStarred(Shelf, Name)); return FReply::Handled().SetUserFocus(AsShared()); })
 			[
@@ -432,7 +433,7 @@ TSharedRef<SWidget> SStageOverlay::Line(const FText& Name, TFunction<void()> Pre
 	return SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(9, 6)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand)
+			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(6, 6)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand)
 			.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Press(); return Ui.Done(); })
 			[
 				SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name).OverflowPolicy(ETextOverflowPolicy::Ellipsis).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit() ? StageStyle::On : StageStyle::Ink); })
@@ -911,6 +912,8 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 		bGone = bNone;
 		if (bGone)
 		{
+			FStageUi::CloseList();
+			if ((Lights && Lights->IsTyping()) || (Fixtures && Fixtures->IsTyping())) FSlateApplication::Get().SetKeyboardFocus(AsShared()); // nobody types into a field that does not show
 			CornerWas = Corner->GetVisibility();
 			BarWas = Bar->GetVisibility();
 		}
@@ -1035,8 +1038,9 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 {
 	if (SkipOpening()) return FReply::Handled().SetUserFocus(AsShared());
 	Awake();
+	const bool bListed = FStageUi::CloseList();
 	Touched = FVector2D(Event.GetScreenSpacePosition());
-	bTaps = !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
+	bTaps = !bListed && !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
 	bHelp = false;
 	Expected = FKey();
 	Dragging = Event.GetEffectingButton();
@@ -1171,6 +1175,7 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 {
 	const FKey Key = Event.GetKey();
 	if (SkipOpening() && !Event.IsCommandDown() && !Event.IsControlDown()) return FReply::Handled();
+	if (Key == EKeys::Escape && FStageUi::CloseList()) return FReply::Handled().SetUserFocus(AsShared());
 	if (const int32 Digit = DigitOnKey(Key); Digit >= 1 && Digit <= Stage::Modes && (Event.IsCommandDown() || Event.IsControlDown())) // on a Mac, Unreal swaps Control and Command: both work. Also while somebody types
 	{
 		if (!Event.IsRepeat()) SetMode(Stage::Mode(Digit - 1));

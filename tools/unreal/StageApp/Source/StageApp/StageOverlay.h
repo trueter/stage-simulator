@@ -61,7 +61,11 @@ public:
 	bool HasPanel() const { return bPanel; }
 	void ShowTab(Stage::Tab To);
 	/** Only the picture. */
-	void ClosePanel() { bPanel = false; }
+	void ClosePanel()
+	{
+		FStageUi::CloseList();
+		bPanel = false;
+	}
 	/** What the demo flight shows now, or empty. */
 	FText FlightWords() const;
 
