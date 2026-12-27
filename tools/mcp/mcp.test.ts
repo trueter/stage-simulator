@@ -12,6 +12,7 @@ import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { lightList } from '../bridge/light-list.ts'
 import { runsOf } from '../unreal/StageApp/app.ts'
+import { inputSays, lightOf, recordingSays } from './input.ts'
 import { colourRuns, distance, lightsFor, oneLight, sizes, slowFrames, timeOf } from './tools.ts'
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
@@ -44,7 +45,7 @@ test('an agent can use the app through the MCP server', async t => {
 
   const gone = await call('get_status'); assert.equal(gone.isError, true); assert.match(text(gone), /Control and K/)
   const jpeg = Buffer.from('a picture').toString('base64')
-  const asked = await fakeApp(t, folder, ask => ask.do === 'picture' ? { ok: true, jpeg, wide: 16, high: 9 } : ask.do === 'demo' ? { error: 'There is no light demo' } : { ok: true, speed: '120 fps' })
+  const asked = await fakeApp(t, folder, ask => ask.do === 'input' ? { ok: true, universes: [], used: 62, warnings: [] } : ask.do === 'picture' ? { ok: true, jpeg, wide: 16, high: 9 } : ask.do === 'demo' ? { error: 'There is no light demo' } : { ok: true, speed: '120 fps' })
   assert.match(text(await call('get_status')), /120 fps/)
   const picture = await call('take_picture', { view: 'Crowd' }); assert.deepEqual(picture.content[0], { type: 'image', data: jpeg, mimeType: 'image/jpeg' })
   await call('begin_work', { name: 'Tester', goal: 'Look at M2', steps: ['Open it'] }); assert.deepEqual(asked.pop(), { do: 'begin', name: 'Tester', goal: 'Look at M2', steps: ['Open it'] })
@@ -73,6 +74,8 @@ test('an agent can use the app through the MCP server', async t => {
   await call('mark_favourite', { view: 'Crowd' }); assert.deepEqual(asked.pop(), { do: 'favourite', view: 'Crowd', on: true }); assert.equal((await call('mark_favourite', { on: true })).isError, true)
   await call('show_parts', { show: ['all'], hide: ['Tent'] }); assert.deepEqual(asked.pop(), { do: 'parts', show: ['all'], hide: ['Tent'] }); assert.equal((await call('show_parts', {})).isError, true)
   await call('look_for_update'); assert.deepEqual(asked.pop(), { do: 'update' }); await call('look_for_update', { hide: true }); assert.deepEqual(asked.pop(), { do: 'update', hide: true })
+  await call('light_data'); assert.deepEqual(asked.pop(), { do: 'input', light: [] }); await call('light_data', { light: 'pyramid_front_left' }); assert.equal(asked.pop().light.length > 0, true); assert.equal((await call('light_data', { light: 'no such light' })).isError, true); assert.equal((await call('record_light_data', { seconds: 31 })).isError, true)
+  await call('record_light_data', { seconds: .5, universes: [3] }); assert.deepEqual(asked.splice(-2), [{ do: 'record', seconds: .5, light: [3] }, { do: 'record' }])
   const no = await call('play_demo', { name: 'x' }); assert.equal(no.isError, true); assert.match(text(no), /no light demo/)
   await call('set_light_colours', { colours: [{ lights: 'pyramid_front', colour: '#ff8000' }], others_off: true })
   assert.deepEqual(asked.map(a => a.do), ['status', 'picture', 'demo', 'colours']); assert.equal(asked[1].view, 'Crowd'); assert.equal(asked[3].keep, false); assert.equal(asked[3].runs.length, 2)
@@ -103,6 +106,19 @@ test('colours go to the channels of the right lights', () => {
   for (const f of built.fixtures) if (built.fixtures.filter(o => o.label === f.label).length === 1) assert.equal(oneLight(built, f.label.toUpperCase()).id, f.id) // a number in a name is no universe
   assert.throws(() => oneLight(built, 'trees'), /lights fit/)
   assert.ok(lightsFor(built, 'trees').every(f => f.zone === 'trees')); assert.throws(() => colourRuns(built, [{ lights: 'no such light', colour: '#000000' }]), /No light fits/)
+})
+
+test('the light data is said light by light', () => {
+  const light = Buffer.alloc(512), still = Array.from({ length: 512 }, () => -1), f = built.fixtures.find(l => l.id === 'pyramid_front_left')!, at = f.address - 1; light.set([255, 128, 0, 255, 128, 0], at); still[at + 1] = .4; light[511] = 7
+  const sender = { who: 'sACN from "MAD" on this computer', quiet: .01, rate: 40, packets: 400, missing: 0, twice: 5, late: 0, behind: .116, steps: 6, gap: .03 }, input = { used: 62, warnings: ['Careful'], universes: [f.universe, f.universe + 1].map((universe, i) => ({ universe, channels: 512, quiet: .01, senders: [{ ...sender, rate: 40 + i }], light: light.toString('base64'), still })) }
+  const all = inputSays(input); assert.deepEqual(all.warnings, ['Careful']); assert.equal(all.senders.length, 1); assert.equal(all.senders[0].universes, `${f.universe} and ${f.universe + 1}`); assert.equal(all.senders[0].packetsPerSecond, '40 to 41'); assert.equal(all.senders[0].twice, 10); assert.equal(all.senders[0].latestCopyMs, 116)
+  const one = lightOf(built, input, f.universe, 3, f); assert.equal(one.lights.length, 1); assert.match(one.lights[0].pixels!, /^1 to 2 #ff8000, 3 to \d+ #000000$/); assert.equal(one.changed, String(at + 2)); assert.equal(lightOf(built, input, 61, 3).arrives, false)
+  const lone = built.fixtures.find(l => l.kind !== 'line' && l.kind !== 'laser' && l.channels === 3)!, its = lightOf(built, { ...input, universes: [{ ...input.universes[0], universe: lone.universe }] }, lone.universe, 3, lone); assert.deepEqual(Object.keys(its.lights[0].channels!), ['red', 'green', 'blue'].map((c, i) => `${lone.address + i} ${c}`))
+})
+
+test('a recording says when something went wrong', () => {
+  const row = (ms: number, sequence: number, became: string, lost = 0, light = '') => `${ms},3,${sequence},${became},${became === 'new' ? 1 : 0},${became === 'new' ? 0 : 116.2},${lost},512,"sACN from ""MAD"" on this computer",${light}`, { universes: [u], packets } = recordingSays(['ms,universe,sequence,became,shown,ms behind,lost before,channels,sender,light', row(0, 1, 'new', 0, '0000'), row(25, 2, 'new', 0, '00ff'), row(100, 5, 'new', 2, '00fe'), row(141.2, 1, 'twice', 0, '0000'), row(150, 4, 'late', 0, '0000')].join('\n') + '\n')
+  assert.equal(packets, 5); assert.deepEqual(u, { universe: 3, sender: 'sACN from "MAD" on this computer', shown: 3, missing: 1, twice: 1, late: 1, latestMs: 116.2, longestGapMs: 75, trouble: ['at 100 ms 2 missing', 'at 141 ms number 1 came twice, 116 ms late', 'at 150 ms number 4 came late, 116 ms late'], changed: '2' })
 })
 
 test('sizes say how sure they are, and distances are right', () => {
