@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { channelsOf, createArrivals, rangeText, warningsOf, whoSends } from '@stage/core'
+import { arrivingText, channelSays, channelsOf, createArrivals, rangeText, usesByChannel, warningsOf, whoSends } from '@stage/core'
 import type { Arriving, Fixture } from '@stage/core'
 import { lightList } from '../../bridge/light-list.ts'
 import { recordingSays } from '../../mcp/input.ts'
@@ -54,15 +54,21 @@ test('the numbers say what went wrong on the way', () => {
 test('numbers in a row are said together', () => { for (const [numbers, text] of [[[1], '1'], [[1, 2], '1 and 2'], [[1, 2, 3], '1 to 3'], [[1, 2, 3, 4, 5, 7, 9], '1 to 5, 7 and 9'], [[1, 2, 4, 5, 6], '1, 2 and 4 to 6']] as const) assert.equal(rangeText([...numbers]), text) })
 
 test('the app counts as the bridge does, and says the same', { skip: !clang && 'needs clang++' }, t => {
-  const app = program(t, 'arrivals'), number = (v: number) => ` ${v.toFixed(3)}`, lights = built.fixtures.map(f => ['light', f.label, ...channelsOf(f).flatMap(c => [c.universe, c.from, c.to])].join('\t'))
+  const app = program(t, 'arrivals'), lights = built.fixtures.map(f => ['light', f.label, usesByChannel(f), +(f.kind === 'laser'), f.px, ...channelsOf(f).flatMap(c => [c.universe, c.from, c.to])].join('\t')), number = (v: number) => ` ${v.toFixed(3)}`
   for (const [name, packets] of Object.entries(CASES)) for (const until of [102.51, END, 109.99, 112.3]) {
     const sent = packets.filter(p => p.t < until), page = counted(sent, until)
     const lines = sent.map(p => { const sacn = p.protocol !== 'artnet'; return ['packet', p.t, p.protocol ?? 'sacn', p.universe ?? 1, p.sequence, sacn ? p.sender ?? 'MAD' : '', sacn ? p.priority ?? 100 : -1, p.from ?? '10.0.0.2', p.port ?? 6454, +(p.here ?? true), p.socket ?? 0, p.channels ?? 512, p.value ?? 0].join('\t') })
     const said = app.run([], [...lights, ...lines, `look\t${until}`].join('\n') + '\n').toString().split('\n')
     assert.deepEqual(said.slice(0, sent.length), page.took.map(took => String(+took)), name)
-    const ours = page.now.map(u => `u${u.number}${[u.size, u.quiet, u.data.reduce((a, b) => a + b, 0), u.still[0], u.still[511]].map(number).join('')}${u.senders.map(s => ` [${whoSends(s)}${[s.priority, s.quiet, s.rate, s.packets, s.missing, s.twice, s.late, s.behind, s.steps, s.gap].map(number).join('')}]`).join('')}; `).join('') + page.warnings.map(w => `${w.about}: ${w.says}; `).join('')
+    const ours = page.now.map(u => `u${u.number}${[u.size, u.quiet, u.data.reduce((a, b) => a + b, 0), u.still[0], u.still[511]].map(number).join('')}${u.senders.map(s => ` [${whoSends(s)}${[s.priority, s.quiet, s.rate, s.packets, s.missing, s.twice, s.late, s.behind, s.steps, s.gap].map(number).join('')}]`).join('')}; `).join('') + page.warnings.map(w => `${w.about}: ${w.says}; `).join('') + arrivingText(page.now, 62)
     assert.equal(said[sent.length], ours, `${name}, second ${until}`); assert.equal(+said[sent.length + 1], sent.length - (name === 'one packet on two sockets' ? sent.filter(p => p.socket).length : name === 'more universes than anybody has' ? Math.max(0, sent.length - 200) : 0), `${name}: the recording has every packet`)
     const tape = recordingSays(said.slice(sent.length + 2).join('\n')).universes, sum = (what: 'shown' | 'twice' | 'late') => tape.reduce((n, u) => n + u[what], 0); assert.equal(sum('shown'), page.took.filter(Boolean).length); if (until === END) assert.deepEqual([sum('twice'), sum('late')], [page.now.reduce((n, u) => n + u.senders.reduce((m, s) => m + s.twice, 0), 0), page.now.reduce((n, u) => n + u.senders.reduce((m, s) => m + s.late, 0), 0)], name)
     if (name === 'one universe with its light' && until === END) assert.equal(tape[0].changed, '1 to 4')
   }
+})
+
+test('every channel is said as on the page', { skip: !clang && 'needs clang++' }, t => {
+  const ask = all.flatMap(u => Array.from({ length: 512 }, (_, i) => [u, i + 1] as const)), lights = built.fixtures.map(f => ['light', f.label, usesByChannel(f), +(f.kind === 'laser'), f.px, ...channelsOf(f).flatMap(c => [c.universe, c.from, c.to])].join('\t'))
+  const said = program(t, 'arrivals').run([], [...lights, ...ask.map(([u, c]) => `channel\t${u}\t${c}`)].join('\n') + '\n').toString().trim().split('\n'); assert.deepEqual(said, ask.map(([u, c]) => channelSays(built.fixtures, u, c, 7)))
+  const strip = built.fixtures.find(f => f.kind === 'line' && channelsOf(f).length > 1)!, [first, second] = channelsOf(strip); assert.equal(channelSays(built.fixtures, second.universe, 1, 9), `${second.universe}.1 is at 9: red of pixel ${(first.to - first.from + 1) / 3 + 1}, ${strip.label}`)
 })
