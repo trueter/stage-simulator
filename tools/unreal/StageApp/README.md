@@ -115,7 +115,7 @@ An agent never closes an app that a person has opened. It asks in the app with `
 
 - **Restart now** closes the app and starts it again at once. **Later** keeps it open, and nobody can ask again for 15 minutes.
 - Without an answer it waits until nobody has touched the app for 5 minutes, then counts down 60 seconds and restarts. Any touch of the app ends the countdown. It never restarts by itself while light data arrives, or while another agent controls the app.
-- It comes back with the same view, time of day, light demo, settings, demo flight, sandworms, pause or plan mode, and agents have access afterwards if they had it before. Colours that an agent gave to lights are lost.
+- It comes back with the same view, time of day, light demo, settings, hidden parts, checked light, demo flight, sandworms, pause or plan mode, and agents have access afterwards if they had it before. Colours that an agent gave to lights are lost.
 
 `pnpm bundle` works while the app is open. The new app then waits in `Saved/New`, and takes the place of the old one at the next restart or start.
 
