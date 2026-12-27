@@ -9,7 +9,7 @@ What is known about the gear and its power, and what is only assumed, is in [`fa
 - [ ] Which controllers, strips and power supplies do we already own?
 - [ ] Is the old show's gear coming: the Falcon F16V5, the two Dig-Quads and the umbrellas?
 - [ ] Which lights are must-have and which are a wish? See the table below.
-- [ ] How many turns do the LEDs make round each pyramid leg, and how thick are the legs? The model guesses 12 turns (9 on the small pyramids) and 11 cm. That needs about 8 m of strip per main leg, but the "Lights 2k27" notes plan 5 m.
+- [ ] How many turns do the LEDs make round each leg of the small pyramids, and how thick are the legs? The model guesses 9 turns and 11 cm. On the DJ's pyramid they are straight, 5 m on each leg, as the "Lights 2k27" notes plan it.
 - [ ] Does the Why Not sign get addressable LEDs? The model has 680 pixels in it. The production sheet says two DMX circuits and no pixel control.
 - [ ] What does AfrikaBurn require for lasers? A quick search found no rule, so ask the organisers.
 
@@ -30,18 +30,18 @@ What is known about the gear and its power, and what is only assumed, is in [`fa
 
 ## How many pixels
 
-The "Lights 2k27" notes cover only about 920 pixels: 400 on the main pyramid (4 strips of 5 m, 20 pixels per metre) and about 520 on the star (5 per metre). The model has 7,826. The rest comes from the design pictures and our guesses.
+The "Lights 2k27" notes cover only about 920 pixels: 400 on the main pyramid (4 strips of 5 m, 20 pixels per metre) and about 520 on the star (5 per metre). The model has 7,578. The rest comes from the design pictures and our guesses.
 
 | Part | Pixels in the model | Strip | In the notes |
 | --- | ---: | ---: | --- |
-| Main pyramid | 648 | 32 m | Yes, with 400 pixels |
+| Main pyramid | 400 | 20 m | Yes |
 | Star | 518 | 104 m | Yes |
 | Why Not sign | 680 | 18 m | Yes, but without pixels |
 | Flowers (16) | 1,920 | 109 m | Idea only |
 | Trees | 1,272 | 64 m | Idea only |
 | Front stage: deck edges and small pyramids | 1,296 | 65 m | No |
 | Containers, both | 1,492 | 75 m | Idea only |
-| **Total** | **7,826** | **465 m** | |
+| **Total** | **7,578** | **453 m** | |
 
 Lengths are rounded. The model also has 54 lights without pixels, such as uplights and clouds, and a laser. Seven of them, behind the DJ and in front of the booth, only follow the first design picture. Everything together takes 60 universes.
 

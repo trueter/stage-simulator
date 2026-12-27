@@ -45,8 +45,8 @@ def light_given(s, data):
 
 def test_before_is_as_it_was():
     lights = lights_of(fixtures, BEFORE)
-    assert len(lights) == 189 and sum(light['group'] == 'Trees' for light in lights) == 46
-    assert sum(light['reach'] >= 500 for light in lights) == 76
+    assert len(lights) == 185 and sum(light['group'] == 'Trees' for light in lights) == 46
+    assert sum(light['reach'] >= 500 for light in lights) == 72
     casting = [light['group'] for light in lights if light['shadow']]
     assert casting.count('Front stage') == 5 and casting.count('Star garland') == 3 and casting.count('Uplights') == 4 and len(casting) == 12  # the four behind the DJ are among the strongest
 
@@ -70,7 +70,7 @@ def test_regions_stay_on_their_tree_and_are_few():
     for count, lights_saved in ((3, 34), (4, 30)):
         lights = lights_of(fixtures, Tuning(regions=count))
         trees = [light for light in lights if light['group'] == 'Trees']
-        assert len(trees) == 4 * count and 189 - len(lights) == lights_saved
+        assert len(trees) == 4 * count and 185 - len(lights) == lights_saved
         spread = 0
         for light in trees:
             tree = tree_of(light['name'])
