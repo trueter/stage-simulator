@@ -68,14 +68,14 @@ def _pieces(fixtures, longer, regions):
             at = list(f['position'])
             if group == 'Clouds':
                 at[1] -= .4  # below the cloud, or the cloud would hide its own light
-            out.append({'name': f['id'], 'group': group, 'at': at, 'candela': 12.5 * SINGLE.get(group, .3), 'size': .15, 'parts': [(first, first + 3, 1.0)]})
+            out.append({'name': f['id'], 'group': group, 'at': at, 'candela': 12.5 * SINGLE.get(group, .3) * f.get('strength', 1), 'size': .15, 'parts': [(first, first + 3, 1.0)]})
             continue
         pixels, length = f['pixels'], f['length']
         parts = max(1, round(length / PIECE.get(group, 1.2) / (1 if regions and group == 'Trees' else longer)))
         for k in range(parts):
             a, b = k * len(pixels) // parts, (k + 1) * len(pixels) // parts
             if b > a:
-                out.append({'name': f"{f['id']}_{k}", 'group': group, 'at': [sum(p[i] for p in pixels[a:b]) / (b - a) for i in range(3)], 'candela': 12.5 * PER_METRE.get(group, .5) * length / parts, 'size': .03, 'parts': [(first + a * 3, first + b * 3, 1.0)]})
+                out.append({'name': f"{f['id']}_{k}", 'group': group, 'at': [sum(p[i] for p in pixels[a:b]) / (b - a) for i in range(3)], 'candela': 12.5 * PER_METRE.get(group, .5) * f.get('strength', 1) * length / parts, 'size': .03, 'parts': [(first + a * 3, first + b * 3, 1.0)]})
     return out
 
 

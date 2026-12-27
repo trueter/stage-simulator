@@ -45,7 +45,7 @@ why_not_circle_inner,"Why Not sign, outer edge: inner circle",Why Not sign,"pixe
 why_not_circle_outer,"Why Not sign, outer edge: outer circle",Why Not sign,"pixel line, closed",0,4.572,-1.463,0,4.572,-1.463,2.463,105,315,58,271,59,#35e0e8
 why_not_rays,"Why Not sign, outer edge: rays",Why Not sign,"pixel line, closed",-0.067,4.595,-1.463,-0.067,4.595,-1.463,7.357,315,945,59,76,60,#35e0e8
 why_not_fills,"Why Not sign, filled areas",Why Not sign,"single, 4 channels assumed",0,4.18,-1.493,0,4.18,-1.493,0,1,4,1,35,1,#ffa62b
-laser,"Laser behind the Why Not logo",Laser,"laser, 16 channels reserved",0,4.18,-1.521,0,4.18,-1.521,0,1,16,1,147,1,#30ff60
+laser,"Laser behind the Why Not logo",Laser,"laser, 16 channels reserved",0,4.18,-1.521,0,4.18,-1.521,0,1,16,1,168,1,#30ff60
 flower_back_left_1,"Back flower left 1",Flowers,"pixel spiral, centre to rim",-2.547,3.1,-1.925,-2.373,2.853,-2.028,6.313,120,360,21,1,21,#ff4a9a
 flower_back_left_2,"Back flower left 2",Flowers,"pixel spiral, centre to rim",-1.597,3.1,-1.925,-1.423,2.853,-2.028,6.313,120,360,22,1,22,#b45cff
 flower_back_right_1,"Back flower right 1",Flowers,"pixel spiral, centre to rim",2.693,3.1,-1.925,2.867,2.853,-2.028,6.313,120,360,23,1,23,#ff4a9a
@@ -162,3 +162,10 @@ cloud_right_6,"Cloud right 6",Clouds,"single RGB light",3.1,3.494,0.1,3.1,3.494,
 cloud_right_7,"Cloud right 7",Clouds,"single RGB light",4.6,3.517,-1.9,4.6,3.517,-1.9,0,1,3,1,138,1,#ff9a3c
 star_shape_right_4,"Hanging star right 4",Stars,"single RGB light",3.4,3.499,-2.3,3.4,3.499,-2.3,0,1,3,1,141,1,#ffa020
 cloud_right_8,"Cloud right 8",Clouds,"single RGB light",2.9,3.588,-3.6,2.9,3.588,-3.6,0,1,3,1,144,1,#ff9a3c
+back_glow_1,"Glow behind the DJ 1",Uplights,"single RGB light, suggested by the picture",-2.6,0.15,-9.437,-2.6,0.15,-9.437,0,1,3,1,147,1,#ff9a30
+back_glow_2,"Glow behind the DJ 2",Uplights,"single RGB light, suggested by the picture",-0.9,0.15,-9.437,-0.9,0.15,-9.437,0,1,3,1,150,1,#ff9a30
+back_glow_3,"Glow behind the DJ 3",Uplights,"single RGB light, suggested by the picture",0.9,0.15,-9.437,0.9,0.15,-9.437,0,1,3,1,153,1,#ff9a30
+back_glow_4,"Glow behind the DJ 4",Uplights,"single RGB light, suggested by the picture",2.6,0.15,-9.437,2.6,0.15,-9.437,0,1,3,1,156,1,#ff9a30
+booth_light_1,"Light on the booth 1",Uplights,"single RGB light, suggested by the picture",-0.967,0.07,0.76,-0.967,0.07,0.76,0,1,3,1,159,1,#ff9a30
+booth_light_2,"Light on the booth 2",Uplights,"single RGB light, suggested by the picture",0,0.07,0.76,0,0.07,0.76,0,1,3,1,162,1,#ff9a30
+booth_light_3,"Light on the booth 3",Uplights,"single RGB light, suggested by the picture",0.967,0.07,0.76,0.967,0.07,0.76,0,1,3,1,165,1,#ff9a30
