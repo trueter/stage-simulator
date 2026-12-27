@@ -17,8 +17,8 @@ export async function fakeSession(bpm: number, group = '239.255.76.78') {
     group, port,
     /** How often somebody asked for the clock. */
     get asks() { return asks },
-    /** Where the bar is, 0 to 4, at a time of Date.now(). A computer may set that clock while the test runs, so what is between the two clocks is looked up each time. */
-    beat: (at: number) => (beats(clock() - (Date.now() - at) * 1000 - zero) / 1e6 % 4 + 4) % 4,
+    /** Where the bar is, 0 to 4, at a time of Date.now(). */
+    beat: (at: number) => (beats((at - Date.now()) * 1000 + clock() - zero) / 1e6 % 4 + 4) % 4, // counted from now, because a computer puts its time of day right while the session's clock runs on
     tempo(v: number) { const at = clock() - zero; line = { beat: beats(at), at, long: 60e6 / v }; say() },
     /** Says goodbye, or just falls silent. */
     leave(politely = true) { there = false; if (politely) say(3) },
