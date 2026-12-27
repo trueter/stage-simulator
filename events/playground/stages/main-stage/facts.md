@@ -21,8 +21,16 @@ The order is by how much depends on the answer.
 | 3 | The parachutes: how many, how wide, which colours? | Measure one across, laid out flat | How much they cover and how much LED strip lies on them |
 | 4 | The inflatable: size, weight, what lights it, and can that light be controlled? | Ask whoever made it | Its place, and whether MadMapper can reach it |
 | 5 | The ring: width, kind of LEDs, controller | Tape, and a photo of every label | The same |
-| 6 | Date, and where north is in the courtyard | Ask the group. A phone's compass at the gate is enough. | Sun, moon and dusk in the model |
+| 6 | Where north is in the courtyard | A phone's compass at the gate is enough. | Where the sun sets in the model, and what it lights |
 | 7 | What power is there: sockets, amps, how far from the tower? | Ask the finca | How many lights are possible |
+
+## The date
+
+| What | In the model | State and source |
+| --- | --- | --- |
+| Date | 29 January 2027, a Friday | Documented: Torsten, 27 December 2026, who wrote "29.1". That it is 2027 is our reading. |
+| Sunset | 18:11, dark from about 18:40 | Worked out from the date and the region. The hills can hide the sun earlier. |
+| Moon | rises after dark | **Not from the date.** Every stage here has the same moon. The real one is a week past full on that night and comes up around midnight, so the evening is darker than in the model. |
 
 ## The courtyard
 

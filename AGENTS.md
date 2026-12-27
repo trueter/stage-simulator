@@ -2,7 +2,7 @@
 
 For everyone who joins the project, and for the AI agents they work with. Claude Code reads this file through `CLAUDE.md`.
 
-This repo is a virtual version of real festival stages. It is used to plan the build and to prepare the light show in MadMapper. The main stage is **Why Not** at AfrikaBurn 2027. The second, the **prayer grove**, is an art installation. The third, the **Playground**, is a party in the courtyard of a finca in Thailand.
+This repo is a virtual version of real festival stages. It is used to plan the build and to prepare the light show in MadMapper. The main stage is **Why Not** at AfrikaBurn 2027. The second, the **prayer grove**, is an art installation.
 
 ## The direction: replace assumptions with facts
 
@@ -79,7 +79,6 @@ You do not need MadMapper, Unreal or any lights for this. The short commands `pn
 | Light programs and the demo flight | `show.ts`, same folder |
 | Pictures and the old show's light list | `reference/`, same folder |
 | The prayer grove | `events/prayer-grove/` |
-| The Playground, and [its facts](events/playground/stages/main-stage/facts.md) | `events/playground/` |
 | The engine: building a stage, light programs, 3D picture, page | `packages/core`, `lights`, `renderer`, `viewer` |
 | Receiving light data from MadMapper | `tools/bridge` |
 | The Unreal version, with its own README files | `tools/unreal` |
@@ -109,6 +108,7 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 - **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.
 - **The code is MIT, the designs, pictures and traced streets are not.** [NOTICE.md](NOTICE.md) says which is which. What you contribute to the code comes under MIT too. Code, pictures or data from someone else need a license that allows it, and a line in that file.
 - **Keep the [change log](CHANGELOG.md).** A pull request that changes something a user of the app notices adds a line under "Not released yet", in plain words.
+- **The Playground opens only by its own path**, `events/playground/`. Its ideas may be in this repo, but it does not show up by itself (Torsten, 27 December 2026): no button, link or mention in the other pages, the app, the README or the change log. A key without a label or an MCP tool would be fine. [Its README](events/playground/README.md) says more.
 - `packages/` never imports from `events/`. A test checks this.
 - Use TypeScript for new code where possible.
 - **`pnpm lint` must stay clean.** It finds likely mistakes in the TypeScript, not in the C++ or Python. The rules are in `oxlint.config.ts`, which also lists the ones to turn on later. Look at what `pnpm lint --fix` changed before you keep it: it can break types. If a rule is wrong in one place, turn it off for that line and say why.
