@@ -53,7 +53,8 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | Channels of a strip | 3 for every pixel: red, green, blue | Documented for the flower umbrellas, see Devices. Assumed for all other strips: a strip with white LEDs as well needs 4, which would move most addresses. Read the strip's label. The order of the colours is not known either. |
 | Channels of single lights | 3 each: red, green, blue | Assumed: no device is chosen |
 | Channels of the sign's filled areas and of the laser | 4 and 16 kept free | Assumed. The model colours the sign with the first three. What the others do depends on the devices. |
-| Whole stage | 7,218 pixels, 435 m of strip, 60 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
+| Neon clouds between the small pyramids | 2, each with an outline and five curls, 126 pixels, 20 per metre. Front and back show the same pixels. | Pixels asked for by Torsten, 27 December 2026. Everything else is assumed: shape and size follow the design picture, number and density of the pixels are a guess, and so is one address for both sides. Not in the notes. To settle it: ask whoever builds them, before ordering strip. |
+| Whole stage | 7,470 pixels, 447 m of strip, 62 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
 | Brightness of a white pixel | about 18 lumens | Assumed: a guess for the Unreal picture |
 
 ## Power
@@ -69,7 +70,7 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | How far a strip runs before it needs power again | about 10 m for 24 V strip | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-strip/5v-vs-12v-vs-24v-pixel-tape-how-to-choose) for strips in general. Check the data sheet of ours. The notes feed at least 52 m from one end. |
 | Data wire from controller to first pixel | 3 m at most | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, not tested with our gear |
 | Power on site | ? | Open |
-| **Whole stage** | ? | Open. Do not estimate it from the 435 m above as long as the watts per metre are unknown. |
+| **Whole stage** | ? | Open. Do not estimate it from the 447 m above as long as the watts per metre are unknown. |
 
 ### Measure a strip
 

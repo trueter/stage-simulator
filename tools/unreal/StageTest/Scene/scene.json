@@ -83,7 +83,7 @@
    0.52
   ]
  },
- "objects": 443,
+ "objects": 453,
  "lights": [
   {
    "name": "pyramid_front_left_0",
@@ -1379,7 +1379,7 @@
  "live": {
   "picture": [
    320,
-   27
+   28
   ],
   "glow": 27,
   "places": {
@@ -1488,48 +1488,38 @@
     4,
     1
    ],
-   "cloud_sign_1": [
+   "umbrella_1": [
     212,
     4,
     1
    ],
-   "umbrella_1": [
+   "umbrella_2": [
     213,
     4,
     1
    ],
-   "cloud_sign_2": [
+   "umbrella_3": [
     214,
     4,
     1
    ],
-   "umbrella_2": [
+   "umbrella_4": [
     215,
     4,
     1
    ],
-   "umbrella_3": [
-    216,
-    4,
-    1
-   ],
-   "umbrella_4": [
-    217,
-    4,
-    1
-   ],
    "star_01": [
-    218,
+    216,
     4,
     28
    ],
    "star_02": [
-    246,
+    244,
     4,
     28
    ],
    "star_03": [
-    274,
+    272,
     4,
     44
    ],
@@ -1613,643 +1603,689 @@
     8,
     1
    ],
+   "cloud_sign_1_outline": [
+    0,
+    9,
+    59
+   ],
+   "cloud_sign_1_curl_1": [
+    59,
+    9,
+    10
+   ],
+   "cloud_sign_1_curl_2": [
+    69,
+    9,
+    14
+   ],
+   "cloud_sign_1_curl_3": [
+    83,
+    9,
+    19
+   ],
+   "cloud_sign_1_curl_4": [
+    102,
+    9,
+    14
+   ],
+   "cloud_sign_1_curl_5": [
+    116,
+    9,
+    10
+   ],
+   "cloud_sign_2_outline": [
+    126,
+    9,
+    59
+   ],
+   "cloud_sign_2_curl_1": [
+    185,
+    9,
+    10
+   ],
+   "cloud_sign_2_curl_2": [
+    195,
+    9,
+    14
+   ],
+   "cloud_sign_2_curl_3": [
+    209,
+    9,
+    19
+   ],
+   "cloud_sign_2_curl_4": [
+    228,
+    9,
+    14
+   ],
+   "cloud_sign_2_curl_5": [
+    242,
+    9,
+    10
+   ],
    "laser": [
-    316,
-    8,
+    252,
+    9,
     1
    ],
    "flower_back_left_1": [
     0,
-    9,
+    10,
     120
    ],
    "flower_back_left_2": [
     120,
-    9,
+    10,
     120
    ],
    "flower_back_right_1": [
     0,
-    10,
+    11,
     120
    ],
    "flower_back_right_2": [
     120,
-    10,
+    11,
     120
    ],
    "left_edge_top": [
     0,
-    11,
+    12,
     119
    ],
    "left_edge_bottom": [
     119,
-    11,
+    12,
     119
    ],
    "left_triangle_large": [
     0,
-    12,
+    13,
     176
    ],
    "left_triangle_middle": [
     176,
-    12,
+    13,
     110
    ],
    "left_triangle_inner": [
     0,
-    13,
+    14,
     54
    ],
    "left_triangle_1": [
     54,
-    13,
+    14,
     42
    ],
    "left_triangle_2": [
     96,
-    13,
+    14,
     42
    ],
    "left_triangle_3": [
     138,
-    13,
+    14,
     42
    ],
    "left_triangle_4": [
     180,
-    13,
+    14,
     42
    ],
    "left_uplight_1": [
     222,
-    13,
+    14,
     1
    ],
    "left_uplight_2": [
     223,
-    13,
+    14,
     1
    ],
    "left_uplight_3": [
     224,
-    13,
+    14,
     1
    ],
    "left_uplight_4": [
     225,
-    13,
+    14,
     1
    ],
    "left_uplight_5": [
     226,
-    13,
+    14,
     1
    ],
    "left_uplight_6": [
     227,
-    13,
+    14,
     1
    ],
    "left_tree_front_trunk": [
     228,
-    13,
+    14,
     40
    ],
    "left_tree_front_root_1": [
     268,
-    13,
+    14,
     22
    ],
    "left_tree_front_root_2": [
     290,
-    13,
+    14,
     22
    ],
    "left_tree_front_arch": [
     0,
-    14,
+    15,
     65
    ],
    "left_tree_front_branch_1": [
     65,
-    14,
+    15,
     42
    ],
    "left_tree_front_branch_2": [
     107,
-    14,
+    15,
     71
    ],
    "left_tree_front_twig_1": [
     178,
-    14,
+    15,
     16
    ],
    "left_tree_front_twig_2": [
     194,
-    14,
+    15,
     14
    ],
    "left_tree_front_stem_1": [
     208,
-    14,
+    15,
     14
    ],
    "left_tree_front_stem_2": [
     222,
-    14,
+    15,
     16
    ],
    "left_tree_front_stem_3": [
     238,
-    14,
+    15,
     15
    ],
    "left_tree_front_stem_4": [
     253,
-    14,
+    15,
     15
    ],
    "left_tree_rear_trunk": [
     268,
-    14,
+    15,
     45
    ],
    "left_tree_rear_root_1": [
     0,
-    15,
+    16,
     21
    ],
    "left_tree_rear_root_2": [
     21,
-    15,
+    16,
     21
    ],
    "left_tree_rear_branch_1": [
     42,
-    15,
+    16,
     43
    ],
    "left_tree_rear_branch_2": [
     85,
-    15,
+    16,
     43
    ],
    "left_tree_rear_branch_3": [
     128,
-    15,
+    16,
     30
    ],
    "left_tree_rear_twig_1": [
     158,
-    15,
+    16,
     16
    ],
    "left_tree_rear_stem_1": [
     174,
-    15,
+    16,
     18
    ],
    "left_tree_rear_stem_2": [
     192,
-    15,
+    16,
     18
    ],
    "left_tree_rear_stem_3": [
     210,
-    15,
+    16,
     12
    ],
    "left_tree_rear_stem_4": [
     222,
-    15,
+    16,
     17
    ],
    "left_flower_1": [
     0,
-    16,
+    17,
     120
    ],
    "left_flower_2": [
     120,
-    16,
+    17,
     120
    ],
    "left_flower_3": [
     0,
-    17,
+    18,
     120
    ],
    "left_flower_4": [
     120,
-    17,
+    18,
     120
    ],
    "left_flower_5": [
     0,
-    18,
+    19,
     120
    ],
    "left_flower_6": [
     120,
-    18,
+    19,
     120
    ],
    "right_edge_top": [
     0,
-    19,
+    20,
     119
    ],
    "right_edge_bottom": [
     119,
-    19,
+    20,
     119
    ],
    "right_triangle_large": [
     0,
-    20,
+    21,
     176
    ],
    "right_triangle_middle": [
     176,
-    20,
+    21,
     110
    ],
    "right_triangle_inner": [
     0,
-    21,
+    22,
     54
    ],
    "right_triangle_1": [
     54,
-    21,
+    22,
     42
    ],
    "right_triangle_2": [
     96,
-    21,
+    22,
     42
    ],
    "right_triangle_3": [
     138,
-    21,
+    22,
     42
    ],
    "right_triangle_4": [
     180,
-    21,
+    22,
     42
    ],
    "right_uplight_1": [
     222,
-    21,
+    22,
     1
    ],
    "right_uplight_2": [
     223,
-    21,
+    22,
     1
    ],
    "right_uplight_3": [
     224,
-    21,
+    22,
     1
    ],
    "right_uplight_4": [
     225,
-    21,
+    22,
     1
    ],
    "right_uplight_5": [
     226,
-    21,
+    22,
     1
    ],
    "right_uplight_6": [
     227,
-    21,
+    22,
     1
    ],
    "right_tree_front_trunk": [
     228,
-    21,
+    22,
     40
    ],
    "right_tree_front_root_1": [
     268,
-    21,
+    22,
     22
    ],
    "right_tree_front_root_2": [
     290,
-    21,
+    22,
     22
    ],
    "right_tree_front_arch": [
     0,
-    22,
+    23,
     65
    ],
    "right_tree_front_branch_1": [
     65,
-    22,
+    23,
     42
    ],
    "right_tree_front_branch_2": [
     107,
-    22,
+    23,
     71
    ],
    "right_tree_front_twig_1": [
     178,
-    22,
+    23,
     16
    ],
    "right_tree_front_twig_2": [
     194,
-    22,
+    23,
     14
    ],
    "right_tree_front_stem_1": [
     208,
-    22,
+    23,
     14
    ],
    "right_tree_front_stem_2": [
     222,
-    22,
+    23,
     16
    ],
    "right_tree_front_stem_3": [
     238,
-    22,
+    23,
     15
    ],
    "right_tree_front_stem_4": [
     253,
-    22,
+    23,
     15
    ],
    "right_tree_rear_trunk": [
     268,
-    22,
+    23,
     45
    ],
    "right_tree_rear_root_1": [
     0,
-    23,
+    24,
     21
    ],
    "right_tree_rear_root_2": [
     21,
-    23,
+    24,
     21
    ],
    "right_tree_rear_branch_1": [
     42,
-    23,
+    24,
     43
    ],
    "right_tree_rear_branch_2": [
     85,
-    23,
+    24,
     43
    ],
    "right_tree_rear_branch_3": [
     128,
-    23,
+    24,
     30
    ],
    "right_tree_rear_twig_1": [
     158,
-    23,
+    24,
     16
    ],
    "right_tree_rear_stem_1": [
     174,
-    23,
+    24,
     18
    ],
    "right_tree_rear_stem_2": [
     192,
-    23,
+    24,
     18
    ],
    "right_tree_rear_stem_3": [
     210,
-    23,
+    24,
     12
    ],
    "right_tree_rear_stem_4": [
     222,
-    23,
+    24,
     17
    ],
    "right_flower_1": [
     0,
-    24,
+    25,
     120
    ],
    "right_flower_2": [
     120,
-    24,
+    25,
     120
    ],
    "right_flower_3": [
     0,
-    25,
+    26,
     120
    ],
    "right_flower_4": [
     120,
-    25,
+    26,
     120
    ],
    "right_flower_5": [
     0,
-    26,
+    27,
     120
    ],
    "right_flower_6": [
     120,
-    26,
+    27,
     120
    ],
    "cloud_left_1": [
     240,
-    26,
+    27,
     1
    ],
    "star_shape_left_1": [
     241,
-    26,
+    27,
     1
    ],
    "cloud_left_2": [
     242,
-    26,
+    27,
     1
    ],
    "cloud_left_3": [
     243,
-    26,
+    27,
     1
    ],
    "star_shape_left_2": [
     244,
-    26,
+    27,
     1
    ],
    "cloud_left_4": [
     245,
-    26,
+    27,
     1
    ],
    "cloud_left_5": [
     246,
-    26,
+    27,
     1
    ],
    "star_shape_left_3": [
     247,
-    26,
+    27,
     1
    ],
    "cloud_left_6": [
     248,
-    26,
+    27,
     1
    ],
    "cloud_left_7": [
     249,
-    26,
+    27,
     1
    ],
    "star_shape_left_4": [
     250,
-    26,
+    27,
     1
    ],
    "cloud_left_8": [
     251,
-    26,
+    27,
     1
    ],
    "cloud_right_1": [
     252,
-    26,
+    27,
     1
    ],
    "star_shape_right_1": [
     253,
-    26,
+    27,
     1
    ],
    "cloud_right_2": [
     254,
-    26,
+    27,
     1
    ],
    "cloud_right_3": [
     255,
-    26,
+    27,
     1
    ],
    "star_shape_right_2": [
     256,
-    26,
+    27,
     1
    ],
    "cloud_right_4": [
     257,
-    26,
+    27,
     1
    ],
    "cloud_right_5": [
     258,
-    26,
+    27,
     1
    ],
    "star_shape_right_3": [
     259,
-    26,
+    27,
     1
    ],
    "cloud_right_6": [
     260,
-    26,
+    27,
     1
    ],
    "cloud_right_7": [
     261,
-    26,
+    27,
     1
    ],
    "star_shape_right_4": [
     262,
-    26,
+    27,
     1
    ],
    "cloud_right_8": [
     263,
-    26,
+    27,
     1
    ],
    "back_glow_1": [
     264,
-    26,
+    27,
     1
    ],
    "back_glow_2": [
     265,
-    26,
+    27,
     1
    ],
    "back_glow_3": [
     266,
-    26,
+    27,
     1
    ],
    "back_glow_4": [
     267,
-    26,
+    27,
     1
    ],
    "booth_light_1": [
     268,
-    26,
+    27,
     1
    ],
    "booth_light_2": [
     269,
-    26,
+    27,
     1
    ],
    "booth_light_3": [
     270,
-    26,
+    27,
     1
    ]
   },
   "shines": {
-   "cloud_sign_1_face_165": {
-    "light": "cloud_sign_1",
-    "shine": [
-     0,
-     0.3,
-     0
-    ],
-    "paint": [
-     0.5776,
-     0.3231,
-     0.1878
-    ],
-    "textured": false
-   },
-   "umbrella_1_dome_166": {
+   "umbrella_1_dome_165": {
     "light": "umbrella_1",
     "shine": [
      0,
@@ -2263,7 +2299,7 @@
     ],
     "textured": true
    },
-   "umbrella_1_trim_167": {
+   "umbrella_1_trim_166": {
     "light": "umbrella_1",
     "shine": [
      0,
@@ -2277,21 +2313,7 @@
     ],
     "textured": false
    },
-   "cloud_sign_2_face_168": {
-    "light": "cloud_sign_2",
-    "shine": [
-     0,
-     0.3,
-     0
-    ],
-    "paint": [
-     0.5776,
-     0.3231,
-     0.1878
-    ],
-    "textured": false
-   },
-   "umbrella_2_dome_169": {
+   "umbrella_2_dome_167": {
     "light": "umbrella_2",
     "shine": [
      0,
@@ -2305,7 +2327,7 @@
     ],
     "textured": true
    },
-   "umbrella_2_trim_170": {
+   "umbrella_2_trim_168": {
     "light": "umbrella_2",
     "shine": [
      0,
@@ -2319,7 +2341,7 @@
     ],
     "textured": false
    },
-   "umbrella_3_dome_171": {
+   "umbrella_3_dome_169": {
     "light": "umbrella_3",
     "shine": [
      0,
@@ -2333,7 +2355,7 @@
     ],
     "textured": true
    },
-   "umbrella_3_trim_172": {
+   "umbrella_3_trim_170": {
     "light": "umbrella_3",
     "shine": [
      0,
@@ -2347,7 +2369,7 @@
     ],
     "textured": false
    },
-   "umbrella_4_dome_173": {
+   "umbrella_4_dome_171": {
     "light": "umbrella_4",
     "shine": [
      0,
@@ -2361,7 +2383,7 @@
     ],
     "textured": true
    },
-   "umbrella_4_trim_174": {
+   "umbrella_4_trim_172": {
     "light": "umbrella_4",
     "shine": [
      0,
@@ -2375,7 +2397,7 @@
     ],
     "textured": false
    },
-   "why_not_fills_176": {
+   "why_not_fills_174": {
     "light": "why_not_fills",
     "shine": [
      0.6,
@@ -2389,7 +2411,175 @@
     ],
     "textured": false
    },
-   "flower_back_left_1_disc_234": {
+   "cloud_sign_1_outline_board_176": {
+    "light": "cloud_sign_1_outline",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_1_curl_1_board_177": {
+    "light": "cloud_sign_1_curl_1",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_1_curl_2_board_178": {
+    "light": "cloud_sign_1_curl_2",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_1_curl_3_board_179": {
+    "light": "cloud_sign_1_curl_3",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_1_curl_4_board_180": {
+    "light": "cloud_sign_1_curl_4",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_1_curl_5_board_181": {
+    "light": "cloud_sign_1_curl_5",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_2_outline_board_182": {
+    "light": "cloud_sign_2_outline",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_2_curl_1_board_183": {
+    "light": "cloud_sign_2_curl_1",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_2_curl_2_board_184": {
+    "light": "cloud_sign_2_curl_2",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_2_curl_3_board_185": {
+    "light": "cloud_sign_2_curl_3",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_2_curl_4_board_186": {
+    "light": "cloud_sign_2_curl_4",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "cloud_sign_2_curl_5_board_187": {
+    "light": "cloud_sign_2_curl_5",
+    "shine": [
+     0,
+     0.3,
+     0
+    ],
+    "paint": [
+     1,
+     1,
+     1
+    ],
+    "textured": true
+   },
+   "flower_back_left_1_disc_244": {
     "light": "flower_back_left_1",
     "shine": [
      0.17,
@@ -2403,7 +2593,7 @@
     ],
     "textured": true
    },
-   "flower_back_left_1_fringe_235": {
+   "flower_back_left_1_fringe_245": {
     "light": "flower_back_left_1",
     "shine": [
      0.04,
@@ -2417,7 +2607,7 @@
     ],
     "textured": false
    },
-   "flower_back_left_2_disc_236": {
+   "flower_back_left_2_disc_246": {
     "light": "flower_back_left_2",
     "shine": [
      0.17,
@@ -2431,7 +2621,7 @@
     ],
     "textured": true
    },
-   "flower_back_left_2_fringe_237": {
+   "flower_back_left_2_fringe_247": {
     "light": "flower_back_left_2",
     "shine": [
      0.04,
@@ -2445,7 +2635,7 @@
     ],
     "textured": false
    },
-   "flower_back_right_1_disc_259": {
+   "flower_back_right_1_disc_269": {
     "light": "flower_back_right_1",
     "shine": [
      0.17,
@@ -2459,7 +2649,7 @@
     ],
     "textured": true
    },
-   "flower_back_right_1_fringe_260": {
+   "flower_back_right_1_fringe_270": {
     "light": "flower_back_right_1",
     "shine": [
      0.04,
@@ -2473,7 +2663,7 @@
     ],
     "textured": false
    },
-   "flower_back_right_2_disc_261": {
+   "flower_back_right_2_disc_271": {
     "light": "flower_back_right_2",
     "shine": [
      0.17,
@@ -2487,7 +2677,7 @@
     ],
     "textured": true
    },
-   "flower_back_right_2_fringe_262": {
+   "flower_back_right_2_fringe_272": {
     "light": "flower_back_right_2",
     "shine": [
      0.04,
@@ -2501,7 +2691,7 @@
     ],
     "textured": false
    },
-   "left_flower_1_disc_291": {
+   "left_flower_1_disc_301": {
     "light": "left_flower_1",
     "shine": [
      0.17,
@@ -2515,7 +2705,7 @@
     ],
     "textured": true
    },
-   "left_flower_1_fringe_292": {
+   "left_flower_1_fringe_302": {
     "light": "left_flower_1",
     "shine": [
      0.04,
@@ -2529,7 +2719,7 @@
     ],
     "textured": false
    },
-   "left_flower_2_disc_293": {
+   "left_flower_2_disc_303": {
     "light": "left_flower_2",
     "shine": [
      0.17,
@@ -2543,7 +2733,7 @@
     ],
     "textured": true
    },
-   "left_flower_2_fringe_294": {
+   "left_flower_2_fringe_304": {
     "light": "left_flower_2",
     "shine": [
      0.04,
@@ -2557,7 +2747,7 @@
     ],
     "textured": false
    },
-   "left_flower_3_disc_295": {
+   "left_flower_3_disc_305": {
     "light": "left_flower_3",
     "shine": [
      0.17,
@@ -2571,7 +2761,7 @@
     ],
     "textured": true
    },
-   "left_flower_3_fringe_296": {
+   "left_flower_3_fringe_306": {
     "light": "left_flower_3",
     "shine": [
      0.04,
@@ -2585,7 +2775,7 @@
     ],
     "textured": false
    },
-   "left_flower_4_disc_297": {
+   "left_flower_4_disc_307": {
     "light": "left_flower_4",
     "shine": [
      0.17,
@@ -2599,7 +2789,7 @@
     ],
     "textured": true
    },
-   "left_flower_4_fringe_298": {
+   "left_flower_4_fringe_308": {
     "light": "left_flower_4",
     "shine": [
      0.04,
@@ -2613,7 +2803,7 @@
     ],
     "textured": false
    },
-   "left_flower_5_disc_299": {
+   "left_flower_5_disc_309": {
     "light": "left_flower_5",
     "shine": [
      0.17,
@@ -2627,7 +2817,7 @@
     ],
     "textured": true
    },
-   "left_flower_5_fringe_300": {
+   "left_flower_5_fringe_310": {
     "light": "left_flower_5",
     "shine": [
      0.04,
@@ -2641,7 +2831,7 @@
     ],
     "textured": false
    },
-   "left_flower_6_disc_301": {
+   "left_flower_6_disc_311": {
     "light": "left_flower_6",
     "shine": [
      0.17,
@@ -2655,7 +2845,7 @@
     ],
     "textured": true
    },
-   "left_flower_6_fringe_302": {
+   "left_flower_6_fringe_312": {
     "light": "left_flower_6",
     "shine": [
      0.04,
@@ -2669,7 +2859,7 @@
     ],
     "textured": false
    },
-   "right_flower_1_disc_331": {
+   "right_flower_1_disc_341": {
     "light": "right_flower_1",
     "shine": [
      0.17,
@@ -2683,7 +2873,7 @@
     ],
     "textured": true
    },
-   "right_flower_1_fringe_332": {
+   "right_flower_1_fringe_342": {
     "light": "right_flower_1",
     "shine": [
      0.04,
@@ -2697,7 +2887,7 @@
     ],
     "textured": false
    },
-   "right_flower_2_disc_333": {
+   "right_flower_2_disc_343": {
     "light": "right_flower_2",
     "shine": [
      0.17,
@@ -2711,7 +2901,7 @@
     ],
     "textured": true
    },
-   "right_flower_2_fringe_334": {
+   "right_flower_2_fringe_344": {
     "light": "right_flower_2",
     "shine": [
      0.04,
@@ -2725,7 +2915,7 @@
     ],
     "textured": false
    },
-   "right_flower_3_disc_335": {
+   "right_flower_3_disc_345": {
     "light": "right_flower_3",
     "shine": [
      0.17,
@@ -2739,7 +2929,7 @@
     ],
     "textured": true
    },
-   "right_flower_3_fringe_336": {
+   "right_flower_3_fringe_346": {
     "light": "right_flower_3",
     "shine": [
      0.04,
@@ -2753,7 +2943,7 @@
     ],
     "textured": false
    },
-   "right_flower_4_disc_337": {
+   "right_flower_4_disc_347": {
     "light": "right_flower_4",
     "shine": [
      0.17,
@@ -2767,7 +2957,7 @@
     ],
     "textured": true
    },
-   "right_flower_4_fringe_338": {
+   "right_flower_4_fringe_348": {
     "light": "right_flower_4",
     "shine": [
      0.04,
@@ -2781,7 +2971,7 @@
     ],
     "textured": false
    },
-   "right_flower_5_disc_339": {
+   "right_flower_5_disc_349": {
     "light": "right_flower_5",
     "shine": [
      0.17,
@@ -2795,7 +2985,7 @@
     ],
     "textured": true
    },
-   "right_flower_5_fringe_340": {
+   "right_flower_5_fringe_350": {
     "light": "right_flower_5",
     "shine": [
      0.04,
@@ -2809,7 +2999,7 @@
     ],
     "textured": false
    },
-   "right_flower_6_disc_341": {
+   "right_flower_6_disc_351": {
     "light": "right_flower_6",
     "shine": [
      0.17,
@@ -2823,7 +3013,7 @@
     ],
     "textured": true
    },
-   "right_flower_6_fringe_342": {
+   "right_flower_6_fringe_352": {
     "light": "right_flower_6",
     "shine": [
      0.04,
@@ -2837,7 +3027,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_1_347": {
+   "star_shape_left_1_357": {
     "light": "star_shape_left_1",
     "shine": [
      0.04,
@@ -2851,7 +3041,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_2_351": {
+   "star_shape_left_2_361": {
     "light": "star_shape_left_2",
     "shine": [
      0.04,
@@ -2865,7 +3055,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_3_355": {
+   "star_shape_left_3_365": {
     "light": "star_shape_left_3",
     "shine": [
      0.04,
@@ -2879,7 +3069,7 @@
     ],
     "textured": false
    },
-   "star_shape_left_4_359": {
+   "star_shape_left_4_369": {
     "light": "star_shape_left_4",
     "shine": [
      0.04,
@@ -2893,7 +3083,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_1_363": {
+   "star_shape_right_1_373": {
     "light": "star_shape_right_1",
     "shine": [
      0.04,
@@ -2907,7 +3097,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_2_367": {
+   "star_shape_right_2_377": {
     "light": "star_shape_right_2",
     "shine": [
      0.04,
@@ -2921,7 +3111,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_3_371": {
+   "star_shape_right_3_381": {
     "light": "star_shape_right_3",
     "shine": [
      0.04,
@@ -2935,7 +3125,7 @@
     ],
     "textured": false
    },
-   "star_shape_right_4_375": {
+   "star_shape_right_4_385": {
     "light": "star_shape_right_4",
     "shine": [
      0.04,
@@ -2949,7 +3139,7 @@
     ],
     "textured": false
    },
-   "cloud_left_1_417": {
+   "cloud_left_1_427": {
     "light": "cloud_left_1",
     "shine": [
      1,
@@ -2963,7 +3153,7 @@
     ],
     "textured": false
    },
-   "cloud_left_2_418": {
+   "cloud_left_2_428": {
     "light": "cloud_left_2",
     "shine": [
      1,
@@ -2977,7 +3167,7 @@
     ],
     "textured": false
    },
-   "cloud_left_3_419": {
+   "cloud_left_3_429": {
     "light": "cloud_left_3",
     "shine": [
      1,
@@ -2991,7 +3181,7 @@
     ],
     "textured": false
    },
-   "cloud_left_4_420": {
+   "cloud_left_4_430": {
     "light": "cloud_left_4",
     "shine": [
      1,
@@ -3005,7 +3195,7 @@
     ],
     "textured": false
    },
-   "cloud_left_5_421": {
+   "cloud_left_5_431": {
     "light": "cloud_left_5",
     "shine": [
      1,
@@ -3019,7 +3209,7 @@
     ],
     "textured": false
    },
-   "cloud_left_6_422": {
+   "cloud_left_6_432": {
     "light": "cloud_left_6",
     "shine": [
      1,
@@ -3033,7 +3223,7 @@
     ],
     "textured": false
    },
-   "cloud_left_7_423": {
+   "cloud_left_7_433": {
     "light": "cloud_left_7",
     "shine": [
      1,
@@ -3047,7 +3237,7 @@
     ],
     "textured": false
    },
-   "cloud_left_8_424": {
+   "cloud_left_8_434": {
     "light": "cloud_left_8",
     "shine": [
      1,
@@ -3061,7 +3251,7 @@
     ],
     "textured": false
    },
-   "cloud_right_1_425": {
+   "cloud_right_1_435": {
     "light": "cloud_right_1",
     "shine": [
      1,
@@ -3075,7 +3265,7 @@
     ],
     "textured": false
    },
-   "cloud_right_2_426": {
+   "cloud_right_2_436": {
     "light": "cloud_right_2",
     "shine": [
      1,
@@ -3089,7 +3279,7 @@
     ],
     "textured": false
    },
-   "cloud_right_3_427": {
+   "cloud_right_3_437": {
     "light": "cloud_right_3",
     "shine": [
      1,
@@ -3103,7 +3293,7 @@
     ],
     "textured": false
    },
-   "cloud_right_4_428": {
+   "cloud_right_4_438": {
     "light": "cloud_right_4",
     "shine": [
      1,
@@ -3117,7 +3307,7 @@
     ],
     "textured": false
    },
-   "cloud_right_5_429": {
+   "cloud_right_5_439": {
     "light": "cloud_right_5",
     "shine": [
      1,
@@ -3131,7 +3321,7 @@
     ],
     "textured": false
    },
-   "cloud_right_6_430": {
+   "cloud_right_6_440": {
     "light": "cloud_right_6",
     "shine": [
      1,
@@ -3145,7 +3335,7 @@
     ],
     "textured": false
    },
-   "cloud_right_7_431": {
+   "cloud_right_7_441": {
     "light": "cloud_right_7",
     "shine": [
      1,
@@ -3159,7 +3349,7 @@
     ],
     "textured": false
    },
-   "cloud_right_8_432": {
+   "cloud_right_8_442": {
     "light": "cloud_right_8",
     "shine": [
      1,

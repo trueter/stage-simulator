@@ -8,7 +8,7 @@ import math
 
 LINEAR = [(v / 255) ** 2.2 for v in range(256)]
 # Light of a strip per metre and of a single light, as in packages/lights/src/pixels.ts, times 10 candela
-PER_METRE = {'Star garland': .55, 'Main pyramid': .72, 'Front stage': .7, 'Trees': .3, 'Flowers': .03, 'Why Not sign': .06}
+PER_METRE = {'Star garland': .55, 'Main pyramid': .72, 'Front stage': .7, 'Trees': .3, 'Flowers': .03, 'Why Not sign': .06, 'Umbrellas': .35}
 SINGLE = {'Clouds': .35, 'Stars': .03, 'Uplights': .3, 'Umbrellas': .25, 'Front stage': .3, 'Why Not sign': .75}
 PIECE = {'Star garland': 2.0, 'Main pyramid': .9, 'Front stage': 1.5, 'Trees': 1.5, 'Flowers': 99, 'Why Not sign': 99}  # metres of strip that share a light
 OFF = .25  # metres from a strip that lies on something to its lights. Closer, each one makes a bright spot on the wood
@@ -69,7 +69,7 @@ def _pieces(fixtures, longer, regions):
             at = list(f['position'])
             if group == 'Clouds':
                 at[1] -= .4  # below the cloud, or the cloud would hide its own light
-            out.append({'name': f['id'], 'group': group, 'at': at, 'candela': 12.5 * SINGLE.get(group, .3) * f.get('strength', 1), 'size': .15, 'parts': [(first, first + 3, 1.0)]})
+            out.append({'name': f['id'], 'strip': f['id'], 'group': group, 'at': at, 'candela': 12.5 * SINGLE.get(group, .3) * f.get('strength', 1), 'size': .15, 'parts': [(first, first + 3, 1.0)]})
             continue
         pixels, length = f['pixels'], f['length']
         away = [v * OFF for v in f.get('facing', (0, 0, 0))]
@@ -77,7 +77,7 @@ def _pieces(fixtures, longer, regions):
         for k in range(parts):
             a, b = k * len(pixels) // parts, (k + 1) * len(pixels) // parts
             if b > a:
-                out.append({'name': f"{f['id']}_{k}", 'group': group, 'at': [sum(p[i] for p in pixels[a:b]) / (b - a) + away[i] for i in range(3)], 'candela': 12.5 * PER_METRE.get(group, .5) * f.get('strength', 1) * length / parts, 'size': .03, 'parts': [(first + a * 3, first + b * 3, 1.0)]})
+                out.append({'name': f"{f['id']}_{k}", 'strip': f.get('strip', f['id']), 'group': group, 'at': [sum(p[i] for p in pixels[a:b]) / (b - a) + away[i] for i in range(3)], 'candela': 12.5 * PER_METRE.get(group, .5) * f.get('strength', 1) * length / parts, 'size': .03, 'parts': [(first + a * 3, first + b * 3, 1.0)]})
     return out
 
 
@@ -102,6 +102,12 @@ def _regions(pieces, count):
     return [group for k in range(len(middles)) if (group := [p for p, i in zip(order, mine) if i == k])]
 
 
+def _joined(name, group, pieces):
+    """One light for several pieces, in their middle and as strong as all of them."""
+    total = sum(p['candela'] for p in pieces)
+    return {'name': name, 'group': group, 'at': _middle(pieces), 'candela': total, 'size': .03, 'parts': [(a, b, p['candela'] / total) for p in pieces for a, b, _ in p['parts']]}
+
+
 def tree_of(name):
     """left_tree_front_branch_2_0 stands on the tree left_tree_front."""
     return '_'.join(name.split('_')[:3])
@@ -110,6 +116,11 @@ def tree_of(name):
 def lights_of(fixtures, tuning):
     """The lights for these settings, the strongest first. parts says which channels a light sums up, and with what share of its strength."""
     pieces = _pieces(fixtures, tuning.longer, tuning.regions)
+    clouds = {}  # the lines of a neon cloud are short and close together: one light for all of them
+    for p in pieces:
+        if p['group'] == 'Umbrellas':
+            clouds.setdefault(p['strip'], []).append(p)
+    pieces = [p for p in pieces if p['group'] != 'Umbrellas'] + [_joined(strip, 'Umbrellas', lines) if len(lines) > 1 else lines[0] for strip, lines in clouds.items()]
     if tuning.regions:
         trees = {}
         for p in pieces:
@@ -118,8 +129,7 @@ def lights_of(fixtures, tuning):
         pieces = [p for p in pieces if p['group'] != 'Trees']
         for tree, all_of_it in trees.items():
             for k, region in enumerate(_regions(all_of_it, tuning.regions)):
-                total = sum(p['candela'] for p in region)
-                pieces.append({'name': f'{tree}_region_{k + 1}', 'group': 'Trees', 'at': _middle(region), 'candela': total, 'size': .03, 'parts': [(a, b, p['candela'] / total) for p in region for a, b, _ in p['parts']]})
+                pieces.append(_joined(f'{tree}_region_{k + 1}', 'Trees', region))
     pieces.sort(key=lambda light: -light['candela'])
     of, casting = dict(tuning.reach_of), shadow_casters(pieces, tuning)
     for i, light in enumerate(pieces):
