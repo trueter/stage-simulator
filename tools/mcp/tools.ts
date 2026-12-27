@@ -7,6 +7,8 @@ import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, 
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
 import { ask, Closed, start } from './app.ts'
+import { inputSays, lightOf, recordingSays } from './input.ts'
+import type { Input } from './input.ts'
 import { cancel, restart } from './restart.ts'
 
 const stage = async () => (await lightList('afrikaburn-2027', 'why-not')).built
@@ -248,6 +250,21 @@ export function addTools(server: McpServer) {
       look: z.boolean().optional().describe('Turns the camera to it from where it stands'),
     }).refine(o => Object.values(o).some(v => v !== undefined), 'Say what to check'), annotations: CHANGES,
   }, ({ light, alone, chase, pixels_per_second: pace, look }) => answer(async () => say(await ask('fixture', { light: light === undefined ? undefined : light.trim().toLowerCase() === 'none' ? '' : oneLight(await stage(), light).id, alone, chase, pace, look }))))
+  server.registerTool('light_data', {
+    description: 'The light data (DMX over sACN or Art-Net) that really arrives at this computer, to find out why a light does not do what MadMapper or a desk sends. Without universe and light: who sends which universes, how many packets a second, what was missing, came twice or late in the last 10 seconds, and warnings, such as two programs that send the same universe or lights that get no data. With a universe or a light also the values now, light by light, and which channels changed in the last seconds: move one control in the sending program and look which channel moves. Use find_lights for the address of a light. It shows what reaches this computer, not what a controller passes on to a lamp. sACN for universes that no light of the stage uses may not get here at all. Changes nothing and does not need begin_work.',
+    inputSchema: z.object({ universe: z.number().int().min(0).max(63999).optional(), light: z.string().optional().describe('The id of a light, or words that fit only one, as for find_lights'), changed_within: z.number().min(.1).max(600).optional().describe('Seconds to look back for channels that changed, 3 without it') }), annotations: READS,
+  }, ({ universe, light, changed_within: within = 3 }) => answer(async () => {
+    const st = await stage(), one = light === undefined ? undefined : oneLight(st, light), wanted = one ? channelsOf(one).map(c => c.universe) : universe === undefined ? [] : [universe], input = await ask('input', { light: wanted }) as unknown as Input
+    return say({ ...inputSays(input), ...(wanted.length ? { values: wanted.map(n => lightOf(st, input, n, within, one)) } : {}) })
+  }))
+  server.registerTool('record_light_data', {
+    description: 'Writes down every packet of light data that arrives for some seconds, and says what was missing, came twice or came late, and when. For something that light_data cannot show because it passes too fast, such as a flicker: let the person make it happen meanwhile. The table with every packet is in the file that the answer names; the next recording replaces it. With universes or a light, it also has the light of those, and the answer says which channels changed. Changes nothing and does not need begin_work.',
+    inputSchema: z.object({ seconds: z.number().min(.5).max(30), universes: z.array(z.number().int().min(0).max(63999)).max(8).optional().describe('Whose light to write down too'), light: z.string().optional().describe('The same for the universes of one light') }), annotations: { ...READS, idempotentHint: false },
+  }, ({ seconds, universes = [], light }) => answer(async () => {
+    const wanted = [...new Set([...universes, ...(light === undefined ? [] : channelsOf(oneLight(await stage(), light)).map(c => c.universe))])]
+    await ask('record', { seconds, light: wanted }); await new Promise(r => setTimeout(r, seconds * 1000 + 150)); const { file } = await ask('record')
+    return say({ ...recordingSays(fs.readFileSync(file, 'utf8')), file })
+  }))
   server.registerTool('mark_favourite', {
     description: 'Marks a view or a light demo of the app as a favourite, or takes the mark away. Favourites come first: light demos the next time their list opens, views when somebody turns to more views and back. They stay when the app opens again. They belong to the person at the computer: change them only when asked to. get_status lists them.',
     inputSchema: z.object({ view: z.string().optional().describe('Name of a view'), demo: z.string().optional().describe('Name of a light demo'), on: z.boolean().default(true).describe('false: no longer a favourite') }).refine(o => o.view || o.demo, 'Name a view or a light demo'), annotations: CHANGES,

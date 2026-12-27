@@ -121,6 +121,8 @@ public:
 	/** The light data that comes in, in numbers. */
 	Stage::Status Incoming() const { return Receiver ? Receiver->Now() : Stage::Status(); }
 	bool IsDataArriving() const;
+	/** Whoever receives it, for the view and the tools that look closer. Null before the stage is there. */
+	Stage::Receiver* Input() const { return Receiver.Get(); }
 
 	/** For the log: the milliseconds that new light took since the call before, and where it comes from. */
 	double TakeLightMs();
