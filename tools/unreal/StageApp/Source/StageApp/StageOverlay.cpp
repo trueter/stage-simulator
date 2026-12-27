@@ -174,6 +174,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 					})
 				]
 			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)
+			[
+				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DevHint.IsShown() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+				[
+					SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("DevHint", "This key belongs to developer mode. Turn it on at the bottom of the help (H), or with Control and D"))
+				]
+			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[News()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)[Tag()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 8, 0, 0)
@@ -199,6 +206,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Flight", "Demo flight"), [this] { Open(bFlight); }, [this] { return bFlight; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Fixtures", "Fixtures"), [this] { Open(bFixtures); }, [this] { return bFixtures; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Parts", "Show and hide"), [this] { Open(bParts); }, [this] { return bParts || (Show.IsValid() && Show->Parts().HidesAny()) || (Fire.IsValid() && Fire->IsThere() && !(Fire->HasSky() && Fire->HasHeart())); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[DevButton()]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Pause", "Pause"), [this] { TogglePause(); }, [this] { return bPaused; })]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(LOCTEXT("Help", "Help"), [this] { bHelp = !bHelp; })]
 				+ SHorizontalBox::Slot().AutoWidth()[Button(LOCTEXT("Full", "Full screen"), [] { ToggleFullScreen(); })]
@@ -243,6 +251,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 					Parts()
 				]
 			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Developer()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 			[
 				SAssignNew(DemoList, SVerticalBox).Visibility_Lambda([this] { return bDemos ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
@@ -296,7 +305,7 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bPanel)
 {
 	const bool bOpen = !bPanel;
-	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFixtures = bParts = false;
+	bTime = bLaser = bDemos = bFlight = bLooks = bPlaying = bFixtures = bParts = bDev = false;
 	bPanel = bOpen;
 	bSortDemos |= bDemos;
 	if (bOpen) bHelp = false; // it would lie over the panel
@@ -583,6 +592,66 @@ TSharedRef<SWidget> SStageOverlay::Parts()
 	return Row;
 }
 
+// ---- Developer mode ----
+void SStageOverlay::BeDeveloper(bool bIt)
+{
+	SDevBar::Turn(bIt);
+	Awake();
+	if (bIt) return;
+	bDev = bSpeed = false; // nothing of it stays on the picture. A log goes on, because somebody may need it
+	if (Show.IsValid()) Show->bDebugs = false;
+}
+
+void SStageOverlay::StartOver()
+{
+	BeDeveloper(false);
+	for (int32 I = 0; Show.IsValid() && I < Show->Parts().Num(); I++) Show->Parts().Hide(I, false);
+	if (Fire.IsValid() && Fire->IsThere())
+	{
+		Fire->ShowSky(true);
+		Fire->ShowHeart(true);
+	}
+	for (TArray<FString>& Some : Stars) Some.Reset();
+	bSort = bSortDemos = true;
+	ClearView();
+	Open(bDev); // closes the others
+	bDev = false;
+	if (Show.IsValid() && !Show->Demos().IsEmpty()) Show->Pick(FMath::Min(1, Show->Demos().Num() - 1)); // as AStageShow begins
+	FLastPicked::Forget(); // last, because all this has been written down as if a hand had done it
+	bHelp = !Opening.IsValid() || !Opening->Play(true).IsEmpty();
+	bHelpAfter = !bHelp;
+}
+
+TSharedRef<SWidget> SStageOverlay::DevButton()
+{
+	return SNew(SBox).Visibility_Lambda([] { return SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }).Padding(FMargin(0, 0, 8, 0))[Button(LOCTEXT("Dev", "Developer"), [this] { Open(bDev); }, [this] { return bDev; })];
+}
+
+TSharedRef<SWidget> SStageOverlay::Developer()
+{
+	return SNew(SDevBar).Visibility_Lambda([this] { return bDev && SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		.Button_Lambda([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Button(Words, MoveTemp(Press), MoveTemp(Lit)); })
+		.Check_Lambda([this](const SDevBar::FSwitch& One) { return Check(One.Name, {FHideable{One.Name.ToString(), One.Is, One.Turn}}); })
+		.Switches({
+			{LOCTEXT("DevDebug", "Debug view (X)"), [this] { return Show.IsValid() && Show->bDebugs; }, [this](bool bIt) { if (Show.IsValid()) Show->bDebugs = bIt; }},
+			{LOCTEXT("DevSpeed", "Speed"), [this] { return bSpeed; }, [this](bool bIt) { bSpeed = bIt; }},
+			{LOCTEXT("DevLog", "Log of slow frames"), [this] { return DropLog.IsOn(); }, [this](bool) { ToggleLog(); }},
+			{LOCTEXT("DevAgents", "Agents may control the app"), [this] { return HasAgents && HasAgents(); }, [this](bool) { if (OnControl) OnControl(); }},
+			{LOCTEXT("DevShader", "One shader for all LEDs"), [] { return FLedLight::IsOn(); }, [](bool bIt) { FLedLight::TurnOn(bIt); }}})
+		.Acts({
+			{LOCTEXT("DevArrive", "Play the arrival"), [this] { PlayOpening(true); }},
+			{LOCTEXT("DevLights", "Play the lights coming on"), [this] { PlayOpening(false); }}})
+		.OnForget_Lambda([this] { StartOver(); });
+}
+
+void SStageOverlay::PlayOpening(bool bArrive)
+{
+	ClearView();
+	if (!Opening.IsValid()) return;
+	const FString Wrong = Opening->Play(bArrive);
+	if (!Wrong.IsEmpty()) UE_LOG(LogTemp, Display, TEXT("The opening does not play: %s"), *Wrong);
+}
+
 TSharedRef<SWidget> SStageOverlay::News()
 {
 	return SAssignNew(NewsBox, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9))
@@ -692,7 +761,7 @@ bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && (Show->IsDa
 TSharedRef<SWidget> SStageOverlay::Help()
 {
 	const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
-	Lines->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[SNew(STextBlock).Font(StageStyle::Font(18, true)).Text(LOCTEXT("Title", "Look around the stage"))];
+	Lines->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(StageStyle::Font(18, true)).Text(LOCTEXT("Title", "Look around the stage"))];
 	const TPair<FText, FText> Rows[] = {
 		{LOCTEXT("Turn", "Drag"), LOCTEXT("TurnWhat", "Turn round the stage")},
 		{LOCTEXT("Zoom", "Two fingers up or down, pinch, or the mouse wheel"), LOCTEXT("ZoomWhat", "Closer or further away")},
@@ -710,6 +779,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{LOCTEXT("PlanKey", "G"), LOCTEXT("PlanWhat", "Plan mode: the measured drawing from where you stand, where you can measure too")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
+		{LOCTEXT("DevKeys", "Control and D"), LOCTEXT("DevWhat", "Developer mode, for the four keys below, X and more tools")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
 		{LOCTEXT("LogKeys", "Control and G"), LOCTEXT("LogWhat", "Start or end a log of slow frames")},
 		{LOCTEXT("ControlKeys", "Control and K"), LOCTEXT("ControlWhat", "Let agents on this computer control the app, or stop that")},
@@ -722,9 +792,12 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(Rows[I].Key)];
 		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(Rows[I].Value)];
 	}
+	Table->SetVisibility(EVisibility::HitTestInvisible);
 	Lines->AddSlot().AutoHeight()[Table];
+	Lines->SetVisibility(EVisibility::SelfHitTestInvisible);
+	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Check(LOCTEXT("DevSwitch", "Developer mode"), {FHideable{FString(), [] { return SDevBar::IsOn(); }, [this](bool bIt) { BeDeveloper(bIt); }}})];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(StageStyle::Ink)
-		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage
+		.Visibility_Lambda([this] { return bHelp ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage, except for the switch
 }
 
 void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const float Seconds)
@@ -1003,22 +1076,27 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::R) // on a Mac, Unreal swaps Control and Command: both work
 	{
-		if (!Event.IsRepeat()) bSpeed = !bSpeed;
+		if (!Event.IsRepeat() && DevHint.Allows()) bSpeed = !bSpeed;
 		return FReply::Handled();
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::G)
 	{
-		if (!Event.IsRepeat()) ToggleLog();
+		if (!Event.IsRepeat() && DevHint.Allows()) ToggleLog();
 		return FReply::Handled();
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::K)
 	{
-		if (!Event.IsRepeat() && OnControl) OnControl();
+		if (!Event.IsRepeat() && OnControl && ((HasAgents && HasAgents()) || DevHint.Allows())) OnControl(); // everybody must be able to stop an agent
 		return FReply::Handled();
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::L)
 	{
-		if (!Event.IsRepeat()) FLedLight::TurnOn(!FLedLight::IsOn());
+		if (!Event.IsRepeat() && DevHint.Allows()) FLedLight::TurnOn(!FLedLight::IsOn());
+		return FReply::Handled();
+	}
+	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::D)
+	{
+		if (!Event.IsRepeat()) BeDeveloper(!SDevBar::IsOn());
 		return FReply::Handled();
 	}
 	if (Event.IsCommandDown() || Event.IsControlDown()) return FReply::Unhandled(); // Command-Q and the like
@@ -1051,7 +1129,7 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		if (Key == EKeys::J) Show->Press(Stage::Press::Tap);
 		if (Key == EKeys::U) Show->Press(Stage::Press::Build, Show->PlayNow().Building > 0 ? 0 : 1);
 		if (Key == EKeys::I) Show->Press(Stage::Press::Drop);
-		if (Key == EKeys::X) Show->bDebugs = !Show->bDebugs;
+		if (Key == EKeys::X && DevHint.Allows()) Show->bDebugs = !Show->bDebugs;
 	}
 	if (Key == EKeys::H) bHelp = !bHelp;
 	if (Key == EKeys::Escape)

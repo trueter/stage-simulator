@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DevBar.h"
 #include "FrameLog.h"
 #include "Styling/SlateTypes.h"
 #include "UObject/StrongObjectPtr.h"
@@ -79,6 +80,12 @@ public:
 	double ThereAfter() const { return There; }
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
+	/** Whether they are in. */
+	TFunction<bool()> HasAgents;
+	/** Turns developer mode on or off, see DevBar.h. */
+	void BeDeveloper(bool bIt);
+	/** As if the app had never been opened on this computer: forgets all it remembers and arrives from the plain. The sizes of plan mode stay. */
+	void StartOver();
 	/** Shows the buttons, which go when nobody touches anything for a while. */
 	void Awake() { Idle = 0; }
 
@@ -140,6 +147,10 @@ private:
 	void StepDemo(int32 By);
 	void Freeze(int32 Width, int32 Height, const TArray<FColor>& Picture);
 	TSharedRef<SWidget> Help();
+	/** The button of the tools for developers, and their bar. */
+	TSharedRef<SWidget> DevButton();
+	TSharedRef<SWidget> Developer();
+	void PlayOpening(bool bArrive);
 	/** Says that there is a newer version, with a way to get it. */
 	TSharedRef<SWidget> News();
 	/** The light that is chosen, while its panel is closed, and what is dark because of it. */
@@ -193,6 +204,7 @@ private:
 	FVector2D Touched = FVector2D::ZeroVector; // on the screen, where the button went down
 	bool bTaps = false; // it has hardly moved since
 	FFrameLog DropLog;
+	FDevHint DevHint;
 	FString ViewName;
 	uint32 PicksAtStart = 0; // of light demos: if it is still the same, nobody has picked one yet
 	double LogShown = 0; // seconds that the place of a finished log still shows
@@ -205,7 +217,7 @@ private:
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bDebugged = false; // the debug view was open in the last frame
-	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFixtures = false, bParts = false, bMore = false, bSort = false, bSortDemos = false;
+	bool bGood = false, bHelp = true, bSpeed = false, bPaused = false, bDemos = false, bTime = false, bLaser = false, bFlight = false, bLooks = false, bPlaying = false, bFixtures = false, bParts = false, bDev = false, bMore = false, bSort = false, bSortDemos = false;
 };
 
 /** Between a window and the whole screen. */
