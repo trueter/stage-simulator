@@ -24,7 +24,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Show = InShow;
 	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
 	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 5.f);
-	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(FLinearColor(.2f, .2f, .22f), 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
+	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f), 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
 	Field = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
 
@@ -39,6 +39,8 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	const auto Same = [](double Value) { return [Value] { return Value; }; };
 	const auto Never = [] { return false; };
 	const FLivePlan& Plan = InShow->Look().Live();
+	/** Dims buttons that can do nothing while light data has the lights. */
+	const auto Free = [this](const TSharedRef<SWidget>& Its) { return SNew(SBox).IsEnabled_Lambda([this] { return Show.IsValid() && !Show->Incoming().IsSending(); })[Its]; };
 
 	TArray<TSharedRef<SWidget>> Sources, Hearing, Tempo, Levels, Moods, Moves, Accents, Moments;
 	const TPair<FText, Stage::SoundFrom> Places[] = {{LOCTEXT("Computer", "This computer"), Stage::SoundFrom::Computer}, {LOCTEXT("Microphone", "Microphone"), Stage::SoundFrom::Microphone}, {LOCTEXT("TestBeat", "Test beat, silent"), Stage::SoundFrom::TestBeat}};
@@ -138,16 +140,23 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(14, 0, 0, 0)[Bar]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
-						Args._Button(LOCTEXT("On", "On"), [this, Use = Args._OnUse]
+						Free(Args._Button(LOCTEXT("On", "On"), [this, Use = Args._OnUse]
 						{
 							if (Show.IsValid() && Show->IsPlayedLive()) Show->PlayLive(false);
 							else if (Show.IsValid()) Show->Press(Stage::Press::Level, FMath::Min(1, Show->Look().Live().Levels.Num() - 1)); // as on the page
 							Use.ExecuteIfBound();
-						}, [this] { return Show.IsValid() && Show->IsPlayedLive(); })
+						}, [this] { return Show.IsValid() && Show->IsPlayedLive(); }))
+					]
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SBox).Padding(FMargin(0, 8, 0, 0)).Visibility_Lambda([this] { return !Show.IsValid() || Show->WhyNotLive().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+					[
+						SNew(STextBlock).Font(LiveFont(13, "Bold")).AutoWrapText(true).ColorAndOpacity(FLinearColor(1, .8f, .4f)).Text_Lambda([this] { return Show.IsValid() ? Show->WhyNotLive() : FText(); })
 					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[LiveTitle(LOCTEXT("Listen", "Listen to music"))]
-				+ SVerticalBox::Slot().AutoHeight()[Row(Sources)]
+				+ SVerticalBox::Slot().AutoHeight()[Free(Row(Sources))]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 2)
 				[
 					SNew(SBox).HeightOverride(6)
@@ -173,11 +182,11 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 				[
-					Args._Button(LOCTEXT("Link", "Ableton Link"), [this, Use = Args._OnUse]
+					Free(Args._Button(LOCTEXT("Link", "Ableton Link"), [this, Use = Args._OnUse]
 					{
 						if (Show.IsValid()) Show->UseLink(!Show->UsesLink());
 						Use.ExecuteIfBound();
-					}, [this] { return Show.IsValid() && Show->UsesLink(); })
+					}, [this] { return Show.IsValid() && Show->UsesLink(); }))
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 6)
 				[
@@ -207,8 +216,8 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 					})
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)[LiveTitle(LOCTEXT("Level", "Level"))]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Row(Levels)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Looks]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Free(Row(Levels))]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Free(Looks)]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[Button(LOCTEXT("Auto", "Change the look by itself"), Stage::Press::Auto, [this] { return Now().Auto > 0 ? 0. : 1.; }, [this] { return Now().Auto > 0; })]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)
 				[
@@ -216,12 +225,12 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 					+ SHorizontalBox::Slot().AutoWidth()[LiveTitle(LOCTEXT("Colours", "Colours"))]
 					+ SHorizontalBox::Slot().AutoWidth()[Shown]
 				]
-				+ SVerticalBox::Slot().AutoHeight()[Row(Moods)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[Row(Moves)]
+				+ SVerticalBox::Slot().AutoHeight()[Free(Row(Moods))]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0)[Free(Row(Moves))]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)[LiveTitle(LOCTEXT("Accents", "Accents"))]
-				+ SVerticalBox::Slot().AutoHeight()[Row(Accents)]
+				+ SVerticalBox::Slot().AutoHeight()[Free(Row(Accents))]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)[LiveTitle(LOCTEXT("Moments", "Moments"))]
-				+ SVerticalBox::Slot().AutoHeight()[Row(Moments)]
+				+ SVerticalBox::Slot().AutoHeight()[Free(Row(Moments))]
 			]
 		]
 	];

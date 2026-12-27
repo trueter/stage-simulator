@@ -21,11 +21,16 @@ namespace Stage
 		int Sequence;
 		const uint8_t* Data;
 		size_t Size;
+		const uint8_t* Name; // what the sender calls itself, up to 64 letters, or null for Art-Net, which does not say
 		bool bMadMapper; // it may come from MadMapper. sACN names its sender, Art-Net does not, so there it always may
+		const uint8_t* Sender = nullptr; // 16 bytes that name the program that sent it. Art-Net has no such name
 	};
 
 	bool ParseArtNet(const uint8_t* P, size_t Size, Packet& Out);
 	bool ParseSacn(const uint8_t* P, size_t Size, Packet& Out);
+
+	/** Is an sACN packet a copy, or older than the newest one of the same sender? The sACN standard says to leave out those up to 19 steps behind. A sender that starts again is further off. */
+	inline bool IsLate(int Sequence, int Newest) { return ((Newest - Sequence) & 255) < 20; }
 
 	/** Channels that lie next to each other both in a universe and in a frame. */
 	struct Run
@@ -45,8 +50,11 @@ namespace Stage
 		double Quiet = -1; // seconds since the last packet, or -1 if there was none
 		double Dark = -1;  // seconds since the last light went to zero while data goes on arriving, or -1 if some light is on or none ever was
 		bool bMadMapper = false; // the last packet may come from MadMapper
+		std::string Sender;  // who sent the last packet, for people: sACN from "a desk" on this computer
 		std::string Problem;
 
+		/** Something sends. Two seconds, because some programs send light that does not change only once a second. */
+		bool IsSending() const { return Quiet >= 0 && Quiet < 2; }
 		/** A blackout as MadMapper's demo makes them by itself. A show can be dark for as long too, so this is only a maybe. */
 		bool IsLikeDemo() const { return bMadMapper && Dark >= .5 && Dark < 25; } // measured: 9 and 20 seconds, see README.md. The same numbers are in live.ts
 	};
@@ -80,13 +88,14 @@ namespace Stage
 			int Sequence = -1;
 			bool bLit = false; // any channel above zero
 			Packet::Kind Protocol = Packet::Kind::ArtNet;
+			uint8_t Sender[16] = {};
 		};
 
 		void Listen();
 		void Open(const std::vector<std::string>& Addresses);
 		void Close();
 		bool Bind(int Port, bool bSacn);
-		void Store(const Packet& P);
+		void Store(const Packet& P, const std::string& From, bool bHere);
 
 		const std::vector<Run> Runs;
 		const int Size;
@@ -95,7 +104,7 @@ namespace Stage
 		std::vector<std::pair<Net::Socket, bool>> Sockets; // and whether it is one for sACN
 		std::mutex Lock;                          // guards everything below
 		std::unordered_map<int, Universe> Universes;
-		std::string Problem;
+		std::string Problem, Sender;
 		double Last = -1e9;
 		double DarkSince = -1;
 		int Lit = 0;                              // universes with any light

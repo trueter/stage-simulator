@@ -51,6 +51,8 @@ public:
 	FLightLook& Look() { return Looks; }
 	/** Somebody plays the lights live, with the buttons of LivePanel.h, or stops that. Ends the demo flight; a light demo, a pattern, the flight or light data from outside end it. */
 	void PlayLive(bool bOn);
+	/** Why nobody can play live now, for people: light data from outside always goes first. Empty if somebody can. */
+	FText WhyNotLive() const;
 	bool IsPlayedLive() const { return bPlayed; }
 	/** Passes on what is pressed. What changes the light begins to play live, what is about the tempo does not. The light answers a few frames later. */
 	void Press(Stage::Press What, double Value = 1);
