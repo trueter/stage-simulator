@@ -27,7 +27,8 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - Fixtures: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
 - A light says where its address begins and where it ends, for example "universe 17, channels 169 to 300", and what its channels do, such as red, green and blue.
 - Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again. A low bar has a checkbox for each part and for each group of parts, and what you hide stays hidden when the app opens again. The fire is in this bar too, no longer in the top row. The web page has the same groups and remembers them too.
-- A button that is on has a yellow outline, not only yellow letters.
+- The app has the colours and letters of the web page: warm and dark, and orange for what is on or chosen.
+- A button that is on has an outline, not only coloured letters.
 - Favourites: a star beside every view and light demo puts it first in its list.
 - If the computer is set to less motion, the camera no longer flies, light demos, people, animals and fire stand still at first, and one flash a second is the most. Light data still plays as it arrives.
 - The haze round the laser glows in its colour, as on the web page.

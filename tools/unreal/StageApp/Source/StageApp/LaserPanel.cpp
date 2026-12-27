@@ -1,7 +1,6 @@
 #include "LaserPanel.h"
 
-#include "Brushes/SlateRoundedBoxBrush.h"
-#include "Styling/CoreStyle.h"
+#include "StageStyle.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -13,13 +12,12 @@
 
 static constexpr float LaserPanelWide = 400;
 
-static FSlateFontInfo LaserFont(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
 void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 {
 	Laser = InLaser;
 	OnUse = Args._OnUse;
-	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
+	Panel = StageStyle::Panel();
 
 	const TSharedRef<SWrapBox> Patterns = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6));
 	const TSharedRef<SWrapBox> Colours = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6));
@@ -50,7 +48,7 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(LaserFont(22, "Bold")).Text(LOCTEXT("Title", "Laser"))]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(22, true)).Text(LOCTEXT("Title", "Laser"))]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0, 0, 0)
 					[
 						Args._Button(LOCTEXT("On", "On"), [this]
@@ -63,7 +61,7 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 					[
 						SNew(SBox).HeightOverride(34).VAlign(VAlign_Center) // two lines keep their place, so that nothing moves when there is something to say
 						[
-							SNew(STextBlock).Font(LaserFont(11)).ColorAndOpacity(FLinearColor(1, .8f, .4f)).AutoWrapText(true).Text_Lambda([this]
+							SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Wait).AutoWrapText(true).Text_Lambda([this]
 							{
 								if (!Laser.IsValid()) return FText();
 								if (Laser->IsAway()) return LOCTEXT("Away", "Hidden, under Show and hide");
@@ -90,10 +88,10 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 TSharedRef<SWidget> SLaserPanel::Slider(const FText& Name, ELaserPart Part, TFunction<FText(double)> Say)
 {
 	return SNew(SHorizontalBox).IsEnabled_Lambda([this, Part] { return Part != ELaserPart::Beams || (Laser.IsValid() && Laser->HasBeams()); })
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[SNew(STextBlock).Font(LaserFont(12)).Text(Name)]]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name)]]
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 		[
-			SNew(SSlider).IsFocusable(false)
+			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false)
 			.Value_Lambda([this, Part]
 			{
 				if (!Laser.IsValid()) return 0.f;
@@ -112,7 +110,7 @@ TSharedRef<SWidget> SLaserPanel::Slider(const FText& Name, ELaserPart Part, TFun
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(62).HAlign(HAlign_Right)[SNew(STextBlock).Font(LaserFont(12)).Text_Lambda([this, Part, Say = MoveTemp(Say)] { return Laser.IsValid() ? Say(Laser->Get(Part)) : FText(); })]
+			SNew(SBox).WidthOverride(62).HAlign(HAlign_Right)[SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([this, Part, Say = MoveTemp(Say)] { return Laser.IsValid() ? Say(Laser->Get(Part)) : FText(); })]
 		];
 }
 

@@ -18,7 +18,6 @@
 #include "UnrealClient.h"
 #include "LedLight.h"
 #include "ProcessorTime.h"
-#include "Brushes/SlateRoundedBoxBrush.h"
 #include "FixturesPanel.h"
 #include "FlightPanel.h"
 #include "HearsView.h"
@@ -37,11 +36,11 @@
 #include "StageSky.h"
 #include "StageStart.h"
 #include "StageStar.h"
+#include "StageStyle.h"
 #include "StageUpdate.h"
 #include "StageWorms.h"
 #include "TentPanel.h"
 #include "WindowSight.h"
-#include "Styling/CoreStyle.h"
 #include "TimePanel.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -70,10 +69,10 @@ void ToggleFullScreen()
 	Settings->SaveSettings();
 }
 
-static FSlateFontInfo Font(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
 void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem)
 {
+	SetForegroundColor(StageStyle::Ink); // letters without a colour of their own
 	Data = &InData;
 	Camera = InCamera;
 	Show = InShow;
@@ -100,14 +99,10 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	PicksAtStart = Show.IsValid() ? Show->Picks() : 0;
 	if (FParse::Param(FCommandLine::Get(), TEXT("StageLog"))) DropLog.Start();
 	bDemos = FParse::Param(FCommandLine::Get(), TEXT("StageDemoList"));
-	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
-	Card = FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, .9f), 3.f, FLinearColor(1, .73f, .01f, .8f), 1.f);
-	Look.SetNormal(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f, .72f), 8.f))
-		.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.18f, .18f, .2f, .85f), 8.f))
-		.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.5f, .1f, .3f, .9f), 8.f))
-		.SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
-	Plain.SetNormal(FSlateRoundedBoxBrush(FLinearColor(0, 0, 0, 0), 6.f)).SetHovered(FSlateRoundedBoxBrush(FLinearColor(1, 1, 1, .1f), 6.f)).SetPressed(FSlateRoundedBoxBrush(FLinearColor(1, 1, 1, .2f), 6.f))
-		.SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+	Panel = StageStyle::Panel();
+	Card = StageStyle::Panel();
+	Look = StageStyle::Button();
+	Plain = StageStyle::Quiet();
 
 	FLastPicked::Read(FLastPicked::ViewStars).ParseIntoArray(Stars[int32(EShelf::Views)], TEXT("|"));
 	FLastPicked::Read(FLastPicked::DemoStars).ParseIntoArray(Stars[int32(EShelf::Demos)], TEXT("|"));
@@ -117,7 +112,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Views->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; }));
 	More->SetVisibility(TAttribute<EVisibility>::CreateLambda([this] { return bMore ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }));
 
-	const TSharedRef<STextBlock> Version = SNew(STextBlock).Font(Font(11, "Mono")).ColorAndOpacity(FLinearColor(1, .73f, .01f))
+	const TSharedRef<STextBlock> Version = SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::On)
 		.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .9f))
 		.Text(FText::FromString((FStageData::Version().Contains(TEXT(".")) ? TEXT("v") : TEXT("")) + FStageData::Version())) // a build without a release has only the short name of its commit
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; });
@@ -150,8 +145,8 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).Visibility_Lambda([this] { return bPaused && Still && !bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(18, "Bold")).Text(LOCTEXT("Paused", "Scene paused to save resources"))]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 0)[SNew(STextBlock).Font(Font(13)).Text(LOCTEXT("GoOn", "Press P to go on"))]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(18, true)).Text(LOCTEXT("Paused", "Scene paused to save resources"))]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 8, 0, 0)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(LOCTEXT("GoOn", "Press P to go on"))]
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
@@ -161,9 +156,9 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
 				[
-					SNew(STextBlock).Font(Font(12)) // wrapping by itself, it would break the lines of the message before
+					SNew(STextBlock).Font(StageStyle::Font(12)) // wrapping by itself, it would break the lines of the message before
 					.WrapTextAt_Lambda([this] { return FMath::Clamp(float(GetTickSpaceGeometry().GetLocalSize().X - (TopRow ? TopRow->GetDesiredSize().X : 0)) - 80, 200.f, 1000.f); }) // it ends before the buttons begin
-					.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? FLinearColor(.45f, 1, .55f) : FLinearColor(1, .8f, .4f)); })
+					.ColorAndOpacity_Lambda([this] { return FSlateColor(bGood ? StageStyle::Good : StageStyle::Wait); })
 					.Text_Lambda([this] { return Line; })
 				]
 			]
@@ -171,7 +166,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			[
 				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility_Lambda([this] { return DropLog.IsOn() || LogShown > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 				[
-					SNew(STextBlock).Font(Font(12)).WrapTextAt(1000).ColorAndOpacity_Lambda([this] { return FSlateColor(DropLog.IsOn() ? FLinearColor(1, .3f, .3f) : FLinearColor::White); })
+					SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(1000).ColorAndOpacity_Lambda([this] { return FSlateColor(DropLog.IsOn() ? StageStyle::Stop : StageStyle::Ink); })
 					.Text_Lambda([this]
 					{
 						return DropLog.IsOn() ? FText::Format(LOCTEXT("Logging", "Logging slow frames: {0} so far"), FText::AsNumber(DropLog.Drops()))
@@ -277,7 +272,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, 5, 2, 0)
 			[
-				SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).Text_Lambda([this] { return Drawing; })
+				SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text_Lambda([this] { return Drawing; })
 			]
 		]
 	];
@@ -290,8 +285,8 @@ TSharedRef<SWidget> SStageOverlay::Gauge(int32 Figure, const FText& Name)
 		SNew(SBox).MinDesiredWidth(58)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(22, "Bold")).ColorAndOpacity(FLinearColor(1, .73f, .01f)).Text_Lambda([this, Figure] { return Figures[Figure]; })]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).Text(Name)]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(22, true)).ColorAndOpacity(StageStyle::Ink).Text_Lambda([this, Figure] { return Figures[Figure]; })]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text(Name)]
 		]
 	];
 }
@@ -513,7 +508,7 @@ TSharedRef<SWidget> SStageOverlay::Button(const TAttribute<FText>& Words, TFunct
 			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(14, 8)).IsFocusable(false).Cursor(EMouseCursor::Hand)
 			.OnClicked_Lambda([this, Press = MoveTemp(Press)] { Awake(); Press(); return FReply::Handled().SetUserFocus(AsShared()); })
 			[
-				SNew(STextBlock).Font(Font(12)).Text(Words).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit && Lit() ? FLinearColor(1, .73f, .01f) : FLinearColor::White); })
+				SNew(STextBlock).Font(StageStyle::Font(12)).Text(Words).ColorAndOpacity_Lambda([Lit] { return FSlateColor(Lit && Lit() ? StageStyle::On : StageStyle::Ink); })
 			]
 		]
 		+ SOverlay::Slot()
@@ -546,7 +541,7 @@ TSharedRef<SWidget> SStageOverlay::Check(const FText& Words, const TArray<FHidea
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 7, 0)[SNew(SStageCheck).State_Lambda(State)]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Font(Font(12, bHead ? "Bold" : "Regular")).Text(Words).ColorAndOpacity_Lambda([State] { return FSlateColor(State() == ECheckBoxState::Unchecked ? FLinearColor(.6f, .6f, .63f) : FLinearColor::White); })
+				SNew(STextBlock).Font(StageStyle::Font(12, bHead)).Text(Words).ColorAndOpacity_Lambda([State] { return FSlateColor(State() == ECheckBoxState::Unchecked ? StageStyle::Soft : StageStyle::Ink); })
 			]
 		];
 }
@@ -596,7 +591,7 @@ TSharedRef<SWidget> SStageOverlay::News()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 14, 0)
 			[
-				SNew(STextBlock).Font(Font(12, "Bold")).ColorAndOpacity(FLinearColor(1, .73f, .01f))
+				SNew(STextBlock).Font(StageStyle::Font(12, true)).ColorAndOpacity(StageStyle::On)
 				.Text_Lambda([this] { return FText::Format(LOCTEXT("Newer", "{0} is available"), FText::FromString(Update ? Update->Newer() : FString())); })
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Button(TAttribute<FText>::CreateLambda([this] { return Update ? Update->GoWords() : FText(); }), [this] { if (Update && Update->CanReplace()) Update->Go(); else FStageUpdate::Open(FStageUpdate::File()); })]
@@ -666,10 +661,10 @@ TSharedRef<SWidget> SStageOverlay::Tag()
 		SNew(SBox).MaxDesiredWidth(420)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(Font(13, "Bold")).Text_Lambda([Its] { const Stage::Fixture* F = Its(); return F ? FText::FromString(UTF8_TO_TCHAR(F->Name.c_str())) : FText(); })]
+			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text_Lambda([Its] { const Stage::Fixture* F = Its(); return F ? FText::FromString(UTF8_TO_TCHAR(F->Name.c_str())) : FText(); })]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 8)
 			[
-				SNew(STextBlock).Font(Font(12)).WrapTextAt(390).Text_Lambda([Its]
+				SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(390).Text_Lambda([Its]
 				{
 					const Stage::Fixture* F = Its();
 					return F ? FText::FromString(FString::Printf(TEXT("%s. Suggested address: %s."), UTF8_TO_TCHAR(F->About.c_str()), UTF8_TO_TCHAR(F->Address.c_str()))) : FText();
@@ -697,7 +692,7 @@ bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && (Show->IsDa
 TSharedRef<SWidget> SStageOverlay::Help()
 {
 	const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
-	Lines->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[SNew(STextBlock).Font(Font(18, "Bold")).Text(LOCTEXT("Title", "Look around the stage"))];
+	Lines->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[SNew(STextBlock).Font(StageStyle::Font(18, true)).Text(LOCTEXT("Title", "Look around the stage"))];
 	const TPair<FText, FText> Rows[] = {
 		{LOCTEXT("Turn", "Drag"), LOCTEXT("TurnWhat", "Turn round the stage")},
 		{LOCTEXT("Zoom", "Two fingers up or down, pinch, or the mouse wheel"), LOCTEXT("ZoomWhat", "Closer or further away")},
@@ -724,11 +719,11 @@ TSharedRef<SWidget> SStageOverlay::Help()
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel); // as wide as its longest words, whatever the size of the window makes of the letters
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Rows); I++)
 	{
-		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(Font(13, "Bold")).Text(Rows[I].Key)];
-		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(Font(13)).Text(Rows[I].Value)];
+		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(Rows[I].Key)];
+		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(Rows[I].Value)];
 	}
 	Lines->AddSlot().AutoHeight()[Table];
-	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(FLinearColor::White)
+	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(StageStyle::Ink)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage
 }
 

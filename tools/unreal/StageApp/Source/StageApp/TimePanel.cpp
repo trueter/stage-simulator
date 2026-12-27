@@ -1,11 +1,10 @@
 #include "TimePanel.h"
 
-#include "Brushes/SlateRoundedBoxBrush.h"
 #include "HAL/PlatformTime.h"
 #include "StageAnimals.h"
 #include "StageCrowd.h"
 #include "StageSky.h"
-#include "Styling/CoreStyle.h"
+#include "StageStyle.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -19,7 +18,6 @@ static constexpr float PanelWide = 400, NameWide = 94, ValueWide = 48, RefusalWi
 static constexpr double Refuses = 1.8; // seconds until it is clean again
 static constexpr double SliderBegins = 12; // the slider goes from noon to noon, so that the night is in one piece
 
-static FSlateFontInfo PanelFont(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
 void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals)
 {
@@ -27,7 +25,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 	Crowd = InCrowd;
 	Animals = InAnimals;
 	OnUse = Args._OnUse;
-	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
+	Panel = StageStyle::Panel();
 
 	const TSharedRef<SWrapBox> Moments = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6));
 	if (InSky)
@@ -43,7 +41,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Hours); I++)
 	{
 		if (I) Scale->AddSlot().FillWidth(1)[SNew(SBox)];
-		Scale->AddSlot().AutoWidth()[SNew(STextBlock).Font(PanelFont(9)).ColorAndOpacity(FLinearColor(.7f, .7f, .73f)).Text(FText::FromString(Hours[I]))];
+		Scale->AddSlot().AutoWidth()[SNew(STextBlock).Font(StageStyle::Font(9)).ColorAndOpacity(StageStyle::Soft).Text(FText::FromString(Hours[I]))];
 	}
 
 	ChildSlot
@@ -56,12 +54,12 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)[SNew(STextBlock).Font(PanelFont(22, "Bold")).Text_Lambda([this] { return Sky.IsValid() ? Sky->ClockText() : FText(); })]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 3)[SNew(STextBlock).Font(PanelFont(13)).Text_Lambda([this] { return Sky.IsValid() ? Sky->PartOfDay() : FText(); })]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)[SNew(STextBlock).Font(StageStyle::Font(22, true)).Text_Lambda([this] { return Sky.IsValid() ? Sky->ClockText() : FText(); })]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 3)[SNew(STextBlock).Font(StageStyle::Font(13)).Text_Lambda([this] { return Sky.IsValid() ? Sky->PartOfDay() : FText(); })]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[
-					SNew(SSlider).IsFocusable(false)
+					SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false)
 					.Value_Lambda([this] { const double Hour = Sky.IsValid() ? Sky->Hour() : 0; return float((Hour < SliderBegins ? Hour + 24 - SliderBegins : Hour - SliderBegins) / 24); })
 					.OnValueChanged_Lambda([this](float Value)
 					{
@@ -85,14 +83,14 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 TSharedRef<SWidget> STimePanel::Share(const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(PanelFont(12)).Text(Name)]]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name)]]
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 		[
-			SNew(SSlider).IsFocusable(false).Value_Lambda([Get] { return Get(); }).OnValueChanged_Lambda([this, Set = MoveTemp(Set)](float Value) { Set(Value); OnUse.ExecuteIfBound(); })
+			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false).Value_Lambda([Get] { return Get(); }).OnValueChanged_Lambda([this, Set = MoveTemp(Set)](float Value) { Set(Value); OnUse.ExecuteIfBound(); })
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(ValueWide).HAlign(HAlign_Right)[SNew(STextBlock).Font(PanelFont(12)).Text_Lambda([Get] { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Get() * 100))); })]
+			SNew(SBox).WidthOverride(ValueWide).HAlign(HAlign_Right)[SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([Get] { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Get() * 100))); })]
 		];
 }
 
@@ -102,10 +100,10 @@ bool STimePanel::IsRefusing() const { return FPlatformTime::Seconds() < RefusedA
 TSharedRef<SWidget> STimePanel::MoopLevel()
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(PanelFont(12)).Text(LOCTEXT("Moop", "Moop level"))]]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("Moop", "Moop level"))]]
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 		[
-			SNew(SSlider).IsFocusable(false).StepSize(.1f).MouseUsesStep(true).Value_Lambda([this] { return IsRefusing() ? Moop : 0.f; })
+			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false).StepSize(.1f).MouseUsesStep(true).Value_Lambda([this] { return IsRefusing() ? Moop : 0.f; })
 			.OnValueChanged_Lambda([this](float Value)
 			{
 				Moop = FMath::RoundToFloat(Value * 10) / 10;
@@ -118,7 +116,7 @@ TSharedRef<SWidget> STimePanel::MoopLevel()
 		[
 			SNew(SBox).WidthOverride(RefusalWide).HAlign(HAlign_Right)
 			[
-				SNew(STextBlock).Font_Lambda([this] { return PanelFont(12, IsRefusing() ? "Bold" : "Regular"); }).ColorAndOpacity_Lambda([this] { return IsRefusing() ? FSlateColor(FLinearColor(1, .12f, .3f)) : FSlateColor::UseForeground(); })
+				SNew(STextBlock).Font_Lambda([this] { return StageStyle::Font(12, IsRefusing()); }).ColorAndOpacity_Lambda([this] { return IsRefusing() ? FSlateColor(StageStyle::Stop) : FSlateColor::UseForeground(); })
 				.Text_Lambda([this] { return IsRefusing() ? LOCTEXT("Refused", "Invalid value") : LOCTEXT("Clean", "Clean"); })
 			]
 		];
