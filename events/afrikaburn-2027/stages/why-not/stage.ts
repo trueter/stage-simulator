@@ -233,7 +233,7 @@ function build(kit: Kit, s: Sizes): Built {
   neon(0, 'Why Not logo', 170, [['why_not_logo', 'Why Not sign, inner logo: stepped outline', emb], ['why_not_question_marks', 'Why Not sign, inner logo: question marks', markEdge]])
   neon(1, 'Why Not edge', 510, [['why_not_circle_inner', 'Why Not sign, outer edge: inner circle', ringPath(R * .48)], ['why_not_circle_outer', 'Why Not sign, outer edge: outer circle', ringPath(R * .56)], ['why_not_rays', 'Why Not sign, outer edge: rays', rays]])
   // Four channels are kept free in front of the fills: the outline circuit, should the sign be the plain one with two circuits.
-  point('why_not_fills', 'Why Not sign, filled areas', 'Why Not sign', 'fill', V(0, sunY, zs), [0, sunY], 0xffa62b, R * .5, { channels: 4, reserve: 4, note: 'single, 4 channels assumed' })
+  point('why_not_fills', 'Why Not sign, filled areas', 'Why Not sign', 'fill', V(0, sunY, zs), [0, sunY], 0xffa62b, R * .5, { channels: 4, uses: ['red', 'green', 'blue'], reserve: 4, note: 'single, 4 channels assumed' })
 
   // ---- Laser behind the sign, shining out through a small opening in the middle of the logo ----
   const laser = V(0, sunY, zs - .028)

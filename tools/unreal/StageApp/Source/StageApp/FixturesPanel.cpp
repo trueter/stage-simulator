@@ -198,7 +198,7 @@ TSharedRef<SWidget> SFixturesPanel::Chosen(const FMakeButton& Button)
 	Checks->AddSlot()[Button(TAttribute<FText>::CreateLambda([Group = Of(&Stage::Fixture::Group)] { return FText::Format(LOCTEXT("OnlyGroup", "Only {0}"), Group()); }), Alone(LightCheck::Alone::Group), IsAlone(LightCheck::Alone::Group))];
 	Checks->AddSlot()
 	[
-		SNew(SBox).Visibility_Lambda([this] { return Its() && !Its()->bLaser ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		SNew(SBox).Visibility_Lambda([this] { return Its() && Its()->CanChase() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		[
 			Button(Same(LOCTEXT("Chase", "Pixel chase")), [this]
 			{
@@ -219,7 +219,8 @@ TSharedRef<SWidget> SFixturesPanel::Chosen(const FMakeButton& Button)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(6, 0, 0, 0)[Button(Same(LOCTEXT("Clear", "Clear")), [this] { OnChoose.ExecuteIfBound(-1); }, Never)]
 		]
 		+ SVerticalBox::Slot().AutoHeight()[Fact(LOCTEXT("Is", "Is"), Of(&Stage::Fixture::About))]
-		+ SVerticalBox::Slot().AutoHeight()[Fact(LOCTEXT("Channels", "Channels"), Of(&Stage::Fixture::Channels))]
+		+ SVerticalBox::Slot().AutoHeight()[Fact(LOCTEXT("Address", "Address"), Of(&Stage::Fixture::Address))]
+		+ SVerticalBox::Slot().AutoHeight()[Fact(LOCTEXT("Channels", "Channels"), Of(&Stage::Fixture::Uses))]
 		+ SVerticalBox::Slot().AutoHeight()[Fact(LOCTEXT("Group", "Group"), Of(&Stage::Fixture::Group))]
 		+ SVerticalBox::Slot().AutoHeight()[Fact(LOCTEXT("Strip", "Strip"), Of(&Stage::Fixture::Strip))]
 		+ SVerticalBox::Slot().AutoHeight()[Fact(LOCTEXT("Data", "Light data"), [this] { return Show.IsValid() ? Show->DataSays() : FText(); })]

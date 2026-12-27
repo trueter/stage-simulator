@@ -1,7 +1,7 @@
 // The Fixtures panel, for whoever patches the lights: finds a light in the list or in the picture, shows it alone, runs a pixel along it, and shows live light data.
 // All of it lies on top of the show and changes only this page. When it is over, the show is as it was.
 import { Vector3 } from 'three'
-import { aboutLight, channelText, outline, patchKey, pixelAddress, findFixtures } from '@stage/core'
+import { aboutLight, addressText, channelText, outline, patchKey, pixelAddress, findFixtures, usesByChannel } from '@stage/core'
 import type { Fixture, Stage } from '@stage/core'
 import { chased } from '@stage/lights'
 import type { Check } from '@stage/lights'
@@ -50,8 +50,8 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
   function draw() {
     const f = chosen(); scene.mark(f); for (const r of $('rows').querySelectorAll('.row')) r.setAttribute('aria-pressed', String(r.dataset.id === selected)); $('pick').hidden = !f; shown = ''
     $('tag').hidden = !f; if (f) {
-      const b = document.createElement('b'), more = document.createElement('button'); b.textContent = f.label; more.textContent = 'Check this light'; more.onclick = open; $('tag').replaceChildren(b, `${aboutLight(f)}. Suggested address: universe ${f.universe}, channel ${f.address}. `, more)
-      $('pk-name').textContent = f.label; $('pk-facts').innerHTML = ([['Is', aboutLight(f)], ['Channels', channelText(f)], ['Group', f.group], ...(f.run ? [['Strip', f.run]] : [])]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); $('pk-group').textContent = `Only ${f.group}`; $('pk-chase').disabled = f.kind === 'laser'
+      const b = document.createElement('b'), more = document.createElement('button'); b.textContent = f.label; more.textContent = 'Check this light'; more.onclick = open; $('tag').replaceChildren(b, `${aboutLight(f)}. Suggested address: ${addressText(f)}. `, more)
+      $('pk-name').textContent = f.label; $('pk-facts').innerHTML = ([['Is', aboutLight(f)], ['Address', addressText(f)], ...(usesByChannel(f) ? [['Channels', usesByChannel(f)]] : []), ['Group', f.group], ...(f.run ? [['Strip', f.run]] : [])]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); $('pk-group').textContent = `Only ${f.group}`; $('pk-chase').disabled = f.kind === 'laser' || !f.px
     }
     press('pk-one', solo === 'light'); press('pk-group', solo === 'group'); press('pk-chase', chase); $('pk-run').hidden = !chase; pills()
   }

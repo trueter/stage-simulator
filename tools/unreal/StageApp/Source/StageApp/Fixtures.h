@@ -18,11 +18,14 @@ namespace Stage
 
 	struct Fixture
 	{
-		std::string Id, Name, Group, Strip, About, Channels; // Strip: the long one it is a part of, or empty. About and Channels: for people
+		std::string Id, Name, Group, Strip, About, Channels, Address, Uses; // Strip: the long one it is a part of, or empty. The others are for people. Channels: short, Address: as a sentence says it, Uses: which channel does what, or empty
 		bool bLaser = false;
 		int Out = 0;    // its first channel in a frame
-		int Pixels = 1;
+		int Pixels = 1; // 0 for a machine that gives no light
 		std::vector<ChannelsOf> At; // a strip that runs on into the next universe has one entry for each
+
+		/** Whether a pixel can run along it. */
+		bool CanChase() const { return !bLaser && Pixels > 0; }
 	};
 
 	/** Turns what somebody types into words that each say one thing: "u12", "c100", "12.100", a number, or a part of a name. */
@@ -205,7 +208,7 @@ namespace Stage
 
 		void Chase(bool bOn)
 		{
-			bChases = bOn && Its() && !Its()->bLaser;
+			bChases = bOn && Its() && Its()->CanChase();
 			Step = 0;
 			Changes++;
 		}
@@ -305,7 +308,7 @@ namespace Stage
 	private:
 		/** Whether a light is the chosen one, or in the group that shows. */
 		bool Has(int Number) const { return Number == Chosen || (Only == Alone::Group && (*All)[size_t(Number)].Group == (*All)[size_t(Chosen)].Group); }
-		bool Runs(int Number) const { return Has(Number) && !(*All)[size_t(Number)].bLaser; }
+		bool Runs(int Number) const { return Has(Number) && (*All)[size_t(Number)].CanChase(); }
 
 		const std::vector<Fixture>* All = nullptr;
 		int Chosen = -1;
