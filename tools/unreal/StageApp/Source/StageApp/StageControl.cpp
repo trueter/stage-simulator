@@ -778,7 +778,7 @@ void FStageControl::AddInput()
 			for (const Stage::SenderNow& S : U.Senders)
 			{
 				const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
-				One->SetStringField(TEXT("who"), UTF8_TO_TCHAR(S.Who().c_str()));
+				One->SetStringField(TEXT("who"), UTF8_TO_TCHAR(S.Who(U.Senders).c_str()));
 				if (S.Priority >= 0) One->SetNumberField(TEXT("priority"), S.Priority);
 				One->SetField(TEXT("quiet"), Rounded(S.Quiet, 1000));
 				if (S.Rate >= 0) One->SetField(TEXT("rate"), Rounded(S.Rate, 10));
