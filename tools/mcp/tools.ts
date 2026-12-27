@@ -38,9 +38,9 @@ export function colourRuns(st: Built, colours: Colouring[]) {
   return { runs, size, count }
 }
 
-/** The one light that an id or a search means. */
+/** The one light that an id, a whole name or a search means. */
 export function oneLight(st: Built, text: string): Fixture {
-  const found = st.fixtures.filter(f => f.id === text.trim()), all = found.length ? found : lightsFor(st, text)
+  const said = text.trim(), found = [st.fixtures.filter(f => f.id === said), st.fixtures.filter(f => f.label.toLowerCase() === said.toLowerCase()), lightsFor(st, text)], all = found.find(some => some.length) ?? []
   if (all.length !== 1) throw new Error(all.length ? `${all.length} lights fit "${text}", such as ${all.slice(0, 5).map(f => f.id).join(', ')}. Name one by its id.` : `No light fits "${text}". find_lights shows what there is.`)
   return all[0]
 }

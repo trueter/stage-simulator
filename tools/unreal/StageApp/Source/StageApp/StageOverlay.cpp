@@ -144,7 +144,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(20)
 		[
-			SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+			SAssignNew(Notes, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 			[
 				SAssignNew(Note, SBorder).BorderImage(&Panel).Padding(FMargin(14, 9)).Visibility(EVisibility::HitTestInvisible)
@@ -775,11 +775,22 @@ void SStageOverlay::ToggleLog()
 }
 
 // ---- Mouse and trackpad ----
+bool SStageOverlay::IsOnPanel(const FVector2D& Screen) const
+{
+	for (const TSharedPtr<SWidget>& Column : {Notes, Corner})
+	{
+		FChildren* const All = Column->GetChildren();
+		for (int32 I = 0; I < All->Num(); I++)
+			if (const TSharedRef<SWidget> One = All->GetChildAt(I); One->GetVisibility().AreChildrenHitTestVisible() && One->GetTickSpaceGeometry().IsUnderLocation(Screen)) return true;
+	}
+	return false;
+}
+
 FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	Awake();
-	bTaps = !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton;
 	Touched = FVector2D(Event.GetScreenSpacePosition());
+	bTaps = !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
 	bHelp = false;
 	Expected = FKey();
 	Dragging = Event.GetEffectingButton();
@@ -789,7 +800,7 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 FReply SStageOverlay::OnMouseButtonDoubleClick(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	bTaps = false;
-	if (Event.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Handled();
+	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || IsOnPanel(FVector2D(Event.GetScreenSpacePosition()))) return FReply::Handled();
 	if (Show.IsValid()) Show->Check().Choose(-1); // its first click may have chosen one
 	Go(0);
 	return FReply::Handled();

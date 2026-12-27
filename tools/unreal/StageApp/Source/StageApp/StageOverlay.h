@@ -140,6 +140,8 @@ private:
 	TSharedRef<SWidget> Tag();
 	/** The light that shows at a place of the window, or -1. */
 	int32 LightAt(const FGeometry& Geometry, const FVector2D& Screen) const;
+	/** Whether a panel or a button is there. Between its buttons a panel lets the hand through to the stage, for drags, but a click there means the panel. */
+	bool IsOnPanel(const FVector2D& Screen) const;
 	void Go(int32 Number);
 	/** Some views belong to an hour of the night. */
 	void TakeHour(const FStageView& View, bool bAtOnce);
@@ -160,7 +162,7 @@ private:
 	FText Line;
 	FButtonStyle Look, Plain; // of a button, and of a name with a box to tick
 	FSlateBrush Panel;
-	TSharedPtr<SWidget> Note, Corner, Bar, NewsBox, TopRow;
+	TSharedPtr<SWidget> Note, Notes, Corner, Bar, NewsBox, TopRow;
 	TSharedPtr<class SVerticalBox> DemoList;
 	TSharedPtr<class SWrapBox> ViewList, MoreList;
 	TArray<FString> Stars[2]; // in the order of EShelf
