@@ -34,7 +34,7 @@ Each of the two has its own job.
 | Phones and fingers | Yes | No | The app runs on Mac and Windows |
 | Saving the light list, 3D model and mapping files | Setup > Files | No | Anyone with the link can get them from the page |
 | Quality of the picture | Setup > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
-| Help when it opens | Closed. H or the question mark opens it | Open | The page should show the stage first |
+| Help when it opens | Closed. H or the question mark opens it | Open, once [the opening](../tools/unreal/StageApp/README.md#the-opening) is over | The page should show the stage first |
 | Buttons | Tabs and panels beside or below the picture | Buttons on the picture that go away while the mouse rests | A page has to fit on a phone |
 | Show and hide: smaller points | Checkboxes in the panel, under Setup | The same checkboxes in a low, wide bar below the buttons | The page's panel is narrow |
 | Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |

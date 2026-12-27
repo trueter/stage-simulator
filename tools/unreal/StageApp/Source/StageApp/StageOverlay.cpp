@@ -11,6 +11,7 @@
 #include "Misc/Parse.h"
 #include "DynamicRHI.h"
 #include "Engine/Texture2D.h"
+#include "CoreGlobals.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -30,8 +31,10 @@
 #include "StageFire.h"
 #include "StageFlight.h"
 #include "StageMarks.h"
+#include "StageOpening.h"
 #include "StageShow.h"
 #include "StageSky.h"
+#include "StageStart.h"
 #include "StageStar.h"
 #include "StageStyle.h"
 #include "StageUpdate.h"
@@ -77,12 +80,14 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Flight = Args._Flight;
 	Worms = Args._Worms;
 	Fire = Args._Fire;
+	Opening = Args._Opening;
 	Update = Args._Update;
 	Problem = InProblem;
+	Cover = Stage::StartPicture() ? 1 : 0;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = !FParse::Param(FCommandLine::Get(), TEXT("StageTest")) && !FParse::Param(FCommandLine::Get(), TEXT("StageDay")); // it would cover the pictures of a test
 	ViewName = Data->Views.IsEmpty() ? FString() : Data->Views[0].Name;
-	const FString Before = FLastPicked::Read(FLastPicked::View);
+	const FString Before = AStageOpening::ComesAtStart() && AStageOpening::IsFirst() ? FString() : FLastPicked::Read(FLastPicked::View); // the first opening ends in the first view
 	for (const TArray<FStageView>* Some : {&Data->Views, &Data->MoreViews})
 		for (const FStageView& View : *Some)
 			if (View.Name == Before && Camera.IsValid())
@@ -127,6 +132,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 			SNew(SStageMarks, Data->Marker, InCamera, InSky).Clear_Lambda([this] { return Clear; })
 			.Light_Lambda([this]() -> const TArray<FVector>* { const int32 Its = Show.IsValid() ? Show->Check().Light() : -1; return Data->Along.IsValidIndex(Its) ? &Data->Along[Its] : nullptr; })
 			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsChasing(); })
+		]
+		+ SOverlay::Slot()
+		[
+			SNew(SScaleBox).Stretch(EStretch::ScaleToFill).Visibility_Lambda([this] { return Cover > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				SNew(SImage).Image_Lambda([] { return Stage::StartPicture(); }).ColorAndOpacity_Lambda([this] { return FSlateColor(FLinearColor(1, 1, 1, Cover)); })
+			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -382,6 +394,58 @@ void SStageOverlay::ChangeTime(double Hours)
 	Awake();
 	GoOn();
 	if (Hours != 0 && Sky.IsValid()) Sky->SetHour(Sky->Hour() + Hours);
+}
+
+// ---- The opening ----
+void SStageOverlay::WaitForOpening()
+{
+	bHelpAfter = bHelp;
+	bHelp = false;
+}
+
+void SStageOverlay::WatchOpening()
+{
+	const bool bNow = Opening.IsValid() && Opening->IsOn();
+	if (bNow != bOpens)
+	{
+		bOpens = bNow;
+		if (bOpens)
+		{
+			if (Opening->Arrives() && !Data->Views.IsEmpty()) ViewName = Data->Views[0].Name;
+		}
+		else
+		{
+			Awake();
+			bHelp |= bHelpAfter && Opening.IsValid() && Opening->HasSettled();
+			bHelpAfter = false;
+		}
+	}
+	if (bOpens) Idle = HideAfter + .5;
+}
+
+void SStageOverlay::Uncover(float Seconds)
+{
+	static constexpr int32 FirstFrames = 5;   // they take longest
+	static constexpr double LongestWait = 10; // seconds. Whatever is wrong shows then
+	static constexpr float FadesIn = .6f;     // seconds
+	if (There < 0)
+	{
+		Drawn++;
+		Waited += Seconds;
+		const bool bLit = !Show.IsValid() || !Problem.IsEmpty() || Show->Picked() < 0 || Show->IsDrawn() || Show->IsDataArriving();
+		if ((!bLit || Drawn <= FirstFrames) && Waited < LongestWait) return;
+		There = FPlatformTime::Seconds() - GStartTime;
+	}
+	if (Cover > 0) Cover = FMath::Max(0.f, Cover - FMath::Min(Seconds, .1f) / FadesIn);
+	else if (Stage::StartPicture()) Stage::LetGoOfStartPicture(); // a frame later, when nothing draws it any more
+}
+
+bool SStageOverlay::SkipOpening()
+{
+	if (!Opening.IsValid() || !Opening->IsOn()) return false;
+	Opening->End();
+	SkippedAt = FPlatformTime::Seconds();
+	return true;
 }
 
 // ---- Demo flight ----
@@ -670,11 +734,30 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	if (bDebugs && !bDebugged) bHelp = false; // also when an agent opens it
 	bDebugged = bDebugs;
 	Idle = bHelp ? 0 : Idle + Seconds;
+	WatchOpening();
+	Uncover(Seconds);
 	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
 	NewsBox->SetRenderOpacity(Clear);
 	Note->SetRenderOpacity(bGood ? Clear : 1); // stays while something is missing
+	if (const bool bNone = Clear <= 0; bNone != bGone)
+	{
+		bGone = bNone;
+		if (bGone)
+		{
+			CornerWas = Corner->GetVisibility();
+			BarWas = Bar->GetVisibility();
+		}
+		Corner->SetVisibility(bGone ? EVisibility::HitTestInvisible : CornerWas); // nobody can press what does not show, and it does not turn the pointer into a hand
+		Bar->SetVisibility(bGone ? EVisibility::HitTestInvisible : BarWas);
+		AskPointer = 3;
+	}
+	if (AskPointer > 0) // Slate itself asks for the pointer only when the mouse moves. Not at once, because during a tick it does not know what lies under it
+	{
+		AskPointer--;
+		FSlateApplication::Get().OnCursorSet();
+	}
 	Measure(Now);
 	LogShown = FMath::Max(0., LogShown - Seconds);
 	Log();
@@ -783,6 +866,7 @@ bool SStageOverlay::IsOnPanel(const FVector2D& Screen) const
 
 FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
 {
+	if (SkipOpening()) return FReply::Handled().SetUserFocus(AsShared());
 	Awake();
 	Touched = FVector2D(Event.GetScreenSpacePosition());
 	bTaps = !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
@@ -795,6 +879,7 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 FReply SStageOverlay::OnMouseButtonDoubleClick(const FGeometry& Geometry, const FPointerEvent& Event)
 {
 	bTaps = false;
+	if (FPlatformTime::Seconds() - SkippedAt < 1) return FReply::Handled(); // its first click has only ended the opening
 	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || IsOnPanel(FVector2D(Event.GetScreenSpacePosition()))) return FReply::Handled();
 	if (Show.IsValid()) Show->Check().Choose(-1); // its first click may have chosen one
 	Go(0);
@@ -849,6 +934,7 @@ FReply SStageOverlay::OnMouseMove(const FGeometry& Geometry, const FPointerEvent
 
 FReply SStageOverlay::OnMouseWheel(const FGeometry& Geometry, const FPointerEvent& Event)
 {
+	if (SkipOpening()) return FReply::Handled();
 	Awake();
 	bHelp = false;
 	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetWheelDelta()), -5., 5.));
@@ -859,6 +945,7 @@ FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEv
 {
 	// Two fingers that scroll come as a wheel, because this leaves them alone
 	if (Event.GetGestureType() != EGestureEvent::Magnify) return FReply::Unhandled();
+	if (SkipOpening()) return FReply::Handled();
 	Awake();
 	bHelp = false;
 	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetGestureDelta().X) * 10, -5., 5.));
@@ -868,7 +955,7 @@ FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEv
 FCursorReply SStageOverlay::OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const
 {
 	if (Dragging.IsValid()) return FCursorReply::Cursor(EMouseCursor::GrabHandClosed);
-	return FCursorReply::Cursor(Idle > HideAfter ? EMouseCursor::None : EMouseCursor::Default);
+	return FCursorReply::Cursor(bGone ? EMouseCursor::None : EMouseCursor::Default);
 }
 
 // ---- Keys ----
@@ -908,6 +995,7 @@ bool SStageOverlay::PlayWithShift(const FKey& Key, bool bRepeat)
 FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
+	if (SkipOpening() && !Event.IsCommandDown() && !Event.IsControlDown()) return FReply::Handled();
 	if ((Live && Live->IsTyping()) || (Fixtures && Fixtures->IsTyping())) // the field for the tempo takes the digits, and the search everything
 	{
 		if (Key != EKeys::Escape) return FReply::Unhandled();

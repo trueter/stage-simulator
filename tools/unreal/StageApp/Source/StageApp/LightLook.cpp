@@ -97,6 +97,7 @@ void FLightLook::Send(Stage::DemoPlayer& To) const
 	Stage::DemoSpeeds Fast;
 	Now.Level = Get(ELightPart::Bright);
 	Now.Flashes = MostFlashes;
+	Now.Opens = Opens;
 	if (!IsLed())
 	{
 		Now.Spirals = Pattern(ELightPlace::Spirals);

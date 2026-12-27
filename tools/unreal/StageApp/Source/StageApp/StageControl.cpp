@@ -34,6 +34,7 @@
 #include "StageFire.h"
 #include "StageFlight.h"
 #include "StageLaser.h"
+#include "StageOpening.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
 #include "StageSky.h"
@@ -89,8 +90,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Overlay(InOverlay), Plan(InPlan), Update(InUpdate)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Opening(InOpening), Overlay(InOverlay), Plan(InPlan), Update(InUpdate)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -366,6 +367,21 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (bTo) Worms->Seek(Second);
 		DuneStatus(Out);
 		return FString();
+	});
+	On(TEXT("opening"), TEXT("Playing the opening"), [this](const FJsonObject& Ask, FJsonObject&)
+	{
+		if (!Opening.IsValid()) return FString(TEXT("The app has no opening. Its window says why"));
+		bool bPlay = true, bFirst = true;
+		Ask.TryGetBoolField(TEXT("play"), bPlay);
+		Ask.TryGetBoolField(TEXT("arrive"), bFirst);
+		if (!bPlay)
+		{
+			Opening->End();
+			return FString();
+		}
+		ToStage();
+		Overlay->ClearView();
+		return Opening->Play(bFirst);
 	});
 	On(TEXT("fire"), TEXT("Lighting or putting out a fire"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -785,6 +801,8 @@ FString FStageControl::Status(FJsonObject& Out) const
 	LiveStatus(Out);
 	CrowdStatus(Out);
 	AnimalsStatus(Out);
+	if (Overlay->ThereAfter() >= 0) Out.SetNumberField(TEXT("secondsToStart"), FMath::RoundToDouble(Overlay->ThereAfter() * 100) / 100);
+	Out.SetBoolField(TEXT("opening"), Opening.IsValid() && Opening->IsOn());
 	FlightStatus(Out);
 	DuneStatus(Out);
 	FireStatus(Out);

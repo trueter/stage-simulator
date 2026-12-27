@@ -20,6 +20,8 @@ h1{margin:0;font-size:18px;line-height:1.1}
 /* While it loads: a picture of the stage in the dark. The lights come up with the progress, and the real stage takes its place. */
 #poster{position:absolute;inset:0;pointer-events:none;background:var(--ground)}#poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:calc(.4 + .6*var(--done,0));transition:opacity .6s linear}
 #poster.gone{opacity:0;transition:opacity .9s}
+/* While the stage opens, nothing lies on the picture */
+#view>:is(header,#corner,#low){transition:opacity .8s}.opening #view>:is(header,#corner,#low){opacity:0}.opening #view>:is(header,#corner,#low) *{pointer-events:none}
 #wait{position:absolute;left:16px;right:16px;bottom:18px;display:grid;gap:8px;pointer-events:none;font-size:15px;font-weight:700;text-shadow:0 1px 6px #000a}
 #bar{height:4px;border-radius:2px;background:#ffeadb40;overflow:hidden}#bar i{display:block;height:100%;border-radius:2px;background:var(--on);transform-origin:0 0;transform:scaleX(var(--done,0));transition:transform .5s ease-out;animation:arrive 6s cubic-bezier(.1,.7,.3,1) backwards}
 @keyframes arrive{from{transform:scaleX(0)}to{transform:scaleX(.3)}}#wait.here #bar i{animation:none}

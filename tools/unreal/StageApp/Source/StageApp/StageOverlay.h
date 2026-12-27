@@ -12,6 +12,7 @@ class AStageCamera;
 class AStageFire;
 class FStageUpdate;
 class AStageFlight;
+class AStageOpening;
 class AStageWorms;
 class AStageLaser;
 class AStageCrowd;
@@ -25,7 +26,7 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Opening(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 		SLATE_ARGUMENT(AStageTent*, Tent)
 		SLATE_ARGUMENT(AStageCrowd*, Crowd)
@@ -33,6 +34,7 @@ public:
 		SLATE_ARGUMENT(AStageFlight*, Flight)
 		SLATE_ARGUMENT(AStageWorms*, Worms)
 		SLATE_ARGUMENT(AStageFire*, Fire)
+		SLATE_ARGUMENT(AStageOpening*, Opening)
 		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
 	SLATE_END_ARGS()
 
@@ -71,6 +73,10 @@ public:
 	void Star(EShelf Shelf, const FString& Name, bool bIt);
 	/** Turns the camera towards the light that is chosen. */
 	void LookAtLight();
+	/** The app begins with the opening, and the help waits until that is over. */
+	void WaitForOpening();
+	/** After how many seconds since the start the stage was there. Less than 0: it is not yet. */
+	double ThereAfter() const { return There; }
 	/** Lets agents in, or out again. */
 	TFunction<void()> OnControl;
 	/** Shows the buttons, which go when nobody touches anything for a while. */
@@ -146,6 +152,11 @@ private:
 	/** Some views belong to an hour of the night. */
 	void TakeHour(const FStageView& View, bool bAtOnce);
 	void Steer();
+	/** While the stage opens: nothing lies on the picture, and what comes from the hand only ends it. */
+	void WatchOpening();
+	/** Takes the picture away that has filled the window since the start, once the stage has been drawn behind it. */
+	void Uncover(float Seconds);
+	bool SkipOpening();
 	bool PlayWithShift(const FKey& Key, bool bRepeat);
 	void Measure(double Now);
 	void Log();
@@ -157,6 +168,12 @@ private:
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;
+	TWeakObjectPtr<AStageOpening> Opening;
+	EVisibility CornerWas, BarWas; // before the buttons faded
+	double SkippedAt = -1, There = -1, Waited = 0; // seconds
+	float Cover = 0; // how much of the start picture shows
+	int32 Drawn = 0; // frames, up to the first few
+	bool bOpens = false, bHelpAfter = false;
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
 	FText Line;
@@ -180,6 +197,8 @@ private:
 	uint32 PicksAtStart = 0; // of light demos: if it is still the same, nobody has picked one yet
 	double LogShown = 0; // seconds that the place of a finished log still shows
 	double Idle = 0, Asked = 1;
+	bool bGone = false; // the buttons have faded, and the pointer with them
+	int32 AskPointer = 0; // frames for which Slate is asked to look again which pointer it has to show
 	float Clear = 1; // how much of the buttons shows
 	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
 	FSlateBrush Card;
