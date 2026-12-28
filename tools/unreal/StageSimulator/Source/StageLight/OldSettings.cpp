@@ -28,8 +28,9 @@ void Stage::TakeOldSettings()
 		IFileManager::Get().MakeDirectory(*FPaths::GetPath(Plan), true);
 		IFileManager::Get().Copy(*Plan, *OldPlan);
 	}
-	const FString Old = OldPlace(GGameUserSettingsIni); // the size of the window, and what LastPicked keeps
-	if (!IsToTake(GGameUserSettingsIni, Old)) return;
+	const FString Mine = FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"), nullptr, *FPaths::GeneratedConfigDir()); // GGameUserSettingsIni is only a name, not a path
+	const FString Old = OldPlace(Mine); // the size of the window, and what LastPicked keeps
+	if (!IsToTake(Mine, Old)) return;
 	GConfig->LoadFile(Old);
 	TArray<FString> Sections;
 	GConfig->GetSectionNames(Old, Sections);
