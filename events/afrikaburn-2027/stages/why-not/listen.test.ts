@@ -40,9 +40,9 @@ test('a song that is known beforehand leads the lights: beat, chapters, drops, a
   listener.press('level', 0, 302); listener.play(113, 303); live.step(303); assert.equal(live.now.level, 0, 'what a hand picks stays'); listener.press('follow', 1, 304); assert.equal(live.now.moment, 0)
 })
 
-test('a refrain that comes back begins a chapter and has the same look again', () => {
-  const { live, notes, listener } = setUp(), rate = 24_000, sound = popSong(rate, 120, [['verse', 8], ['refrain', 8], ['verse', 8], ['refrain', 8], ['bridge', 8], ['refrain', 8]]), shows: { at: number; what: string; look: string }[] = []; listener.begin('a song', 0)
-  for (let i = 0; i + 1200 <= sound.length; i += 1200) { const at = (i + 1200) / rate, before = notes.length; listener.feed(sound.subarray(i, i + 1200), rate, at); live.step(at); for (const n of notes.slice(before)) if (/part/.test(n.what)) shows.push({ at, what: n.what, look: live.now.program }) }
-  const words = JSON.stringify(shows), back = shows.filter(s => /is back$/.test(s.what)); assert.equal(back.length, 3, words); assert.equal(back[1].look, back[2].look, words); assert.notEqual(back[0].look, back[1].look, words)
+test('a verse and a refrain that come back begin a chapter and have their look and colours again', () => {
+  const { live, notes, listener } = setUp(), rate = 24_000, sound = popSong(rate, 120, [['verse', 8], ['refrain', 8], ['verse', 8], ['refrain', 8], ['bridge', 4]]), shows: { at: number; what: string; look: string; colours: string }[] = []; listener.begin('a song', 0)
+  for (let i = 0; i + 1200 <= sound.length; i += 1200) { const at = (i + 1200) / rate, before = notes.length; listener.feed(sound.subarray(i, i + 1200), rate, at); live.step(at); for (const n of notes.slice(before)) if (/part|plays/.test(n.what)) shows.push({ at, what: n.what, look: live.now.program, colours: String(live.now.colours) }) }
+  const words = JSON.stringify(shows), back = shows.filter(s => /is back$/.test(s.what)); assert.equal(back.length, 2, words); for (const [i, its] of back.entries()) { assert.equal(its.look, shows[i].look, words); assert.equal(its.colours, shows[i].colours, words) } assert.notEqual(back[0].colours, back[1].colours, words)
   for (let i = 1; i < shows.length; i++) { assert.notEqual(shows[i].look, shows[i - 1].look, `another part looks different: ${words}`); assert.ok(shows[i].at - shows[i - 1].at > 4, `no two changes at once: ${words}`) }
 })

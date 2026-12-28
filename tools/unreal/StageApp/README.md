@@ -375,7 +375,7 @@ Live, as on the page, with the same levels, looks, colours, accents and moments,
 
 ### Listening to music
 
-Autopilot listens, as on the page: it finds the tempo and the chapters of a song (rest, groove, lift, peak and break), knows a part of the song again that comes back, such as the refrain, and gives it the same look, builds up and drops by itself, and bass, middle and treble each move their own lights. A level, look or moment that somebody picks holds until the next part of the song.
+Autopilot listens, as on the page: it finds the tempo and the chapters of a song (rest, groove, lift, peak and break), knows a part of the song again that comes back, such as the refrain, and gives it the same look and colours, builds up and drops by itself, and bass, middle and treble each move their own lights. A level, look or moment that somebody picks holds until the next part of the song.
 
 - **This computer** is what all its programs play: Spotify, a browser, a DJ program. On a Mac this needs macOS 14.2 or later, and macOS asks once.
 - **Microphone** is the one that the computer uses now. Both systems let people forbid it, and the panel then says where to change that.
