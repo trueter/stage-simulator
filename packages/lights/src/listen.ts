@@ -19,13 +19,16 @@ export interface Note { who: 'music' | 'hand'; what: string; sign: string }
 /** What music programs agree on over Ableton Link. programs: how many there are. beat: beats since a bar began, or null while only the tempo is known. */
 export interface LinkSays { programs: number; bpm: number; beat: number | null }
 
-/** note(): something for the list. kick(): the bass drum, which comes too often for the list. */
-export function createListener(plan: LivePlan, live: ReturnType<typeof createLivePlay>, note: (n: Note) => void, kick: () => void) {
+/** note(): something for the list. hit(): the bass drum or another hard low note, which come too often for the list. between: it lies between two beats of the lights, as a bass note often does. */
+export function createListener(plan: LivePlan, live: ReturnType<typeof createLivePlay>, note: (n: Note) => void, hit: (between: boolean) => void) {
   let ear: Ear | null = null, chapters: Chapters = createChapters(), building = false, spectrum: ReturnType<typeof createSpectrum> | null = null, rateNow = 0, heard: Heard | null = null, on = false, mic = false, since = 0, nothing = true, happened: [HeardWhat, string][] = []
+  /** The look that each part of the song had, by chapter, so that a refrain looks like the one before. */
+  let looks = new Map<string, number>(), part = 0
+  const remember = (name: string) => { if (live.now.follows && !live.now.safe) looks.set(`${part} ${name}`, live.now.look) }
   /** What the stage calls a chapter. */
   const nameOf = (s: Signal) => s.moment === undefined ? plan.levels[Math.min(s.level ?? 0, plan.levels.length - 1)].name : plan.moments[s.moment].name
   /** The level, build and drop of the ear are only its first thoughts: the chapters say what comes of them. */
-  function tell(what: HeardWhat, words: string) { if (song && what === 'tempo') return; if (what === 'kick') kick(); else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
+  function tell(what: HeardWhat, words: string) { if (song && what === 'tempo') return; if (what === 'kick') { const off = live.now.beat % 1; hit(live.now.known && off > .25 && off < .75) } else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
   const own = (words: string) => `${words}${!live.now.follows || live.now.safe ? '. Not followed, a hand has picked' : ''}`
   let wants = false, link: LinkSays | null = null, linkAt = 0, wantedAt = 0, noted = 0, notedAt = -Infinity, bar = 0 /* beats that somebody has moved the beginning of the bar by */
   /** Where the bar of Link is at this second, as far as Link knows. */
@@ -38,7 +41,7 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
   const barsOf = (n: number) => `${n} bar${n === 1 ? '' : 's'}`
   return {
     /** Sound will come from here now. The music picks the level from now on, and the look changes by itself. name: where the sound comes from, in words. microphone: whether it can be moved closer. */
-    begin(name: string, at: number, microphone = false) { on = true; mic = microphone; ear = spectrum = heard = song = null; planned = []; chapters = createChapters(); building = false; live.follow(true, at, signalOf('Rest')); if (!live.now.auto) live.press('auto', 1, at); note({ who: 'music', what: `Listening to ${name}`, sign: '' }) },
+    begin(name: string, at: number, microphone = false) { on = true; mic = microphone; ear = spectrum = heard = song = null; planned = []; chapters = createChapters(); looks = new Map(); part = 0; building = false; live.follow(true, at, signalOf('Rest')); if (!live.now.auto) live.press('auto', 1, at); note({ who: 'music', what: `Listening to ${name}`, sign: '' }) },
     /** No sound comes any more. The lights go on with the beat as it was. */
     end() { on = false; ear = spectrum = heard = song = null; planned = [] },
     /** The song that plays now is known, beats and parts. Call it after begin(), and then play() again and again. by: who knows it. Says whether that leads the lights from now on. */
@@ -69,7 +72,10 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
         const h = ear!.hear(look), { bpm, beat, phase, sound, drop } = h.signal, all = happened; happened = []; heard = h.heard; for (const [what, words] of all) tell(what, words)
         live.hear(link || song ? { sound } : { bpm, beat, phase, sound }, look.at) // Link and a known song know the beat, the ear only guesses it
         if (song) return // its parts are known too
-        const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { live.nextPart(); const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); live.hear(next.drop ? { drop: true } : { ...s, build: false }, look.at) }
+        const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { live.nextPart(); const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); if (chapters.now === 'Rest') looks = new Map(); part = chapters.part
+          const had = next.known ? looks.get(`${part} ${next.chapter}`) : undefined, its = had === live.now.look && s.level === live.now.level ? undefined : had // the one that shows already would hide the change
+          live.hear(next.drop ? { drop: true } : { ...s, build: false, again: next.again, part: next.part, ...its !== undefined && { look: its } }, look.at); remember(next.chapter)
+        } else if (chapters.part !== part) { part = chapters.part; remember(chapters.now) }
         const builds = heard.building && chapters.now === 'Break'; if (builds !== building) { building = builds; note({ who: 'music', what: own(builds ? 'Build: the rest rises without the bass' : 'Build called off: it falls again'), sign: builds ? 'Build' : '' }); live.hear({ build: builds }, look.at) }
       })
     },
