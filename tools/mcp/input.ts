@@ -57,3 +57,13 @@ export function recordingSays(csv: string, most = 12) {
     }),
   }
 }
+
+/** The same for reading: the wanted universes one by one, or without any the 8 with the most trouble, and the others added up for each sender. */
+export function recordingInShort({ packets, universes }: ReturnType<typeof recordingSays>, wanted: number[] = []) {
+  const wrong = (u: typeof universes[number]) => u.missing + u.twice + u.late, close = new Set(wanted.length ? universes.filter(u => wanted.includes(u.universe)) : universes.toSorted((a, b) => wrong(b) - wrong(a)).slice(0, 8)), rest = Map.groupBy(universes.filter(u => !close.has(u)), u => u.sender)
+  const sum = (all: typeof universes, what: 'shown' | 'missing' | 'twice' | 'late') => all.reduce((n, u) => n + u[what], 0), most = (all: typeof universes, what: 'latestMs' | 'longestGapMs') => Math.max(...all.map(u => u[what]))
+  return {
+    packets, universes: universes.filter(u => close.has(u)),
+    ...(rest.size ? { others: [...rest].map(([sender, all]) => ({ sender, universes: rangeText([...new Set(all.map(u => u.universe))]), shown: sum(all, 'shown'), missing: sum(all, 'missing'), twice: sum(all, 'twice'), late: sum(all, 'late'), latestMs: most(all, 'latestMs'), longestGapMs: most(all, 'longestGapMs') })) } : {}),
+  }
+}

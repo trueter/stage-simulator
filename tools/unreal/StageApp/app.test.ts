@@ -138,8 +138,8 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
   const [first1, at1] = runs[0], step = async (what: string, number: number, value: number, wanted: number, sender?: string) => {
     for (const port of [ports.sacn, bridge.sacn]) out.send(sacn(first1, number & 255, Buffer.alloc(512, value), sender), port, `239.255.${first1 >> 8}.${first1 & 255}`)
     const [run] = runs.filter(r => r[0] === first1 && r[1] === at1), shown = (frame: string) => Buffer.from(frame.split(' ')[0], 'hex')[run[3]], since = performance.now()
-    // Always a moment, so that a packet that must not count has time to do harm. Longer only if a busy computer has not shown the wanted light yet
-    do await new Promise(r => setTimeout(r, 80)); while (performance.now() - since < 5000 && (shown(newest) !== wanted || shown(theirs) !== wanted))
+    do await new Promise(r => setTimeout(r, 80)); while ((shown(newest) !== wanted || shown(theirs) !== wanted) && performance.now() - since < 5000) // a busy computer may need longer. What has to be left out has 80 ms to show up wrongly
+    assert.equal(app.exitCode, null, `the program of the app has ended before: ${what}`)
     for (const [name, frame] of [['app', newest], ['bridge', theirs]]) assert.equal(shown(frame), wanted, `${name}: ${what}`)
   }
   await step('a first packet', 250, 10, 10, 'another sender..'); await step('a newer one', 255, 20, 20, 'another sender..'); await step('the late copy', 250, 10, 20, 'another sender..')

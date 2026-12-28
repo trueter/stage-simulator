@@ -138,10 +138,10 @@ public:
 	/** The light data that comes in, in numbers. */
 	Stage::Status Incoming() const { return Receiver ? Receiver->Now() : Stage::Status(); }
 	bool IsDataArriving() const;
-	/** Whoever receives it, for the view and the tools that look closer. Null before the stage is there. */
-	Stage::Receiver* Input() const { return Receiver.Get(); }
 	/** Light data from outside is what shows, also while the sender is quiet. */
 	bool IsFromOutside() const { return bLive; }
+	/** Whoever receives it, for the view and the tools that look closer. Null before the stage is there. */
+	Stage::Receiver* Input() const { return Receiver.Get(); }
 
 	/** For the log: the milliseconds that new light took since the call before, and where it comes from. */
 	double TakeLightMs();
@@ -176,7 +176,8 @@ private:
 	Stage::Tent Video;
 	Stage::LiveNow Playing;
 	Stage::Heard Hears;
-	Stage::SoundFrom Source = Stage::SoundFrom::Nothing;
+	Stage::SoundFrom Source = Stage::SoundFrom::Nothing, Kept = Stage::SoundFrom::Nothing; // Kept: what the autopilot goes on with after MadMapper
+	bool bKeptLink = false;
 	FText SoundTrouble;
 	TArray<FHappened> Happened;
 	TArray<FChapter> Story;

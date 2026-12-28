@@ -12,7 +12,7 @@ import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { lightList } from '../bridge/light-list.ts'
 import { runsOf } from '../unreal/StageApp/app.ts'
-import { inputSays, lightOf, recordingSays } from './input.ts'
+import { inputSays, lightOf, recordingInShort, recordingSays } from './input.ts'
 import { colourRuns, distance, lightsFor, oneLight, sizes, slowFrames, timeOf } from './tools.ts'
 
 const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
@@ -151,4 +151,10 @@ test('the door of the app opens only with the token', { skip: !compiler && 'need
   const elsewhere = Object.values(os.networkInterfaces()).flat().find(a => a?.family === 'IPv4' && !a.internal)?.address
   if (elsewhere) await assert.rejects(new Promise((done, fail) => { net.connect(port, elsewhere, () => done(0)).on('error', fail) }), /ECONNREFUSED/)
   await talk(`${token}\nend\n`).catch(() => ''); assert.equal((await ended)[0], 0); assert.ok(!fs.existsSync(file), 'control.json is still there')
+})
+
+test('a recording of a whole stage stays short', () => {
+  const rows = Array.from({ length: 62 }, (_, i) => i + 1).flatMap(u => [`0,${u},1,new,1,0,0,512,"MAD",`, `25,${u},2,new,1,0,0,512,"MAD",`, ...(u === 40 ? [`30,${u},1,twice,0,30,0,512,"MAD",`] : [])]), all = recordingSays(['head', ...rows].join('\n'))
+  const one = recordingInShort(all, [2]); assert.deepEqual(one.universes.map(u => u.universe), [2]); assert.equal(one.others![0].universes, '1 and 3 to 62'); assert.equal(one.others![0].twice, 1); assert.equal(one.others![0].shown, 122); assert.equal(one.packets, 125)
+  const none = recordingInShort(all); assert.equal(none.universes.length, 8); assert.ok(none.universes.some(u => u.universe === 40), 'the one with trouble'); assert.equal(recordingInShort(recordingSays(['head', rows[0]].join('\n'))).others, undefined)
 })
