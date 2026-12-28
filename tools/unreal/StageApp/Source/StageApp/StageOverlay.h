@@ -96,8 +96,12 @@ public:
 	void Star(EShelf Shelf, const FString& Name, bool bIt);
 	/** Turns the camera towards the light that is chosen. */
 	void LookAtLight();
-	/** The app begins with the opening, and the help waits until that is over. */
+	/** The app begins with the opening, and the guide waits until that is over. */
 	void WaitForOpening();
+	/** At the start of the app: the guide comes once, after the opening if that plays. */
+	void Greet();
+	void ShowGuide(int32 Step = 0);
+	class SStageGuide& Guiding() const { return *Guide; }
 	/** After how many seconds since the start the stage was there. Less than 0: it is not yet. */
 	double ThereAfter() const { return There; }
 	/** Lets agents in, or out again. */
@@ -106,6 +110,8 @@ public:
 	TFunction<bool()> HasAgents;
 	/** How much room the box about them takes at the bottom left. */
 	TFunction<float()> AgentsHigh;
+	/** Where the box about agents begins, up from the lower edge of the window, or 0 while it is not there. */
+	float AgentsTop() const;
 	/** Turns developer mode on or off, see DevBar.h. */
 	void BeDeveloper(bool bIt);
 	/** As if the app had never been opened on this computer: forgets all it remembers and arrives from the plain. The sizes of plan mode stay. */
@@ -217,7 +223,10 @@ private:
 	double SkippedAt = -1, There = -1, Waited = 0; // seconds
 	float Cover = 0; // how much of the start picture shows
 	int32 Drawn = 0; // frames, up to the first few
-	bool bOpens = false, bHelpAfter = false;
+	bool bOpens = false, bGuideAfter = false;
+	TSharedPtr<class SStageGuide> Guide;
+	TSharedPtr<SWidget> HelpBox;
+	TSharedPtr<SWidget> ModesRow, HelpSign, ViewsRow; // where the guide points
 	TSharedPtr<FStageUpdate> Update;
 	FString Problem;
 	AStageShow::FState StateNow;

@@ -31,6 +31,8 @@ public:
 	bool IsTyping() const;
 	/** Where the laser is, to scroll there. */
 	const TSharedPtr<SWidget>& LaserPart() const { return Laser; }
+	/** The row of the four who can run the lights, for the guide. */
+	const TSharedPtr<SWidget>& WhoPart() const { return WhoRow; }
 
 private:
 	TSharedRef<SWidget> Demo(const FArguments& Args);
@@ -40,5 +42,5 @@ private:
 	TWeakObjectPtr<AStageShow> Show;
 	FStageUi Ui;
 	TSharedPtr<class SLivePanel> Live;
-	TSharedPtr<SWidget> Laser;
+	TSharedPtr<SWidget> Laser, WhoRow;
 };
