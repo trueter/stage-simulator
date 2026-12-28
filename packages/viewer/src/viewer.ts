@@ -1,7 +1,7 @@
 // The page: panels, views, the demo and the files, for any stage of any event.
 import type { Quaternion } from 'three'
 import { MathUtils, Vector3 } from 'three'
-import { clock, createFlight, createSky, defaults, exportFiles, outline, partGroups, wordsOf } from '@stage/core'
+import { clock, createFlight, createSky, defaults, exportFiles, outline, partGroups, patchKey, wordsOf } from '@stage/core'
 import type { EventDefinition, Fixture, View } from '@stage/core'
 import { ALL_IN_TURN, byName, EVENING, FLASHES, inTurn, LASER_COLORS, LASER_PATTERNS, PATTERN_MODES, SIGN_AUTO, SIGN_MODES, TURN, turnAt } from '@stage/lights'
 import { createScene, laserDefaults, QUALITIES, turnOf } from '@stage/renderer'
@@ -10,6 +10,7 @@ import { drawingPage } from './drawing.ts'
 import type { Extra, MakeExtra } from './extras.ts'
 import { developer } from './dev.ts'
 import { fixturesPanel } from './fixtures.ts'
+import { inputView } from './input-view.ts'
 import { fullScreen } from './full.ts'
 import { TAP, watchGrip } from './grip.ts'
 import { actionOf, helpRows, isTyping, watchTabs } from './keys.ts'
@@ -185,7 +186,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   }
   /** Opens a panel of Stage, whatever the mode was. */
   function tab(id: string) { if (mode !== 'stage' || planning()) { last = id; setMode('stage') } else if (open !== id) panel(id) }
-  const markMode = (m: Mode) => { mode = m; document.body.dataset.mode = m; for (const b of document.querySelectorAll<HTMLElement>('.modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m)); if (m !== 'dmx') $('hears').hidden = !$('v-debug').checked; else $('hears').hidden = true }
+  const markMode = (m: Mode) => { mode = m; document.body.dataset.mode = m; for (const b of document.querySelectorAll<HTMLElement>('.modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m)); if (m !== 'dmx') $('hears').hidden = !$('v-debug').checked; else $('hears').hidden = true; inputUi() }
   /** Stage, Planning or DMX. Planning is the drawing, if the stage has one, and otherwise the sizes. */
   function setMode(m: Mode, sizes = false) {
     goOn(); help(false); if (m === 'plan' && drawing && !sizes) { if (!planning()) void toPlan(); return } const drawn = planning(); markMode(m); if (drawn) location.hash = m === 'plan' ? 'sizes' : m; else if (location.hash) history.replaceState(null, '', `#${m === 'plan' ? 'sizes' : m}`); if (open !== panelOf(m)) panel(panelOf(m))
@@ -286,7 +287,11 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   })
 
   // ---- Fixtures and live light data ----
-  const fixtures = fixturesPanel({ $, scene, event: event.id, stage: def.id, storage, takeCamera: release, open: () => { setMode('dmx') }, changed: () => dataUi() })
+  const fixtures = fixturesPanel({ $, scene, event: event.id, stage: def.id, storage, takeCamera: release, open: () => { setMode('dmx') }, picked: () => inputUi(), changed: () => { dataUi(); inputUi() } })
+  /** The data that arrives, in DMX: over the picture where there is room, otherwise below the list of lights. The page listens only while it can be seen. */
+  const incoming = inputView({ box: $('input'), lights: () => scene.stage?.fixtures ?? [], key: () => patchKey(scene.stage), chosen: () => fixtures.selected, choose: id => fixtures.select(id) })
+  function inputUi() { $('input').hidden = !$('in-on').checked; if (roomy.matches) document.querySelector('header')!.append($('input')); else $('input-here').append($('input')); if (!scene.stage) return; const seen = mode === 'dmx' && $('in-on').checked && fixtures.live.state !== 'off'; incoming.listen(seen ? fixtures.live.port : null); incoming.draw() }
+  $('in-on').onchange = inputUi; roomy.addEventListener('change', inputUi)
 
   // ---- Pause ----
   /** The whole scene stands still, in grey, and the graphics chip has nothing to do. Whatever changes the picture goes on again. */
