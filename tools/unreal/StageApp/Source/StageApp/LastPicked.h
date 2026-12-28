@@ -17,6 +17,8 @@ public:
 	static constexpr const TCHAR* HiddenParts = TEXT("HiddenParts");
 	static constexpr const TCHAR* FireOut = TEXT("FireOut");
 	static constexpr const TCHAR* Developer = TEXT("Developer");
+	/** Whether somebody has seen the guide, see StageGuide.h. */
+	static constexpr const TCHAR* Guided = TEXT("Guided");
 
 	/** Empty if nobody has picked anything, and in a test, which always begins the same way. */
 	static FString Read(const TCHAR* What);

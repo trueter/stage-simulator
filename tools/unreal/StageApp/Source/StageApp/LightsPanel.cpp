@@ -27,7 +27,7 @@ void SLightsPanel::Construct(const FArguments& Args, AStageShow* InShow)
 	[
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Who", "Who runs the lights"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[Ui.Group(Who)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[SAssignNew(WhoRow, SBox)[Ui.Group(Who)]]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(PlaysLive, SAssignNew(Live, SLivePanel, InShow).Ui(Ui))]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When([this] { return Runs(int32(Runner::Demo)); }, Demo(Args))]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When([this] { return Runs(int32(Runner::MadMapper)); }, MadMapper(Args))]

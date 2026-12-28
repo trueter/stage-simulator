@@ -15,6 +15,7 @@ import { TAP, watchGrip } from './grip.ts'
 import { actionOf, helpRows, isTyping, watchTabs } from './keys.ts'
 import { createRunner, MODES } from './modes.ts'
 import type { Mode, Runner } from './modes.ts'
+import { createGuide } from './guide.ts'
 import { createOpening } from './opening.ts'
 import { esc, page } from './page.ts'
 import { playLive } from './play-live.ts'
@@ -294,9 +295,17 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   const goOn = () => { pauseScene(false) }
   $('still').onclick = goOn; for (const type of ['click', 'input']) document.addEventListener(type, e => { if (still && (e.target as Element).closest?.('section,#plays,#transport,#seekwrap,#follow,#tag')) goOn() }, true)
 
+  // ---- The guide ----
+  const GUIDE = `${event.id}/${def.id}/guide`, guide = createGuide({
+    $, storage, key: GUIDE, seen: () => ({ eye: cam.position.toArray(), look: ctl.target.toArray(), mode: planning() ? 'plan' : mode, runner: runner.now }),
+    hidden: at => (at !== 2 && received() !== null) || document.body.classList.contains('loading') || planning() || still || !!opening?.on || !!playback?.on || !$('help').hidden || full.on,
+    prepare: at => { if (mode !== 'stage' || planning()) setMode('stage'); if (at === 2) tab('p-lights') },
+  }), showGuide = () => { goOn(); play(false); help(false); guide.start() }
+  $('h-guide').onclick = $('d-guide').onclick = showGuide
+
   // ---- Developer mode ----
   const dev = developer({
-    $, storage, open: opening && (arrive => { goOn(); play(false); help(false); openStage(arrive) }), forgets: [`${event.id}/${def.id}/choices`, OPENED, FLASH, GFX],
+    $, storage, open: opening && (arrive => { goOn(); play(false); help(false); openStage(arrive) }), forgets: [`${event.id}/${def.id}/choices`, OPENED, FLASH, GFX, GUIDE],
     changed: on => { if (!on && $('v-debug').checked) live?.toggleDebug() }, about: () => `${event.title}, ${def.id}, sharpness ${scene.sharpness}`,
   }); if (!live) $('v-debug').closest('label').hidden = true
 
@@ -312,7 +321,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); document.querySelectorAll('.modes kbd').forEach((k, i) => { k.textContent = `${mac ? '⌥' : 'Alt '}${i % MODES.length + 1}` }); $('help').onclick = () => help(false)
     for (const type of ['pointerdown', 'wheel']) gl.domElement.addEventListener(type, () => help(false), { passive: true })
     let mouse = false; $('view').addEventListener('pointerdown', (e: PointerEvent) => { mouse = e.pointerType === 'mouse' }, true); $('view').addEventListener('dblclick', (e: MouseEvent) => { if (mouse && e.target === gl.domElement) { fixtures.select(null); pickView(home) } })
-    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (!$('help').hidden) { help(false); e.stopPropagation() } else if (mode !== 'stage' && !planning() && !full.on) setMode('stage') }) // before the page leaves full screen
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (!$('help').hidden) { help(false); e.stopPropagation() } else if (guide.on && !planning() && !full.on) guide.end(); else if (mode !== 'stage' && !planning() && !full.on) setMode('stage') }) // before the page leaves full screen
     addEventListener('keydown', e => {
       const a = e.defaultPrevented ? null : actionOf(e, playing()); if (a?.do === 'mode') { e.preventDefault(); if (!e.repeat && (MODES[a.n].id !== mode || planning() !== (mode === 'plan'))) setMode(MODES[a.n].id); return }
       if (!a || planning() || isTyping(e) || own(e)) return
@@ -383,7 +392,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     setHour(scene.hour); sizeInputs(); laserUi(); markMode(mode); document.body.dataset.who = runner.now; panel(last); setGraphics(QUALITIES.find(q => q === read<{ name: string }>(storage, GFX).name) ?? 'Auto'); fit(); if (calm) { $('speed').value = 0; $('speed').dispatchEvent(new Event('input')) }
     for (const n of prefs.hidden()) scene.hide(n, true)
     const mine = prefs.last('views'), arrives = !!opening && !calm && !read<{ arrived: boolean }>(storage, OPENED).arrived; if (mine && !arrives) pickView(mine, setHour, false); else go(first); { const last = prefs.last('programs'); inOrder = last === ALL_IN_TURN; if (last && !inOrder) setProgram(byName(programs, last), true); markProgram() } groups(); up = true; playUi(); keys(); place() // what was picked last time
-    openStage(arrives)
+    openStage(arrives); if (received() === null && !location.hash) guide.first()
     progress(1); await pause(); frame(0, 0); await pause() // the first frame takes longest, so it is drawn behind the picture
     $('wait').remove(); for (const e of document.querySelectorAll<HTMLElement>('[inert]')) e.inert = false; document.body.classList.remove('loading')
     then = performance.now(); gl.setAnimationLoop(n => { const { fps } = scene.quality; if (!planning() && !still && (!fps || n - then > 1000 / fps - 4)) frame(n) })
@@ -391,6 +400,6 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     void scene.compile(scene.scene) // what is not in sight yet, so that it does not make the picture stutter later
   }
   // For the browser's console, and for tests
-  Object.assign(window, { stage: { scene, extras, ctl, sign, signUi, frame, setPetals, PATTERN_MODES, govern: scene.govern, pixels: () => ({ leds: scene.pixels.length, room: scene.room }), sharp: () => scene.sharpness, gl, cam, LONG: flight?.long, go, tab, panel, setMode, runner, setHour, setProgram, byName: (n: string) => byName(programs, n), play, playback, prefs, fixtures, pictures, setGraphics, flight, full, opening, openStage, LASER, laserUi, zipAll, programs, live, stop: () => gl.setAnimationLoop(null), info: () => { gl.info.autoReset = false; gl.info.reset(); frame(performance.now(), .01); gl.info.autoReset = true; return { calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: scene.sharpness } } } })
+  Object.assign(window, { stage: { scene, extras, ctl, sign, signUi, frame, setPetals, PATTERN_MODES, govern: scene.govern, pixels: () => ({ leds: scene.pixels.length, room: scene.room }), sharp: () => scene.sharpness, gl, cam, LONG: flight?.long, go, tab, panel, setMode, runner, setHour, setProgram, byName: (n: string) => byName(programs, n), play, playback, prefs, fixtures, pictures, setGraphics, flight, full, opening, openStage, guide, LASER, laserUi, zipAll, programs, live, stop: () => gl.setAnimationLoop(null), info: () => { gl.info.autoReset = false; gl.info.reset(); frame(performance.now(), .01); gl.info.autoReset = true; return { calls: gl.info.render.calls, tris: gl.info.render.triangles, dpr: scene.sharpness } } } })
   await start()
 }
