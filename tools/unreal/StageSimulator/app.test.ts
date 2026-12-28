@@ -63,13 +63,13 @@ test('every number that the app looks for in its data is there', { skip: !python
 // node velopack.ts fetches the library. Without it, this only checks that the app is content without it
 test('the app finds a newer version and loads it, whole', { skip: SYSTEMS[0].skip, timeout: 120_000 }, () => {
   const { file, first } = compile({ ...SYSTEMS[0], more: ['-pthread', '-ldl', '-isystem', path.join(import.meta.dirname, 'ThirdParty/Velopack')] }, 'updater', 'Updater'), folder = newFolder(), place = (...parts: string[]) => path.join(folder, ...parts)
-  const library = path.join(import.meta.dirname, 'ThirdParty/Velopack', process.platform === 'darwin' ? 'velopack.dylib' : 'velopack.so'), manifest = (version: string) => `<?xml version="1.0"?><package><metadata><id>StageSimulator</id><title>Stage Simulator</title><version>${version}</version><channel>win</channel><mainExe>StageSimulator.exe</mainExe></metadata></package>`
+  const library = path.join(import.meta.dirname, 'ThirdParty/Velopack', process.platform === 'darwin' ? 'velopack.dylib' : 'velopack.so'), manifest = (version: string) => `<?xml version="1.0"?><package><metadata><id>StageSimulatorApp</id><title>Stage Simulator</title><version>${version}</version><channel>win</channel><mainExe>StageSimulator.exe</mainExe></metadata></package>`
   for (const name of ['releases', 'packages', 'current']) fs.mkdirSync(place(name))
   fs.writeFileSync(place('current/sq.version'), manifest('0.1.2')); fs.writeFileSync(place('current/StageSimulator.exe'), ''); fs.writeFileSync(place('Update.exe'), '')
   const bytes = Buffer.from('not a real package'), hash = (kind: string) => createHash(kind).update(bytes).digest('hex').toUpperCase()
   const look = (version: string, of: Buffer) => {
-    const name = `StageSimulator-${version}-full.nupkg`; fs.writeFileSync(place('releases', name), of)
-    fs.writeFileSync(place('releases/releases.win.json'), JSON.stringify({ Assets: [{ PackageId: 'StageSimulator', Version: version, Type: 'Full', FileName: name, SHA1: hash('sha1'), SHA256: hash('sha256'), Size: bytes.length }] }))
+    const name = `StageSimulatorApp-${version}-full.nupkg`; fs.writeFileSync(place('releases', name), of)
+    fs.writeFileSync(place('releases/releases.win.json'), JSON.stringify({ Assets: [{ PackageId: 'StageSimulatorApp', Version: version, Type: 'Full', FileName: name, SHA1: hash('sha1'), SHA256: hash('sha256'), Size: bytes.length }] }))
     return spawnSync(file, [...first, library, place('releases'), folder, place('Update.exe'), place('packages'), place('current/sq.version'), place('current')], { encoding: 'utf8' }).stdout.trim().split('\n')
   }
   const newest = look('0.1.2', bytes); if (/^not there: /.test(newest[0])) { assert.ok(!fs.existsSync(library), newest[0]); return }
