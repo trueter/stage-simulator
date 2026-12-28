@@ -355,10 +355,11 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	{
 		FString Wanted;
 		int32 Mode = INDEX_NONE, Tab = INDEX_NONE;
-		bool bPanel = true;
+		bool bPanel = true, bIncoming = true;
 		if (Ask.TryGetStringField(TEXT("mode"), Wanted) && !NumberOf(Wanted, Stage::ModeNames, Mode)) return FString(TEXT("The modes are Stage, Planning and DMX"));
 		if (Ask.TryGetStringField(TEXT("tab"), Wanted) && !NumberOf(Wanted, Stage::TabNames, Tab)) return FString(TEXT("The tabs of the stage are Lights, Scene and Views"));
 		if (Tab != INDEX_NONE && Mode > 0) return FString(TEXT("Only the mode Stage has tabs"));
+		if (Ask.TryGetBoolField(TEXT("incoming"), bIncoming)) Overlay->ShowIncoming(bIncoming);
 		if (Mode == int32(Stage::Mode::Planning))
 		{
 			if (!Plan || !Plan->Drawing()) return FString(TEXT("The app has no measured drawing. Its window says why"));
@@ -1016,6 +1017,7 @@ void FStageControl::ModeStatus(FJsonObject& Out) const
 		Its->SetStringField(TEXT("tab"), Stage::TabNames[int32(Overlay->TabNow())]);
 		Its->SetBoolField(TEXT("panel"), Overlay->HasPanel());
 	}
+	else if (Mode == Stage::Mode::Dmx) Its->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
 	Out.SetObjectField(TEXT("windowMode"), Its);
 }
 
@@ -1736,6 +1738,7 @@ bool FStageControl::Remember() const
 		if (Overlay->ModeNow() == Stage::Mode::Stage) One->SetStringField(TEXT("tab"), Stage::TabNames[int32(Overlay->TabNow())]);
 		else One->SetStringField(TEXT("mode"), Stage::ModeNames[int32(Overlay->ModeNow())]);
 		One->SetBoolField(TEXT("panel"), Overlay->HasPanel());
+		One->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
 	}
 	if (Worms.IsValid() && Worms->IsThere() && Worms->IsOn())
 	{
