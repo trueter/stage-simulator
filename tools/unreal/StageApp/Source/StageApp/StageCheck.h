@@ -1,7 +1,7 @@
 // What says that something is on: the box of a checkbox, and the frame round a button.
 // Both give their outline the opacity of what they are in. Slate does that for the inside of a box, but not for its outline, which would stay when the buttons fade away.
 
-// The box of something that is on or off: yellow with a tick when it is on, an empty frame when it is not, yellow with a line when only some of a group are on.
+// The box of something that is on or off: orange with a tick when it is on, an empty frame when it is not, orange with a line when only some of a group are on.
 #pragma once
 
 #include "CoreMinimal.h"
