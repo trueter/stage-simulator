@@ -20,7 +20,7 @@ namespace Stage
 	/** Longer than so many times the height of its letters, and the words get two rows. */
 	static constexpr double OneRow = 11;
 
-	static HFONT Letters(int Size) { return CreateFontW(-Size, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI"); }
+	static HFONT Letters(int Size) { return CreateFontW(-Size, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI"); }
 
 	bool DrawInk(const std::string& Words, int Room, int Rows, Ink& Out)
 	{

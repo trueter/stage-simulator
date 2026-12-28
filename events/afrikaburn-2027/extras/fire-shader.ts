@@ -24,7 +24,7 @@ vec3 FireColour(float Heat)
 /** At: from the middle of the symbol or the words, in half heights, y up. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Lit: from 0 to 1 it catches fire from left to right, from 1 to 2 it goes out. The last number says how much of the sky behind it is hidden. */
 vec4 FireSymbol(vec2 At, int Which, float Tall, float Wide, float Lit, float Time)
 {
-	float Own = float(Which) * .37, Rough = FireNoise(At * .31 + vec2(Own, .43)), Front = mix(-Wide - 1.4, Wide + 1.4, saturate(Lit));
+	float Own = float(Which) * .37, Rough = FireNoise(At * .31 + vec2(Own, .43)) * .6 + FireNoise(At * .073 + vec2(.71, Own)) * .4, Front = mix(-Wide - 1.4, Wide + 1.4, saturate(Lit));
 	float Burns = (1. - FireStep(-.3, .3, At.x + (Rough - .5) * 1.2 - Front)) * (1. - FireStep(0., .4, saturate(Lit - 1.) * 1.4 - Rough));
 	if (Burns <= 0.) return vec4(0., 0., 0., 0.);
 	float Near = FireShape(At, Which);

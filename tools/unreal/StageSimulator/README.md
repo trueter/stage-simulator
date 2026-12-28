@@ -499,6 +499,7 @@ Turn it on with "Lyrics from Spotify in the sky" in [developer mode](#developer-
 - **The words** come from [lrclib.net](https://lrclib.net), a free collection of lyrics with the time of each line. Only while the switch is on, the app sends it the title and the artist of the song that plays. It takes the version that is as long as the song, within 10 seconds, and by the same artist if there is one. The words stay in memory until the app closes, and nothing of them is written down. Many songs are missing, or have words without times.
 - **The letters** are drawn with the bold font of the system, which knows every writing, Thai too. `WordPicture.h` makes a picture out of them that says how far each spot is from the next letter, as for the four symbols, so `Shaders/Fire.ush` can burn both. That takes about a tenth of a second, beside the picture, while the line before still burns.
 - A line catches fire from left to right a third of a second before it is sung, and has gone out when the next one begins. It hangs where the camera looks at that moment, and stays there. The symbols go out while somebody sings and come back in long breaks.
+- Whatever stands in front of the sky hides the words. From under the tent they cannot be seen, as in the views Crowd, Logo and Under the star, and in DJ view only their ends. The view Burning sky shows them whole.
 
 `app.test.ts` checks how lyrics are read, when each line burns and how letters are drawn, and `fire.test.ts` how they catch fire and go out. Real lyrics never belong into this repo, its tests or its pictures.
 

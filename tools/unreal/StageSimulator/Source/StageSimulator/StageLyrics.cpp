@@ -258,7 +258,7 @@ void AStageLyrics::Tick(float Seconds)
 	if (!Said.empty()) // goes before the song
 	{
 		const int32 Sheet = Draw(Said[0].Words, std::string());
-		if (SaidAt == 0 && Sheet != INDEX_NONE && Sheets[Sheet].Half > 0) SaidAt = Now + .5; // now it can begin
+		if (SaidAt == 0 && Sheet != INDEX_NONE && Sheets[Sheet].Half > 0) SaidAt = Now + 1.6; // the symbols go out first
 		else if (SaidAt == 0 && Sheet != INDEX_NONE && !Sheets[Sheet].Drawing.IsValid()) Said.clear(); // there is nothing to see
 		Text = Said.empty() ? nullptr : &Said;
 		Second = SaidAt > 0 ? Now - SaidAt : -1;
