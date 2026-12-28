@@ -4,11 +4,15 @@
 #include "CoreMinimal.h"
 #include "Input/Reply.h"
 #include "Layout/Visibility.h"
+#include "Modes.h"
 #include "Widgets/SWidget.h"
 
 /** Copied into each panel. */
 struct FStageUi
 {
+	/** The panel at the right, in units of the window: how wide it is, the room inside it, and how far it is from the edges. Planning puts the modes at the same place. */
+	static constexpr float Wide = 400, Around = 12, FromEdge = 20;
+
 	/** After every press: a hand is here. */
 	TFunction<void()> OnUse;
 	/** The keys go back there. */
@@ -27,7 +31,8 @@ struct FStageUi
 	{
 		Filled, // orange while it is the one
 		Framed, // an orange edge, as the tabs
-		White   // the modes, the first level of all
+		White,  // the modes, the first level of all
+		Paper   // the same on the white page of Planning
 	};
 
 	FReply Done() const;
@@ -35,6 +40,8 @@ struct FStageUi
 	static bool CloseList();
 	/** One of a few, in one row. */
 	TSharedRef<SWidget> Group(const TArray<FChoice>& All, EFace Face = EFace::Filled, bool bStacked = false) const;
+	/** The three modes, for Group. */
+	static TArray<FChoice> Modes(TFunction<void(Stage::Mode)> Go, TFunction<Stage::Mode()> Now);
 	/** One of many short ones, which takes as many rows as it needs. */
 	TSharedRef<SWidget> Chips(const TArray<FChoice>& All) const;
 	/** One of many, or one that is rarely changed. Never for what is pressed during a show. */

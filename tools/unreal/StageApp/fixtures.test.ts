@@ -33,6 +33,14 @@ test('a check changes the light in the app as on the page', { skip: !clang && 'n
   })
 })
 
+test('a check in the app pauses outside DMX and comes back with it', { skip: !clang && 'needs clang++' }, t => {
+  const light = built.fixtures.findIndex(f => f.id === 'pyramid_front_left'), untouched = Buffer.from(Uint8Array.from({ length: size }, (_, n) => n * 7 + 50)).toString('hex')
+  for (const [only, chase] of [['light', 0], ['group', 0], ['nothing', 1], ['group', 1]] as const) {
+    const [on, rest, back] = ask(t, ['check', 'rest', 'back'].map(order => [order, light, only, chase, 8, 3])), its = rest.split(' ')
+    assert.notEqual(on.split(' ')[0], untouched); assert.equal(its[0], untouched, `${only}, ${chase}`); assert.equal(its[6], '00', 'laser and tent are as they were'); assert.equal(back, on)
+  }
+})
+
 test('a pixel runs as fast in the app as on the page can be', () => {
   const [, least, most] = /Slowest = (\d+), Fastest = (\d+);/.exec(HEADER)!, [, usual] = /Speed = (\d+);/.exec(HEADER)!; assert.deepEqual({ min: +least, max: +most, usual: +usual }, CHASE)
 })

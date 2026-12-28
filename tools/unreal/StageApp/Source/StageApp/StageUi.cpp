@@ -37,6 +37,19 @@ namespace StageUiParts
 		static const FButtonStyle Its = StageStyle::Button();
 		return Its;
 	}
+	/** Of the drawing in Planning, which is dark on white. */
+	static FLinearColor PaperInk(float Strong = 1) { return FLinearColor::FromSRGBColor(FColor(0x1b, 0x20, 0x26)).CopyWithNewOpacity(Strong); }
+	static FLinearColor PaperBlue(float Strong = 1) { return FLinearColor::FromSRGBColor(FColor(0x0a, 0x55, 0xc4)).CopyWithNewOpacity(Strong); }
+	static const FButtonStyle& PaperQuiet()
+	{
+		static const FButtonStyle Its = StageStyle::Quiet().SetHovered(FSlateRoundedBoxBrush(PaperBlue(.1f), 6.f)).SetPressed(FSlateRoundedBoxBrush(PaperBlue(.2f), 6.f));
+		return Its;
+	}
+	static const FSlateBrush& PaperHolder()
+	{
+		static const FSlateBrush Its = FSlateRoundedBoxBrush(FLinearColor::FromSRGBColor(FColor(0xe3, 0xec, 0xf9)), 8.f);
+		return Its;
+	}
 	static const FSlateBrush& Holder()
 	{
 		static const FSlateBrush Its = FSlateRoundedBoxBrush(StageStyle::Deep.CopyWithNewOpacity(.8f), 8.f);
@@ -127,7 +140,14 @@ TSharedPtr<IToolTip> FStageUi::Hint(const FText& Text)
 TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStacked, float Sides) const
 {
 	const TFunction<bool()> Lit = One.Lit;
-	const auto Colour = [Lit, Face] { return FSlateColor(!StageUiParts::Is(Lit) ? StageStyle::Ink : Face == EFace::Framed ? StageStyle::On : StageStyle::OnInk); };
+	const bool bPaper = Face == EFace::Paper;
+	const auto Colour = [Lit, Face, bPaper]
+	{
+		if (bPaper) return FSlateColor(StageUiParts::Is(Lit) ? FLinearColor::White : StageUiParts::PaperInk());
+		return FSlateColor(!StageUiParts::Is(Lit) ? StageStyle::Ink : Face == EFace::Framed ? StageStyle::On : StageStyle::OnInk);
+	};
+	const FLinearColor Fill = bPaper ? StageUiParts::PaperBlue() : Face == EFace::Filled ? StageStyle::On : Face == EFace::White ? StageStyle::Ink : StageStyle::On.CopyWithNewOpacity(.15f);
+	const FLinearColor Edge = bPaper ? StageUiParts::PaperBlue() : Face == EFace::Framed ? StageStyle::On : StageStyle::Ink;
 	const TSharedRef<STextBlock> Name = SNew(STextBlock).Font(StageStyle::Font(bStacked ? 11 : 12)).Text(One.Name).ColorAndOpacity_Lambda(Colour);
 	TSharedRef<SWidget> Inside = Name;
 	if (One.Icon && bStacked)
@@ -151,10 +171,10 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		Inside = With;
 	}
 	return SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Face == EFace::Filled ? StageStyle::On : Face == EFace::White ? StageStyle::Ink : StageStyle::On.CopyWithNewOpacity(.15f)).Edge(Face == EFace::Framed ? StageStyle::On : StageStyle::Ink).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
+		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Fill).Edge(Edge).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(Sides, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
+			SNew(SButton).ButtonStyle(bPaper ? &StageUiParts::PaperQuiet() : &StageUiParts::Quiet()).ContentPadding(FMargin(Sides, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
 			.OnClicked_Lambda([Ui = *this, Press = One.Press] { Press(); return Ui.Done(); })
 			[
 				Inside
@@ -171,7 +191,19 @@ TSharedRef<SWidget> FStageUi::Group(const TArray<FChoice>& All, EFace Face, bool
 		const float Share = 3 + float(One.Name.Get().ToString().Len()) + (One.Icon && !bStacked ? 3 : 0) + (!One.Digit ? 0 : PLATFORM_MAC ? 3 : 7);
 		Inside->AddSlot().FillWidth(bStacked ? 1.f : Share).Padding(1, 0)[Choice(One, Face, bStacked)];
 	}
-	return SNew(SBorder).BorderImage(&StageUiParts::Holder()).Padding(FMargin(2, 3)).Visibility(EVisibility::SelfHitTestInvisible)[Inside];
+	return SNew(SBorder).BorderImage(Face == EFace::Paper ? &StageUiParts::PaperHolder() : &StageUiParts::Holder()).Padding(FMargin(2, 3)).Visibility(EVisibility::SelfHitTestInvisible)[Inside];
+}
+
+TArray<FStageUi::FChoice> FStageUi::Modes(TFunction<void(Stage::Mode)> Go, TFunction<Stage::Mode()> Now)
+{
+	static const TCHAR* const Icons[] = {TEXT("stage"), TEXT("plan"), TEXT("dmx")}; // in the order of Stage::Mode
+	TArray<FChoice> Out;
+	for (int32 I = 0; I < Stage::Modes; I++)
+	{
+		const Stage::Mode Its = Stage::Mode(I);
+		Out.Add({FText::FromString(Stage::ModeNames[I]), [Go, Its] { Go(Its); }, [Now, Its] { return Now() == Its; }, Icons[I], FText(), I + 1});
+	}
+	return Out;
 }
 
 TSharedRef<SWidget> FStageUi::Chips(const TArray<FChoice>& All) const
