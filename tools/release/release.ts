@@ -80,6 +80,7 @@ if (how !== 'upload') {
     const its = path.join(folder, 'Plain', `${name}.app`), done = path.join(inside, `${name}.app`), plist = path.join(its, 'Contents/Info.plist')
     show('ditto', [path.join(app, 'App', `${name}.app`), its])
     for (const key of ['CFBundleShortVersionString', 'CFBundleVersion']) show('plutil', ['-replace', key, '-string', version, plist]) // Unreal writes its own version there, and Finder shows it. A change needs a new signature
+    show('plutil', ['-replace', 'CFBundleName', '-string', name, plist]) // Xcode puts the name of the program there, StageSimulator-Mac-Shipping, and macOS may show it in the menu bar
     show('codesign', ['--force', '--sign', '-', '--preserve-metadata=identifier,entitlements,flags', its])
     const packed = await pack({ ...more, from: its, program: run('plutil', ['-extract', 'CFBundleExecutable', 'raw', plist]) ?? stop('The app does not say what its program is called.') }); updates = packed.updates
     const open = path.join(folder, 'Open'); show('ditto', ['-x', '-k', packed.portable, open])
