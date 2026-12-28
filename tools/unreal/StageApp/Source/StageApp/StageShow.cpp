@@ -205,6 +205,8 @@ void AStageShow::Change()
 	const Stage::Runner Now = Who.Now();
 	bLive = Now == Stage::Runner::MadMapper && bHasData;
 	if (Now == Stage::Runner::Live || Now == Stage::Runner::Autopilot) return BeginPlaying(Now == Stage::Runner::Autopilot);
+	Kept = Now == Stage::Runner::MadMapper ? Source : Stage::SoundFrom::Nothing;
+	bKeptLink = Now == Stage::Runner::MadMapper && UsesLink();
 	StopPlaying();
 	if (Player) Player->Play(Plays());
 	if (DrawsPlayer()) return;
@@ -233,6 +235,12 @@ void AStageShow::BeginPlaying(bool bByItself)
 	}
 	Player->Give(Stage::Press::Auto, bByItself);
 	Player->Give(Stage::Press::Follow, bByItself);
+	const Stage::SoundFrom Again = Kept;
+	const bool bLinkAgain = bKeptLink;
+	Kept = Stage::SoundFrom::Nothing;
+	bKeptLink = false;
+	if (bByItself && Again != Stage::SoundFrom::Nothing) Listen(Again);
+	if (bByItself && bLinkAgain) UseLink(true);
 }
 
 void AStageShow::StopPlaying()

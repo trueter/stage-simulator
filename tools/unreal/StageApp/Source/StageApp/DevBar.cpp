@@ -43,7 +43,8 @@ FString SDevBar::ThisBuild()
 	FPlatformMisc::GetOSVersions(System, Edition);
 	FVector2D Window = FVector2D::ZeroVector;
 	if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Window);
-	return FString::Printf(TEXT("Why Not Stage %s, %s %s, %s, %s, window %.0f x %.0f"), *FStageData::Version(), *System, *Edition, *FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), *GRHIAdapterName, Window.X, Window.Y);
+	const FString Chip = FPlatformMisc::GetCPUBrand().TrimStartAndEnd(), Makers = Chip == GRHIAdapterName ? Chip : Chip + TEXT(", ") + GRHIAdapterName; // on a Mac both are one
+	return FString::Printf(TEXT("Why Not Stage %s, %s %s, %s, window %.0f x %.0f"), *FStageData::Version(), *System, *Edition, *Makers, Window.X, Window.Y);
 }
 
 void SDevBar::Construct(const FArguments& Args)

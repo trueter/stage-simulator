@@ -174,7 +174,8 @@ private:
 	Stage::Tent Video;
 	Stage::LiveNow Playing;
 	Stage::Heard Hears;
-	Stage::SoundFrom Source = Stage::SoundFrom::Nothing;
+	Stage::SoundFrom Source = Stage::SoundFrom::Nothing, Kept = Stage::SoundFrom::Nothing; // Kept: what the autopilot goes on with after MadMapper
+	bool bKeptLink = false;
 	FText SoundTrouble;
 	TArray<FHappened> Happened;
 	TArray<FChapter> Story;

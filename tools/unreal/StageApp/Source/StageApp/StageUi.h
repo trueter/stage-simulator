@@ -69,5 +69,5 @@ struct FStageUi
 	static FText WithCommand(int32 Digit);
 
 private:
-	TSharedRef<SWidget> Choice(const FChoice& One, EFace Face, bool bStacked) const;
+	TSharedRef<SWidget> Choice(const FChoice& One, EFace Face, bool bStacked, float Sides = 4) const; // Sides: room beside the words
 };
