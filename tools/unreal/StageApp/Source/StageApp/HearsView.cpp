@@ -132,7 +132,15 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 		if (M.Lost > .02f) Box(X, HearsCurves + 86, FMath::Max(W, 2.f), M.Lost * 38, Bad, 1);
 		if (M.bBeat) Box(X, HearsCurves, 1, 126, Ink.CopyWithNewOpacity(.25f), 1);
 		if (M.bKick) Box(X - 1, HearsCurves + (M.bBetween ? 2 : 0), 3, M.bBetween ? 3 : 5, M.bBetween ? Ink.CopyWithNewOpacity(.4f) : Ink, 2);
-		if (!M.Sign.IsEmpty()) Word(M.Sign, FMath::Min(X + 2, HearsWide - 40), HearsCurves + 5, Ink, 0, true);
+	}
+	float Free = 2 * HearsWide;
+	for (int32 I = Past.Num() - 1; I >= 0; I--) // the newest first: a word that would lie on it has to go
+	{
+		if (Past[I].Sign.IsEmpty()) continue;
+		const float X = FMath::Min(float(Where(Past[I].At)) + 2, HearsWide - 40);
+		if (X <= HearsNames + 2 || X + float(Measure->Measure(Past[I].Sign, Bold).X) + 4 > Free) continue;
+		Word(Past[I].Sign, X, HearsCurves + 5, Ink, 0, true);
+		Free = X;
 	}
 	Word(TEXT("Bass"), 0, HearsCurves + 5, Ink);
 	Word(TEXT("Middle"), 0, HearsCurves + 38, Ink);

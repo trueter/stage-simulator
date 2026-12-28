@@ -55,7 +55,7 @@ interface Swing { least: number; most: number }
 export type HeardWhat = 'kick' | 'tempo' | 'level' | 'build' | 'drop' | 'quiet' | 'music'
 /** What the ear thinks, for a debug view. */
 export interface Heard {
-  at: number; rms: number; silent: boolean; db: Float32Array; sound: Sound
+  at: number; rms: number; silent: boolean; db: Float32Array; notes?: Float32Array; sound: Sound
   /** dB by which the bass has just risen, and those it would take to count as a kick. */
   attack: number; needs: number; kick: boolean
   /** Beats a minute that it hears now, how sure it is, 0 to 1, and the one that the lights follow, 0 for none. */
@@ -153,7 +153,7 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
       const top = at - risen < PEAKS ? 3 : 2
       let next = Math.min(top, level); if (silent) next = 0; else { while (next < top && strength > STEPS[next] + (next === level ? SLACK : 0)) next++; while (next > 0 && strength < STEPS[next - 1] - SLACK) next-- }
       if (next !== level && (!building || next < level) && (at - levelAt >= HOLDS || silent) && heardFor > (silent ? -1 : 2)) { told('level', next === 2 && level === 3 && strength > STEPS[2] - SLACK ? 'Down: the highest level has lasted long enough' : `${next > level ? 'Up' : 'Down'}, strength ${Math.round(strength * 100)} %`, at); level = next; levelAt = at; signal.level = level }
-      return { signal, heard: { at, rms, silent, db, sound: { ...sound }, attack, needs, kick, bpm, sure, follows, others, strength, parts, level, gap, building } }
+      return { signal, heard: { at, rms, silent, db, ...look.notes && { notes: look.notes }, sound: { ...sound }, attack, needs, kick, bpm, sure, follows, others, strength, parts, level, gap, building } }
     },
     /** The music is twice or half as fast as it thinks, or somebody typed how fast it is. From now on it looks there first. */
     expect(v: number) { if (!(v > 0)) return; middle = v; width = .25; if (follows) follows = v; rivalFor = 0 },
