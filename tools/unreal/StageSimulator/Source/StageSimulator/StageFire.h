@@ -12,6 +12,15 @@ class UPointLightComponent;
 class UStaticMeshComponent;
 class UTexture2D;
 
+/** Words that burn in the sky, for one frame. */
+struct FWordsInSky
+{
+	UTexture2D* Picture = nullptr; // none: no words
+	FVector4f At = FVector4f(0, 1, 0, 0), About = FVector4f(1, 1, 0, 1); // WordsAt and WordsPicture in FirePass.h
+	float Wide = 1, Tall = 0, Lit = 1;
+	bool bRoom = false; // the symbols go out meanwhile
+};
+
 UCLASS()
 class AStageFire : public AActor
 {
@@ -31,6 +40,8 @@ public:
 	void ShowSky(bool bIt);
 	/** The wood too, not only its flames. Stays as well. */
 	void ShowHeart(bool bIt);
+	/** Holds until it is told something else. */
+	void Say(const FWordsInSky& Words) { Said = Words; }
 	/** The middle of the heart on the ground, in centimetres. */
 	const FVector& Place() const { return Middle; }
 
@@ -42,6 +53,8 @@ private:
 	FVector Middle = FVector::ZeroVector;
 	double Passed = 0; // seconds that it has burnt
 	bool bSymbols = true, bHeart = true;
+	FWordsInSky Said;
+	float Lit = 1; // of the symbols, from 0 to 2, see FireSymbol in Shaders/Fire.ush
 
 	UPROPERTY() TObjectPtr<UTexture2D> Noise;
 	UPROPERTY() TObjectPtr<UTexture2D> Shapes;

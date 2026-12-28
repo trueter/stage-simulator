@@ -35,6 +35,7 @@
 #include "StageFlight.h"
 #include "StageGuide.h"
 #include "StageLaser.h"
+#include "StageLyrics.h"
 #include "StageOpening.h"
 #include "StageOverlay.h"
 #include "StageShow.h"
@@ -115,8 +116,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Opening(InOpening), Overlay(InOverlay), Plan(InPlan), Update(InUpdate)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Lyrics(InLyrics), Opening(InOpening), Overlay(InOverlay), Plan(InPlan), Update(InUpdate)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -485,6 +486,30 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->GoOn();
 		FireStatus(Out);
+		return FString();
+	});
+	On(TEXT("lyrics"), TEXT("Writing with fire in the sky"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Lyrics.IsValid() || !AStageLyrics::IsHere()) return FString(TEXT("A released version has no lyrics. Build the app from the repo"));
+		if (!Fire.IsValid() || !Fire->IsThere()) return FString(TEXT("The app has no fire. Its window says why"));
+		bool bIt = false;
+		double Seconds = 0;
+		FString Words;
+		if (Ask.TryGetBoolField(TEXT("on"), bIt)) Lyrics->Turn(bIt);
+		if (Ask.TryGetNumberField(TEXT("later"), Seconds))
+		{
+			if (!Lyrics->Song().HasSong()) return FString(TEXT("There is no song whose words could come later. Turn the lyrics on while Spotify plays, and try again after two seconds"));
+			Lyrics->MakeLater(Seconds);
+		}
+		if (Ask.TryGetStringField(TEXT("say"), Words))
+		{
+			Seconds = 8;
+			Ask.TryGetNumberField(TEXT("seconds"), Seconds);
+			ToStage();
+			Overlay->GoOn();
+			Lyrics->Say(Words, Seconds);
+		}
+		LyricsStatus(Out);
 		return FString();
 	});
 	On(TEXT("fixture"), TEXT("Checking a light"), [this](const FJsonObject& Ask, FJsonObject& Out)
@@ -992,6 +1017,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	FlightStatus(Out);
 	DuneStatus(Out);
 	FireStatus(Out);
+	LyricsStatus(Out);
 	FixtureStatus(Out);
 	PartsStatus(Out);
 	UpdateStatus(Out);
@@ -1316,6 +1342,27 @@ void FStageControl::FireStatus(FJsonObject& Out) const
 	Its->SetBoolField(TEXT("heart"), Fire->HasHeart());
 	Its->SetArrayField(TEXT("heartAt"), Metres(Fire->Place()));
 	Out.SetObjectField(TEXT("fire"), Its);
+}
+
+void FStageControl::LyricsStatus(FJsonObject& Out) const
+{
+	if (!Lyrics.IsValid() || !AStageLyrics::IsHere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("on"), Lyrics->IsOn());
+	Its->SetStringField(TEXT("state"), Lyrics->State());
+	if (!Lyrics->Burns().IsEmpty()) Its->SetStringField(TEXT("burns"), Lyrics->Burns());
+	const Stage::Song Song = Lyrics->Song();
+	if (Song.HasSong())
+	{
+		Its->SetStringField(TEXT("title"), UTF8_TO_TCHAR(Song.Title.c_str()));
+		Its->SetStringField(TEXT("artist"), UTF8_TO_TCHAR(Song.Artist.c_str()));
+		Its->SetBoolField(TEXT("playing"), Song.Is == Stage::Song::State::Playing);
+		Its->SetNumberField(TEXT("second"), FMath::RoundToDouble(Song.Where(Stage::SecondsNow()) * 100) / 100);
+		Its->SetNumberField(TEXT("length"), Song.Length);
+		Its->SetNumberField(TEXT("lines"), Lyrics->Lines());
+		Its->SetNumberField(TEXT("later"), Lyrics->Later());
+	}
+	Out.SetObjectField(TEXT("lyrics"), Its);
 }
 
 void FStageControl::UpdateStatus(FJsonObject& Out) const
@@ -1691,6 +1738,7 @@ bool FStageControl::Remember() const
 		One->SetBoolField(TEXT("symbols"), Fire->HasSky());
 		One->SetBoolField(TEXT("heart"), Fire->HasHeart());
 	}
+	if (Lyrics.IsValid() && Lyrics->IsOn()) Again(TEXT("lyrics"))->SetBoolField(TEXT("on"), true);
 	if (Show.IsValid())
 	{
 		const int32 Demo = Show->Picked();

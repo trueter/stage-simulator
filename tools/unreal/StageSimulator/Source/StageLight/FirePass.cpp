@@ -15,7 +15,7 @@
 #include "TextureResource.h"
 
 static constexpr uint32 Sparks = 160;
-static constexpr uint32 Triangles = 2 * FFireStock::Symbols + 12 + 2 * Sparks; // as Fire.usf counts them
+static constexpr uint32 Triangles = 2 * (FFireStock::Symbols + 1) + 12 + 2 * Sparks; // as Fire.usf counts them
 
 BEGIN_SHADER_PARAMETER_STRUCT(FFireParameters, )
 	SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
@@ -25,8 +25,11 @@ BEGIN_SHADER_PARAMETER_STRUCT(FFireParameters, )
 	SHADER_PARAMETER_TEXTURE(Texture2D, FireShapesTexture)
 	SHADER_PARAMETER_SAMPLER(SamplerState, FireShapesSampler)
 	SHADER_PARAMETER(FVector4f, FireShapesAbout)
-	SHADER_PARAMETER_ARRAY(FVector4f, FireSymbols, [FFireStock::Symbols])
+	SHADER_PARAMETER_TEXTURE(Texture2D, FireWordsTexture)
+	SHADER_PARAMETER(FVector4f, FireWordsAbout)
+	SHADER_PARAMETER_ARRAY(FVector4f, FireSymbols, [FFireStock::Symbols + 1])
 	SHADER_PARAMETER(FVector4f, FireTalls)
+	SHADER_PARAMETER(FVector4f, FireWords)
 	SHADER_PARAMETER(FVector3f, FireEye)
 	SHADER_PARAMETER(FVector3f, FirePlace)
 	SHADER_PARAMETER(float, FireSize)
@@ -36,6 +39,7 @@ BEGIN_SHADER_PARAMETER_STRUCT(FFireParameters, )
 	SHADER_PARAMETER(float, FireRows)
 	SHADER_PARAMETER(float, FireAspect)
 	SHADER_PARAMETER(int32, FireHasSky)
+	SHADER_PARAMETER(int32, FireHasWords)
 	SHADER_PARAMETER(int32, FireHasHeart)
 	RENDER_TARGET_BINDING_SLOTS()
 END_SHADER_PARAMETER_STRUCT()
@@ -58,21 +62,23 @@ class FFirePS : public FGlobalShader
 };
 IMPLEMENT_GLOBAL_SHADER(FFirePS, "/Stage/Fire.usf", "MainPS", SF_Pixel);
 
-void FFirePass::Show(const FFireNow& InNow, const UTexture2D* InNoise, const UTexture2D* InShapes)
+void FFirePass::Show(const FFireNow& InNow, const UTexture2D* InNoise, const UTexture2D* InShapes, const UTexture2D* InWords)
 {
-	const FTexture *NewNoise = InNoise ? InNoise->GetResource() : nullptr, *NewShapes = InShapes ? InShapes->GetResource() : nullptr;
-	ENQUEUE_RENDER_COMMAND(StageFireNow)([Self = StaticCastSharedRef<FFirePass>(AsShared()), InNow, NewNoise, NewShapes](FRHICommandListImmediate&)
+	const FTexture *NewNoise = InNoise ? InNoise->GetResource() : nullptr, *NewShapes = InShapes ? InShapes->GetResource() : nullptr, *NewWords = InWords ? InWords->GetResource() : nullptr;
+	ENQUEUE_RENDER_COMMAND(StageFireNow)([Self = StaticCastSharedRef<FFirePass>(AsShared()), InNow, NewNoise, NewShapes, NewWords](FRHICommandListImmediate&)
 	{
 		Self->Now = InNow;
 		Self->Noise = NewNoise;
 		Self->Shapes = NewShapes;
+		Self->Words = NewWords;
 	});
 }
 
 /** At the same moment as the laser, see LaserPass.cpp. Flames hide some of what is behind them, so that they show by day too. */
 void FFirePass::PrePostProcessPass_RenderThread(FRDGBuilder& GraphBuilder, const FSceneView& View, const FPostProcessingInputs& Inputs)
 {
-	if ((!Now.bSky && !Now.bHeart) || !Inputs.SceneTextures || !Noise || !Shapes || !Noise->TextureRHI || !Shapes->TextureRHI) return;
+	const bool bWords = Now.bWords && Words && Words->TextureRHI;
+	if ((!Now.bSky && !Now.bHeart && !bWords) || !Inputs.SceneTextures || !Noise || !Shapes || !Noise->TextureRHI || !Shapes->TextureRHI) return;
 	const FRDGTextureRef Picture = (*Inputs.SceneTextures)->SceneColorTexture, Depth = (*Inputs.SceneTextures)->SceneDepthTexture;
 	if (!Picture || !Depth) return;
 
@@ -86,7 +92,11 @@ void FFirePass::PrePostProcessPass_RenderThread(FRDGBuilder& GraphBuilder, const
 	Parameters->FireShapesTexture = Shapes->TextureRHI;
 	Parameters->FireShapesSampler = TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp>::GetRHI();
 	Parameters->FireShapesAbout = Stock.Shapes;
+	Parameters->FireWordsTexture = bWords ? Words->TextureRHI : Shapes->TextureRHI; // there has to be one
+	Parameters->FireWordsAbout = Now.WordsPicture;
 	for (int32 I = 0; I < FFireStock::Symbols; I++) Parameters->FireSymbols[I] = Stock.Symbol[I];
+	Parameters->FireSymbols[FFireStock::Symbols] = Now.WordsAt;
+	Parameters->FireWords = FVector4f(Now.WordsTall, Now.WordsWide, Now.WordsLit, Now.SymbolsLit);
 	Parameters->FireTalls = FVector4f(Stock.Tall[0], Stock.Tall[1], Stock.Tall[2], Stock.Tall[3]);
 	Parameters->FireEye = FVector3f(float(Eye.X), float(Eye.Z), float(Eye.Y));
 	Parameters->FirePlace = Stock.Place;
@@ -97,6 +107,7 @@ void FFirePass::PrePostProcessPass_RenderThread(FRDGBuilder& GraphBuilder, const
 	Parameters->FireRows = float(FMath::Max(1, Window.Height()));
 	Parameters->FireAspect = float(Window.Width()) / float(FMath::Max(1, Window.Height()));
 	Parameters->FireHasSky = Now.bSky ? 1 : 0;
+	Parameters->FireHasWords = bWords ? 1 : 0;
 	Parameters->FireHasHeart = Now.bHeart ? 1 : 0;
 	Parameters->RenderTargets[0] = FRenderTargetBinding(Picture, ERenderTargetLoadAction::ELoad);
 

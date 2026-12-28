@@ -50,6 +50,7 @@ FString SDevBar::ThisBuild()
 void SDevBar::Construct(const FArguments& Args)
 {
 	Panel = StageStyle::Panel();
+	Says = Args._Says;
 	const TSharedRef<SHorizontalBox> Checks = SNew(SHorizontalBox), Buttons = SNew(SHorizontalBox);
 	for (const FSwitch& One : Args._Switches) Checks->AddSlot().AutoWidth().Padding(0, 0, 10, 0)[Args._Check.Execute(One)];
 	const auto Add = [&](const TAttribute<FText>& Words, TFunction<void()> Do) { Buttons->AddSlot().AutoWidth().Padding(0, 0, 8, 0)[Args._Button.Execute(Words, MoveTemp(Do), nullptr)]; };
@@ -72,6 +73,7 @@ void SDevBar::Construct(const FArguments& Args)
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[Checks]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[Buttons]
+			+ SVerticalBox::Slot().AutoHeight().Padding(7, 8, 0, 0)[SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([this] { return Says.Get(); }).Visibility_Lambda([this] { return Says.Get().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
 			+ SVerticalBox::Slot().AutoHeight().Padding(7, 8, 0, 0)[SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text_Lambda([] { return FText::FromString(ThisBuild()); })]
 		]
 	];

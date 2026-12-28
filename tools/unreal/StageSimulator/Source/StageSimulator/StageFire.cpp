@@ -23,6 +23,7 @@
 
 static constexpr double Again = 600;                      // seconds, after which Shaders/Fire.ush begins again without a jump
 static constexpr float ShineUnits = 200, ShineUp = 450, ShineReach = 9000; // of the page's light, and centimetres
+static constexpr float GoOut = 1.2f, ComeBack = 2.5f;     // seconds, for the symbols when words need their place
 static constexpr int32 BeamNumbers = 13;                  // see fire.ts
 
 AStageFire::AStageFire()
@@ -168,10 +169,21 @@ void AStageFire::Tick(float Seconds)
 	Embers->SetScalarParameterValue(TEXT("Flicker"), Flicker);
 	Shine->SetIntensity(ShineUnits * Flicker * Unit * (1 + 1.7f * Night) / 2.7f); // the same light at every hour, as from the LEDs, see BalanceAt in SkyHours.h
 
+	if (Said.bRoom) Lit = Lit < 1 ? FMath::Max(0.f, Lit - Seconds / GoOut) : FMath::Min(2.f, Lit + Seconds / GoOut);
+	else if (Lit >= 2) Lit = 0;
+	else if (Lit != 1) Lit = Lit > 1 ? FMath::Max(1.f, Lit - Seconds / GoOut) : FMath::Min(1.f, Lit + Seconds / ComeBack);
+
 	FFireNow Now;
-	Now.bSky = bSymbols;
+	Now.bSky = bSymbols && Lit > 0 && Lit < 2;
+	Now.SymbolsLit = Lit;
+	Now.bWords = Said.Picture != nullptr;
+	Now.WordsAt = Said.At;
+	Now.WordsPicture = Said.About;
+	Now.WordsWide = Said.Wide;
+	Now.WordsTall = Said.Tall;
+	Now.WordsLit = Said.Lit;
 	Now.bHeart = bHeart;
 	Now.Time = float(Passed);
 	Now.Unit = Unit;
-	Pass->Show(Now, Noise, Shapes);
+	Pass->Show(Now, Noise, Shapes, Said.Picture);
 }

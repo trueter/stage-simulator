@@ -21,10 +21,13 @@ vec3 FireColour(float Heat)
 }
 
 // ---- The symbols in the sky ----
-/** At: from the middle of the symbol, in half heights, y up. Tall: how far its flames reach. The last number says how much of the sky behind it is hidden. */
-vec4 FireSymbol(vec2 At, int Which, float Tall, float Time)
+/** At: from the middle of the symbol or the words, in half heights, y up. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Lit: from 0 to 1 it catches fire from left to right, from 1 to 2 it goes out. The last number says how much of the sky behind it is hidden. */
+vec4 FireSymbol(vec2 At, int Which, float Tall, float Wide, float Lit, float Time)
 {
-	float Own = float(Which) * .37, Near = FireShape(At, Which);
+	float Own = float(Which) * .37, Rough = FireNoise(At * .31 + vec2(Own, .43)), Front = mix(-Wide - 1.4, Wide + 1.4, saturate(Lit));
+	float Burns = (1. - FireStep(-.3, .3, At.x + (Rough - .5) * 1.2 - Front)) * (1. - FireStep(0., .4, saturate(Lit - 1.) * 1.4 - Rough));
+	if (Burns <= 0.) return vec4(0., 0., 0., 0.);
+	float Near = FireShape(At, Which);
 	float Tongue = FireStep(.3, .72, FireNoise(vec2(At.x * .9 / (Tall + .2) + Own, At.y * .5 - Time * .31)));
 	float Reach = .22 + .78 * Tongue;
 	float Heat = 0.;
@@ -37,12 +40,13 @@ vec4 FireSymbol(vec2 At, int Which, float Tall, float Time)
 		float Away = FireShape(Foot + vec2(Sway * Up, 0.), Which);
 		Heat = max(Heat, (1. - FireStep(-.012, .022, Away)) * saturate(1. - K / Reach));
 	}
-	float Flicker = .86 + .28 * FireNoise(vec2(Own, Time * .43)), Line = 1. - FireStep(-.012, .018, Near);
+	Heat *= Burns;
+	float Flicker = .86 + .28 * FireNoise(vec2(Own, Time * .43)), Line = (1. - FireStep(-.012, .018, Near)) * Burns;
 	vec3 Light = FireColour(Heat * (.72 + .5 * FireNoise(vec2(At.x * 1.7 + Own, At.y * 1.4 - Time * .53)))) * 1.25;
 	float Coals = FireNoise(vec2(At.x * 1.3 + Own, At.y * 1.3 - Time * .17)) * .6 + FireNoise(vec2(At.x * 3.7, At.y * 3.7 + Own - Time * .43)) * .4;
-	Light = mix(Light, FireColour(.5 + .75 * FireStep(.3, .7, Coals)) * 1.25, Line * .8); // the line itself stays, so that everybody can read it
+	Light = mix(Light, FireColour((.5 + .75 * FireStep(.3, .7, Coals)) * Burns) * 1.25, Line * .8); // the line itself stays, so that everybody can read it
 	float Off = max(Near, 0.), Ends = saturate(1. - Off / .36);
-	Light += vec3(.4, .1, .015) * (exp(-Off * 14.) + .3 * Ends * Ends); // the air around it glows
+	Light += vec3(.4, .1, .015) * ((exp(-Off * 14.) * saturate(3. - Off * 7.5) + .3 * Ends * Ends) * Burns); // the air around it glows
 
 	for (int L = 0; L < 2; L++) // sparks, in squares that rise
 	{
@@ -50,9 +54,9 @@ vec4 FireSymbol(vec2 At, int Which, float Tall, float Time)
 		vec2 Grid = vec2(At.x + .05 * sin(At.y * 5. + Time * .6283185), At.y - Time * (.16 + .07 * float(L))) * Fine, Cell = vec2(floor(Grid.x), floor(Grid.y));
 		vec2 Chance = FireChance(Cell.x * 37. + Cell.y * 113. + float(L) * 71. + float(Which) * 19. + 5000.), Middle = Chance * .6 + .2;
 		float Lives = FireStep(.62, .8, FireNoise(Cell * .1713 + Own)), Below = 1. - FireStep(.02, .3, FireShape(At - vec2(0., .22), Which));
-		Light += vec3(3., 1.25, .3) * (Lives * Below * (1. - FireStep(.03, .13, length(Grid - Cell - Middle))));
+		Light += vec3(3., 1.25, .3) * (Burns * Lives * Below * (1. - FireStep(.03, .13, length(Grid - Cell - Middle))));
 	}
-	float Edge = 1. - FireStep(1.12, 1.38, max(abs(At.x), abs(At.y))); // the glow is gone before the square ends
+	float Edge = 1. - FireStep(1.12, 1.38, max(abs(At.x) - Wide + 1., abs(At.y))); // the glow is gone before the square ends
 	return vec4(Light * (Flicker * Edge), saturate(max(Heat * 1.3, Line)) * .85 * Edge);
 }
 

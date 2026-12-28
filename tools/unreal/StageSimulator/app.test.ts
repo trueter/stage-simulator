@@ -197,7 +197,29 @@ for (const system of LISTENERS) test(`the app listens, or says why it can't, and
   for (const from of ['computer', 'microphone']) { const { status, stdout, stderr } = spawnSync(file, [...first, from, '3'], { encoding: 'utf8', env, timeout: 40_000 }); assert.equal(status, 0, stdout + stderr); assert.match(stdout, /^\d+ samples/); t.diagnostic(`${from}: ${stdout.trim()}`) }
 })
 
+test('the app reads lyrics, and knows when each line burns', { skip: !anyClang && 'needs clang++' }, () => {
+  const { file } = compile(SYSTEMS[0], 'lyrics'), { stdout } = spawnSync(file, { encoding: 'utf8' }); assert.equal(stdout.trim(), 'fine')
+})
+
+const READERS = [
+  { ...SYSTEMS[0], skip: LISTENERS[0].skip, playing: 'Mac/NowPlaying.mm', words: 'Mac/WordPicture.mm', more: ['AppKit', 'ApplicationServices', 'CoreGraphics', 'CoreText', 'Foundation'].flatMap(name => ['-framework', name]) },
+  { ...SYSTEMS[1], playing: 'Windows/NowPlaying.cpp', words: 'Windows/WordPicture.cpp', more: SYSTEMS[1].more },
+]
+for (const system of READERS) {
+  test(`the app looks which song plays, and stops at once, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, t => {
+    const { file, first, env } = compile(system, 'playing', system.playing), { status, stdout, stderr } = spawnSync(file, [...first, '2'], { encoding: 'utf8', env, timeout: 40_000 })
+    assert.equal(status, 0, stdout + stderr); assert.match(stdout, /^(closed|empty|paused|playing) /); t.diagnostic(stdout.trim().split(/ /)[0]) // not the song, which is nobody's business
+  })
+  test(`the app draws words, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, t => {
+    const { file, first, env } = compile(system, 'words', system.words), draw = (text: string) => { const { stdout } = spawnSync(file, [...first, text], { encoding: 'utf8', env }), [half, bytes, inside, took] = stdout.trim().split(' ').map(Number); return { half, bytes, inside, took } }
+    const short = draw('Ho'), long = draw('Sand and stars'), two = draw('The fire writes these words into the sky over the desert tonight'), none = draw('')
+    assert.equal(none.bytes, 0); assert.equal(short.bytes, 3072 * 512); assert.ok(short.half > .5 && short.half < 2, `${short.half}`); assert.ok(long.half > short.half * 2 && two.inside > long.inside / 2, `${long.half}, ${two.inside}`)
+    assert.ok(two.half < 8.4, 'it reaches over the edge of its picture'); t.diagnostic(`${two.took} ms for a line in two rows`)
+  })
+}
+
 test('the app may listen: its Info.plist and its rights say so', () => {
   const words = fs.readFileSync(plist, 'utf8'), code = fs.readFileSync(path.join(import.meta.dirname, 'Source/StageSimulator/Mac/SoundIn.mm'), 'utf8'), asked = [...new Set([...code.matchAll(/@"(NS\w+UsageDescription)"/g)].map(m => m[1]))]
   assert.equal(asked.length, 2); for (const name of asked) assert.match(words, new RegExp(`<key>${name}</key>\\s*<string>.{20,}</string>`)); assert.match(fs.readFileSync(path.join(path.dirname(plist), 'App.entitlements'), 'utf8'), /com\.apple\.security\.device\.audio-input<\/key>\s*<true\/>/)
+  assert.match(words, /<key>NSAppleEventsUsageDescription<\/key>\s*<string>.{20,}<\/string>/); assert.match(fs.readFileSync(path.join(path.dirname(plist), 'App.entitlements'), 'utf8'), /com\.apple\.security\.automation\.apple-events<\/key>\s*<true\/>/) // for Spotify, see Mac/NowPlaying.mm
 })

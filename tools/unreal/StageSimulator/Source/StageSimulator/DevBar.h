@@ -31,6 +31,8 @@ public:
 		SLATE_EVENT(FMakeCheck, Check)
 		SLATE_ARGUMENT(TArray<FSwitch>, Switches)
 		SLATE_ARGUMENT(TArray<FAct>, Acts)
+		/** A line about what a tool does just now. Empty: none. */
+		SLATE_ATTRIBUTE(FText, Says)
 		/** Forgets all that the app remembers. It asks first. */
 		SLATE_EVENT(FSimpleDelegate, OnForget)
 	SLATE_END_ARGS()
@@ -45,6 +47,7 @@ public:
 
 private:
 	FSlateBrush Panel;
+	TAttribute<FText> Says;
 	double AsksUntil = 0; // "Like the first time" waits for a second press until then. Seconds
 	double CopiedUntil = 0;
 };

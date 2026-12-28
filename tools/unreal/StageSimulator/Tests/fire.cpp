@@ -1,14 +1,19 @@
 // Draws the fire on the processor, without Unreal and without a graphics chip, for fire.test.ts. Needs clang, for its vectors.
 // fire <folder> <picture>...   with 10 numbers for each picture: eye and what it looks at, both x, y and z in metres on the stage, degrees from top to bottom, wide, high, seconds
 // It writes red, green, blue of every pixel, and how much of what is behind it the fire hides, as 32-bit numbers.
-// "noise" is the page's noise, 512 pixels wide, "shapes" the picture of the symbols, "about" its size and how to read it, then five numbers for each symbol, and x, z, height and size of the heart. "beams" has 13 numbers for each beam.
+// "noise" is the page's noise, 512 pixels wide, "shapes" the picture of the symbols, "about" its size and how to read it, then five numbers for each symbol, and x, z, height and size of the heart. "beams" has 13 numbers for each beam. "ink" has the letters of some words, and "say" the direction to their middle, half their height, how far their flames reach, and Lit of them and of the symbols. If the ink is empty, nothing is said.
+#include "../Source/StageSimulator/WordPicture.h"
 #include "shader.h"
 
-static const Picture *Noise, *Shapes;
+#include <memory>
+
+static const Picture *Noise, *Shapes, *Letters = nullptr;
+static const Stage::WordSizes Sizes;
 static std::vector<float> About;
 static float FireNoise(float2 At) { return Noise->Look(At.x, At.y, 0, 0); }
 static float FireShape(float2 At, int Which)
 {
+	if (Which == 4) return Letters->Look(clamp(At.x / Sizes.Across() * .5f + .5f, 0, 1), clamp(.5f - At.y / Sizes.Reach * .5f, 0, 1), 0, 0) * Sizes.Far + Sizes.Nearest;
 	const float Wide = About[0], Half = About[1], Least = .5f / Wide;
 	const float U = clamp(At.x / Half * .5f + .5f, Least, 1 - Least), V = clamp(.5f - At.y / Half * .5f, Least, 1 - Least);
 	return Shapes->Look((U + float(Which & 1)) / 2, (V + float(Which >> 1)) / 2, 0, 0) * About[3] + About[2];
@@ -39,6 +44,11 @@ int main(int Count, char** Words)
 	const Picture ItsNoise("noise", 512, 512, 1, false), ItsShapes("shapes", int(About[0]) * 2, int(About[0]) * 2, 1, false);
 	Noise = &ItsNoise;
 	Shapes = &ItsShapes;
+	const std::vector<float> Say = Read<float>("say");
+	const Stage::WordPicture Said = Stage::PictureOf(Stage::Ink{Sizes.Wide, Sizes.High, Read<uint8_t>("ink")}, Sizes);
+	if (!Said.Pixels.empty()) std::ofstream(Folder + "/words", std::ios::binary).write(reinterpret_cast<const char*>(Said.Pixels.data()), std::streamsize(Said.Pixels.size()));
+	const std::unique_ptr<Picture> ItsWords(Said.Pixels.empty() ? nullptr : new Picture("words", Sizes.Wide, Sizes.High, 1, false));
+	Letters = ItsWords.get();
 	const std::vector<float> Beams = Read<float>("beams");
 	const float* Heart = &About[About.size() - 4];
 	const float3 Place = MakeFloat3(Heart[0], 0, Heart[1]);
@@ -90,7 +100,14 @@ int main(int Count, char** Words)
 				const float Close = dot(Way, Middle) * Its[3];
 				if (Close <= 0) continue;
 				const float2 Spot = MakeFloat2(dot(Way, Aside) / Close, dot(Way, cross(Aside, Middle)) / Close);
-				if (std::fabs(Spot.x) < About[1] && std::fabs(Spot.y) < About[1]) Add(FireSymbol(Spot, S, Its[4], Time));
+				if (std::fabs(Spot.x) < About[1] && std::fabs(Spot.y) < About[1]) Add(FireSymbol(Spot, S, Its[4], 1, Say.empty() ? 1.f : Say[6], Time));
+			}
+			if (Hit.Far > 1e8f && Letters)
+			{
+				const float3 Middle = MakeFloat3(Say[0], Say[1], Say[2]), Aside = normalize(cross(Middle, MakeFloat3(0, 1, 0)));
+				const float Close = dot(Way, Middle) * Say[3];
+				const float2 Spot = MakeFloat2(dot(Way, Aside) / Close, dot(Way, cross(Aside, Middle)) / Close);
+				if (Close > 0 && std::fabs(Spot.x) < min(Said.Half + Sizes.Reach - 1, Sizes.Across()) && std::fabs(Spot.y) < Sizes.Reach) Add(FireSymbol(Spot, 4, Say[4], Said.Half, Say[5], Time));
 			}
 			Add(FireLook(Here, Way, Hit.Far, Size, High, Time, frac(52.9829189f * frac(.06711056f * X + .00583715f * Y))));
 			for (float V : {Light.x, Light.y, Light.z, Hidden}) Out.push_back(V);
