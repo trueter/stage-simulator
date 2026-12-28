@@ -19,6 +19,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - Live: play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
 - When a new chapter of the song begins, the light on the stage moves in a new way: from side to side, from the ground into the roof, round the stage or in rings from the sign outwards. Only the legs of the pyramid keep the beat, and softly, so the other lights no longer blink with it. The main colour and the second one change places too, so that a new chapter can be seen from far away.
 - The app hears most changes from one part of a song to the next, also where the music stays as loud. A fuller part gets a stronger look, a calmer one a softer look.
+- In a slow song, whose tempo the app often hears twice as fast, the look no longer changes twice as often. New looks there come about ten seconds apart at the earliest, unless the bass stops or comes back.
 - The lights know a refrain again when it comes back, by its melody: a new chapter begins, with the same movement and the same colours as the last time. The debug view says which part it is, for example "the part from 0:36 is back".
 - Playing live has four sets of colours: Ember, Ocean, Dusk and Oasis. The colours hold for minutes, and the beat only moves how bright the light is. The laser goes with it, in the same colours, and rests in calm parts.
 - Autopilot: the lights listen to music: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo and the chapters of a song, such as the groove, the break and the peak, builds up and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.
@@ -53,6 +54,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **Repaired**
 
+- When an agent takes back its question for a restart, the question no longer comes back by itself now and then.
 - People also dance on the carpets in front of the DJ. Before, the middle stayed empty, because the demo's camera flies through there. Now they step aside for it.
 - On Windows the buttons now fade while the mouse rests over the window. Before, they stayed.
 - Lights from MadMapper no longer flicker when its data arrives twice, as it can over Wi-Fi. The late copy put old light back for a moment. The app now leaves it out, and so does the bridge for the web page.
