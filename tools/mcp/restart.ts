@@ -17,6 +17,8 @@ interface Reply { step: 'nobody' | 'waits' | 'counts' | 'later' | 'agreed' | 'cl
 interface State { id: string; who: string; name: string; why: string; over: 'no' | 'done' | 'later' | 'failed'; text: string; at: number }
 
 const file = () => path.join(folder(), 'restarting.json')
+/** Stands there once a question is taken back. The process that asks may just be writing how it goes, and would bring the question back with it. */
+const taken = (id: string) => `${file()}.${id}.taken`
 function read(): State | undefined { try { return JSON.parse(fs.readFileSync(file(), 'utf8')) as State } catch { return undefined } }
 function write(state: State) { const part = `${file()}.${state.id}`; fs.writeFileSync(part, JSON.stringify({ ...state, at: Date.now() })); fs.renameSync(part, file()) }
 /** Somebody works on it right now. */
@@ -40,7 +42,7 @@ async function carry(id: string) {
   let last: Reply | undefined
   let missed = 0
   for (const until = Date.now() + LONGEST; ; await wait(1000)) {
-    if (read()?.id !== id) { await askApp({ cancel: true }).catch(() => {}); return } // taken back
+    if (read()?.id !== id || fs.existsSync(taken(id))) { if (read()?.id === id) fs.rmSync(file(), { force: true }); await askApp({ cancel: true }).catch(() => {}); return } // taken back
     if (Date.now() > until) { await askApp({ cancel: true }).catch(() => {}); return say('Nobody answered for 12 hours. Ask again if it still matters.', 'failed') }
     try { last = await askApp({ name: mine.name, why: mine.why }); missed = 0 } catch (e) {
       if (last && !isThere(last.pid)) break // the person has closed it, which is as good as a yes
@@ -106,7 +108,7 @@ const seen = new Set<string>()
 export async function cancel(): Promise<string> {
   const state = read()
   if (!state || !isGoing(state) || state.who !== WHO) return 'You have not asked for a restart.'
-  fs.rmSync(file(), { force: true }); await askApp({ cancel: true }).catch(() => {}); return 'Taken back.'
+  fs.writeFileSync(taken(state.id), ''); fs.rmSync(file(), { force: true }); await askApp({ cancel: true }).catch(() => {}); return 'Taken back.'
 }
 
-if (import.meta.main) await carry(process.argv[2])
+if (import.meta.main) { const id = process.argv[2]; try { await carry(id) } finally { fs.rmSync(taken(id), { force: true }) } }

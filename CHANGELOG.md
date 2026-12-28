@@ -54,6 +54,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **Repaired**
 
+- When an agent takes back its question for a restart, the question no longer comes back by itself now and then.
 - On Windows the buttons now fade while the mouse rests over the window. Before, they stayed.
 - Lights from MadMapper no longer flicker when its data arrives twice, as it can over Wi-Fi. The late copy put old light back for a moment. The app now leaves it out, and so does the bridge for the web page.
 
