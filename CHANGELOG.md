@@ -8,6 +8,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **New**
 
+- The app is now called Stage Simulator instead of Why Not Stage. At its first start it takes over your settings, favourites and measurements from the old one. The old app can be deleted afterwards. macOS or Windows may ask once more whether it may use the network, and macOS whether it may listen to the music.
 - An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
 - While the app starts, its window shows a picture of the dark stage instead of black.
 - A guide shows the three most important things the first time, and you learn them by trying: go anywhere, the three modes, and who runs the lights. "Show the guide" in the help (H) brings it back. The help no longer covers the stage at every start.
@@ -17,8 +18,9 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - One choice says who runs the lights (M): Live by hand, Autopilot after the music, Demo with the built-in programs, or MadMapper. The line at the top left always says who it is. Light data takes the lights by itself when it arrives, and "Take back" returns them.
 - The panel at the right is smaller, with icons, button groups and dropdowns. A second press on its tab closes it.
 - Live: play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
-- When a new chapter of the song begins, the light on the stage moves in a new way: from side to side, from the ground into the roof, round the stage or in rings from the sign outwards. Only the legs of the pyramid keep the beat, and softly, so the other lights no longer blink with it.
-- The lights know a refrain again when it comes back: a new chapter begins, with the same movement as the last time. The debug view says which part it is, for example "the part from 0:36 is back".
+- When a new chapter of the song begins, the light on the stage moves in a new way: from side to side, from the ground into the roof, round the stage or in rings from the sign outwards. Only the legs of the pyramid keep the beat, and softly, so the other lights no longer blink with it. The main colour and the second one change places too, so that a new chapter can be seen from far away.
+- The app hears most changes from one part of a song to the next, also where the music stays as loud. A fuller part gets a stronger look, a calmer one a softer look.
+- The lights know a refrain again when it comes back, by its melody: a new chapter begins, with the same movement and the same colours as the last time. The debug view says which part it is, for example "the part from 0:36 is back".
 - Playing live has four sets of colours: Ember, Ocean, Dusk and Oasis. The colours hold for minutes, and the beat only moves how bright the light is. The laser goes with it, in the same colours, and rests in calm parts.
 - Autopilot: the lights listen to music: to what the computer plays, for example Spotify or a DJ program, or to a microphone. The app then finds the tempo and the chapters of a song, such as the groove, the break and the peak, builds up and drops by itself, and bass, middle and treble each move their own lights. On a Mac this needs macOS 14.2, and macOS asks first. Nothing is saved or sent.
 - Ableton Link, under Autopilot: the lights take the exact tempo and beat from rekordbox, Ableton Live and other music programs that share them. The app only reads them and never changes the tempo there. It goes together with listening to the sound.

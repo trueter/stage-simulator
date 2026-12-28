@@ -11,6 +11,9 @@ const BACK = 9, SEARCH = .25
 /** How regular the attacks must be before the lights take the tempo over, and seconds for which another tempo must stay ahead. */
 export const SURE = .3
 const STAYS = 1.5
+/** Seconds for which a tempo must stay ahead that has a simple relation to the one before, such as twice, half or three quarters. Those fit the same music, so the lights should not go back and forth between them. One that is younger than that may still have been a wrong guess. */
+const STAYS_RELATED = 12, RELATED = [2, 3 / 2, 4 / 3]
+const related = (a: number, b: number) => RELATED.some(k => Math.abs(Math.max(a, b) / Math.min(a, b) / k - 1) < .03)
 /** From which strength on, 0 to 1, the music gets the second, third and fourth level. It must fall this far below to lose it again. */
 export const STEPS = [.34, .6, .8]
 const SLACK = .07
@@ -71,7 +74,7 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
   const dt = 1 / pace, size = Math.round(BACK * pace), attacks = [new Float32Array(size), new Float32Array(size)] /* below and above 200 Hz: a kick and a hat that take turns are not two beats */; let count = 0
   const ranges = PARTS.map(() => new Range(dt, 7)), falls = [.16, .22, .1].map(s => Math.exp(-dt / s)), sound: Sound = { bass: 0, mid: 0, high: 0 }, names = ['bass', 'mid', 'high'] as const
   let was: Float32Array[] = [], hardest = 6, kicks = 0, lastKick = -Infinity, lastHard = 0, sinceSearch = 0, first = -Infinity
-  let silent = true, quietFor = 0, loudest = SILENT, bpm = 0, sure = 0, follows = 0, others: Heard['others'] = [], rival = 0, rivalFor = 0, beatAt = 0, middle = 122, width = .7
+  let silent = true, quietFor = 0, loudest = SILENT, bpm = 0, sure = 0, follows = 0, others: Heard['others'] = [], rival = 0, rivalFor = 0, followsAt = 0, beatAt = 0, middle = 122, width = .7
   // how strong it is
   let level = 0, levelAt = -Infinity, strength = 0, slowAll = -90, slowBass = -90, slowHigh = -90, fastBass = -90, bestAll = -14, bestBass = -14, bestHigh = -42, knows = false, heardFor = 0, gap = 0, building = false, calmAll = -90, calmHigh = -90, dips: Swing = { least: 0, most: 0 }, dipsHigh: Swing = { least: 0, most: 0 }, usual = 0, risen = -Infinity, lastDrop = -Infinity
   let parts = { loudness: 0, bass: 0, treble: 0 }
@@ -94,9 +97,9 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
     { const a = score(best - .25), b = score(best), c = score(best + .25), bend = a - 2 * b + c; if (bend < 0) best += .125 * (a - c) / bend } // between two steps
     bpm = best; sure = Math.max(0, Math.min(1, regular(best)))
     if (sure >= SURE + (follows ? 0 : between(n * dt, BACK, 3.5) * .25)) { // a short stretch looks regular by chance
-      if (!follows) { follows = best; told('tempo', `${best.toFixed(1)} beats a minute, ${Math.round(sure * 100)} % sure`, at) }
+      if (!follows) { follows = best; followsAt = at; told('tempo', `${best.toFixed(1)} beats a minute, ${Math.round(sure * 100)} % sure`, at) }
       else if (Math.abs(best / follows - 1) < .03) { follows += (best - follows) * .3; rivalFor = 0 }
-      else if (Math.abs(best / (rival || 1) - 1) < .03) { rivalFor += sinceSearch; if (rivalFor >= STAYS) { follows = best; rivalFor = 0; told('tempo', `Now ${best.toFixed(1)} beats a minute, ${Math.round(sure * 100)} % sure`, at) } }
+      else if (Math.abs(best / (rival || 1) - 1) < .03) { rivalFor += sinceSearch; if (rivalFor >= (related(best, follows) && at - followsAt > STAYS_RELATED ? STAYS_RELATED : STAYS)) { follows = best; followsAt = at; rivalFor = 0; told('tempo', `Now ${best.toFixed(1)} beats a minute, ${Math.round(sure * 100)} % sure`, at) } }
       else rivalFor = 0
       rival = best
     }

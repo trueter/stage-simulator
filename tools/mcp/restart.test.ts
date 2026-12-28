@@ -8,11 +8,11 @@ import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { swap } from '../unreal/StageApp/bundled.ts'
-import { starter } from '../unreal/StageApp/launch.ts'
+import { swap } from '../unreal/StageSimulator/bundled.ts'
+import { starter } from '../unreal/StageSimulator/launch.ts'
 import { toStart } from './restart.ts'
 
-const APP = path.join(import.meta.dirname, '../unreal/StageApp')
+const APP = path.join(import.meta.dirname, '../unreal/StageSimulator')
 const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-restart-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })); return folder }
 
 /** Stands in for the app, in a process of its own that closes and can be started again. It answers from steps.json, one step for each time it is asked why. */
@@ -61,6 +61,12 @@ test('an agent need not wait, and hears later how it went', { timeout: 40_000 },
   assert.equal(log().filter(line => line.startsWith('start')).length, 1); assert.ok(!log().some(line => line.includes('other words')))
 })
 
+test('how it went is told once, also to a new process of the same agent', { timeout: 40_000 }, async t => {
+  const { env } = await fakeApp(t, ['later']), named = { ...env, STAGE_AGENT: 'the same' }, question = { name: 'Tester', why: 'A new build' }
+  const first = await agent(t, named)({ ...question, longest: 20_000 }); assert.equal(first.over, 'later', first.text)
+  const second = await agent(t, named)({ ...question, longest: 20_000 }); assert.equal(second.over, 'later', second.text); assert.match(second.text, /^It later/)
+})
+
 test('a question can be taken back', { timeout: 40_000 }, async t => {
   const { env, log } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 })
   assert.equal(await ask({ cancel: true }), 'Taken back.'); await new Promise(done => { setTimeout(done, 2500) })
@@ -79,11 +85,11 @@ test('without an app the agent hears it at once', { timeout: 20_000 }, async t =
 })
 
 test('the right program starts on each system', t => {
-  assert.deepEqual(toStart('/a b/Why Not Stage.app/Contents/MacOS/StageApp', ['-StageResume'], undefined, 'darwin'), ['open', ['-n', '/a b/Why Not Stage.app', '--args', '-StageResume']])
-  assert.deepEqual(toStart('/UE/UnrealEditor.app/Contents/MacOS/UnrealEditor', ['-game', '-x'], '/r/StageApp.uproject', 'darwin')[1].slice(2), ['--args', '/r/StageApp.uproject', '-game', '-x'])
-  const folder = newFolder(t).replaceAll('\\', '/'), inner = `${folder}/StageApp/Binaries/Win64/StageApp-Win64-Shipping.exe`
+  assert.deepEqual(toStart('/a b/Stage Simulator.app/Contents/MacOS/StageSimulator', ['-StageResume'], undefined, 'darwin'), ['open', ['-n', '/a b/Stage Simulator.app', '--args', '-StageResume']])
+  assert.deepEqual(toStart('/UE/UnrealEditor.app/Contents/MacOS/UnrealEditor', ['-game', '-x'], '/r/StageSimulator.uproject', 'darwin')[1].slice(2), ['--args', '/r/StageSimulator.uproject', '-game', '-x'])
+  const folder = newFolder(t).replaceAll('\\', '/'), inner = `${folder}/StageSimulator/Binaries/Win64/StageSimulator-Win64-Shipping.exe`
   assert.deepEqual(toStart(inner, [], undefined, 'win32'), [inner, []])
-  fs.writeFileSync(path.join(folder, 'Why Not Stage.exe'), ''); assert.equal(path.basename(toStart(inner, [], undefined, 'win32')[0]), 'Why Not Stage.exe')
+  fs.writeFileSync(path.join(folder, 'Stage Simulator.exe'), ''); assert.equal(path.basename(toStart(inner, [], undefined, 'win32')[0]), 'Stage Simulator.exe')
 })
 
 test('on Windows the app is started so that it does not hold the output of whoever starts it', () => {
@@ -107,6 +113,6 @@ test('a newer app takes the place of the old one, or the old one stays', t => {
 
 const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32'
 test('the app restarts only when it may', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, t => {
-  const program = path.join(newFolder(t), 'restart'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/restart.cpp'), path.join(APP, 'Source/StageApp/RestartAsk.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
+  const program = path.join(newFolder(t), 'restart'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/restart.cpp'), path.join(APP, 'Source/StageSimulator/RestartAsk.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout)
 })

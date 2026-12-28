@@ -114,7 +114,7 @@ test('the beat never changes a colour: they hold until a chapter, a mood or a lo
 })
 
 test('a mood has its own colours for rest, for playing and for the peak, and another one follows after a while, when it is quiet', () => {
-  const p = player(), colours = () => p.live.now.colours; p.live.begin('Golden hour'); p.press('auto'); p.live.follow(true, p.t, { level: 1 }); p.step(5); assert.equal(colours(), plan.moods[0].play); p.live.hear({ level: 2 }, p.t); assert.equal(colours(), plan.moods[0].play, 'the same for groove and lift'); p.live.hear({ drop: true }, p.t); assert.equal(colours(), plan.moods[0].peak); p.live.hear({ moment: 0 }, p.t); assert.equal(colours(), plan.moods[0].rest)
+  const p = player(), colours = () => p.live.now.colours; p.live.begin('Golden hour'); p.press('auto'); p.live.follow(true, p.t, { level: 1 }); p.step(5); assert.equal(colours(), plan.moods[0].play); p.live.hear({ level: 2 }, p.t); { const [a, b, c] = plan.moods[0].play; assert.deepEqual(colours(), [b, a, c], 'the same three for groove and lift, in other places') } p.live.hear({ drop: true }, p.t); assert.equal(colours(), plan.moods[0].peak); p.live.hear({ moment: 0 }, p.t); assert.equal(colours(), plan.moods[0].rest)
   p.live.hear({ level: 1 }, p.t); p.step(BEATS.mood / 2); assert.equal(p.live.now.mood, 0); p.live.hear({ moment: 0 }, p.t); assert.equal(p.live.now.mood, 1); p.press('mood', 3); p.live.follow(true, p.t, { level: 1 }); p.step(BEATS.mood / 2 + 5); p.live.hear({ level: 0 }, p.t); assert.equal(p.live.now.mood, 3, 'one that a person picks stays')
 })
 

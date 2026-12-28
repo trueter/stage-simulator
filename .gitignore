@@ -1,6 +1,9 @@
 node_modules/
 dist/
 .DS_Store
-tools/unreal/StageApp/ThirdParty/
+tools/unreal/StageSimulator/ThirdParty/
 # What `pnpm replay` writes
 /replay/
+# What an older checkout has left in the folders of before the app was called Stage Simulator. Can be deleted
+tools/unreal/StageApp/
+tools/unreal/StageTest/

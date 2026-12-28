@@ -20,10 +20,10 @@ export interface FixturesOptions {
   takeCamera(): void;
   /** Opens DMX. */
   open(): void;
-  /** Another light is chosen, or none. */
-  picked?(): void;
   /** Whether DMX is open. Only there does a check change the light. It stays chosen for the next time. */
   isOpen(): boolean;
+  /** Another light is chosen, or none. */
+  picked?(): void;
   /** Something about the light data from outside is new. */
   changed(): void;
 }

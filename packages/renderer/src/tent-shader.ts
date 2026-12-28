@@ -1,4 +1,4 @@
-// The video on the inner side of the tent. tools/unreal/StageApp/tent.ts turns this into a material for the Unreal app, so it has only what both know: no functions, no loops.
+// The video on the inner side of the tent. tools/unreal/StageSimulator/tent.ts turns this into a material for the Unreal app, so it has only what both know: no functions, no loops.
 
 /** vW: a place in metres. uP: the three colours. uT: how far they have flowed. Leaves the light in c, before the paint of the cloth. */
 export const TENT_VIDEO = `vec3 w=vW*.9,q=w*1.7;float s=w.z*.62-abs(w.x)*.34+w.y*.5+.5*sin(w.x*.6+uT*.4)+.35*sin(w.z*.9-uT*.3+w.x*.4),f=fract(s*.42+uT*.05)*3.;

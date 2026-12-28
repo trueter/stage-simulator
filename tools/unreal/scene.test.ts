@@ -6,8 +6,8 @@ import { test } from 'node:test'
 
 const here = import.meta.dirname, read = (file: string) => JSON.parse(fs.readFileSync(path.join(here, file), 'utf8'))
 const fixtures: { id: string; kind: string; group: string; position: number[]; pixels?: number[][]; centre?: number[] }[] = read('../../events/afrikaburn-2027/stages/why-not/exports/pixel-positions.json').fixtures
-const { picture: [wide, tall], places, shines } = read('StageTest/Scene/scene.json').live as { picture: number[]; places: Record<string, number[]>; shines: Record<string, { light: string }> }
-const file = fs.readFileSync(path.join(here, 'StageTest/Scene/stage.glb')), size = file.readUInt32LE(12), model = JSON.parse(file.toString('utf8', 20, 20 + size))
+const { picture: [wide, tall], places, shines } = read('StageSimulator/StageBuilder/Scene/scene.json').live as { picture: number[]; places: Record<string, number[]>; shines: Record<string, { light: string }> }
+const file = fs.readFileSync(path.join(here, 'StageSimulator/StageBuilder/Scene/stage.glb')), size = file.readUInt32LE(12), model = JSON.parse(file.toString('utf8', 20, 20 + size))
 
 const numbers = (accessor: number, width: number) => {
   const a = model.accessors[accessor], view = model.bufferViews[a.bufferView], start = 28 + size + (view.byteOffset ?? 0) + (a.byteOffset ?? 0), step = view.byteStride ?? width * 4

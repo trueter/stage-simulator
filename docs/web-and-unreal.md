@@ -1,6 +1,6 @@
 # Where the web page and the Unreal app differ
 
-The Why Not stage exists twice: as the [web page](../README.md#the-page), which opens anywhere, and as the [Unreal app](../tools/unreal/StageApp/README.md), which looks better and is made for working with MadMapper.
+The Why Not stage exists twice: as the [web page](../README.md#the-page), which opens anywhere, and as the [Unreal app](../tools/unreal/StageSimulator/README.md), which looks better and is made for working with MadMapper.
 
 **The rule: whatever is not in this document works the same in both.** The same things to do, the same words, the same keys, the same numbers. A difference that is not listed here is a mistake: repair it, or add it here with its reason.
 
@@ -31,7 +31,7 @@ Each of the two has its own job.
 
 | What | Web page | Unreal app | Why |
 | --- | --- | --- | --- |
-| Agents (MCP) | No | [Yes](../tools/unreal/StageApp/README.md#agents), for every feature | The app is where agents test and prepare shows |
+| Agents (MCP) | No | [Yes](../tools/unreal/StageSimulator/README.md#agents), for every feature | The app is where agents test and prepare shows |
 | New versions | Always the newest that was published | Asks GitHub and can replace itself | A page needs no update |
 | Phones and fingers | Yes | No | The app runs on Mac and Windows |
 | Saving the light list, 3D model and mapping files | Planning > Files | No | Anyone with the link can get them from the page |

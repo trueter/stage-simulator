@@ -7,7 +7,7 @@ import type { Found } from '@tools/events'
 import { chromium } from 'playwright-core'
 import type { Page } from 'playwright-core'
 import { createServer } from 'vite'
-import { png } from '../unreal/StageApp/png.ts'
+import { png } from '../unreal/StageSimulator/png.ts'
 import { USUAL } from './setups.ts'
 import type { Batch, Setup } from './setups.ts'
 

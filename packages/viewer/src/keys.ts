@@ -1,4 +1,4 @@
-// The keys of the page. They do the same as in the Unreal app: tools/unreal/StageApp/keys.test.ts compares the two.
+// The keys of the page. They do the same as in the Unreal app: tools/unreal/StageSimulator/keys.test.ts compares the two.
 import { MODES } from './modes.ts'
 
 /** Pressed once. */

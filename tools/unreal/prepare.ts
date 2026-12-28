@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
-const here = import.meta.dirname, out = path.join(here, 'StageTest/Scene'), pictures = path.join(here, 'pictures/simulator'), address = process.argv[2] ?? 'http://localhost:5173/'
+const here = import.meta.dirname, out = path.join(here, 'StageSimulator/StageBuilder/Scene'), pictures = path.join(here, 'pictures/simulator'), address = process.argv[2] ?? 'http://localhost:5173/'
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 })
 page.on('pageerror', (e: Error) => console.error(e.message))

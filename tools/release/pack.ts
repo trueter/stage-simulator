@@ -6,12 +6,12 @@ import path from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
-import { unzip, VELOPACK } from '../unreal/StageApp/velopack.ts'
+import { unzip, VELOPACK } from '../unreal/StageSimulator/velopack.ts'
 import { CHANNELS, listOf } from './parts.ts'
 import type { Release, System } from './parts.ts'
 
-/** Never change it: an app only takes updates with its own name. */
-const ID = 'WhyNotStage', TITLE = 'Why Not Stage', VPK_SHA256 = 'ac9be73846d9a7a76483f8684abd1503cd50703b992727429dcdc045589c5e08'
+/** Never change it after a release: an app only takes updates with its own name. Not StageSimulator, because an installer would put the app into %LOCALAPPDATA%\<ID> and take that folder away again, and Unreal keeps the settings in StageSimulator there. */
+const ID = 'StageSimulatorApp', TITLE = 'Stage Simulator', VPK_SHA256 = 'ac9be73846d9a7a76483f8684abd1503cd50703b992727429dcdc045589c5e08'
 
 export async function sha256(file: string) { const hash = createHash('sha256'); for await (const part of fs.createReadStream(file)) hash.update(part); return hash.digest('hex') }
 
