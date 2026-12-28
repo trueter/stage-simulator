@@ -69,6 +69,25 @@ For the question "which light is this, and does its data arrive?". It does the s
 
 All of it lies on top of the light demo or the light data and changes only the picture: nothing is sent to a light. The addresses are the suggestions of the light list. Agents have `find_lights` and `check_light`. `Source/StageApp/Fixtures.h` does the searching and checking, and `fixtures.test.ts` compares it with the page's `find.ts` and `check.ts`.
 
+## The light data as it arrives
+
+For the question "is the fault on the way, or in the lamp?". MadMapper shows what it sends, the app counts what really arrives, packet by packet. If the two differ, something on the way is wrong. If they agree and the real lamp is still wrong, look at its address, its wiring or the lamp.
+
+For now this is for [agents](#agents), with `light_data` and `record_light_data`:
+
+- **Who sends**: every program that sends a universe, with its computer, its priority (sACN) and how many packets a second.
+- **What went wrong in the last 10 seconds**: packets that are missing, that came twice, or that came after newer ones, and how late.
+- **Warnings**: two programs send the same universe, lights get no data, a universe has too few channels, or channels are above zero where no light has its address.
+- **The values** of a universe or a light, and which channels changed in the last seconds. Move one control in MadMapper, and see which channel moves.
+
+Some limits:
+
+- The app sees what reaches this computer, not what a controller passes on to a lamp.
+- sACN for a universe that no light of the stage uses may not reach the app, because it asks the network only for its own universes. Art-Net for other universes does show.
+- Art-Net has no name for its sender, only an address and a port. A program that numbers all its packets together, not each universe by itself, cannot be checked for missing or late packets.
+
+`pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1 --copies 100` sends every packet twice, to try it out. `Source/StageApp/Arrivals.h` does the counting, and `arrivals.test.ts` compares it with `packages/core/src/arrivals.ts`, which the bridge uses.
+
 ## Agents
 
 AI agents such as Claude Code can use the running app through an MCP server, `tools/mcp`. For example: "Show me the booth at sunset with only the pyramids lit."
@@ -77,9 +96,10 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 2. Press Control and K in the app, or start it with `-StageControl`. An agent can also start the packaged app by itself. While agents have access, a box at the bottom left says so, in plan mode at the bottom in the middle. Its Stop button takes the access away, as Control and K does.
 3. The agent says who it is, what it wants and in which steps. The box shows that, the step it is at, and what it does right now.
 
-| `check_light` | [One light](#checking-the-patch): its address and channels, alone, with a pixel that runs along it, and whether its light data arrives |
 | Tool | What it does |
 | --- | --- |
+| `check_light` | [One light](#checking-the-patch): its address and channels, alone, with a pixel that runs along it, and whether its light data arrives |
+| `light_data`, `record_light_data` | [The light data as it arrives](#the-light-data-as-it-arrives): who sends it, what gets lost or comes twice, warnings, and the values of a universe or a light. The second writes down every packet for up to 30 seconds |
 | `start_app`, `get_status` | Starts the packaged app. Says what it shows, which light data arrives, and how fast it is |
 | `restart_app` | Asks in the open app for [a restart](#a-restart-for-an-agent), for example into a new build |
 | `begin_work`, `next_step`, `finish_work` | Takes control under a name, with a goal and steps, says which step it is at, and gives control up |

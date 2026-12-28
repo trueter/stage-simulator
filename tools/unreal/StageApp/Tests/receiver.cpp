@@ -37,7 +37,8 @@ int main(int Count, char** Words)
 	Stage::Receiver Receiver(Runs, std::atoi(Words[4]), Options);
 	std::vector<uint8_t> Frame;
 	std::string Sender;
-	for (int I = 0; I < 1500; I++) // 15 seconds at most
+	const auto Until = std::chrono::steady_clock::now() + std::chrono::seconds(100); // the test ends it before. This is for a test that was stopped itself
+	while (std::chrono::steady_clock::now() < Until)
 	{
 		if (Receiver.Newest(Frame))
 		{

@@ -257,6 +257,21 @@ importers:
 
   tools/release: {}
 
+  tools/replay:
+    dependencies:
+      '@stage/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@stage/lights':
+        specifier: workspace:*
+        version: link:../../packages/lights
+      '@tools/events':
+        specifier: workspace:*
+        version: link:../events
+      playwright-core:
+        specifier: ^1.56.0
+        version: 1.66.1
+
   tools/unreal:
     dependencies:
       '@stage/core':

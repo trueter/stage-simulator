@@ -533,6 +533,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	});
 
 	AddTurn();
+	AddInput();
 	AddPlan();
 	AddHand();
 
@@ -747,6 +748,89 @@ void FStageControl::TurnStatus(const FJsonObject& Ask, FJsonObject& Out) const
 	Out.SetObjectField(TEXT("controlledBy"), Its);
 }
 
+static TArray<TSharedPtr<FJsonValue>> WarningWords(const std::vector<Stage::Warning>& Warnings)
+{
+	TArray<TSharedPtr<FJsonValue>> Out;
+	for (const Stage::Warning& One : Warnings) Out.Add(MakeShared<FJsonValueString>(UTF8_TO_TCHAR(One.Says.c_str())));
+	return Out;
+}
+
+// ---- The light data as it arrives ----
+void FStageControl::AddInput()
+{
+	const auto Rounded = [](double Value, double Parts) { return MakeShared<FJsonValueNumber>(FMath::RoundToDouble(Value * Parts) / Parts); };
+	On(TEXT("input"), nullptr, [this, Rounded](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid() || !Show->Input()) return FString(TEXT("The stage could not be loaded. The window says why"));
+		TSet<int32> Wanted; // the universes whose light is asked for too
+		const TArray<TSharedPtr<FJsonValue>>* Numbers = nullptr;
+		if (Ask.TryGetArrayField(TEXT("light"), Numbers))
+			for (const TSharedPtr<FJsonValue>& One : *Numbers) Wanted.Add(int32(One->AsNumber()));
+		const std::vector<Stage::UniverseNow> Now = Show->Input()->Look();
+		TArray<TSharedPtr<FJsonValue>> Universes;
+		for (const Stage::UniverseNow& U : Now)
+		{
+			const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+			Its->SetNumberField(TEXT("universe"), U.Number);
+			Its->SetNumberField(TEXT("channels"), U.Size);
+			Its->SetField(TEXT("quiet"), Rounded(U.Quiet, 1000));
+			TArray<TSharedPtr<FJsonValue>> Senders;
+			for (const Stage::SenderNow& S : U.Senders)
+			{
+				const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+				One->SetStringField(TEXT("who"), UTF8_TO_TCHAR(S.Who(U.Senders).c_str()));
+				if (S.Priority >= 0) One->SetNumberField(TEXT("priority"), S.Priority);
+				One->SetField(TEXT("quiet"), Rounded(S.Quiet, 1000));
+				if (S.Rate >= 0) One->SetField(TEXT("rate"), Rounded(S.Rate, 10));
+				One->SetNumberField(TEXT("packets"), S.Packets);
+				One->SetNumberField(TEXT("missing"), S.Missing);
+				One->SetNumberField(TEXT("twice"), S.Twice);
+				One->SetNumberField(TEXT("late"), S.Late);
+				One->SetField(TEXT("behind"), Rounded(S.Behind, 1000));
+				One->SetNumberField(TEXT("steps"), S.Steps);
+				One->SetField(TEXT("gap"), Rounded(S.Gap, 1000));
+				Senders.Add(MakeShared<FJsonValueObject>(One));
+			}
+			Its->SetArrayField(TEXT("senders"), Senders);
+			if (Wanted.Contains(U.Number))
+			{
+				Its->SetStringField(TEXT("light"), FBase64::Encode(U.Data.data(), uint32(U.Data.size())));
+				TArray<TSharedPtr<FJsonValue>> Still;
+				for (const float Seconds : U.Still) Still.Add(Rounded(Seconds, 10));
+				Its->SetArrayField(TEXT("still"), Still);
+			}
+			Universes.Add(MakeShared<FJsonValueObject>(Its));
+		}
+		Out.SetArrayField(TEXT("universes"), Universes);
+		Out.SetNumberField(TEXT("used"), Show->Incoming().Used);
+		Out.SetArrayField(TEXT("warnings"), WarningWords(Stage::WarningsOf(Now, Data.Fixtures)));
+		return FString();
+	});
+	On(TEXT("record"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out) // with seconds it begins, without it ends up in a file
+	{
+		if (!Show.IsValid() || !Show->Input()) return FString(TEXT("The stage could not be loaded. The window says why"));
+		const double Left = Show->Input()->RecordsFor();
+		if (Left > 0) return FString::Printf(TEXT("A recording is still running, for %.1f seconds"), Left);
+		double Seconds = 0;
+		if (Ask.TryGetNumberField(TEXT("seconds"), Seconds))
+		{
+			std::vector<int> WithLight;
+			const TArray<TSharedPtr<FJsonValue>>* Numbers = nullptr;
+			if (Ask.TryGetArrayField(TEXT("light"), Numbers))
+				for (const TSharedPtr<FJsonValue>& One : *Numbers) WithLight.push_back(int(One->AsNumber()));
+			if (Seconds <= 0 || Seconds > 30 || WithLight.size() > 8) return FString(TEXT("At most 30 seconds, and the light of 8 universes"));
+			return Show->Input()->Record(Seconds, WithLight) ? FString() : FString(TEXT("Another recording has just begun"));
+		}
+		const std::vector<Stage::Noted> Tape = Show->Input()->Recorded();
+		if (Tape.empty()) return FString(TEXT("Nothing arrived in that time, or somebody else has taken the recording"));
+		const FString File = ControlFolder() / TEXT("light data.csv"); // always the same one, so that they don't pile up
+		if (!FFileHelper::SaveStringToFile(FString(UTF8_TO_TCHAR(Stage::RecordingText(Tape).c_str())), *File, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) return FString::Printf(TEXT("%s cannot be written"), *File);
+		Out.SetStringField(TEXT("file"), File);
+		Out.SetNumberField(TEXT("packets"), double(Tape.size()));
+		return FString();
+	});
+}
+
 FString FStageControl::Status(FJsonObject& Out) const
 {
 	if (!Show.IsValid() || !Camera.IsValid()) return TEXT("The stage could not be loaded. The window says why");
@@ -765,6 +849,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	if (S.Quiet >= 0) In->SetNumberField(TEXT("secondsSinceLast"), FMath::RoundToDouble(S.Quiet * 10) / 10);
 	if (S.Dark >= 0) In->SetNumberField(TEXT("secondsAllZero"), FMath::RoundToDouble(S.Dark * 10) / 10);
 	In->SetBoolField(TEXT("maybeMadMapperDemoBlackout"), S.IsLikeDemo() && Show->IsDataArriving());
+	if (Show->Input()) In->SetArrayField(TEXT("warnings"), WarningWords(Stage::WarningsOf(Show->Input()->Look(), Data.Fixtures)));
 	Out.SetObjectField(TEXT("lightData"), In);
 
 	Out.SetStringField(TEXT("speed"), Overlay->SpeedNow().ToString());

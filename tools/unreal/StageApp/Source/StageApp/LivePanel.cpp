@@ -4,7 +4,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "HAL/PlatformTime.h"
 #include "StageShow.h"
-#include "Styling/CoreStyle.h"
+#include "StageStyle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
@@ -16,16 +16,15 @@
 
 #define LOCTEXT_NAMESPACE "LivePanel"
 
-static FSlateFontInfo LiveFont(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
-static TSharedRef<SWidget> LiveTitle(const FText& Words) { return SNew(STextBlock).Font(LiveFont(13, "Bold")).Text(Words); }
+static TSharedRef<SWidget> LiveTitle(const FText& Words) { return SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(Words); }
 
 void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 {
 	Show = InShow;
-	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
+	Panel = StageStyle::Panel();
 	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 5.f);
-	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(FLinearColor(.05f, .05f, .06f), 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
-	Field = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
+	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(StageStyle::Deep, 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
+	Field = StageStyle::Field();
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
 
 	const auto Button = [this, &Args](const FText& Words, Stage::Press What, TFunction<double()> Value, TFunction<bool()> Lit)
@@ -60,7 +59,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Tempo.Add(Button(LOCTEXT("Tap", "Tap (J)"), Stage::Press::Tap, Same(1), Never));
 	Tempo.Add(SNew(SBox).WidthOverride(74)
 		[
-			SAssignNew(Typed, SEditableTextBox).Style(&Field).Font(LiveFont(13, "Bold")).SelectAllTextWhenFocused(true)
+			SAssignNew(Typed, SEditableTextBox).Style(&Field).Font(StageStyle::Font(13, true)).SelectAllTextWhenFocused(true)
 			.Text_Lambda([this] { return FText::FromString(FString::Printf(TEXT("%.1f"), Now().Bpm)); })
 			.OnTextCommitted_Lambda([this, Use = Args._OnUse, Done = Args._OnTyped](const FText& Text, ETextCommit::Type How)
 			{
@@ -78,7 +77,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				Done.ExecuteIfBound();
 			})
 		]);
-	Tempo.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34)[SNew(STextBlock).Font(LiveFont(12)).Text(LOCTEXT("Beats", "beats a minute"))]);
+	Tempo.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("Beats", "beats a minute"))]);
 	Tempo.Add(Button(LOCTEXT("Half", "\u00f7 2"), Stage::Press::Times, Same(.5), Never));
 	Tempo.Add(Button(LOCTEXT("Double", "\u00d7 2"), Stage::Press::Times, Same(2), Never));
 
@@ -88,7 +87,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 		[
 			SNew(SBox).WidthOverride(10).HeightOverride(10)
 			[
-				SNew(SImage).Image(&Dot).ColorAndOpacity_Lambda([this, I] { return FSlateColor(Now().On > 0 && int32(Now().Beat) == I ? FLinearColor(1, .73f, .01f) : FLinearColor(.2f, .2f, .22f)); })
+				SNew(SImage).Image(&Dot).ColorAndOpacity_Lambda([this, I] { return FSlateColor(Now().On > 0 && int32(Now().Beat) == I ? StageStyle::On : StageStyle::Line); })
 			]
 		];
 
@@ -117,7 +116,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 		];
 	Moves.Add(Button(LOCTEXT("Build", "Build (U)"), Stage::Press::Build, [this] { return Now().Building > 0 ? 0. : 1.; }, [this] { return Now().Building > 0; }));
 	Moves.Add(Button(LOCTEXT("Drop", "Drop (I)"), Stage::Press::Drop, Same(1), Never));
-	Moves.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34)[SNew(STextBlock).Font(LiveFont(12)).ColorAndOpacity(FLinearColor(1, .8f, .4f)).Text_Lambda([this]
+	Moves.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34)[SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Wait).Text_Lambda([this]
 	{
 		const Stage::LiveNow N = Now();
 		return N.Building <= 0 ? FText() : N.Build >= 1 ? LOCTEXT("Waits", "Waits for the drop") : FText::Format(LOCTEXT("Gathers", "The light gathers: {0}%"), FText::AsNumber(FMath::RoundToInt(N.Build * 100)));
@@ -136,7 +135,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(LiveFont(22, "Bold")).Text(LOCTEXT("Title", "Play live"))]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(22, true)).Text(LOCTEXT("Title", "Play live"))]
 					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(14, 0, 0, 0)[Bar]
 					+ SHorizontalBox::Slot().AutoWidth()
 					[
@@ -152,7 +151,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				[
 					SNew(SBox).Padding(FMargin(0, 8, 0, 0)).Visibility_Lambda([this] { return !Show.IsValid() || Show->WhyNotLive().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
 					[
-						SNew(STextBlock).Font(LiveFont(13, "Bold")).AutoWrapText(true).ColorAndOpacity(FLinearColor(1, .8f, .4f)).Text_Lambda([this] { return Show.IsValid() ? Show->WhyNotLive() : FText(); })
+						SNew(STextBlock).Font(StageStyle::Font(13, true)).AutoWrapText(true).ColorAndOpacity(StageStyle::Wait).Text_Lambda([this] { return Show.IsValid() ? Show->WhyNotLive() : FText(); })
 					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 8)[LiveTitle(LOCTEXT("Listen", "Listen to music"))]
@@ -161,18 +160,18 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				[
 					SNew(SBox).HeightOverride(6)
 					[
-						SNew(SProgressBar).Style(&Meter).BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(FLinearColor(1, .25f, .025f))
+						SNew(SProgressBar).Style(&Meter).BorderPadding(FVector2D::ZeroVector).FillColorAndOpacity(StageStyle::On)
 						.Percent_Lambda([this]() -> TOptional<float> { return Arriving(); })
 					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 6)
 				[
-					SNew(STextBlock).Font(LiveFont(11)).AutoWrapText(true)
+					SNew(STextBlock).Font(StageStyle::Font(11)).AutoWrapText(true)
 					.ColorAndOpacity_Lambda([this]
 					{
 						bool bWrong = false;
 						if (Show.IsValid()) Show->SoundSays(bWrong);
-						return FSlateColor(bWrong ? FLinearColor(1, .8f, .4f) : FLinearColor(.75f, .75f, .78f));
+						return FSlateColor(bWrong ? StageStyle::Wait : StageStyle::Soft);
 					})
 					.Text_Lambda([this]
 					{
@@ -190,12 +189,12 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 6)
 				[
-					SNew(STextBlock).Font(LiveFont(11)).AutoWrapText(true)
+					SNew(STextBlock).Font(StageStyle::Font(11)).AutoWrapText(true)
 					.ColorAndOpacity_Lambda([this]
 					{
 						bool bWrong = false;
 						if (Show.IsValid()) Show->LinkSays(bWrong);
-						return FSlateColor(bWrong ? FLinearColor(1, .8f, .4f) : FLinearColor(.75f, .75f, .78f));
+						return FSlateColor(bWrong ? StageStyle::Wait : StageStyle::Soft);
 					})
 					.Text_Lambda([this]
 					{
@@ -207,7 +206,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 4)[Row(Tempo)]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(STextBlock).Font(LiveFont(11)).ColorAndOpacity(FLinearColor(.75f, .75f, .78f)).AutoWrapText(true).Text_Lambda([this]
+					SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Soft).AutoWrapText(true).Text_Lambda([this]
 					{
 						if (Show.IsValid() && Show->IsLinked()) return LOCTEXT("Linked", "Ableton Link sets the tempo. One tap says where the bar begins.");
 						const int32 Taps = int32(Now().Taps);

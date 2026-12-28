@@ -7,14 +7,12 @@
 #include "Rendering/SlateRenderer.h"
 #include "StageLaser.h"
 #include "StageShow.h"
-#include "Styling/CoreStyle.h"
+#include "StageStyle.h"
 
 // Seconds that the curves go back, and how often they are written down
 static constexpr double HearsSong = 240; // the same for the chapters
 static constexpr double HearsBack = 10, HearsEvery = 1. / 30;
 static constexpr float HearsWide = 500, HearsCurves = 92, HearsList = 370, HearsLine = 18, HearsSure = .3f; // units of the window. Sure: as in packages/lights/src/ear.ts
-// The colours of the stage page
-static FLinearColor HearsColour(uint8 R, uint8 G, uint8 B, float Opacity = 1) { return FLinearColor::FromSRGBColor(FColor(R, G, B)).CopyWithNewOpacity(Opacity); }
 
 void SHearsView::Construct(const FArguments& Args, AStageShow* InShow)
 {
@@ -69,9 +67,9 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	const Stage::Heard& Hears = Show->HeardNow();
 	const Stage::LiveNow& Live = Show->PlayNow();
 	const FLivePlan& Plan = Show->Look().Live();
-	const FLinearColor Ink = HearsColour(0xff, 0xea, 0xdb), Soft = HearsColour(0xdc, 0xae, 0x9d), Low = HearsColour(0xff, 0x8a, 0x2b), Mid = HearsColour(0xff, 0x5f, 0xa2), High = HearsColour(0x7f, 0xd4, 0xff), Good = HearsColour(0x7b, 0xe0, 0xa0), Bad = HearsColour(0xff, 0x4d, 0x4d), Light = HearsColour(0xff, 0xd7, 0x6a), Empty = Ink.CopyWithNewOpacity(.1f);
+	const FLinearColor Ink = StageStyle::Ink, Soft = StageStyle::Soft, Low = StageStyle::On, Mid = StageStyle::Pink, High = StageStyle::Cold, Good = StageStyle::Good, Bad = StageStyle::Stop, Light = StageStyle::Lamp, Empty = Ink.CopyWithNewOpacity(.1f);
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-	const FSlateFontInfo Plain = FCoreStyle::GetDefaultFontStyle("Regular", 9), Bold = FCoreStyle::GetDefaultFontStyle("Bold", 9);
+	const FSlateFontInfo Plain = StageStyle::Font(9), Bold = StageStyle::Font(9, true);
 	const auto Box = [&](float X, float Y, float W, float H, const FLinearColor& Colour, int32 Above = 0)
 	{
 		if (W > 0 && H > 0) FSlateDrawElement::MakeBox(Out, Layer + Above, Geometry.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform(FVector2f(X, Y))), &White, ESlateDrawEffect::None, Colour);

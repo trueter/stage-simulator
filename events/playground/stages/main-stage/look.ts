@@ -22,6 +22,8 @@ function paint({ canvas, pixels, fbm, grid, rnd }: Brushes) {
     speck(g, w, w, [255, 255, 255], .14)
   }, { repeat: [1 / 1.2, 1 / 1.2] })
   const terracotta = canvas(512, 512, (g, w, h) => pixels(g, w, h, (x, y) => { const c = x / w * 3, r = y / h * 3, i = Math.floor(c), j = Math.floor(r), e = c - i, f = r - j, line = Math.min(e, 1 - e, f, 1 - f) < .018, k = (.76 + .3 * grid[i * 5 + j * 17 + 3]) * (.86 + .26 * fbm(x / w, y / h, 12, 4)); return line ? [196, 178, 158] : [172 * k, 86 * k, 62 * k] }), { repeat: [1, 1] })
+  // the painted tiles on the front of the steps: blue and orange stars on white; one square of the picture is 40 cm
+  const painted = canvas(256, 256, (g, w) => { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, w, w); const s = w / 2; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { g.save(); g.translate((i + .5) * s, (j + .5) * s); for (const [color, r, n] of [['#d98a34', 56, 8], ['#2f5a9a', 40, 8], ['#efe6d2', 20, 4]] as const) { g.fillStyle = color; g.beginPath(); for (let k = 0; k < n * 2; k++) { const a = k / n * Math.PI, q = k % 2 ? r * .5 : r; g.lineTo(q * Math.cos(a), q * Math.sin(a)) } g.fill() } g.strokeStyle = '#a89a84'; g.lineWidth = 3; g.strokeRect(-s / 2, -s / 2, s, s); g.restore() } }, { repeat: [2.5, 2.5] })
   const gravel = canvas(1024, 1024, (g, w, h) => { g.fillStyle = '#8d857b'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const x = rnd() * w, y = rnd() * h, r = 2.4 + 3.6 * rnd(), k = .66 + .42 * rnd(), a = rnd() * 3; g.fillStyle = `rgb(${242 * k},${226 * k},${204 * k})`; for (const dx of [0, x < 8 ? w : x > w - 8 ? -w : 0]) for (const dy of [0, y < 8 ? h : y > h - 8 ? -h : 0]) { g.beginPath(); g.ellipse(x + dx, y + dy, r, r * (.6 + .4 * rnd()), a, 0, 7); g.fill() } } }, { repeat: [.6, .6] })
   const gravelBump = canvas(512, 512, grey(() => 255 * rnd()), { data: true, repeat: [3, 3] })
   const concrete = canvas(512, 512, (g, w, h) => pixels(g, w, h, (x, y) => { const k = .72 + .34 * fbm(x / w, y / h, 5, 5) + (rnd() - .5) * .08; return [176 * k, 150 * k, 124 * k] }), { repeat: [.3, .3] })
@@ -40,7 +42,7 @@ function paint({ canvas, pixels, fbm, grid, rnd }: Brushes) {
   const foil = canvas(256, 256, (g, w, h) => pixels(g, w, h, (x, y) => { const n = fbm(x / w, y / h, 9, 4), a = Math.sin(n * 40), k = .55 + .45 * Math.sin(n * 63 + 1), c = [1 + .25 * a, 1 - .1 * a, 1 - .25 * a]; return c.map(v => Math.min(255, 210 * k * v)) }), { repeat: [1, 1] })
   // the letters: patches in the colours of the drawing, each letter 1.8 m high; the picture covers the whole word
   const patchwork = canvas(1024, 512, (g, w, h) => { const C = ['#d9583f', '#e0a63a', '#3f8f86', '#3d66a8', '#7a5a9a', '#ece2cc', '#e58a72']; let n = 0; for (let x = 0; x < w;) { const l = 54 + 60 * rnd(); for (let y = 0; y < h;) { const t = 70 + 90 * rnd(); g.fillStyle = C[(n++ * 3 + Math.floor(rnd() * 3)) % 7]; g.fillRect(x, y, l, t); g.strokeStyle = 'rgba(30,20,20,.35)'; g.lineWidth = 2; g.strokeRect(x, y, l, t); if (rnd() < .3) { g.fillStyle = 'rgba(255,255,255,.35)'; for (let q = 8; q < t; q += 16) g.fillRect(x, y + q, l, 5) } y += t } x += l } speck(g, w, h, [255, 255, 255], .12) })
-  return { plaster, plasterBump, rooftiles, rooftilesBump, tiles, terracotta, gravel, gravelBump, concrete, marble, lattice, pierced, lamp, petals, shades, canopy, balloon, mirrors, foil, patchwork, ...paintTextiles({ canvas, pixels, fbm, grid, rnd }) }
+  return { plaster, plasterBump, rooftiles, rooftilesBump, tiles, terracotta, painted, gravel, gravelBump, concrete, marble, lattice, pierced, lamp, petals, shades, canopy, balloon, mirrors, foil, patchwork, ...paintTextiles({ canvas, pixels, fbm, grid, rnd }) }
 }
 
 const cloth = (kind: 'glow' | '' = '') => ({ lit, textures: x }: MaterialTools, color: number) => lit({ color, map: x.canopy, side: T.DoubleSide, roughness: 1 }, kind)
@@ -54,6 +56,7 @@ export const look: Look = {
     ridge: ({ lit }, color) => lit({ color, roughness: .9 }),
     tiles: ({ lit, textures: x }) => lit({ map: x.tiles, roughness: .55 }),
     terracotta: ({ lit, textures: x }) => lit({ map: x.terracotta, roughness: .6 }),
+    painted_tiles: ({ lit, textures: x }) => lit({ map: x.painted, roughness: .5 }),
     gravel: ({ lit, textures: x }) => lit({ map: x.gravel, bumpMap: x.gravelBump, bumpScale: 1.5, roughness: 1 }),
     concrete: ({ lit, textures: x }) => lit({ map: x.concrete, roughness: .9 }),
     concrete_pale: ({ lit, textures: x }) => lit({ color: 0xffffff, map: x.marble, roughness: .9 }),
