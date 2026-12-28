@@ -23,16 +23,16 @@ namespace Stage
 
 		void Begin()
 		{
-			const std::weak_ptr<Eye> Its = weak_from_this();
+			const std::weak_ptr<Eye> Weak = weak_from_this();
 			Hears = [[NSDistributedNotificationCenter.defaultCenter addObserverForName:@"com.spotify.client.PlaybackStateChanged" object:nil queue:nil usingBlock:^(NSNotification* Said) {
 				NSDictionary* const About = [Said.userInfo copy];
 				const double Moment = SecondsNow();
-				if (const std::shared_ptr<Eye> Me = Its.lock()) dispatch_async(Me->Line, ^{ Me->Told(About, Moment); });
+				if (const std::shared_ptr<Eye> Me = Weak.lock()) dispatch_async(Me->Line, ^{ Me->Told(About, Moment); });
 				[About release];
 			}] retain];
 			Clock = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, Line);
 			dispatch_source_set_timer(Clock, DISPATCH_TIME_NOW, uint64_t(Often * NSEC_PER_SEC), NSEC_PER_SEC / 20);
-			dispatch_source_set_event_handler(Clock, ^{ if (const std::shared_ptr<Eye> Me = Its.lock()) Me->Look(); });
+			dispatch_source_set_event_handler(Clock, ^{ if (const std::shared_ptr<Eye> Me = Weak.lock()) Me->Look(); });
 			dispatch_resume(Clock);
 		}
 
@@ -97,7 +97,7 @@ namespace Stage
 				NSRunningApplication* const App = [NSRunningApplication runningApplicationsWithBundleIdentifier:Spotify].firstObject;
 				if (!App || App.terminated) return Say(Song(), std::string());
 				// The packaged app says in its Info.plist what for, the editor does not, and then macOS refuses without asking
-				if (!MayAsk(App.processIdentifier)) return Say(Now(), "The app may not ask Spotify which song it plays. Switch it on in System Settings, under Privacy & Security > Automation. Without it, the words begin with the next song.");
+				if (!MayAsk(App.processIdentifier)) return Refused == 0 ? void() : Say(Now(), "The app may not ask Spotify which song it plays. Switch it on in System Settings, under Privacy & Security > Automation. Without it, the words begin with the next song.");
 				Read(App.processIdentifier);
 			}
 		}
@@ -114,7 +114,7 @@ namespace Stage
 				Allowed = Whom;
 				return true;
 			}
-			Refused = Whom;
+			Refused = Said == errAEEventNotPermitted ? Whom : 0; // otherwise Spotify only opens or closes just now
 			AskAgain = SecondsNow() + 10; // somebody may switch it on meanwhile
 			return false;
 		}
