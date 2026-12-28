@@ -124,7 +124,7 @@ TSharedPtr<IToolTip> FStageUi::Hint(const FText& Text)
 }
 
 // ---- One of a few ----
-TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStacked) const
+TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStacked, float Sides) const
 {
 	const TFunction<bool()> Lit = One.Lit;
 	const auto Colour = [Lit, Face] { return FSlateColor(!StageUiParts::Is(Lit) ? StageStyle::Ink : Face == EFace::Framed ? StageStyle::On : StageStyle::OnInk); };
@@ -154,7 +154,7 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Face == EFace::Filled ? StageStyle::On : Face == EFace::White ? StageStyle::Ink : StageStyle::On.CopyWithNewOpacity(.15f)).Edge(Face == EFace::Framed ? StageStyle::On : StageStyle::Ink).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(4, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
+			SNew(SButton).ButtonStyle(&StageUiParts::Quiet()).ContentPadding(FMargin(Sides, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
 			.OnClicked_Lambda([Ui = *this, Press = One.Press] { Press(); return Ui.Done(); })
 			[
 				Inside
@@ -176,9 +176,9 @@ TSharedRef<SWidget> FStageUi::Group(const TArray<FChoice>& All, EFace Face, bool
 
 TSharedRef<SWidget> FStageUi::Chips(const TArray<FChoice>& All) const
 {
-	const TSharedRef<SWrapBox> Inside = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(2, 2));
-	for (const FChoice& One : All) Inside->AddSlot()[Choice(One, EFace::Filled, false)];
-	return SNew(SBorder).BorderImage(&StageUiParts::Holder()).Padding(FMargin(3, 3)).Visibility(EVisibility::SelfHitTestInvisible)[Inside];
+	const TSharedRef<SWrapBox> Inside = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5, 5));
+	for (const FChoice& One : All) Inside->AddSlot()[SNew(SBorder).BorderImage(&StageUiParts::Solid().Normal).Padding(FMargin(0)).Visibility(EVisibility::SelfHitTestInvisible)[Choice(One, EFace::Filled, false, 9)]]; // each on its own ground, or their words would run together
+	return Inside;
 }
 
 // ---- A dropdown ----

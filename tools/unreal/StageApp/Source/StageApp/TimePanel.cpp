@@ -31,7 +31,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Hours); I++)
 	{
 		if (I) Scale->AddSlot().FillWidth(1)[SNew(SBox)];
-		Scale->AddSlot().AutoWidth()[SNew(STextBlock).Font(StageStyle::Font(9)).ColorAndOpacity(StageStyle::Soft).Text(FText::FromString(Hours[I]))];
+		Scale->AddSlot().AutoWidth()[SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Soft).Text(FText::FromString(Hours[I]))];
 	}
 	/** A slider from nothing to 100%. */
 	const auto Share = [this](const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set)
