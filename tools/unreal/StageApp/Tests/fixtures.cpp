@@ -49,14 +49,28 @@ int main()
 			for (const Stage::Fixture& F : Lights)
 				if (Words.Fit(F)) std::printf("%s ", F.Id.c_str());
 		}
-		else // check <light> <nothing, light or group> <chase> <pace> <seconds>
+		else // check <light> <nothing, light or group> <chase> <pace> <seconds>. rest: the same after a change to another mode. back: and then to DMX again
 		{
+			Check.Pause(false);
 			Check.Choose(-1);
 			Check.Choose(std::stoi(W[1]));
 			Check.ShowAlone(W[2] == "light" ? Stage::LightCheck::Alone::Light : W[2] == "group" ? Stage::LightCheck::Alone::Group : Stage::LightCheck::Alone::Nothing);
 			Check.Chase(W[3] == "1");
 			Check.SetPace(std::stod(W[4]));
-			const bool bFirst = Check.Tick(std::stod(W[5])), bAgain = Check.Tick(0);
+			bool bFirst = Check.Tick(std::stod(W[5]));
+			if (W[0] == "rest")
+			{
+				Check.Pause(true);
+				bFirst = Check.Tick(100); // the pixel does not go on meanwhile
+			}
+			if (W[0] == "back")
+			{
+				Check.Pause(true);
+				Check.Tick(100);
+				Check.Pause(false);
+				bFirst = Check.Tick(0);
+			}
+			const bool bAgain = Check.Tick(0);
 			std::vector<uint8_t> Frame(Size);
 			for (size_t I = 0; I < Size; I++) Frame[I] = uint8_t(I * 7 + 50);
 			Check.Apply(Frame);

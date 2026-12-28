@@ -355,10 +355,11 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	{
 		FString Wanted;
 		int32 Mode = INDEX_NONE, Tab = INDEX_NONE;
-		bool bPanel = true;
+		bool bPanel = true, bIncoming = true;
 		if (Ask.TryGetStringField(TEXT("mode"), Wanted) && !NumberOf(Wanted, Stage::ModeNames, Mode)) return FString(TEXT("The modes are Stage, Planning and DMX"));
 		if (Ask.TryGetStringField(TEXT("tab"), Wanted) && !NumberOf(Wanted, Stage::TabNames, Tab)) return FString(TEXT("The tabs of the stage are Lights, Scene and Views"));
 		if (Tab != INDEX_NONE && Mode > 0) return FString(TEXT("Only the mode Stage has tabs"));
+		if (Ask.TryGetBoolField(TEXT("incoming"), bIncoming)) Overlay->ShowIncoming(bIncoming);
 		if (Mode == int32(Stage::Mode::Planning))
 		{
 			if (!Plan || !Plan->Drawing()) return FString(TEXT("The app has no measured drawing. Its window says why"));
@@ -513,6 +514,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Light < 0 && (Only > 0 || (bChase && bIt) || Ask.HasField(TEXT("look")))) return FString(TEXT("Name a light first"));
 		if (bChase && bIt && !Data.Fixtures[size_t(Light)].CanChase()) return FString(TEXT("It has no pixels"));
 		ToStage();
+		if (Only > 0 || (bChase && bIt)) Overlay->SetMode(Stage::Mode::Dmx); // the only place where a check shows
 		Overlay->ChooseLight(Light);
 		if (Only != INDEX_NONE) Check.ShowAlone(LightCheck::Alone(Only));
 		if (bChase) Check.Chase(bIt);
@@ -1016,6 +1018,7 @@ void FStageControl::ModeStatus(FJsonObject& Out) const
 		Its->SetStringField(TEXT("tab"), Stage::TabNames[int32(Overlay->TabNow())]);
 		Its->SetBoolField(TEXT("panel"), Overlay->HasPanel());
 	}
+	else if (Mode == Stage::Mode::Dmx) Its->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
 	Out.SetObjectField(TEXT("windowMode"), Its);
 }
 
@@ -1125,8 +1128,9 @@ void FStageControl::FixtureStatus(FJsonObject& Out) const
 	Its->SetStringField(TEXT("address"), Text(Light->Address));
 	if (!Light->Uses.empty()) Its->SetStringField(TEXT("channelUse"), Text(Light->Uses));
 	Its->SetStringField(TEXT("lightData"), Show->DataSays().ToString());
-	Its->SetStringField(TEXT("showsAlone"), AloneWords[int32(Check.ShownAlone())]);
-	if (Check.IsChasing())
+	Its->SetStringField(TEXT("showsAlone"), AloneWords[Check.IsOn() ? int32(Check.ShownAlone()) : 0]);
+	if (Check.HasCheck() && !Check.IsOn()) Its->SetStringField(TEXT("waitsForDmx"), Check.IsChasing() ? TEXT("pixel chase") : AloneWords[int32(Check.ShownAlone())]);
+	if (Check.IsOn() && Check.IsChasing())
 	{
 		Its->SetNumberField(TEXT("pixelsPerSecond"), Check.Pace());
 		Its->SetStringField(TEXT("chase"), Show->ChaseSays().ToString());
@@ -1736,6 +1740,7 @@ bool FStageControl::Remember() const
 		if (Overlay->ModeNow() == Stage::Mode::Stage) One->SetStringField(TEXT("tab"), Stage::TabNames[int32(Overlay->TabNow())]);
 		else One->SetStringField(TEXT("mode"), Stage::ModeNames[int32(Overlay->ModeNow())]);
 		One->SetBoolField(TEXT("panel"), Overlay->HasPanel());
+		One->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
 	}
 	if (Worms.IsValid() && Worms->IsThere() && Worms->IsOn())
 	{

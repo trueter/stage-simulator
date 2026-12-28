@@ -1,6 +1,6 @@
 // What becomes of every packet of light data on its way here: who sends which universe, how often, and what is missing, comes twice or comes too late.
 // The app does the same in Arrivals.h, and arrivals.test.ts beside it compares the two. Knows nothing about the clock: whoever calls it says what time it is, in seconds.
-import { channelsOf } from './find.ts'
+import { channelsOf, usesOf } from './find.ts'
 import type { Fixture } from './types.ts'
 
 /** Is an sACN packet a copy, or older than the newest one of the same sender? The sACN standard says to leave out those up to 19 steps behind. A sender that starts again is further off. */
@@ -160,4 +160,20 @@ export function warningsOf(universes: UniverseNow[], lights: Fixture[]): Warning
   if (belated.length) out.push({ about: 'late', says: `${said(belated, 'has', 'have')} packets that came after newer ones, up to ${ms(most(late, 'behind'))} and ${steps} ${steps === 1 ? 'step' : 'steps'} late. ${late.some(s => s.protocol === 'artnet') ? 'Art-Net is shown as it comes, so the light jumps back.' : 'The app leaves them out, a controller may not.'}`, universes: belated })
   if (doubled.length) out.push({ about: 'twice', says: `${said(doubled, 'arrives', 'arrive')} twice, the copies up to ${ms(most(twice, 'behind'))} after the first. ${twice.some(s => s.protocol === 'artnet' && s.steps > 0) ? 'Art-Net is shown as it comes, so the light can jump back.' : 'The app leaves the copies out, a controller may not and would flicker.'}`, universes: doubled })
   return out
+}
+
+/** Who sends, how much and how often, in one line. used: how many universes the stage has. */
+export function arrivingText(universes: UniverseNow[], used: number) {
+  const here = universes.filter(u => u.quiet < RECENT); if (!here.length) return universes.length ? 'No light data arrives any more.' : 'No light data has arrived yet.'
+  const senders = here.flatMap(u => u.senders.filter(s => s.quiet < RECENT)), rates = senders.filter(s => s.rate >= 0).map(s => Math.floor(s.rate + .5)), low = Math.min(...rates), high = Math.max(...rates)
+  return `${listed([...new Set(senders.map(s => whoSends(s)))])}: ${here.length} universe${here.length === 1 ? '' : 's'} (the stage has ${used})${rates.length ? `, ${low === high ? low : `${low} to ${high}`} packets a second each` : ''}.`
+}
+/** The light that has a channel, or nothing. */
+export const lightAt = (lights: Fixture[], universe: number, channel: number) => lights.find(f => channelsOf(f).some(c => c.universe === universe && channel >= c.from && channel <= c.to))
+/** What a channel is at and what it does: "12.169 is at 255: red of pixel 1, Star 3". */
+export function channelSays(lights: Fixture[], universe: number, channel: number, value: number) {
+  const f = lightAt(lights, universe, channel), start = `${universe}.${channel} is at ${value}: `; if (!f) return `${start}no light has this address`
+  if (f.kind !== 'line') return `${start}${usesOf(f)[channel - f.address] ?? 'not decided'}, ${f.label}`
+  let before = 0; for (const c of channelsOf(f)) { if (c.universe === universe && channel >= c.from && channel <= c.to) { before += channel - c.from; break } before += c.to - c.from + 1 }
+  return `${start}${usesOf(f)[before % 3]} of pixel ${Math.floor(before / 3) + 1}, ${f.label}`
 }

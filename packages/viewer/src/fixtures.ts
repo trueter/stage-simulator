@@ -20,13 +20,17 @@ export interface FixturesOptions {
   takeCamera(): void;
   /** Opens DMX. */
   open(): void;
+  /** Whether DMX is open. Only there does a check change the light. It stays chosen for the next time. */
+  isOpen(): boolean;
+  /** Another light is chosen, or none. */
+  picked?(): void;
   /** Something about the light data from outside is new. */
   changed(): void;
 }
 const SHORT: Record<LiveState, string> = { off: 'Off', connecting: 'Connecting…', waiting: 'Waiting for light', live: 'Live', dark: 'Dark: MadMapper demo?', quiet: 'No new light', mismatch: 'Another patch', lost: 'No bridge' }
 const KEY = 'stage/bridge'
 
-export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, open, changed }: FixturesOptions) {
+export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, open, isOpen, picked, changed }: FixturesOptions) {
   let selected: string | null = null, solo: 'light' | 'group' | null = null, chase = false, step = 0, shown = '', camera: { at: Vector3; look: Vector3; fov: number } | null = null, found: Fixture[] = []
   const at = (id: string | null) => id === null ? -1 : scene.stage.fixtures.findIndex(f => f.id === id), chosen = (): Fixture | null => scene.stage.fixtures[at(selected)] ?? null, press = (id: string, on: boolean) => $(id).setAttribute('aria-pressed', String(on))
 
@@ -53,7 +57,7 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
       const b = document.createElement('b'), more = document.createElement('button'); b.textContent = f.label; more.textContent = 'Check it in DMX'; more.onclick = open; $('tag').replaceChildren(b, `${aboutLight(f)}. `, more)
       $('pk-name').textContent = f.label; $('pk-facts').innerHTML = ([['Is', aboutLight(f)], ['Address', addressText(f)], ...(usesByChannel(f) ? [['Channels', usesByChannel(f)]] : []), ['Group', f.group], ...(f.run ? [['Strip', f.run]] : [])]).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''); $('pk-group').textContent = `Only ${f.group}`; $('pk-chase').disabled = f.kind === 'laser' || !f.px
     }
-    press('pk-one', solo === 'light'); press('pk-group', solo === 'group'); press('pk-chase', chase); $('pk-run').hidden = !chase; pills()
+    press('pk-one', solo === 'light'); press('pk-group', solo === 'group'); press('pk-chase', chase); $('pk-run').hidden = !chase; pills(); picked?.()
   }
   $('pk-x').onclick = () => select(null)
   $('pk-one').onclick = () => { solo = solo === 'light' ? null : 'light'; step = 0; draw() }; $('pk-group').onclick = () => { solo = solo === 'group' ? null : 'group'; step = 0; draw() }; $('pk-chase').onclick = () => { chase = !chase; step = 0; draw() }
@@ -89,7 +93,7 @@ export function fixturesPanel({ $, scene, event, stage, storage, takeCamera, ope
     built(st: Stage) { list(); live.setPatch(patch(st)); if (selected !== null) select(selected); else scene.mark(null) },
     /** Before each frame: what to change in the light. */
     check(dt: number): Check | null {
-      const f = chosen(); if (!f || (!solo && !chase)) return null; const { fixtures } = scene.stage, group = solo === 'group', set = new Set(group ? fixtures.flatMap((g, i) => g.group === f.group ? [i] : []) : [at(selected)])
+      const f = chosen(); if (!isOpen() || !f || (!solo && !chase)) return null; const { fixtures } = scene.stage, group = solo === 'group', set = new Set(group ? fixtures.flatMap((g, i) => g.group === f.group ? [i] : []) : [at(selected)])
       if (chase) {
         step += dt * +$('pk-pace').value; const way = chased(scene.pixels, set), p = way[Math.floor(step) % way.length]
         if (p) { const g = fixtures[p.f], { universe, address } = pixelAddress(g, p.i), text = `${group ? g.label + ', p' : 'P'}ixel ${p.i + 1} of ${p.count}: universe ${universe}, channels ${address} to ${address + 2}`; if (text !== shown) $('pk-at').textContent = shown = text }

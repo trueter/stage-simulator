@@ -56,10 +56,15 @@ public:
 	/** Stage or DMX. While plan mode is open, this one is not to be seen and says Stage. */
 	Stage::Mode ModeNow() const { return Mode; }
 	void SetMode(Stage::Mode To);
+	/** Only DMX shows the check of a light. It comes back with DMX. */
+	void PauseCheck();
 	/** Which tab of the stage is chosen, and whether its panel is open. */
 	Stage::Tab TabNow() const { return Tab; }
 	bool HasPanel() const { return bPanel; }
 	void ShowTab(Stage::Tab To);
+	/** The view of the light data that arrives, which only DMX has. */
+	bool HasIncoming() const { return bIncoming; }
+	void ShowIncoming(bool bIt) { bIncoming = bIt; }
 	/** Only the picture. */
 	void ClosePanel()
 	{
@@ -259,7 +264,7 @@ private:
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bDebugged = false; // the debug view was open in the last frame
-	bool bHelp = true, bSpeed = false, bPaused = false, bPanel = true, bParts = false, bDev = false, bSort = false, bSortDemos = false;
+	bool bHelp = true, bSpeed = false, bPaused = false, bPanel = true, bIncoming = true, bParts = false, bDev = false, bSort = false, bSortDemos = false;
 };
 
 /** Between a window and the whole screen. */

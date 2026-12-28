@@ -90,6 +90,7 @@ For the question "which light is this, and does its data arrive?". It is in the 
 - **Only this light**, or only its group, turns everything else dark, the laser and the picture on the tent too.
 - **Pixel chase** runs one white pixel along it, 1 to 60 pixels a second, and says its universe and channels.
 - **Look at it** turns the camera there.
+- In Stage and Planning all lights are as they should be. Back in DMX, the light is alone again and the pixel goes on where it was.
 
 All of it lies on top of the light demo or the light data and changes only the picture: nothing is sent to a light. The addresses are the suggestions of the light list. Agents have `find_lights` and `check_light`. `Source/StageApp/Fixtures.h` does the searching and checking, and `fixtures.test.ts` compares it with the page's `find.ts` and `check.ts`.
 
@@ -97,7 +98,9 @@ All of it lies on top of the light demo or the light data and changes only the p
 
 For the question "is the fault on the way, or in the lamp?". MadMapper shows what it sends, the app counts what really arrives, packet by packet. If the two differ, something on the way is wrong. If they agree and the real lamp is still wrong, look at its address, its wiring or the lamp.
 
-For now this is for [agents](#agents), with `light_data` and `record_light_data`:
+In DMX, **Incoming data** at the left shows it, as on the stage page: who sends it, warnings, a tile for each universe (green: arrives, yellow: with a warning) and the 512 channels of the chosen one. A channel has the colour that it lights, or yellow where no light is, and a white line while it changes. Point at one to read its value and its light, click it to choose that light. The switch is under Light data.
+
+[Agents](#agents) read the same with `light_data`, and can write it down with `record_light_data`:
 
 - **Who sends**: every program that sends a universe, with its computer, its priority (sACN) and how many packets a second.
 - **What went wrong in the last 10 seconds**: packets that are missing, that came twice, or that came after newer ones, and how late.
@@ -140,7 +143,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel |
+| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
