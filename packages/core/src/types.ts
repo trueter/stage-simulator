@@ -1,6 +1,7 @@
 import type { BufferGeometry, Matrix4, Vector3 } from 'three'
 import type { Kit } from './kit.ts'
 import type { FlightPlan } from './flight.ts'
+import type { Opening } from './opening.ts'
 import type { Sky } from './sky.ts'
 
 /** A number that can be changed on the page: key, label, value, lowest, highest, step, where the value comes from. */
@@ -232,6 +233,8 @@ export interface Show {
   live?: LivePlan;
   /** The demo: a camera flight through one whole day. */
   flight?(sky: Sky): FlightPlan;
+  /** How the page and the app begin. Without it the finished picture is there at once. */
+  opening?: Opening;
 }
 
 /** What a stage's build() hands back about itself. Everything is optional. */

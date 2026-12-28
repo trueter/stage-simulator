@@ -44,8 +44,12 @@ FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InS
 	}
 	Kept = Board->KeepVersion();
 	bHelp = Board->bHelp;
-	Page = SNew(SPlanPage, Board).OnBack(FSimpleDelegate::CreateLambda([this] { SetOpen(false); }));
-	Overlay->OnPlan = [this] { Toggle(); };
+	Page = SNew(SPlanPage, Board).OnMode_Lambda([this](Stage::Mode To)
+	{
+		Overlay->SetMode(To);
+		SetOpen(false);
+	});
+	Overlay->OnPlan = [this] { SetOpen(true); };
 	if (Stage::Plan::Sheet At = Stage::Plan::Sheet::Plan; FParse::Value(FCommandLine::Get(), TEXT("StagePlan="), Sheet) && Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Sheet), At)) // -StagePlan=front begins there
 	{
 		SetOpen(true);
@@ -102,6 +106,7 @@ void FPlanMode::Open()
 	if (!View) return;
 	bOpen = true;
 	Page->Expect(Overlay->LetGo());
+	Overlay->SetMode(Stage::Mode::Stage); // where the way back leads
 	View->AddViewportWidgetContent(Page.ToSharedRef(), 10);
 	Overlay->SetVisibility(EVisibility::Collapsed);
 	TakeFocus();

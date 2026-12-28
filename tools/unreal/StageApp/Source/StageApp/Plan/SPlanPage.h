@@ -6,13 +6,17 @@
 #include "Styling/SlateTypes.h"
 #include "Widgets/SCompoundWidget.h"
 
+#include "../Modes.h"
 #include "PlanBoard.h"
 
 class SPlanPage : public SCompoundWidget
 {
 public:
+	DECLARE_DELEGATE_OneParam(FTo, Stage::Mode);
+
 	SLATE_BEGIN_ARGS(SPlanPage) {}
-		SLATE_EVENT(FSimpleDelegate, OnBack)
+		/** Somebody wants another mode than Planning. */
+		SLATE_EVENT(FTo, OnMode)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const TSharedRef<Stage::Plan::Board>& InBoard);
@@ -39,6 +43,8 @@ public:
 
 private:
 	TSharedRef<SWidget> Head();
+	/** The switch of the stage, in the colours of the drawing. */
+	TSharedRef<SWidget> Modes();
 	TSharedRef<SWidget> SheetTab(Stage::Plan::Sheet To);
 	TSharedRef<SWidget> Middle();
 	TSharedRef<SWidget> Explanation();
@@ -57,14 +63,14 @@ private:
 	bool IsTyping() const;
 
 	TSharedPtr<Stage::Plan::Board> Board;
-	FSimpleDelegate Back;
+	FTo ToMode;
 	TSharedPtr<class SPlanPicture> Picture;
 	TSharedPtr<class SEditableTextBox> Typed;
 	std::string Shown;    // the code that the card shows
 	bool bFilling = false; // the card changes its own field
 	double CopiedAt = -10;
 
-	FSlateBrush White, Ink, Light, Pale, Blue, PaleBlue, Green, Framed, Cap, WhiteCap, Tags[3], None;
+	FSlateBrush White, Ink, Light, Pale, Blue, PaleBlue, Chosen, Holder, Green, Framed, Cap, WhiteCap, Tags[3], None;
 	FButtonStyle Quiet;
 	FEditableTextBoxStyle Field;
 	FScrollBarStyle Bar;

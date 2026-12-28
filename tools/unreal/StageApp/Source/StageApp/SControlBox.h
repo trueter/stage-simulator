@@ -18,6 +18,8 @@ public:
 	SLATE_BEGIN_ARGS(SControlBox) {}
 		/** Whoever presses the button wants the agents out. */
 		SLATE_EVENT(FSimpleDelegate, OnStop)
+		/** How far something at the bottom left of the stage pushes it up. */
+		SLATE_ATTRIBUTE(float, Lift)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
@@ -25,10 +27,14 @@ public:
 	/** In plan mode the card of a size is at the bottom left. */
 	void SetInPlan(bool bIt) { bInPlan = bIt; }
 
+	/** How much room it takes over the stage, or 0 while it is not there. */
+	float High() const { return GetVisibility().IsVisible() && !bInPlan && OnStage ? float(OnStage->GetDesiredSize().Y) : 0; }
+
 private:
 	TSharedRef<SWidget> Box(bool bForPlan);
 
 	FSimpleDelegate Stop;
+	TSharedPtr<SWidget> OnStage;
 	FWords Words;
 	FSlateBrush Panel;
 	FButtonStyle Look;

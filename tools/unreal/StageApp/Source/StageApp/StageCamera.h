@@ -24,8 +24,8 @@ public:
 	void GoTo(const FStageView& View, bool bAtOnce = false);
 	/** Where it is now, without a name. */
 	FStageView Now() const;
-	/** The demo flight takes the camera. A hand takes it back, and so does a view. */
-	void Lead(bool bIt);
+	/** The demo flight takes the camera, or the opening. A hand takes it back, and so does a view. bKeepHidden: what the view hides stays hidden. */
+	void Lead(bool bIt, bool bKeepHidden = false);
 	bool IsLed() const { return bLed; }
 	/** There at once, while it is led. */
 	void Put(const FStageView& View);

@@ -6,120 +6,78 @@
 #include "StageSky.h"
 #include "StageStyle.h"
 #include "Widgets/Input/SSlider.h"
-#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
-#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "TimePanel"
 
-static constexpr float PanelWide = 400, NameWide = 94, ValueWide = 48, RefusalWide = 104;
 static constexpr double Refuses = 1.8; // seconds until it is clean again
 static constexpr double SliderBegins = 12; // the slider goes from noon to noon, so that the night is in one piece
-
 
 void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals)
 {
 	Sky = InSky;
 	Crowd = InCrowd;
 	Animals = InAnimals;
-	OnUse = Args._OnUse;
-	Panel = StageStyle::Panel();
+	Ui = Args._Ui;
 
-	const TSharedRef<SWrapBox> Moments = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6, 6));
+	TArray<FStageUi::FChoice> Moments;
 	if (InSky)
-		for (const AStageSky::FMoment& Moment : InSky->Moments())
-			Moments->AddSlot()[Args._Button(Moment.Name, [this, Hour = Moment.Hour]
-			{
-				if (Sky.IsValid()) Sky->GlideTo(Hour);
-				OnUse.ExecuteIfBound();
-			})];
+		for (const AStageSky::FMoment& Moment : InSky->Moments()) Moments.Add({Moment.Name, [this, Hour = Moment.Hour] { if (Sky.IsValid()) Sky->GlideTo(Hour); }, nullptr, nullptr, FText()});
 
 	const TSharedRef<SHorizontalBox> Scale = SNew(SHorizontalBox);
 	const TCHAR* Hours[] = {TEXT("12:00"), TEXT("18:00"), TEXT("0:00"), TEXT("6:00"), TEXT("12:00")};
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Hours); I++)
 	{
 		if (I) Scale->AddSlot().FillWidth(1)[SNew(SBox)];
-		Scale->AddSlot().AutoWidth()[SNew(STextBlock).Font(StageStyle::Font(9)).ColorAndOpacity(StageStyle::Soft).Text(FText::FromString(Hours[I]))];
+		Scale->AddSlot().AutoWidth()[SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Soft).Text(FText::FromString(Hours[I]))];
 	}
+	/** A slider from nothing to 100%. */
+	const auto Share = [this](const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set)
+	{
+		return Ui.Slide(Name, Get, MoveTemp(Set), [Get] { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Get() * 100))); });
+	};
 
 	ChildSlot
 	[
-		SNew(SBorder).BorderImage(&Panel).Padding(FMargin(16, 12, 16, 14)).Visibility(EVisibility::SelfHitTestInvisible)
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Time", "Time of day"))]
+		+ SVerticalBox::Slot().AutoHeight()
 		[
-			SNew(SBox).WidthOverride(PanelWide)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)[SNew(STextBlock).Font(StageStyle::Font(22, true)).Text_Lambda([this] { return Sky.IsValid() ? Sky->ClockText() : FText(); })]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 3)[SNew(STextBlock).Font(StageStyle::Font(13)).Text_Lambda([this] { return Sky.IsValid() ? Sky->PartOfDay() : FText(); })]
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
-				[
-					SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false)
-					.Value_Lambda([this] { const double Hour = Sky.IsValid() ? Sky->Hour() : 0; return float((Hour < SliderBegins ? Hour + 24 - SliderBegins : Hour - SliderBegins) / 24); })
-					.OnValueChanged_Lambda([this](float Value)
-					{
-						if (Sky.IsValid()) Sky->SetHour(SliderBegins + FMath::Min(Value, .9999f) * 24); // the last noon is the first one again
-						OnUse.ExecuteIfBound();
-					})
-				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 12)[Scale]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[Moments]
-				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Clouds", "Clouds"), [this] { return Sky.IsValid() ? Sky->Clouds() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetClouds(V); })]
-				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Haze", "Haze"), [this] { return Sky.IsValid() ? Sky->Haze() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetHaze(V); })]
-				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("People", "People"), [this] { return Crowd.IsValid() ? Crowd->Share() : 0; }, [this](float V) { if (Crowd.IsValid()) Crowd->SetShare(V); })]
-				+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Animals", "Animals"), [this] { return Animals.IsValid() ? Animals->Share() : 0; }, [this](float V) { if (Animals.IsValid()) Animals->SetShare(V); })]
-				+ SVerticalBox::Slot().AutoHeight()[MoopLevel()]
-			]
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)[SNew(STextBlock).Font(StageStyle::Font(20, true)).ColorAndOpacity(StageStyle::Ink).Text_Lambda([this] { return Sky.IsValid() ? Sky->ClockText() : FText(); })]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(10, 0, 0, 3)[SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Soft).Text_Lambda([this] { return Sky.IsValid() ? Sky->PartOfDay() : FText(); })]
 		]
-	];
-}
-
-/** A slider from nothing to 100%. */
-TSharedRef<SWidget> STimePanel::Share(const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set)
-{
-	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name)]]
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
 		[
-			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false).Value_Lambda([Get] { return Get(); }).OnValueChanged_Lambda([this, Set = MoveTemp(Set)](float Value) { Set(Value); OnUse.ExecuteIfBound(); })
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(ValueWide).HAlign(HAlign_Right)[SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([Get] { return FText::Format(LOCTEXT("Percent", "{0}%"), FText::AsNumber(FMath::RoundToInt(Get() * 100))); })]
-		];
-}
-
-bool STimePanel::IsRefusing() const { return FPlatformTime::Seconds() < RefusedAt + Refuses; }
-
-/** From 0 to 10, but it goes back to 0 whatever anybody does. */
-TSharedRef<SWidget> STimePanel::MoopLevel()
-{
-	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(NameWide)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("Moop", "Moop level"))]]
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
-		[
-			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false).StepSize(.1f).MouseUsesStep(true).Value_Lambda([this] { return IsRefusing() ? Moop : 0.f; })
+			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false)
+			.Value_Lambda([this] { const double Hour = Sky.IsValid() ? Sky->Hour() : 0; return float((Hour < SliderBegins ? Hour + 24 - SliderBegins : Hour - SliderBegins) / 24); })
 			.OnValueChanged_Lambda([this](float Value)
+			{
+				if (Sky.IsValid()) Sky->SetHour(SliderBegins + FMath::Min(Value, .9999f) * 24); // the last noon is the first one again
+				if (Ui.OnUse) Ui.OnUse();
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 2, 0, 8)[Scale]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Chips(Moments)]
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Around", "Weather and life"))]
+		+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Clouds", "Clouds"), [this] { return Sky.IsValid() ? Sky->Clouds() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetClouds(V); })]
+		+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Haze", "Haze"), [this] { return Sky.IsValid() ? Sky->Haze() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetHaze(V); })]
+		+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("People", "People"), [this] { return Crowd.IsValid() ? Crowd->Share() : 0; }, [this](float V) { if (Crowd.IsValid()) Crowd->SetShare(V); })]
+		+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Animals", "Animals"), [this] { return Animals.IsValid() ? Animals->Share() : 0; }, [this](float V) { if (Animals.IsValid()) Animals->SetShare(V); })]
+		+ SVerticalBox::Slot().AutoHeight() // moop, from 0 to 10, but it goes back to 0 whatever anybody does
+		[
+			Ui.Slide(LOCTEXT("Moop", "Moop level"), [this] { return IsRefusing() ? Moop : 0.f; }, [this](float Value)
 			{
 				Moop = FMath::RoundToFloat(Value * 10) / 10;
 				RefusedAt = Moop > 0 ? FPlatformTime::Seconds() : -100;
-				OnUse.ExecuteIfBound();
-			})
-			.OnMouseCaptureEnd_Lambda([this] { Moop = 0; })
+			}, [this] { return IsRefusing() ? FText() : LOCTEXT("Clean", "Clean"); })
 		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(RefusalWide).HAlign(HAlign_Right)
-			[
-				SNew(STextBlock).Font_Lambda([this] { return StageStyle::Font(12, IsRefusing()); }).ColorAndOpacity_Lambda([this] { return IsRefusing() ? FSlateColor(StageStyle::Stop) : FSlateColor::UseForeground(); })
-				.Text_Lambda([this] { return IsRefusing() ? LOCTEXT("Refused", "Invalid value") : LOCTEXT("Clean", "Clean"); })
-			]
-		];
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return IsRefusing() ? LOCTEXT("Refused", "Invalid value") : FText(); }), FSlateColor(StageStyle::Stop))]
+	];
 }
+
+bool STimePanel::IsRefusing() const { return FPlatformTime::Seconds() < RefusedAt + Refuses; }
 
 #undef LOCTEXT_NAMESPACE

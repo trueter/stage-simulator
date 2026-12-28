@@ -147,7 +147,7 @@ void AStageLaser::Set(ELaserPart Part, double Value)
 
 bool AStageLaser::IsAway() const { return Show.IsValid() && Show->Parts().IsHidden(TEXT("Laser")); }
 
-bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsDataArriving() || Show->IsSafeLight() || Show->Check().HidesLaser()); }
+bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsFromOutside() || Show->IsSafeLight() || Show->Check().HidesLaser()); }
 
 void AStageLaser::Tick(float Seconds)
 {
@@ -183,6 +183,8 @@ void AStageLaser::Tick(float Seconds)
 		Moved += FMath::Abs(Off) > .3 ? Off : Off * (1 - FMath::Exp(-4. * Seconds));
 	}
 	else Moved += Step * L.Speed;
+	L.bOn &= Opened > 0;
+	L.Bright *= Opened;
 	Turned = Stage::TurnFurther(L.Pattern == Last ? Turned : 0, L.Rotation, Step); // a new pattern begins level
 	Last = L.Pattern;
 	L.Speed = 1; // it is in Moved
