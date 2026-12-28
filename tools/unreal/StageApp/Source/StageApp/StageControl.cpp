@@ -1235,7 +1235,8 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 		Percent(TEXT("bassPercent"), Hears.Bass);
 		Percent(TEXT("middlePercent"), Hears.Middle);
 		Percent(TEXT("treblePercent"), Hears.Treble);
-		Sound->SetNumberField(TEXT("kicksSoFar"), int32(Hears.Kicks));
+		Sound->SetNumberField(TEXT("bassHitsSoFar"), int32(Hears.Kicks));
+		Sound->SetNumberField(TEXT("ofThemBetweenTwoBeats"), int32(Hears.Between));
 		Sound->SetNumberField(TEXT("secondsWithoutBass"), FMath::RoundToDouble(Hears.Gap * 10) / 10);
 	}
 	TArray<TSharedPtr<FJsonValue>> Last;

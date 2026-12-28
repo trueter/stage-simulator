@@ -40,7 +40,7 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   function press(what: Press, value = 1, e?: Event) { if (!on && !['tap', 'bpm', 'times', 'auto', 'follow'].includes(what)) wants('live'); listener.press(what, value, seconds(e)); say() }
 
   // ---- Listening ----
-  const debug = debugView($('hears')), listener = createListener(plan, live, n => debug.note(n), () => debug.kick()); let sound: Listening | null = null, asked: SoundKind | null = null, problem = '', begun = 0
+  const debug = debugView($('hears')), listener = createListener(plan, live, n => debug.note(n), between => debug.hit(between)); let sound: Listening | null = null, asked: SoundKind | null = null, problem = '', begun = 0
   /** Ends listening. */
   function hush() { begun++; sound?.stop(); sound = asked = null; source = ''; listener.end(); $('v-song').hidden = true; changed() }
   /** The whole song with its chapters, to jump to one: two bars before it, so that one sees how it comes. */
