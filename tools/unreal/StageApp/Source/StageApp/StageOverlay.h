@@ -56,6 +56,8 @@ public:
 	/** Stage or DMX. While plan mode is open, this one is not to be seen and says Stage. */
 	Stage::Mode ModeNow() const { return Mode; }
 	void SetMode(Stage::Mode To);
+	/** Only DMX shows the check of a light. It comes back with DMX. */
+	void PauseCheck();
 	/** Which tab of the stage is chosen, and whether its panel is open. */
 	Stage::Tab TabNow() const { return Tab; }
 	bool HasPanel() const { return bPanel; }

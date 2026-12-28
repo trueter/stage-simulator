@@ -285,7 +285,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   })
 
   // ---- Fixtures and live light data ----
-  const fixtures = fixturesPanel({ $, scene, event: event.id, stage: def.id, storage, takeCamera: release, open: () => { setMode('dmx') }, changed: () => dataUi() })
+  const fixtures = fixturesPanel({ $, scene, event: event.id, stage: def.id, storage, takeCamera: release, open: () => { setMode('dmx') }, isOpen: () => mode === 'dmx', changed: () => dataUi() })
 
   // ---- Pause ----
   /** The whole scene stands still, in grey, and the graphics chip has nothing to do. Whatever changes the picture goes on again. */

@@ -12,7 +12,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - While the app starts, its window shows a picture of the dark stage instead of black.
 - Developer mode, at the bottom of the help (H), or in the app with Control and D: a bar with the debug view, the speed, a log of slow frames, agents, the opening to play again, and a way to start like the first time. The keys Control and R, G, K and L, and X, work only with it. The web page has it too, with fewer tools.
 - The app's mouse pointer goes away together with the buttons while the mouse rests.
-- Three modes instead of a row of buttons, at the top right: Stage for the picture and the lights, Planning for the measured drawing, and DMX (new) for light data and fixtures. Command with 1, 2 or 3 changes between them, Control on Windows. G no longer opens the plan. The web page has the same modes with Option or Alt.
+- Three modes instead of a row of buttons, at the top right: Stage for the picture and the lights, Planning for the measured drawing, and DMX (new) for light data and fixtures. Command with 1, 2 or 3 changes between them, Control on Windows. G no longer opens the plan. The switch is at the same place in all three. The web page has the same modes with Option or Alt.
 - One choice says who runs the lights (M): Live by hand, Autopilot after the music, Demo with the built-in programs, or MadMapper. The line at the top left always says who it is. Light data takes the lights by itself when it arrives, and "Take back" returns them.
 - The panel at the right is smaller, with icons, button groups and dropdowns. A second press on its tab closes it.
 - Live: play the lights to music. Tap the beat or type its speed, pick how strong the light is, let it build up and drop, and set accents on top. The safe light is a steady one to walk by.
@@ -27,7 +27,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - A meter under Autopilot shows how loud the sound is that arrives.
 - The panel says which program sends light data and from which computer.
 - While somebody plays live, the message about a newer version stays away.
-- Fixtures, in the mode DMX: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it.
+- Fixtures, in the mode DMX: click a light on the stage or search for it by name, universe or channel. Then show it alone, run a pixel along it, look at it, and see whether light data arrives for it. In another mode all lights are back, and with DMX the light you were checking is alone again.
 - A light says where its address begins and where it ends, for example "universe 17, channels 169 to 300", and what its channels do, such as red, green and blue.
 - Show and hide: hide parts of the stage, such as the trees, the tent or the people, and show them again. A low bar has a checkbox for each part and for each group of parts, and what you hide stays hidden when the app opens again. The fire is in this bar too, no longer in the top row. The web page has the same groups and remembers them too.
 - The app has the colours and letters of the web page: warm and dark, and orange for what is on or chosen.

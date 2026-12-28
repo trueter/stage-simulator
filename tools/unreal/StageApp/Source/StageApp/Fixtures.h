@@ -218,6 +218,14 @@ namespace Stage
 		void SetPace(double Value) { Speed = std::clamp(Value, Slowest, Fastest); }
 		double Pace() const { return Speed; }
 
+		/** Lets the light be as it is for as long as nobody checks lights, and keeps what was chosen for afterwards. */
+		void Pause(bool bIt)
+		{
+			if (bIt == bPaused) return;
+			bPaused = bIt;
+			Changes++;
+		}
+
 		/** Shows everything as it is again, and keeps the light chosen. */
 		void End()
 		{
@@ -227,22 +235,24 @@ namespace Stage
 		}
 
 		/** Whether it changes the light. */
-		bool IsOn() const { return Chosen >= 0 && (Only != Alone::Nothing || bChases); }
+		bool IsOn() const { return HasCheck() && !bPaused; }
+		/** The same, also while it is paused. */
+		bool HasCheck() const { return Chosen >= 0 && (Only != Alone::Nothing || bChases); }
 		/** Whether the laser is one of the lights that have to be dark. */
 		bool HidesLaser() const
 		{
-			if (Chosen < 0 || Only == Alone::Nothing) return false;
+			if (!HidesTent()) return false;
 			for (size_t I = 0; I < All->size(); I++)
 				if ((*All)[I].bLaser && Has(int(I))) return false;
 			return true;
 		}
 		/** The picture on the tent goes too. */
-		bool HidesTent() const { return Chosen >= 0 && Only != Alone::Nothing; }
+		bool HidesTent() const { return IsOn() && Only != Alone::Nothing; }
 
 		/** Moves the pixel on. Returns whether the picture has to be made again. */
 		bool Tick(double Seconds)
 		{
-			if (bChases)
+			if (bChases && !bPaused)
 			{
 				const double Before = std::floor(Step);
 				Step += Seconds * Speed;
@@ -313,7 +323,7 @@ namespace Stage
 		const std::vector<Fixture>* All = nullptr;
 		int Chosen = -1;
 		Alone Only = Alone::Nothing;
-		bool bChases = false;
+		bool bChases = false, bPaused = false;
 		double Step = 0, Speed = 8;
 		unsigned Changes = 0, Seen = 0;
 	};

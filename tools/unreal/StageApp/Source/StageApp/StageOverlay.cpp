@@ -109,6 +109,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Frame.OnUse = [this] { Awake(); };
 	Ui.OnUse = [this] { Awake(); GoOn(); };
 	Frame.Home = Ui.Home = AsShared();
+	PauseCheck();
 	SAssignNew(ViewList, SVerticalBox);
 	SAssignNew(DemoList, SVerticalBox);
 	FillViews();
@@ -133,7 +134,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SNew(SStageMarks, Data->Marker, InCamera, InSky).Clear_Lambda([this] { return Clear; })
 			.Light_Lambda([this]() -> const TArray<FVector>* { const int32 Its = Show.IsValid() ? Show->Check().Light() : -1; return Data->Along.IsValidIndex(Its) ? &Data->Along[Its] : nullptr; })
-			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsChasing(); }).Lift_Lambda(Lift)
+			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsOn() && Show->Check().IsChasing(); }).Lift_Lambda(Lift)
 		]
 		+ SOverlay::Slot()
 		[
@@ -191,7 +192,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 				]
 			]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(20)
+		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(FStageUi::FromEdge)
 		[
 			SAssignNew(Corner, SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()[Side(Args, InData, InShow, InSky)]
@@ -219,11 +220,10 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 /** The column on the right: the three modes, and what belongs to the one that is on. */
 TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData& InData, AStageShow* InShow, AStageSky* InSky)
 {
-	static constexpr float Wide = 400, Around = 12, Rest = 200; // units of the window. Rest: above the content, and below it for the button at the bottom right
-	static const TCHAR* const ModeIcons[] = {TEXT("stage"), TEXT("plan"), TEXT("dmx")};
+	static constexpr float Wide = FStageUi::Wide, Around = FStageUi::Around, Rest = 200; // units of the window. Rest: above the content, and below it for the button at the bottom right
 	static const TCHAR* const TabIcons[] = {TEXT("lights"), TEXT("scene"), TEXT("views")};
-	TArray<FStageUi::FChoice> Modes, Tabs;
-	for (int32 I = 0; I < Stage::Modes; I++) Modes.Add({FText::FromString(Stage::ModeNames[I]), [this, I] { SetMode(Stage::Mode(I)); }, [this, I] { return Mode == Stage::Mode(I); }, ModeIcons[I], FText(), I + 1});
+	const TArray<FStageUi::FChoice> Modes = FStageUi::Modes([this](Stage::Mode To) { SetMode(To); }, [this] { return Mode; });
+	TArray<FStageUi::FChoice> Tabs;
 	for (int32 I = 0; I < Stage::Tabs; I++)
 		Tabs.Add({FText::FromString(Stage::TabNames[I]), [this, I]
 		{
@@ -383,6 +383,7 @@ void SStageOverlay::SetMode(Stage::Mode To)
 	}
 	if (To == Mode) return;
 	Mode = To;
+	PauseCheck();
 	bHelp = false;
 	Content->ScrollToStart();
 	if (Fixtures && Mode == Stage::Mode::Dmx) Fixtures->Follow();
@@ -398,6 +399,11 @@ void SStageOverlay::ShowTab(Stage::Tab To)
 	bHelp = false; // it would lie over the panel
 	Content->ScrollToStart();
 	Awake();
+}
+
+void SStageOverlay::PauseCheck()
+{
+	if (Show.IsValid()) Show->Check().Pause(Mode != Stage::Mode::Dmx);
 }
 
 bool SStageOverlay::IsDebugging() const { return Mode == Stage::Mode::Stage && Show.IsValid() && Show->bDebugs && Show->Runs().Now() == Stage::Runner::Autopilot; }

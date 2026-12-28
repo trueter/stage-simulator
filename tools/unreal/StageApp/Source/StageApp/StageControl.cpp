@@ -486,6 +486,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Light < 0 && (Only > 0 || (bChase && bIt) || Ask.HasField(TEXT("look")))) return FString(TEXT("Name a light first"));
 		if (bChase && bIt && !Data.Fixtures[size_t(Light)].CanChase()) return FString(TEXT("It has no pixels"));
 		ToStage();
+		if (Only > 0 || (bChase && bIt)) Overlay->SetMode(Stage::Mode::Dmx); // the only place where a check shows
 		Overlay->ChooseLight(Light);
 		if (Only != INDEX_NONE) Check.ShowAlone(LightCheck::Alone(Only));
 		if (bChase) Check.Chase(bIt);
@@ -1097,8 +1098,9 @@ void FStageControl::FixtureStatus(FJsonObject& Out) const
 	Its->SetStringField(TEXT("address"), Text(Light->Address));
 	if (!Light->Uses.empty()) Its->SetStringField(TEXT("channelUse"), Text(Light->Uses));
 	Its->SetStringField(TEXT("lightData"), Show->DataSays().ToString());
-	Its->SetStringField(TEXT("showsAlone"), AloneWords[int32(Check.ShownAlone())]);
-	if (Check.IsChasing())
+	Its->SetStringField(TEXT("showsAlone"), AloneWords[Check.IsOn() ? int32(Check.ShownAlone()) : 0]);
+	if (Check.HasCheck() && !Check.IsOn()) Its->SetStringField(TEXT("waitsForDmx"), Check.IsChasing() ? TEXT("pixel chase") : AloneWords[int32(Check.ShownAlone())]);
+	if (Check.IsOn() && Check.IsChasing())
 	{
 		Its->SetNumberField(TEXT("pixelsPerSecond"), Check.Pace());
 		Its->SetStringField(TEXT("chase"), Show->ChaseSays().ToString());
