@@ -51,7 +51,7 @@ If you are an agent: before you work on sizes, devices or power, read `facts.md`
 2. `drawing.ts` in the same folder: in the row with the code, change the state and the source text. Change `date` at the bottom. Rows that depend on this size may need a new text too: M2 settles part of L1 and L2.
 3. Run `pnpm export afrikaburn-2027 why-not`. This writes the files in `exports/` again. Never edit those by hand.
 4. Make the Unreal scene again, because tests compare it with the stage. You do not need Unreal, only [Playwright](https://playwright.dev) with Chromium, installed outside this repo. While `pnpm dev afrikaburn-2027` runs: `PLAYWRIGHT=/path/to/node_modules/playwright node tools/unreal/prepare.ts`.
-5. Run `mise run check`. If only "the lights for Unreal" still fails, look at `tools/unreal/StageTest/Scripts/test_tuning.py`: some of its expected counts belong to the stage as it was. Change them only when you understand why they moved.
+5. Run `mise run check`. If only "the lights for Unreal" still fails, look at `tools/unreal/StageSimulator/StageBuilder/Scripts/test_tuning.py`: some of its expected counts belong to the stage as it was. Change them only when you understand why they moved.
 6. If the number of pixels changed, update the tables in `lighting-setup.md` and `facts.md`. Addresses may have moved as well, so say in the pull request that the lights must be imported into MadMapper again.
 
 The page still labels every `given` size "From the plan", also a measured one. The source text says which it is.
@@ -84,13 +84,13 @@ You do not need MadMapper, Unreal or any lights for this. The short commands `pn
 | Testing without a screen: numbers, pictures, before and after | `tools/replay` |
 | The Unreal version, with its own README files | `tools/unreal` |
 | Where the page and the Unreal app may differ | [`docs/web-and-unreal.md`](docs/web-and-unreal.md) |
-| What agents can do with the running app, over MCP | `tools/mcp`, and `StageControl.cpp` in `tools/unreal/StageApp/Source/StageApp` |
+| What agents can do with the running app, over MCP | `tools/mcp`, and `StageControl.cpp` in `tools/unreal/StageSimulator/Source/StageSimulator` |
 
 Lengths are in metres. In a stage, x points right as the audience sees it, y up and z towards the audience.
 
 ## Agents and the app
 
-The Unreal app has an MCP server, so that an agent can look at the running app, control it and measure in it. Claude Code finds it through `.mcp.json`. [How it works](tools/unreal/StageApp/README.md#agents).
+The Unreal app has an MCP server, so that an agent can look at the running app, control it and measure in it. Claude Code finds it through `.mcp.json`. [How it works](tools/unreal/StageSimulator/README.md#agents).
 
 **Every new feature of the app must be available over MCP too, in the same pull request.** A feature is done when an agent can use it and see its result without a hand on the mouse.
 
@@ -114,7 +114,7 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 - **The Playground opens only by its own path**, `events/playground/`. Its ideas may be in this repo, but it does not show up by itself (Torsten, 27 December 2026): no button, link or mention in the other pages, the app, the README or the change log. A key without a label or an MCP tool would be fine. [Its README](events/playground/README.md) says more.
 - `packages/` never imports from `events/`. A test checks this.
 - **The web page and the Unreal app stay the same, except for what [docs/web-and-unreal.md](docs/web-and-unreal.md) lists.** Read it before you change what people can see or do in either. Bring the change to both in the same pull request, or add a line there that says how they differ and why. Take the line out when the difference is gone. If you cannot build or try one side, say so in the pull request.
-- **That goes for keys too.** A new key goes into `packages/viewer/src/keys.ts` and `StageOverlay.cpp`, and into both helps. `tools/unreal/StageApp/keys.test.ts` fails if they differ.
+- **That goes for keys too.** A new key goes into `packages/viewer/src/keys.ts` and `StageOverlay.cpp`, and into both helps. `tools/unreal/StageSimulator/keys.test.ts` fails if they differ.
 - Use TypeScript for new code where possible.
 - **`pnpm lint` must stay clean.** It finds likely mistakes in the TypeScript, not in the C++ or Python. The rules are in `oxlint.config.ts`, which also lists the ones to turn on later. Look at what `pnpm lint --fix` changed before you keep it: it can break types. If a rule is wrong in one place, turn it off for that line and say why.
 - **Never run `pnpm fake-madmapper sacn` on a network with real lights** without `--interface 127.0.0.1`. It would light them.

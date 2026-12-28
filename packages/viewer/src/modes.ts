@@ -1,4 +1,4 @@
-// What the page is for just now, and who runs the lights. The Unreal app has the same three modes, tabs and four choices: tools/unreal/StageApp/modes.test.ts compares them.
+// What the page is for just now, and who runs the lights. The Unreal app has the same three modes, tabs and four choices: tools/unreal/StageSimulator/modes.test.ts compares them.
 
 /** Each shows only what it needs. Command and its number opens it in the app (Control on Windows), Option or Alt and its number on the page, because the browser needs the others for its tabs. */
 export const MODES = [{ id: 'stage', name: 'Stage' }, { id: 'plan', name: 'Planning' }, { id: 'dmx', name: 'DMX' }] as const

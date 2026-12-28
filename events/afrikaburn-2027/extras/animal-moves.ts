@@ -1,4 +1,4 @@
-// How the animals between the people run, fly and dance. The Unreal app has the same in Source/StageApp/Animals.h, number by number, and a test compares the two.
+// How the animals between the people run, fly and dance. The Unreal app has the same in Source/StageSimulator/Animals.h, number by number, and a test compares the two.
 // Places are in metres, x to the audience's right, y up, z towards the audience. An animal looks towards -z until it turns.
 import { ANIMALS, painted } from './animal-shapes.ts'
 import type { DANCES } from './animal-shapes.ts'

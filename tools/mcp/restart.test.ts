@@ -8,11 +8,11 @@ import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { swap } from '../unreal/StageApp/bundled.ts'
-import { starter } from '../unreal/StageApp/launch.ts'
+import { swap } from '../unreal/StageSimulator/bundled.ts'
+import { starter } from '../unreal/StageSimulator/launch.ts'
 import { toStart } from './restart.ts'
 
-const APP = path.join(import.meta.dirname, '../unreal/StageApp')
+const APP = path.join(import.meta.dirname, '../unreal/StageSimulator')
 const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-restart-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })); return folder }
 
 /** Stands in for the app, in a process of its own that closes and can be started again. It answers from steps.json, one step for each time it is asked why. */
@@ -79,11 +79,11 @@ test('without an app the agent hears it at once', { timeout: 20_000 }, async t =
 })
 
 test('the right program starts on each system', t => {
-  assert.deepEqual(toStart('/a b/Why Not Stage.app/Contents/MacOS/StageApp', ['-StageResume'], undefined, 'darwin'), ['open', ['-n', '/a b/Why Not Stage.app', '--args', '-StageResume']])
-  assert.deepEqual(toStart('/UE/UnrealEditor.app/Contents/MacOS/UnrealEditor', ['-game', '-x'], '/r/StageApp.uproject', 'darwin')[1].slice(2), ['--args', '/r/StageApp.uproject', '-game', '-x'])
-  const folder = newFolder(t).replaceAll('\\', '/'), inner = `${folder}/StageApp/Binaries/Win64/StageApp-Win64-Shipping.exe`
+  assert.deepEqual(toStart('/a b/Stage Simulator.app/Contents/MacOS/StageSimulator', ['-StageResume'], undefined, 'darwin'), ['open', ['-n', '/a b/Stage Simulator.app', '--args', '-StageResume']])
+  assert.deepEqual(toStart('/UE/UnrealEditor.app/Contents/MacOS/UnrealEditor', ['-game', '-x'], '/r/StageSimulator.uproject', 'darwin')[1].slice(2), ['--args', '/r/StageSimulator.uproject', '-game', '-x'])
+  const folder = newFolder(t).replaceAll('\\', '/'), inner = `${folder}/StageSimulator/Binaries/Win64/StageSimulator-Win64-Shipping.exe`
   assert.deepEqual(toStart(inner, [], undefined, 'win32'), [inner, []])
-  fs.writeFileSync(path.join(folder, 'Why Not Stage.exe'), ''); assert.equal(path.basename(toStart(inner, [], undefined, 'win32')[0]), 'Why Not Stage.exe')
+  fs.writeFileSync(path.join(folder, 'Stage Simulator.exe'), ''); assert.equal(path.basename(toStart(inner, [], undefined, 'win32')[0]), 'Stage Simulator.exe')
 })
 
 test('on Windows the app is started so that it does not hold the output of whoever starts it', () => {
@@ -107,6 +107,6 @@ test('a newer app takes the place of the old one, or the old one stays', t => {
 
 const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32'
 test('the app restarts only when it may', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, t => {
-  const program = path.join(newFolder(t), 'restart'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/restart.cpp'), path.join(APP, 'Source/StageApp/RestartAsk.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
+  const program = path.join(newFolder(t), 'restart'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/restart.cpp'), path.join(APP, 'Source/StageSimulator/RestartAsk.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout)
 })

@@ -1,14 +1,14 @@
-// Talks to the running app. Source/StageApp/ControlDoor.h in tools/unreal/StageApp says how.
+// Talks to the running app. Source/StageSimulator/ControlDoor.h in tools/unreal/StageSimulator says how.
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { place } from '../unreal/StageApp/bundled.ts'
-import { launch } from '../unreal/StageApp/launch.ts'
+import { place } from '../unreal/StageSimulator/bundled.ts'
+import { launch } from '../unreal/StageSimulator/launch.ts'
 
-const APP = path.join(import.meta.dirname, '../unreal/StageApp/App'), LONGEST = 40_000
+const APP = path.join(import.meta.dirname, '../unreal/StageSimulator/App'), LONGEST = 40_000
 /** Tells agents apart: every agent has an MCP server of its own. STAGE_AGENT names one for scripts that ask one question each. */
 export const WHO = process.env.STAGE_AGENT || randomUUID()
 let holds = false // control of the app
@@ -24,7 +24,7 @@ export class Closed extends Error {
 }
 
 /** Where the app writes control.json: StageControl.cpp has the same places. STAGE_CONTROL names another folder, for tests. */
-export const folder = () => process.env.STAGE_CONTROL || (process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? '', 'Why Not Stage') : path.join(os.homedir(), 'Library/Application Support/Why Not Stage'))
+export const folder = () => process.env.STAGE_CONTROL || (process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? '', 'Stage Simulator') : path.join(os.homedir(), 'Library/Application Support/Stage Simulator'))
 
 /** Asks the app one question. Every question has a connection of its own, so it does not matter if the app was started again in between. Door: the file with its address. */
 export async function ask(what: string, more: Record<string, unknown> = {}, file = 'control.json'): Promise<Record<string, any>> {
@@ -49,7 +49,7 @@ export async function leave() { if (holds) await ask('end').catch(() => {}) }
 /** Starts the packaged app with the control on, and waits until it answers. */
 export async function start(): Promise<string> {
   try { await ask('status'); return 'The app runs already.' } catch (e) { if (!(e instanceof NotRunning)) throw e }
-  const mac = process.platform === 'darwin', program = mac ? path.join(APP, 'Why Not Stage.app') : path.join(APP, 'Why Not Stage', 'StageApp.exe')
+  const mac = process.platform === 'darwin', program = mac ? path.join(APP, 'Stage Simulator.app') : path.join(APP, 'Stage Simulator', 'StageSimulator.exe')
   if (!mac && process.platform !== 'win32') throw new Error('The app runs on a Mac or on Windows only.')
   if (place() === 'open') throw new Error('The app is open, but lets no agents in, and a newer one is ready. restart_app asks the person for the restart.')
   if (!fs.existsSync(program)) throw new Error(`There is no packaged app yet. Make it with pnpm bundle, or start it from Unreal with "run" and let the person press Control and D for developer mode, if it is off, and then Control and K.`)

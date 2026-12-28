@@ -8,6 +8,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **New**
 
+- The app is now called Stage Simulator instead of Why Not Stage. At its first start it takes over your settings, favourites and measurements from the old one. The old app can be deleted afterwards. macOS or Windows may ask once more whether it may use the network, and macOS whether it may listen to the music.
 - An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
 - While the app starts, its window shows a picture of the dark stage instead of black.
 - A guide shows the three most important things the first time, and you learn them by trying: go anywhere, the three modes, and who runs the lights. "Show the guide" in the help (H) brings it back. The help no longer covers the stage at every start.

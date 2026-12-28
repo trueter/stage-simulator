@@ -7,8 +7,8 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { FOLDER, isReady, place, runs } from '../unreal/StageApp/bundled.ts'
-import { launch } from '../unreal/StageApp/launch.ts'
+import { FOLDER, isReady, place, runs } from '../unreal/StageSimulator/bundled.ts'
+import { launch } from '../unreal/StageSimulator/launch.ts'
 import { ask, Closed, folder, NotRunning, WHO } from './app.ts'
 
 const DOOR = 'restart.json', FRESH = 10_000, LONGEST = 12 * 3600_000
@@ -29,7 +29,7 @@ const isThere = (pid: number) => { try { process.kill(pid, 0); return true } cat
 export function toStart(program: string, words: string[], project?: string, system: NodeJS.Platform = process.platform): [string, string[]] {
   const all = project ? [project, '-game', ...words.filter(word => word !== '-game')] : words, at = program.replaceAll('\\', '/')
   if (system === 'darwin') { const app = /^.*?\.app(?=\/Contents\/MacOS\/)/.exec(at); return app ? ['open', ['-n', app[0], '--args', ...all]] : [program, all] }
-  const inside = /^(.*)\/StageApp\/Binaries\/Win64\/[^/]+$/.exec(at), outer = !project && inside ? ['StageApp.exe', 'Why Not Stage.exe'].map(name => path.join(inside[1], name)).find(name => fs.existsSync(name)) : undefined
+  const inside = /^(.*)\/StageSimulator\/Binaries\/Win64\/[^/]+$/.exec(at), outer = !project && inside ? ['StageSimulator.exe', 'Stage Simulator.exe'].map(name => path.join(inside[1], name)).find(name => fs.existsSync(name)) : undefined
   return [outer ?? program, all]
 }
 

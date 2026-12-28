@@ -34,12 +34,12 @@ Measured on an M1 Max with 24 GPU cores, on battery, with every LED on the stage
 
 Needs Unreal Engine 5.9 from the Epic Games Launcher, Xcode, and Apple's shader compiler (`xcodebuild -downloadComponent MetalToolchain`).
 
-    tools/unreal/StageTest/run.sh        # Lumen in software: any Apple Silicon Mac
-    tools/unreal/StageTest/run.sh speed  # afterwards: frame rates with the whole stage lit, at several quality levels
-    tools/unreal/StageTest/run.sh live   # afterwards: the whole stage shows live light data
-    tools/unreal/StageTest/run.sh full   # with hardware ray tracing and MegaLights: M2 or newer
+    tools/unreal/StageSimulator/StageBuilder/run.sh        # Lumen in software: any Apple Silicon Mac
+    tools/unreal/StageSimulator/StageBuilder/run.sh speed  # afterwards: frame rates with the whole stage lit, at several quality levels
+    tools/unreal/StageSimulator/StageBuilder/run.sh live   # afterwards: the whole stage shows live light data
+    tools/unreal/StageSimulator/StageBuilder/run.sh full   # with hardware ray tracing and MegaLights: M2 or newer
 
-It imports the model, builds the level, takes three pictures and closes. They land in `StageTest/Saved/StageTest/<mode>/`, with a `report.json` that lists what did not work. The options are at the top of `StageTest/Scripts/build.py`. `run.sh` looks for the engine in `/Users/Shared/Epic Games` and `~/dev/unreal`; if it is somewhere else, put the path of its `UnrealEditor` in `UNREAL`. Unreal writes a security token into `Config/DefaultEngine.ini`, so git ignores that file and `run.sh` makes it again from `DefaultEngine.template.ini` every time: change settings there. `run.sh` fails if Unreal fails, or if the report of this run is missing or holds an error. To look around afterwards, open `StageTest.uproject`.
+It imports the model, builds the level, takes three pictures and closes. They land in `StageSimulator/StageBuilder/Saved/StageBuilder/<mode>/`, with a `report.json` that lists what did not work. The options are at the top of `StageSimulator/StageBuilder/Scripts/build.py`. `run.sh` looks for the engine in `/Users/Shared/Epic Games` and `~/dev/unreal`; if it is somewhere else, put the path of its `UnrealEditor` in `UNREAL`. Unreal writes a security token into `Config/DefaultEngine.ini`, so git ignores that file and `run.sh` makes it again from `DefaultEngine.template.ini` every time: change settings there. `run.sh` fails if Unreal fails, or if the report of this run is missing or holds an error. To look around afterwards, open `StageBuilder.uproject` there.
 
 ## Live light
 
@@ -78,8 +78,8 @@ To measure again: `run.sh live-test`, about 15 minutes, and **leave the Unreal w
 
 ## Folders
 
-- `StageApp/`: the stage as an app of its own, without the editor and with simpler camera controls. It has its own [README](StageApp/README.md).
-- `StageTest/`: the Unreal project. `Scene/` holds the model and the list of lights, both made by `prepare.ts`.
+- `StageSimulator/`: the stage as an app of its own, without the editor and with simpler camera controls. It has its own [README](StageSimulator/README.md).
+- `StageSimulator/StageBuilder/`: an Unreal project of its own that builds the stage for the app. `Scene/` holds the model and the list of lights, both made by `prepare.ts`.
 - `pictures/`: the same three views from our own page and from Unreal, and what the speed tests of each day found.
 - `prepare.ts`, `page.ts`: make both again after the stage has changed. This needs Playwright, which is not part of this repo.
 

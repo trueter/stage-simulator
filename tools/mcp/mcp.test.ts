@@ -11,11 +11,11 @@ import assert from 'node:assert/strict'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { lightList } from '../bridge/light-list.ts'
-import { runsOf } from '../unreal/StageApp/app.ts'
+import { runsOf } from '../unreal/StageSimulator/app.ts'
 import { inputSays, lightOf, recordingInShort, recordingSays } from './input.ts'
 import { colourRuns, distance, lightsFor, oneLight, sizes, slowFrames, timeOf } from './tools.ts'
 
-const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
+const APP = path.join(import.meta.dirname, '../unreal/StageSimulator'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
 const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder }
 const text = (result: any): string => result.content.find((c: any) => c.type === 'text').text
 
@@ -35,7 +35,7 @@ async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => obje
 
 test('the app knows every question that a tool asks, and the other way round', () => {
   const names = (file: string, what: RegExp) => [...new Set([...fs.readFileSync(file, 'utf8').matchAll(what)].map(m => m[1]))].sort()
-  const app = names(path.join(APP, 'Source/StageApp/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = ['tools.ts', 'restart.ts'].flatMap(file => names(path.join(import.meta.dirname, file), /\bask\('(\w+)'/g)).sort()
+  const app = names(path.join(APP, 'Source/StageSimulator/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = ['tools.ts', 'restart.ts'].flatMap(file => names(path.join(import.meta.dirname, file), /\bask\('(\w+)'/g)).sort()
   assert.ok(app.length > 5); assert.deepEqual(tools, app)
 })
 
@@ -134,12 +134,12 @@ test('a log of slow frames is cut down to the slow ones', () => assert.equal(slo
 
 const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32'
 test('only one agent controls the app at a time', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, t => {
-  const program = path.join(newFolder(t), 'turn'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/turn.cpp'), path.join(APP, 'Source/StageApp/ControlTurn.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
+  const program = path.join(newFolder(t), 'turn'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/turn.cpp'), path.join(APP, 'Source/StageSimulator/ControlTurn.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout)
 })
 
 test('the door of the app opens only with the token', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, async t => {
-  const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageApp'), file = path.join(folder, 'control.json')
+  const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageSimulator'), file = path.join(folder, 'control.json')
   const { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/control.cpp'), path.join(source, 'ControlDoor.cpp'), path.join(source, 'LightSockets.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   const app = spawn(program, [folder]), ended = once(app, 'exit'); t.after(() => app.kill()); await once(app.stdout, 'data')
   const { port, token } = JSON.parse(fs.readFileSync(file, 'utf8')); assert.equal(fs.statSync(file).mode & 0o777, 0o600)

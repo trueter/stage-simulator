@@ -1,4 +1,4 @@
-// Made by tools/unreal/StageApp/glsl.ts from Shaders/Fire.ush and Shaders/Wood.ush of the Unreal app. Change it there and run that again.
+// Made by tools/unreal/StageSimulator/glsl.ts from Shaders/Fire.ush and Shaders/Wood.ush of the Unreal app. Change it there and run that again.
 
 export const FIRE_GLSL = `float FireStep(float From, float To, float V)
 {
