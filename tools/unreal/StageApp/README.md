@@ -90,6 +90,7 @@ For the question "which light is this, and does its data arrive?". It is in the 
 - **Only this light**, or only its group, turns everything else dark, the laser and the picture on the tent too.
 - **Pixel chase** runs one white pixel along it, 1 to 60 pixels a second, and says its universe and channels.
 - **Look at it** turns the camera there.
+- In Stage and Planning all lights are as they should be. Back in DMX, the light is alone again and the pixel goes on where it was.
 
 All of it lies on top of the light demo or the light data and changes only the picture: nothing is sent to a light. The addresses are the suggestions of the light list. Agents have `find_lights` and `check_light`. `Source/StageApp/Fixtures.h` does the searching and checking, and `fixtures.test.ts` compares it with the page's `find.ts` and `check.ts`.
 

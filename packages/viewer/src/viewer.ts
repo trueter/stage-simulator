@@ -287,7 +287,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   })
 
   // ---- Fixtures and live light data ----
-  const fixtures = fixturesPanel({ $, scene, event: event.id, stage: def.id, storage, takeCamera: release, open: () => { setMode('dmx') }, picked: () => inputUi(), changed: () => { dataUi(); inputUi() } })
+  const fixtures = fixturesPanel({ $, scene, event: event.id, stage: def.id, storage, takeCamera: release, open: () => { setMode('dmx') }, isOpen: () => mode === 'dmx', picked: () => inputUi(), changed: () => { dataUi(); inputUi() } })
   /** The data that arrives, in DMX: over the picture where there is room, otherwise below the list of lights. The page listens only while it can be seen. */
   const incoming = inputView({ box: $('input'), lights: () => scene.stage?.fixtures ?? [], key: () => patchKey(scene.stage), chosen: () => fixtures.selected, choose: id => fixtures.select(id) })
   function inputUi() { $('input').hidden = !$('in-on').checked; if (roomy.matches) document.querySelector('header')!.append($('input')); else $('input-here').append($('input')); if (!scene.stage) return; const seen = mode === 'dmx' && $('in-on').checked && fixtures.live.state !== 'off'; incoming.listen(seen ? fixtures.live.port : null); incoming.draw() }

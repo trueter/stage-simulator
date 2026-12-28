@@ -43,7 +43,7 @@ public:
 
 private:
 	TSharedRef<SWidget> Head();
-	/** The switch of the stage, in the colours of the drawing. */
+	/** The switch of the stage in the colours of the drawing, at the same place as there. */
 	TSharedRef<SWidget> Modes();
 	TSharedRef<SWidget> SheetTab(Stage::Plan::Sheet To);
 	TSharedRef<SWidget> Middle();
@@ -70,7 +70,7 @@ private:
 	bool bFilling = false; // the card changes its own field
 	double CopiedAt = -10;
 
-	FSlateBrush White, Ink, Light, Pale, Blue, PaleBlue, Chosen, Holder, Green, Framed, Cap, WhiteCap, Tags[3], None;
+	FSlateBrush White, Ink, Light, Pale, Blue, PaleBlue, Green, Framed, Cap, WhiteCap, Tags[3], None;
 	FButtonStyle Quiet;
 	FEditableTextBoxStyle Field;
 	FScrollBarStyle Bar;
