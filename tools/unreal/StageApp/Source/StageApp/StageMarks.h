@@ -19,6 +19,8 @@ public:
 		SLATE_ATTRIBUTE(const TArray<FVector>*, Light)
 		/** A pixel runs along that light, so the line has to stay out of its way. */
 		SLATE_ATTRIBUTE(bool, Runs)
+		/** How far something at the bottom left pushes the compass up. */
+		SLATE_ATTRIBUTE(float, Lift)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FString& InSign, AStageCamera* InCamera, AStageSky* InSky);
@@ -31,7 +33,7 @@ private:
 
 	void Chosen(const TArray<FVector>& Corners, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;
 
-	TAttribute<float> Clear;
+	TAttribute<float> Clear, Lift;
 	TAttribute<const TArray<FVector>*> Light;
 	TAttribute<bool> Runs;
 	FString Words;

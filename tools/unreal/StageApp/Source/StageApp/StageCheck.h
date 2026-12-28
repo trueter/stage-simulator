@@ -5,6 +5,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "StageStyle.h"
 #include "Styling/SlateBrush.h"
 #include "Styling/SlateTypes.h"
 #include "Widgets/SLeafWidget.h"
@@ -26,11 +27,30 @@ private:
 	mutable FSlateBrush Empty; // its outline changes while it is drawn
 };
 
-/** Lies over a button that is on, and takes no room. */
+/** On or off: a knob that lies on the right while it is on. */
+class SStageSwitch : public SLeafWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SStageSwitch) : _Is(false) {}
+		SLATE_ATTRIBUTE(bool, Is)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& Args);
+	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;
+	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(34, 18); }
+
+private:
+	TAttribute<bool> Its;
+	FSlateBrush On, Off, Knob, DarkKnob;
+};
+
+/** Lies over or under a button that is on, and takes no room. */
 class SStageLitFrame : public SLeafWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageLitFrame) {}
+	SLATE_BEGIN_ARGS(SStageLitFrame) : _Fill(StageStyle::On.CopyWithNewOpacity(.15f)), _Edge(StageStyle::On) {}
+		SLATE_ARGUMENT(FLinearColor, Fill)
+		SLATE_ARGUMENT(FLinearColor, Edge)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
@@ -38,5 +58,6 @@ public:
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
 
 private:
+	FLinearColor Edge;
 	mutable FSlateBrush Frame;
 };

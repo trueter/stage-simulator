@@ -20,8 +20,8 @@ const event = 'events/afrikaburn-2027', unreal = 'tools/unreal'
 /** What ends up in the app. bundled.test.ts finds code that is missing here. */
 const PLACES = [
   `${unreal}/StageApp`, `${unreal}/StageTest/Scene`, ...['build', 'live', 'rig', 'tuning'].map(name => `${unreal}/StageTest/Scripts/${name}.py`),
-  `${event}/event.ts`, `${event}/extras`, `${event}/site`, `${event}/stages`,
-  'packages/core/src', 'packages/lights/src', 'packages/renderer/src', 'packages/viewer/src/playback.ts', 'packages/viewer/src/snap.ts',
+  `${event}/event.ts`, `${event}/poster-app.jpg`, `${event}/extras`, `${event}/site`, `${event}/stages`,
+  'packages/core/src', 'packages/lights/src', 'packages/renderer/src', 'packages/viewer/src/icons.ts', 'packages/viewer/src/icons-license.txt', 'packages/viewer/src/playback.ts', 'packages/viewer/src/snap.ts',
   'tools/bridge/light-list.ts', 'tools/events/src',
 ]
 /** In those places, but not in the app: tests, texts, pictures, the page's own files, and the scripts that build and start it. */

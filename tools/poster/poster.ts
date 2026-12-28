@@ -16,7 +16,7 @@ try {
     await page.waitForFunction(() => 'stage' in window && !document.getElementById('wait'), null, { timeout: 120000 })
     const data = await page.evaluate(async ([w, h]) => {
       const { stage } = window as any; stage.stop(); document.documentElement.classList.add('full'); await new Promise(r => setTimeout(r, 300)) // the picture alone, in its new size
-      stage.go(document.querySelector<HTMLElement>('#views button')!.dataset.k); stage.frame(performance.now(), 0)
+      stage.go(document.querySelector<HTMLElement>('#views button')!.dataset.k); stage.openStage(true) /* a stage that opens shows its first moment, so that the page goes on from there */; stage.frame(performance.now(), 0)
       const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(stage.gl.domElement, 0, 0, w, h); return c.toDataURL('image/webp', .6)
     }, [width, height])
     const out = path.join(EVENTS, event, file); fs.writeFileSync(out, Buffer.from(data.split(',')[1], 'base64')); console.log(`${path.relative(ROOT, out)}, ${Math.round(fs.statSync(out).size / 1000)} kB`); await page.close()

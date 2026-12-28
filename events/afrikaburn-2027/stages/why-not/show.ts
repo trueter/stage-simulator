@@ -1,5 +1,5 @@
 // What Why Not adds to the general light programs, the order of all programs on the page, and the demo flight.
-import type { Cue, Feel, FlightPlan, LiveLook, LiveMood, LivePlan, Program, Show, Sky } from '@stage/core'
+import type { Cue, Feel, FlightPlan, LiveLook, LiveMood, LivePlan, Opening, Program, Show, Sky } from '@stage/core'
 import { AMBER, BLUE, GOLD, ICE, PINK, ROSE, TEAL, VIOLET, WARM, abs, comet, drift, drift3, exp, floor, fract, hash, mix, set, sin, smooth, wave, PROGRAMS } from '@stage/lights'
 
 // name, patterns for the sign and the flowers, tent projection colours, projection strength, projection speed, pixel function(p, t, out)
@@ -175,7 +175,23 @@ const flight = (sky: Sky): FlightPlan => {
   }
 }
 
+/** The Why Not sign first, then the pyramids, the star, the flowers and containers, the clouds, and at last the tent and the laser. In each of them the light spreads from the middle. */
+const opening: Opening = {
+  long: 3.7, tent: [2.3, 3.6], laser: [3, 3.7], quick: 2,
+  light({ role, zone, sign, round, r }, t) {
+    const from = (start: number, by: number, takes: number) => smooth(start + by, start + by + takes, t)
+    if (role === 'fill' || (role === 'outline' && sign === 0)) return from(.25, 0, .65)
+    if (role === 'outline') return from(.5, round * .6, .25)
+    if (role === 'pole') return from(1, r * .09, .35)
+    if (zone === 'star') return from(1.5, r * .09, .4)
+    if (zone === 'clouds') return from(2, r * .06, .5)
+    if (zone === 'left' || zone === 'right') return from(1.9, r * .08, .4)
+    return from(1.6, r * .09, .6)
+  },
+  arrives: { seconds: 6, dark: .5, from: { at: [22, 9, 58], look: [0, 7, 0], fov: 46 }, by: { at: [1, 3.6, 26], look: [0, 3.5, 0] } },
+}
+
 export const show: Show = {
   programs: [OWN['Like the picture'], OWN['Slow drift'], PROGRAMS['Warm-up'], PROGRAMS['Golden hour'], OWN['Star wakes up'], PROGRAMS.Rainbow, PROGRAMS.Heartbeat, OWN['Triangles'], OWN['Desert storm'], PROGRAMS['Full power'], PROGRAMS['Deep night'], PROGRAMS['First light'], PROGRAMS['Pixel test'], PROGRAMS['Lights off']],
-  live, flight,
+  live, flight, opening,
 }

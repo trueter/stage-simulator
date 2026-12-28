@@ -10,7 +10,7 @@ These stay with their owners, and all rights are reserved. Ask before you use th
 - **The design of the prayer grove**, in the same way.
 - **The design of the Playground**, in the same way. The real textiles, the inflatable and the building belong to those who made them. The textiles in the model are a stand-in and not the maker's design.
 - **Pictures and files in `events/afrikaburn-2027/stages/why-not/reference/`**: the design pictures, the two photos of the Tankwa Karoo and the files of the earlier light show.
-- **Pictures of the stages**: `poster-wide.webp` and `poster-tall.webp` in the folders of the three events, `tools/bridge/preview.png` and `tools/unreal/pictures/`.
+- **Pictures of the stages**: `poster-wide.webp`, `poster-tall.webp` and `poster-app.jpg` in the folders of the three events, `tools/bridge/preview.png` and `tools/unreal/pictures/`.
 
 `events/starter` is an example to copy, and is MIT as a whole.
 
@@ -22,6 +22,7 @@ The lines in `events/afrikaburn-2027/site/roads-data.ts`, and the points in `eve
 
 - [three.js](https://threejs.org) and the other packages that `pnpm install` fetches have their own licenses. A built page lists those of the code inside it in `licenses.md`.
 - The letters of the app are [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk), under the SIL Open Font License, which is beside them in `tools/unreal/StageApp/Fonts/`. The page gets the same font from Google Fonts.
+- The icons in `packages/viewer/src/icons.ts` are from [Lucide](https://lucide.dev), under the ISC license, and some of them from Feather, under the MIT license. Both texts are beside them in `icons-license.txt`. The app has the same icons and texts in `Content/Data/Icons`, written by `tools/unreal/StageApp/app.ts`.
 - The formula for the heart in `tools/unreal/StageApp/Shaders/Fire.ush` is by [Inigo Quilez](https://iquilezles.org/articles/distfunctions2d).
 - The app that you can download replaces itself with [Velopack](https://github.com/velopack/velopack), which is under the MIT license. It is not in this repo, `tools/unreal/StageApp/velopack.ts` fetches it.
 - Unreal Engine belongs to Epic Games and is not in this repo. The app that you can download contains parts of it, and has [its own terms](tools/release/licence.txt).

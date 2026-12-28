@@ -15,7 +15,7 @@ let holds = false // control of the app
 
 /** The app cannot be reached at all, unlike an app that says no. */
 export class NotRunning extends Error {
-  constructor() { super('The app does not run, or does not let agents in. If its window is open, ask the person to press Control and K in it. Otherwise use start_app.') }
+  constructor() { super('The app does not run, or does not let agents in. If its window is open, ask the person to press Control and D for developer mode, if it is off, and then Control and K in it. Otherwise use start_app.') }
 }
 
 /** The app hung up without an answer. */
@@ -52,7 +52,7 @@ export async function start(): Promise<string> {
   const mac = process.platform === 'darwin', program = mac ? path.join(APP, 'Why Not Stage.app') : path.join(APP, 'Why Not Stage', 'StageApp.exe')
   if (!mac && process.platform !== 'win32') throw new Error('The app runs on a Mac or on Windows only.')
   if (place() === 'open') throw new Error('The app is open, but lets no agents in, and a newer one is ready. restart_app asks the person for the restart.')
-  if (!fs.existsSync(program)) throw new Error(`There is no packaged app yet. Make it with pnpm bundle, or start it from Unreal with "run" and let the person press Control and K.`)
+  if (!fs.existsSync(program)) throw new Error(`There is no packaged app yet. Make it with pnpm bundle, or start it from Unreal with "run" and let the person press Control and D for developer mode, if it is off, and then Control and K.`)
   await (mac ? launch('open', ['-n', program, '--args', '-StageControl']) : launch(program, ['-StageControl']))
   for (const until = Date.now() + 60_000; Date.now() < until;) {
     await wait(500)

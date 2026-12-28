@@ -31,25 +31,23 @@ namespace Stage
 		if (P[112] & 0xc0) return false; // a preview, or the end of the stream
 		const int Channels = Two(P + 123) - 1;
 		if (Channels < 0) return false;
-		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels), P + 44, std::memcmp(P + 44, "MAD", 3) == 0, P + 22};
+		Out = {Packet::Kind::Sacn, Two(P + 113), P[111], P + 126, std::min<size_t>(Size - 126, Channels), P + 44, std::memcmp(P + 44, "MAD", 3) == 0, P + 22, P[108]};
 		return true;
 	}
 
-	/** Who sends, in words for people. The name comes from the network, so whatever is no letter in it is left out. */
-	static std::string Who(const Packet& P, const std::string& From, bool bHere)
+	/** The universes of this stage, in order. */
+	static std::vector<int> GroupsOf(const std::vector<Run>& Runs)
 	{
-		std::string Name;
-		for (int I = 0; P.Name && I < 64 && P.Name[I]; I++)
-			if (P.Name[I] >= 32 && P.Name[I] < 127) Name += char(P.Name[I]);
-		return std::string(P.Protocol == Packet::Kind::Sacn ? "sACN" : "Art-Net") + " from " + (Name.empty() ? "" : "\"" + Name + "\" on ") + (bHere ? "this computer" : "another computer, " + From);
+		std::vector<int> Out;
+		for (const Run& R : Runs) Out.push_back(R.Universe);
+		std::sort(Out.begin(), Out.end());
+		Out.erase(std::unique(Out.begin(), Out.end()), Out.end());
+		return Out;
 	}
 
 	Receiver::Receiver(std::vector<Run> InRuns, int InSize, Options InOptions)
-		: Runs(std::move(InRuns)), Size(InSize), Settings(std::move(InOptions))
+		: Runs(std::move(InRuns)), Size(InSize), Settings(std::move(InOptions)), Groups(GroupsOf(Runs)), Came(Groups)
 	{
-		for (const Run& R : Runs) Groups.push_back(R.Universe);
-		std::sort(Groups.begin(), Groups.end());
-		Groups.erase(std::unique(Groups.begin(), Groups.end()), Groups.end());
 		Second = Clock();
 		Thread = std::thread([this] { Listen(); });
 	}
@@ -100,30 +98,21 @@ namespace Stage
 		Sockets.clear();
 	}
 
-	void Receiver::Store(const Packet& P, const std::string& From, bool bHere)
+	void Receiver::Store(const Packet& P, const std::string& From, int Port, bool bHere, int Socket)
 	{
-		if (!std::binary_search(Groups.begin(), Groups.end(), P.Universe)) return;
+		std::lock_guard<std::mutex> Hold(Lock); // before the clock, here and below: or a packet can be newer than now, and its sender counts as gone
 		const double T = Clock();
-		std::lock_guard<std::mutex> Hold(Lock);
-		Universe& U = Universes[P.Universe];
 		// The same packet can arrive on several sockets, and over Wi-Fi once more after newer ones. Shown again, old light flickers
-		if (U.Protocol == P.Protocol && U.Sequence >= 0)
-		{
-			if (P.Protocol == Packet::Kind::Sacn ? std::memcmp(U.Sender, P.Sender, 16) == 0 && IsLate(P.Sequence, U.Sequence)
-				: P.Sequence && U.Sequence == P.Sequence && T - U.At < .005) return;
-		}
-		std::memcpy(U.Data, P.Data, std::min<size_t>(512, P.Size));
-		const bool bLit = std::any_of(std::begin(U.Data), std::end(U.Data), [](uint8_t V) { return V != 0; }), bBefore = Lit > 0;
-		Lit += int(bLit) - int(U.bLit);
-		U.bLit = bLit;
+		if (!Came.Take(P, From, Port, bHere, Socket, T) || !Came.IsOurs(P.Universe)) return;
+		const uint8_t* Data = Came.Find(P.Universe)->Data;
+		const bool bLit = std::any_of(Data, Data + 512, [](uint8_t V) { return V != 0; }), bBefore = Lit > 0;
+		bool& bWas = LitNow[P.Universe];
+		Lit += int(bLit) - int(bWas);
+		bWas = bLit;
 		if (Lit > 0) DarkSince = -1;
 		else if (bBefore) DarkSince = T;
 		bMadMapper = P.bMadMapper;
-		Sender = Who(P, From, bHere);
-		U.At = T;
-		U.Sequence = P.Sequence;
-		U.Protocol = P.Protocol;
-		if (P.Sender) std::memcpy(U.Sender, P.Sender, 16);
+		Sender = Came.LastSender();
 		Count[P.Protocol == Packet::Kind::Sacn]++;
 		Last = T;
 		News = true;
@@ -157,7 +146,7 @@ namespace Stage
 				for (int N; (N = Net::Receive(Sockets[I].first, Buffer, From, FromPort)) >= 0;)
 				{
 					Packet P;
-					if (Sockets[I].second ? ParseSacn(Buffer.data(), size_t(N), P) : ParseArtNet(Buffer.data(), size_t(N), P)) Store(P, From, From.rfind("127.", 0) == 0 || std::find(Known.begin(), Known.end(), From) != Known.end());
+					if (Sockets[I].second ? ParseSacn(Buffer.data(), size_t(N), P) : ParseArtNet(Buffer.data(), size_t(N), P)) Store(P, From, FromPort, From.rfind("127.", 0) == 0 || std::find(Known.begin(), Known.end(), From) != Known.end(), int(I));
 				}
 		}
 		Close();
@@ -171,24 +160,53 @@ namespace Stage
 		Frame.assign(size_t(Size), 0);
 		for (const Run& R : Runs)
 		{
-			const auto Found = Universes.find(R.Universe);
-			if (Found != Universes.end()) std::memcpy(Frame.data() + R.Out, Found->second.Data + R.At, size_t(R.Size));
+			const OneUniverse* Found = Came.Find(R.Universe);
+			if (Found) std::memcpy(Frame.data() + R.Out, Found->Data + R.At, size_t(R.Size));
 		}
 		return true;
 	}
 
 	bool Receiver::Arrives(int Number)
 	{
-		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
-		const auto Found = Universes.find(Number);
-		return Found != Universes.end() && T - Found->second.At < Recent;
+		const double T = Clock();
+		const OneUniverse* Found = Came.Find(Number);
+		return Found && T - Found->At < Recent;
+	}
+
+	std::vector<UniverseNow> Receiver::Look()
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
+		return Came.Look(T);
+	}
+
+	bool Receiver::Record(double Seconds, std::vector<int> WithData)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
+		if (Came.RecordsFor(T) > 0) return false;
+		Came.Record(T, Seconds, std::move(WithData));
+		return true;
+	}
+
+	double Receiver::RecordsFor()
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
+		return Came.RecordsFor(T);
+	}
+
+	std::vector<Noted> Receiver::Recorded()
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		return Came.Recorded();
 	}
 
 	Status Receiver::Now()
 	{
-		const double T = Clock();
 		std::lock_guard<std::mutex> Hold(Lock);
+		const double T = Clock();
 		if (T - Second >= 1)
 		{
 			for (int I = 0; I < 2; I++)
@@ -202,7 +220,11 @@ namespace Stage
 		Out.ArtNet = Before[0];
 		Out.Sacn = Before[1];
 		Out.Used = int(Groups.size());
-		for (const auto& U : Universes) Out.Arriving += T - U.second.At < Recent;
+		for (const int Number : Groups)
+		{
+			const OneUniverse* Found = Came.Find(Number);
+			Out.Arriving += Found && T - Found->At < Recent;
+		}
 		Out.Quiet = Last < 0 ? -1 : T - Last;
 		Out.Dark = DarkSince < 0 ? -1 : T - DarkSince;
 		Out.bMadMapper = bMadMapper;
