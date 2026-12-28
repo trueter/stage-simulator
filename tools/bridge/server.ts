@@ -13,9 +13,10 @@ import type { Duplex } from 'node:stream'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { patchKey } from '@stage/core'
+import { createArrivals, patchKey } from '@stage/core'
+import type { Way } from '@stage/core'
 import type { lightList } from './light-list.ts'
-import { isLate, mayListen, parseArtnet, parseSacn, wsFrame } from './protocol.ts'
+import { mayListen, parseArtnet, parseSacn, wsFrame } from './protocol.ts'
 import type { Packet } from './protocol.ts'
 
 const PIXELS_PER_UNIVERSE = 170 // 510 channels; a pixel is never split across universes
@@ -44,30 +45,26 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
   const used = new Set(lights.map((l) => l.universe)), size = lights.reduce((n, l) => n + l.size, 0)
 
   // ---- From the network ----
-  const universes = new Map<number, { data: Buffer; at: number; sequence: number; protocol: string; sender: string; lit: boolean }>(), count = { artnet: 0, sacn: 0 }
-  let last = -Infinity, news = false, lit = 0, darkSince: number | null = null, madmapper = false // lit: universes with any light. darkSince: when the last light went to zero
-  function store(p: Packet | null) {
+  const came = createArrivals(used), litNow = new Set<number>(), count = { artnet: 0, sacn: 0 }
+  let last = -Infinity, news = false, darkSince: number | null = null, madmapper = false // darkSince: when the last light went to zero
+  function store(p: Packet | null, way: Way) {
     if (!p) return
-    const now = performance.now(), known = universes.get(p.universe)
+    const now = performance.now()
     // The same packet can arrive on several sockets, and over Wi-Fi once more after newer ones. Shown again, old light flickers
-    if (known?.protocol === p.protocol && (p.protocol === 'sacn' ? known.sender === p.sender && isLate(p.sequence, known.sequence) : p.sequence && known.sequence === p.sequence && now - known.at < 5)) return
-    const data = known?.data ?? Buffer.alloc(512)
-    p.data.copy(data, 0, 0, Math.min(512, p.data.length))
-    universes.set(p.universe, { data, at: now, sequence: p.sequence, protocol: p.protocol, sender: p.sender, lit: data.some((v) => v > 0) })
-    if (!used.has(p.universe)) return
-    const before = lit; lit += Number(universes.get(p.universe)!.lit) - Number(known?.lit ?? false)
-    if (lit) darkSince = null; else if (before) darkSince = now
+    if (!came.take(p, way, now / 1000) || !used.has(p.universe)) return
+    const before = litNow.size; if (came.find(p.universe)!.data.some((v) => v > 0)) litNow.add(p.universe); else litNow.delete(p.universe)
+    if (litNow.size) darkSince = null; else if (before) darkSince = now
     count[p.protocol]++; last = now; news = true; madmapper = p.madmapper
   }
-  const sockets: dgram.Socket[] = []
+  const sockets: dgram.Socket[] = [], own = Object.values(os.networkInterfaces()).flatMap((a) => a ?? []).filter((a) => a.family === 'IPv4').map((a) => a.address), mine = new Set(own)
   const listen = (port: number, parse: (p: Buffer) => Packet | null, join?: (socket: dgram.Socket) => void) => new Promise<number>((done) => {
-    const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true }); sockets.push(socket)
-    socket.on('message', (p) => store(parse(p)))
+    const socket = dgram.createSocket({ type: 'udp4', reuseAddr: true }); const number = sockets.push(socket)
+    socket.on('message', (p, { address, port: from }) => store(parse(p), { from: address, port: from, here: address.startsWith('127.') || mine.has(address), socket: number }))
     socket.on('error', (e) => { log(`UDP ${port}: ${e.message}`); done(0) })
     socket.bind(port, () => { join?.(socket); done(socket.address().port) })
   })
+  const addresses = iface ? [iface] : own
   const artnetPort = await listen(artnet, parseArtnet)
-  const addresses = iface ? [iface] : Object.values(os.networkInterfaces()).flatMap((a) => a ?? []).filter((a) => a.family === 'IPv4').map((a) => a.address)
   const groups = addresses.flatMap((address) => [...used].sort((a, b) => a - b).map((n) => ({ address, n }))); let sacnPort = sacn
   for (let i = 0; i < groups.length; i += GROUPS_PER_SOCKET) {
     sacnPort = await listen(sacnPort, parseSacn, (socket) => {
@@ -84,14 +81,14 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
     const out = Buffer.alloc(size)
     let o = 0
     for (const { universe, at, size } of lights) {
-      universes.get(universe)?.data.copy(out, o, at, at + size)
+      const light = came.find(universe); if (light) out.set(light.data.subarray(at, at + size), o)
       o += size
     }
     return out
   }
   const programs = new Set<Duplex>(), pages = new Set<Duplex>(), send = (to: Iterable<Duplex>, message: Buffer) => { for (const c of to) if (c.writableLength < 65536) c.write(message) }
   const text = (o: object) => wsFrame(Buffer.from(JSON.stringify(o)), 1)
-  const source = (artnet: number, sacn: number) => { const now = performance.now(); return text({ type: 'source', artnet, sacn, seen: [...used].filter((u) => now - (universes.get(u)?.at ?? -Infinity) < RECENT).length, used: used.size, quiet: last === -Infinity ? null : Math.round(now - last), dark: darkSince === null ? null : Math.round(now - darkSince), madmapper }) }
+  const source = (artnet: number, sacn: number) => { const now = performance.now(); return text({ type: 'source', artnet, sacn, seen: [...used].filter((u) => now - (came.find(u)?.at ?? -Infinity) * 1000 < RECENT).length, used: used.size, quiet: last === -Infinity ? null : Math.round(now - last), dark: darkSince === null ? null : Math.round(now - darkSince), madmapper }) }
 
   const server = http.createServer((req, res) => {
     if (req.url === '/pixel-positions.json') return res.setHeader('content-type', 'application/json').end(JSON.stringify(patch))
@@ -129,7 +126,7 @@ export async function startBridge({ list: { event, stage, patch, built }, http: 
   return {
     http: (server.address() as AddressInfo).port, artnet: artnetPort, sacn: sacnPort, size,
     /** Packets since the last call, and universes that have ever arrived. */
-    stats() { const now = { ...whole, seen: [...used].filter((u) => universes.has(u)).length, used: used.size }; whole.artnet = whole.sacn = 0; return now },
+    stats() { const now = { ...whole, seen: [...used].filter((u) => came.find(u)).length, used: used.size }; whole.artnet = whole.sacn = 0; return now },
     async close() { clearTimeout(pace); clearInterval(report); for (const s of sockets) s.close(); for (const c of [...programs, ...pages]) c.destroy(); await new Promise((r) => server.close(r)) },
   }
 }
