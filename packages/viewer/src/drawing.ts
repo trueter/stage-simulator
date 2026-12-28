@@ -116,8 +116,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
       if (e.ctrlKey || e.metaKey || e.altKey) return; const key = e.key.toLowerCase(), n = /^Digit(\d)$/.exec(e.code)?.[1] ?? key
       if (key === '+' || key === '=') return middle(1.25); if (key === '-') return middle(1 / 1.25); if (e.repeat) return
       const at = (Object.keys(VIEWS) as Sheet[])[+n - 1]
-      if (at) location.hash = name(at); else if (n === '0' || key === 'home') $('pfit').onclick(); else if (key === 'h') tool.toggleHelp(); else if (key === 'g') back()
-      else if (key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => { /* the browser may refuse */ })
+      if (at) location.hash = name(at); else if (n === '0' || key === 'home') $('pfit').onclick(); else if (key === 'h') tool.toggleHelp(); else if (key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => { /* the browser may refuse */ })
       else if (key === 'escape' && !tool.restart()) { if (open) show(null); else back() }
     })
     new ResizeObserver(draw).observe(el)
@@ -151,7 +150,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     $('phint').textContent = SHEETS[s].hint
     if (!ready) { try { make(); list(); fixed() } catch (e) { console.error(e); $('phint').textContent = 'The drawing could not start on this device.'; return } } if (open && !open.at[s] && s !== 'list') show(null); draw()
   }
-  $('psheets').innerHTML = Object.entries(SHEETS).map(([k, t]) => `<a href="#${name(k)}" data-s="${k}">${t.name}</a>`).join(''); $('pdate').textContent = plan.date
+  $('psheets').innerHTML = Object.entries(SHEETS).map(([k, t]) => `<a href="#${name(k)}" data-s="${k}">${t.name}</a>`).join('') + '<a href="#sizes" data-s="sizes">Sizes</a>'; $('pdate').textContent = plan.date
   addEventListener('hashchange', route); route(); void document.fonts?.ready.then(draw)
   Object.assign(window, { drawing: { paint, show, dims: () => dims, view, turn, measured: () => tool?.made, standing: () => stand } })
   return {

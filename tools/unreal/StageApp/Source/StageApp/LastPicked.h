@@ -16,6 +16,9 @@ public:
 	static constexpr const TCHAR* DemoStars = TEXT("FavouriteDemos");
 	static constexpr const TCHAR* HiddenParts = TEXT("HiddenParts");
 	static constexpr const TCHAR* FireOut = TEXT("FireOut");
+	static constexpr const TCHAR* Developer = TEXT("Developer");
+	/** Whether somebody has seen the guide, see StageGuide.h. */
+	static constexpr const TCHAR* Guided = TEXT("Guided");
 
 	/** Empty if nobody has picked anything, and in a test, which always begins the same way. */
 	static FString Read(const TCHAR* What);
@@ -23,4 +26,6 @@ public:
 	static bool IsATest();
 	/** Does nothing in a test. */
 	static void Keep(const TCHAR* What, const FString& Value);
+	/** All of it, as if nobody had ever opened the app. Not the sizes and corrections of plan mode, which are kept elsewhere. */
+	static void Forget();
 };

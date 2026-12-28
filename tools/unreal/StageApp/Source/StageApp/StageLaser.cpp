@@ -147,7 +147,7 @@ void AStageLaser::Set(ELaserPart Part, double Value)
 
 bool AStageLaser::IsAway() const { return Show.IsValid() && Show->Parts().IsHidden(TEXT("Laser")); }
 
-bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsDataArriving() || Show->IsSafeLight() || Show->Check().HidesLaser()); }
+bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsFromOutside() || Show->IsSafeLight() || Show->Check().HidesLaser()); }
 
 void AStageLaser::Tick(float Seconds)
 {

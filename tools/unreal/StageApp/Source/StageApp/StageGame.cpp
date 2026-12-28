@@ -94,7 +94,8 @@ void AStageGame::BeginPlay()
 	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser, Show, Flight, Worms);
 	Began = FPlatformTime::Seconds();
 	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Opening, Overlay.ToSharedRef(), Plan, Update.ToSharedRef());
-	if (AStageOpening::ComesAtStart() && Opening->Play(AStageOpening::IsFirst()).IsEmpty()) Overlay->WaitForOpening();
+	if (AStageOpening::ComesAtStart()) Opening->Play(AStageOpening::IsFirst());
+	Overlay->Greet();
 }
 
 void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
@@ -166,11 +167,10 @@ void AStageGame::Test()
 	if (T > 6 && Times.Num())
 	{
 		Times.Sort();
-		bool bGood = false;
 		FString Light, Shader;
 		for (TActorIterator<AStageShow> It(GetWorld()); It; ++It)
 		{
-			Light = It->Status(bGood).ToString();
+			Light = It->StateLine();
 			Shader = It->Shader();
 		}
 		FVector2D Window;

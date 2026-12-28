@@ -33,6 +33,7 @@ static void Arrow(const FVector2f& Tip, const FVector2f& Left, const FVector2f& 
 void SStageMarks::Construct(const FArguments& Args, const FString& InSign, AStageCamera* InCamera, AStageSky* InSky)
 {
 	Clear = Args._Clear;
+	Lift = Args._Lift;
 	Light = Args._Light;
 	Runs = Args._Runs;
 	Words = InSign;
@@ -85,7 +86,7 @@ void SStageMarks::Chosen(const TArray<FVector>& Corners, const FGeometry& Geomet
 /** The top is where the camera looks. */
 void SStageMarks::Compass(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const
 {
-	const FVector2f Middle(Aside + DialWide / 2, float(Geometry.GetLocalSize().Y) - FromBelow - DialWide / 2);
+	const FVector2f Middle(Aside + DialWide / 2, float(Geometry.GetLocalSize().Y) - FromBelow - Lift.Get() - DialWide / 2);
 	const double Looks = Sky->Compass(Camera->GetActorRightVector()) - UE_DOUBLE_HALF_PI; // its right-hand side stays level even when it looks straight down
 	const auto At = [&Middle](double Angle, float Away) { return Middle + FVector2f(float(FMath::Sin(Angle)), -float(FMath::Cos(Angle))) * Away; };
 	const auto See = [Opacity](const FLinearColor& Colour) { return Colour.CopyWithNewOpacity(Opacity); };

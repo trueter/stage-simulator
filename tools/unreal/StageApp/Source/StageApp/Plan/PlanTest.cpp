@@ -47,7 +47,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		return Made.empty() ? FString(TEXT("nothing")) : FString::Printf(TEXT("%.3f m"), Distance(Made.back().A, Made.back().B));
 	};
 	Steps.Add({TEXT("stage"), [] {}});
-	Steps.Add({TEXT("same"), [this] { Tap(EKeys::G); }});
+	Steps.Add({TEXT("same"), [this] { To(EKeys::Two); }});
 	Steps.Add({TEXT("up"), [this]
 	{
 		Say(Match());
@@ -110,7 +110,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Tap(EKeys::One);
 		Say(FString::Printf(TEXT("Then the key 1 %s"), Mode.Board->On() == Sheet::Plan ? TEXT("works") : TEXT("does nothing")));
 	}});
-	Steps.Add({TEXT("back"), [this] { Tap(EKeys::G); }});
+	Steps.Add({TEXT("back"), [this] { To(EKeys::One); }});
 	Steps.Add({TEXT("dragged"), [this]
 	{
 		Say(FString::Printf(TEXT("Back on the stage: the world is %s, the keys go %s"), GEngine->GameViewport->bDisableWorldRendering ? TEXT("not drawn") : TEXT("drawn"), Mode.Overlay->HasKeyboardFocus() ? TEXT("there") : TEXT("nowhere")));
@@ -119,16 +119,16 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Reach(FVector2D(FMath::Lerp(All.Left, All.Right, .4f), FMath::Lerp(All.Top, All.Bottom, .5f)));
 		Press(true);
 		Drag(80);
-		Tap(EKeys::G);
+		To(EKeys::Two);
 	}});
 	Steps.Add({TEXT("joined"), [this]
 	{
 		const double Before = DrawingFaces();
 		Drag(120);
 		Faced = DrawingFaces();
-		Say(TEXT("G during a drag: in the drawing it ") + Turned(Before, Faced, 120));
-		Tap(EKeys::G);
-		Say(FString::Printf(TEXT("G again: the stage is seen %.2f degrees beside the drawing, should be 0"), FMath::FindDeltaAngleDegrees(Faced, StageFaces())));
+		Say(TEXT("Plan mode opened during a drag: in the drawing it ") + Turned(Before, Faced, 120));
+		To(EKeys::One);
+		Say(FString::Printf(TEXT("Closed again: the stage is seen %.2f degrees beside the drawing, should be 0"), FMath::FindDeltaAngleDegrees(Faced, StageFaces())));
 	}});
 	Steps.Add({TEXT("returned"), [this]
 	{
@@ -143,7 +143,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Reach(FVector2D(FMath::Lerp(All.Left, All.Right, .9f), FMath::Lerp(All.Top, All.Bottom, .5f)));
 		Press(true);
 		Drag(-40);
-		Tap(EKeys::G);
+		To(EKeys::Two);
 	}});
 	Steps.Add({TEXT("released"), [this]
 	{
@@ -154,7 +154,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Before = DrawingFaces();
 		Drag(60);
 		Say(TEXT("After the button is up it ") + Turned(Before, DrawingFaces(), 0));
-		Tap(EKeys::G);
+		To(EKeys::One);
 	}});
 	Steps.Add({TEXT("whole"), [this]
 	{
@@ -180,14 +180,14 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	{
 		Say(TEXT("Not active, on the stage it ") + Turned(Faced, StageFaces(), -50));
 		Focus();
-		Tap(EKeys::G);
+		To(EKeys::Two);
 	}});
 	Steps.Add({TEXT("left"), [this]
 	{
 		const double Before = DrawingFaces();
 		Drag(-60);
 		Say(TEXT("Not active, over the list it ") + Turned(Before, DrawingFaces(), -60));
-		Tap(EKeys::G);
+		To(EKeys::One);
 	}});
 	Steps.Add({TEXT("dropped"), [this]
 	{
@@ -207,12 +207,12 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	Steps.Add({TEXT("fitting"), [this]
 	{
 		Focus();
-		Tap(EKeys::G);
+		To(EKeys::Two);
 	}});
 	Steps.Add({TEXT("end"), [this]
 	{
 		Say(Match());
-		Tap(EKeys::G);
+		To(EKeys::One);
 		FSystemResolution::RequestResolutionChange(Size.X, Size.Y, Kind); // the app keeps the size of its window for the next time
 	}});
 	Say(TEXT("Started"));
@@ -284,7 +284,7 @@ FString FPlanTest::Turned(double From, double To, double Pixels) const
 
 static FModifierKeysState ModifiersOf(const TSet<FKey>& Down)
 {
-	return FModifierKeysState(Down.Contains(EKeys::LeftShift), false, false, false, Down.Contains(EKeys::LeftAlt), false, false, false, false);
+	return FModifierKeysState(Down.Contains(EKeys::LeftShift), false, Down.Contains(EKeys::LeftControl), false, Down.Contains(EKeys::LeftAlt), false, false, false, false);
 }
 
 void FPlanTest::Key(const FKey& Which, bool bIsDown)
@@ -300,6 +300,14 @@ void FPlanTest::Tap(const FKey& Which)
 {
 	Key(Which, true);
 	Key(Which, false);
+}
+
+/** To another mode. */
+void FPlanTest::To(const FKey& Digit)
+{
+	Key(EKeys::LeftControl, true);
+	Tap(Digit);
+	Key(EKeys::LeftControl, false);
 }
 
 void FPlanTest::Focus()

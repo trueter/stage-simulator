@@ -39,10 +39,33 @@ int32 SStageCheck::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 	return Layer + 1;
 }
 
-void SStageLitFrame::Construct(const FArguments& Args) { Frame = FSlateRoundedBoxBrush(StageStyle::On.CopyWithNewOpacity(.15f), 7.f, StageStyle::On, 1.5f); }
+void SStageSwitch::Construct(const FArguments& Args)
+{
+	Its = Args._Is;
+	On = FSlateRoundedBoxBrush(StageStyle::On, 9.f);
+	Off = FSlateRoundedBoxBrush(StageStyle::Line, 9.f);
+	Knob = FSlateRoundedBoxBrush(StageStyle::Ink, 6.f);
+	DarkKnob = FSlateRoundedBoxBrush(StageStyle::OnInk, 6.f);
+}
+
+int32 SStageSwitch::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
+{
+	const bool bIs = Its.Get();
+	const FLinearColor Tint = Style.GetColorAndOpacityTint();
+	const FSlateBrush &Bar = bIs ? On : Off, &Dot = bIs ? DarkKnob : Knob;
+	FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(), &Bar, ESlateDrawEffect::None, Bar.GetTint(Style) * Tint);
+	FSlateDrawElement::MakeBox(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2f(12, 12), FSlateLayoutTransform(FVector2f(bIs ? 19.f : 3.f, 3.f))), &Dot, ESlateDrawEffect::None, Dot.GetTint(Style) * Tint);
+	return Layer + 1;
+}
+
+void SStageLitFrame::Construct(const FArguments& Args)
+{
+	Edge = Args._Edge;
+	Frame = FSlateRoundedBoxBrush(Args._Fill, 7.f, Args._Edge, 1.5f);
+}
 
 int32 SStageLitFrame::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
 {
-	DrawOutlined(Frame, StageStyle::On, Geometry, Out, Layer, Style);
+	DrawOutlined(Frame, Edge, Geometry, Out, Layer, Style);
 	return Layer;
 }

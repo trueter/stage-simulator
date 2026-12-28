@@ -33,6 +33,7 @@
 #include "StageData.h"
 #include "StageFire.h"
 #include "StageFlight.h"
+#include "StageGuide.h"
 #include "StageLaser.h"
 #include "StageOpening.h"
 #include "StageOverlay.h"
@@ -71,7 +72,31 @@ static const TCHAR* const LookPlaces[FLightLook::Places] = {TEXT("flowers"), TEX
 static const TCHAR* const LookWays[FLightLook::Places] = {nullptr, nullptr, TEXT("logoClockwise"), TEXT("edgeClockwise")};
 
 /** What shows alone, in the order of Stage::LightCheck::Alone. */
+static const TCHAR* const SoundWords[] = {TEXT("nothing"), TEXT("computer"), TEXT("microphone"), TEXT("test beat")}; // in the order of SoundFrom
+/** Which one of these names is meant. */
+template <int32 Count>
+static bool NumberOf(const FString& Wanted, const char* const (&Names)[Count], int32& Out)
+{
+	for (int32 I = 0; I < Count; I++)
+	{
+		if (!Wanted.Equals(FString(Names[I]), ESearchCase::IgnoreCase)) continue;
+		Out = I;
+		return true;
+	}
+	return false;
+}
 static const TCHAR* const AloneWords[] = {TEXT("nothing"), TEXT("light"), TEXT("group")};
+
+void FStageControl::GuideStatus(FJsonObject& Out) const
+{
+	const SStageGuide& Its = Overlay->Guiding();
+	if (!Its.IsOn()) return;
+	const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+	One->SetNumberField(TEXT("step"), Its.Now() + 1);
+	One->SetStringField(TEXT("title"), Stage::GuideSteps[Its.Now()].Title);
+	One->SetBoolField(TEXT("tried"), Its.HasTried());
+	Out.SetObjectField(TEXT("guide"), One);
+}
 
 /** Centimetres with z up to metres with y up, as everywhere in the repo. */
 static TArray<TSharedPtr<FJsonValue>> Metres(const FVector& P)
@@ -113,7 +138,6 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	{
 		FString Wanted;
 		if (!Ask.TryGetStringField(TEXT("name"), Wanted) || !Show.IsValid()) return FString(TEXT("Name a light demo"));
-		if (Show->IsDataArriving()) return FString(TEXT("Light data is arriving and would take over at once. Stop it first"));
 		if (Wanted.Equals(TEXT("off"), ESearchCase::IgnoreCase))
 		{
 			ToStage();
@@ -133,7 +157,6 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		bool bKeep = true;
 		if (!Show.IsValid() || !Ask.TryGetArrayField(TEXT("runs"), Runs) || !Ask.TryGetNumberField(TEXT("size"), Size)) return FString(TEXT("The colours are missing"));
 		if (Size != Data.Size) return FString::Printf(TEXT("The app has %d light channels and the light list %d, so one of them is older. Build the app again"), Data.Size, Size);
-		if (Show->IsDataArriving()) return FString(TEXT("Light data is arriving and would take over at once. Stop it first"));
 		Ask.TryGetBoolField(TEXT("keep"), bKeep);
 		std::vector<uint8_t> Frame = bKeep ? Show->Unchecked() : std::vector<uint8_t>();
 		Frame.resize(size_t(Size), 0);
@@ -250,7 +273,6 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	On(TEXT("live"), TEXT("Playing the lights live"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Show.IsValid() || !Show->Look().IsThere()) return FString(TEXT("The app cannot be played live. Its window says why"));
-		if (const FText Why = Show->WhyNotLive(); !Why.IsEmpty()) return Why.ToString();
 		const FLivePlan& Buttons = Show->Look().Live();
 		FString Missing;
 		/** The number of a button that is asked for by its name, or -1. */
@@ -274,12 +296,11 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			}
 			if (Look == INDEX_NONE) Missing = FString::Printf(TEXT("There is no look \"%s\" on that level. The status lists them"), *Wanted);
 		}
-		static const TCHAR* const Sources[] = {TEXT("nothing"), TEXT("computer"), TEXT("microphone"), TEXT("test beat")}; // in the order of SoundFrom
 		int32 Source = INDEX_NONE;
 		if (FString Wanted; Ask.TryGetStringField(TEXT("listen"), Wanted))
 		{
-			for (int32 I = 0; I < UE_ARRAY_COUNT(Sources); I++)
-				if (Wanted == Sources[I]) Source = I;
+			for (int32 I = 0; I < UE_ARRAY_COUNT(SoundWords); I++)
+				if (Wanted == SoundWords[I]) Source = I;
 			if (Source == INDEX_NONE) Missing = TEXT("The app can listen to the computer, the microphone, the test beat or nothing");
 		}
 		if (!Missing.IsEmpty()) return Missing;
@@ -307,11 +328,55 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("follow"), bIt)) Show->Press(Press::Follow, bIt);
 		if (Ask.TryGetBoolField(TEXT("play"), bIt))
 		{
-			if (!bIt) Show->PlayLive(false);
-			else if (!Show->IsPlayedLive()) Show->Press(Press::Level, FMath::Min(1, Buttons.Levels.Num() - 1)); // as the button does
+			if (!bIt) Show->Run(Stage::Runner::Demo);
+			else if (!Show->IsPlayedLive()) Show->Run(Stage::Runner::Live);
 		}
 		if (Show->IsPlayedLive() && Flight.IsValid()) Flight->Stop(); // it would end by itself, but only after this answer
 		LiveStatus(Out);
+		return FString();
+	});
+	On(TEXT("runs"), TEXT("Changing who runs the lights"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
+		FString Wanted;
+		int32 Who = INDEX_NONE;
+		bool bIt = false;
+		if (Ask.TryGetStringField(TEXT("runner"), Wanted) && !NumberOf(Wanted, Stage::RunnerNames, Who)) return FString(TEXT("Live, Autopilot, Demo or MadMapper can run the lights"));
+		ToStage();
+		Overlay->GoOn();
+		if (Ask.TryGetBoolField(TEXT("letDataTake"), bIt)) Show->LetTake(bIt);
+		if (Ask.TryGetBoolField(TEXT("takeBack"), bIt) && bIt) Show->TakeBack();
+		if (Who != INDEX_NONE && Stage::Runner(Who) != Show->Runs().Now()) Show->Run(Stage::Runner(Who));
+		if (Show->Runs().Now() != Stage::Runner::Demo && Flight.IsValid()) Flight->Stop(); // it would end by itself, but only after this answer
+		RunsStatus(Out);
+		return FString();
+	});
+	On(TEXT("mode"), TEXT("Going to another mode"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		FString Wanted;
+		int32 Mode = INDEX_NONE, Tab = INDEX_NONE;
+		bool bPanel = true, bIncoming = true;
+		if (Ask.TryGetStringField(TEXT("mode"), Wanted) && !NumberOf(Wanted, Stage::ModeNames, Mode)) return FString(TEXT("The modes are Stage, Planning and DMX"));
+		if (Ask.TryGetStringField(TEXT("tab"), Wanted) && !NumberOf(Wanted, Stage::TabNames, Tab)) return FString(TEXT("The tabs of the stage are Lights, Scene and Views"));
+		if (Tab != INDEX_NONE && Mode > 0) return FString(TEXT("Only the mode Stage has tabs"));
+		if (Ask.TryGetBoolField(TEXT("incoming"), bIncoming)) Overlay->ShowIncoming(bIncoming);
+		if (Mode == int32(Stage::Mode::Planning))
+		{
+			if (!Plan || !Plan->Drawing()) return FString(TEXT("The app has no measured drawing. Its window says why"));
+			Plan->SetOpen(true);
+		}
+		else
+		{
+			ToStage();
+			if (Mode != INDEX_NONE) Overlay->SetMode(Stage::Mode(Mode));
+			if (Tab != INDEX_NONE) Overlay->ShowTab(Stage::Tab(Tab));
+			if (Ask.TryGetBoolField(TEXT("panel"), bPanel))
+			{
+				if (!bPanel) Overlay->ClosePanel();
+				else if (Tab == INDEX_NONE && Overlay->ModeNow() == Stage::Mode::Stage) Overlay->ShowTab(Overlay->TabNow());
+			}
+		}
+		ModeStatus(Out);
 		return FString();
 	});
 	On(TEXT("people"), TEXT("Changing how many people are out"), [this](const FJsonObject& Ask, FJsonObject& Out)
@@ -382,6 +447,34 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		ToStage();
 		Overlay->ClearView();
 		return Opening->Play(bFirst);
+	});
+	On(TEXT("developer"), TEXT("Changing developer mode"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		bool bIt = false;
+		if (Ask.TryGetBoolField(TEXT("startOver"), bIt) && bIt)
+		{
+			ToStage();
+			Overlay->StartOver();
+		}
+		if (Ask.TryGetBoolField(TEXT("on"), bIt)) Overlay->BeDeveloper(bIt);
+		Out.SetBoolField(TEXT("developerMode"), SDevBar::IsOn());
+		Out.SetStringField(TEXT("build"), SDevBar::ThisBuild());
+		return FString();
+	});
+	On(TEXT("guide"), TEXT("Showing the guide"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		bool bIt = true;
+		int32 Step = 1;
+		Ask.TryGetBoolField(TEXT("show"), bIt);
+		if (Ask.TryGetNumberField(TEXT("step"), Step) && (Step < 1 || Step > Stage::GuideCount)) return FString::Printf(TEXT("The guide has the steps 1 to %d"), Stage::GuideCount);
+		if (bIt)
+		{
+			ToStage();
+			Overlay->ShowGuide(Step - 1);
+		}
+		else Overlay->Guiding().End(false); // the person has not seen it
+		GuideStatus(Out);
+		return FString();
 	});
 	On(TEXT("fire"), TEXT("Lighting or putting out a fire"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -538,7 +631,9 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	AddHand();
 
 	Overlay->OnControl = [this] { Toggle(); };
-	Box = SNew(SControlBox).Visibility(EVisibility::Collapsed).OnStop_Lambda([this]
+	Overlay->HasAgents = [this] { return IsOn(); };
+	Overlay->AgentsHigh = [this] { return Box ? Box->High() : 0; };
+	Box = SNew(SControlBox).Visibility(EVisibility::Collapsed).Lift_Lambda([this] { return Overlay->Lifts(); }).OnStop_Lambda([this]
 	{
 		if (Door) Toggle();
 		Listen(true); // the button is not part of what has the keys
@@ -568,6 +663,8 @@ FStageControl::~FStageControl()
 {
 	UGameViewportClient::OnScreenshotCaptured().Remove(Capturing);
 	Overlay->OnControl = nullptr;
+	Overlay->HasAgents = nullptr;
+	Overlay->AgentsHigh = nullptr;
 	if (!GEngine || !GEngine->GameViewport) return;
 	GEngine->GameViewport->RemoveViewportWidgetContent(Box.ToSharedRef());
 	GEngine->GameViewport->RemoveViewportWidgetContent(RestartBox.ToSharedRef());
@@ -834,9 +931,10 @@ void FStageControl::AddInput()
 FString FStageControl::Status(FJsonObject& Out) const
 {
 	if (!Show.IsValid() || !Camera.IsValid()) return TEXT("The stage could not be loaded. The window says why");
-	bool bGood = false;
 	Out.SetStringField(TEXT("version"), FStageData::Version());
-	Out.SetStringField(TEXT("light"), Show->Status(bGood).ToString());
+	Out.SetStringField(TEXT("light"), Show->StateLine(Overlay->FlightWords()));
+	ModeStatus(Out);
+	RunsStatus(Out);
 	Out.SetStringField(TEXT("showing"), Show->LightName());
 	const Stage::Status S = Show->Incoming();
 	const TSharedRef<FJsonObject> In = MakeShared<FJsonObject>();
@@ -854,6 +952,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 
 	Out.SetStringField(TEXT("speed"), Overlay->SpeedNow().ToString());
 	Out.SetStringField(TEXT("shader"), Show->Shader());
+	Out.SetBoolField(TEXT("developerMode"), SDevBar::IsOn());
 	Out.SetBoolField(TEXT("paused"), Overlay->IsPaused());
 	if (Stage::WantsLessMotion()) Out.SetBoolField(TEXT("lessMotion"), true);
 	Out.SetBoolField(TEXT("windowCanBeSeen"), Stage::IsWindowInSight());
@@ -887,6 +986,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	CrowdStatus(Out);
 	AnimalsStatus(Out);
 	if (Overlay->ThereAfter() >= 0) Out.SetNumberField(TEXT("secondsToStart"), FMath::RoundToDouble(Overlay->ThereAfter() * 100) / 100);
+	GuideStatus(Out);
 	Out.SetBoolField(TEXT("opening"), Opening.IsValid() && Opening->IsOn());
 	FlightStatus(Out);
 	DuneStatus(Out);
@@ -905,6 +1005,33 @@ FString FStageControl::Status(FJsonObject& Out) const
 	Out.SetArrayField(TEXT("demos"), Demos);
 	StarStatus(Out);
 	return FString();
+}
+
+void FStageControl::ModeStatus(FJsonObject& Out) const
+{
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	const Stage::Mode Mode = IsPlanOpen() ? Stage::Mode::Planning : Overlay->ModeNow();
+	Its->SetStringField(TEXT("mode"), Stage::ModeNames[int32(Mode)]);
+	if (Mode == Stage::Mode::Stage)
+	{
+		Its->SetStringField(TEXT("tab"), Stage::TabNames[int32(Overlay->TabNow())]);
+		Its->SetBoolField(TEXT("panel"), Overlay->HasPanel());
+	}
+	else if (Mode == Stage::Mode::Dmx) Its->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
+	Out.SetObjectField(TEXT("windowMode"), Its);
+}
+
+void FStageControl::RunsStatus(FJsonObject& Out) const
+{
+	if (!Show.IsValid()) return;
+	const Stage::WhoRuns& Who = Show->Runs();
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetStringField(TEXT("who"), Stage::RunnerNames[int32(Who.Now())]);
+	Its->SetBoolField(TEXT("dataTookThem"), Who.HasTaken());
+	if (Who.HasTaken()) Its->SetStringField(TEXT("before"), Stage::RunnerNames[int32(Who.Before())]);
+	Its->SetBoolField(TEXT("dataMayTakeThem"), Who.MayTake());
+	Its->SetStringField(TEXT("data"), Show->DataWords().ToString());
+	Out.SetObjectField(TEXT("lightsRunBy"), Its);
 }
 
 void FStageControl::SkyStatus(FJsonObject& Out) const
@@ -1054,7 +1181,6 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	const bool bPlayed = Show->IsPlayedLive() && Now.On > 0;
 	Its->SetBoolField(TEXT("playing"), Show->IsPlayedLive());
-	if (const FText Why = Show->WhyNotLive(); !Why.IsEmpty()) Its->SetStringField(TEXT("cannotStart"), Why.ToString());
 	Its->SetNumberField(TEXT("tempo"), FMath::RoundToDouble(Now.Bpm * 10) / 10);
 	Its->SetBoolField(TEXT("tempoIsKnown"), Now.Known > 0);
 	Its->SetBoolField(TEXT("changesLooks"), Now.Auto > 0);
@@ -1594,6 +1720,25 @@ bool FStageControl::Remember() const
 		One->SetBoolField(TEXT("still"), Clock.IsPaused());
 		One->SetBoolField(TEXT("follow"), Clock.IsFollowing());
 		bFollowed = Clock.IsFollowing();
+	}
+	if (Show.IsValid())
+	{
+		if (Show->Runs().Now() == Stage::Runner::Autopilot)
+		{
+			const auto One = Again(TEXT("live"));
+			One->SetStringField(TEXT("listen"), SoundWords[int32(Show->ListensTo())]);
+			One->SetBoolField(TEXT("link"), Show->UsesLink());
+		}
+		const auto One = Again(TEXT("runs")); // after the demo and the flight, which take the lights
+		One->SetStringField(TEXT("runner"), Stage::RunnerNames[int32(Show->Runs().Now())]);
+		One->SetBoolField(TEXT("letDataTake"), Show->Runs().MayTake());
+	}
+	{
+		const auto One = Again(TEXT("mode"));
+		if (Overlay->ModeNow() == Stage::Mode::Stage) One->SetStringField(TEXT("tab"), Stage::TabNames[int32(Overlay->TabNow())]);
+		else One->SetStringField(TEXT("mode"), Stage::ModeNames[int32(Overlay->ModeNow())]);
+		One->SetBoolField(TEXT("panel"), Overlay->HasPanel());
+		One->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
 	}
 	if (Worms.IsValid() && Worms->IsThere() && Worms->IsOn())
 	{

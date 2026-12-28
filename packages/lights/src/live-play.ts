@@ -49,7 +49,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
   const tempo = createTempo(), top = plan.levels.length - 1
   let level = 0, look = 0, moment = -1, mood = 0, safe = false, auto = false, building = false, built = 0, since = 0 /* beat of the last change of the look */, began = 0 /* of the level or moment */, moodAt = 0
   let from = { program: plan.safe, colours: null } as Scene, to = from, begun = -Infinity, long = 1, beat = 0, stepped = -Infinity
-  let playing: { accent: Accent; at: number }[] = [], follows = true, sound: Sound | null = null, heardAt = -Infinity, time = 0, listens = 0 /* 0 to 1 */, kick = 0, full = .5, moved = 0
+  let playing: { accent: Accent; at: number }[] = [], follows = true, held = false /* a hand has picked a level while the music led */, sound: Sound | null = null, heardAt = -Infinity, time = 0, listens = 0 /* 0 to 1 */, kick = 0, full = .5, moved = 0
   /** The last picture without accents. A change that comes in the middle of another one starts from it, so that nothing jumps. */
   let shown = new Float32Array(0), frozen: Float32Array | null = null, known: Pixel[] | null = null, tentWas: TentVideo | null = null, tentFrom: TentVideo | null = null
 
@@ -78,7 +78,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
   const inside = (n: number, list: { length: number }) => Number.isInteger(n) && n >= 0 && n < list.length
 
   /** A person picks something, and it holds. */
-  function press(what: Press, value: number, at: number) { if (what === 'mood') moodAt = Infinity /* it stays */; if (what === 'level' || what === 'look' || what === 'moment') follows = false; act(what, value, at) }
+  function press(what: Press, value: number, at: number) { if (what === 'mood') moodAt = Infinity /* it stays */; if (what === 'level' || what === 'look' || what === 'moment') { if (follows) held = true; follows = false } act(what, value, at) }
   /** Does what a button does. nth: which look a new level begins with, counted on and on. at: when it was pressed, in seconds of the clock of step(). It may lie a moment back. beats: how long a new level or moment takes to come. */
   function act(what: Press, value: number, at: number, beats?: number, nth?: number) {
     beat = tempo.to(at)
@@ -94,13 +94,13 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
     else if (what === 'tap') tempo.tap(at)
     else if (what === 'bpm') tempo.set(value)
     else if (what === 'times') tempo.times(value)
-    else if (what === 'follow') follows = value > 0
+    else if (what === 'follow') { follows = value > 0; held = false }
   }
 
   return {
     plan, press,
     /** Begins with a program that shows already, so that the first change starts from there. */
-    begin(name: string) { const program = programs[byName(programs, name)]; if (!program) return; from = to = beamFrom = { program, colours: null }; begun = -Infinity; frozen = tentFrom = null; safe = building = false; built = 0; moment = -1; began = moodAt = beat; playing = []; follows = true },
+    begin(name: string) { const program = programs[byName(programs, name)]; if (!program) return; from = to = beamFrom = { program, colours: null }; begun = -Infinity; frozen = tentFrom = null; safe = building = false; built = 0; moment = -1; began = moodAt = beat; playing = []; follows = true; held = false },
     /** Takes over what a source knows about the music at second `at`. The safe light stays until a person turns it off: meanwhile only the tempo and the level are noted, for afterwards. */
     hear(s: Signal, at: number) {
       if (s.bpm !== undefined) tempo.hear(s.bpm, s.beat ?? s.phase, at, s.beat === undefined)
@@ -112,8 +112,10 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
       if (s.moment !== undefined && inside(s.moment, plan.moments) && s.moment !== moment) act('moment', s.moment, at, BEATS.pause, nextLook('moment', s.moment, s))
       if (s.build !== undefined && s.build !== building) act('build', +s.build, at); if (s.drop) act('drop', 1, at, undefined, s.look)
     },
+    /** The music comes to its next part. What a hand has picked holds until then. */
+    nextPart() { if (held) { held = false; follows = true } },
     /** The music picks level, build and drop again, or no longer. now: what a source hears now. */
-    follow(on: boolean, at: number, now?: Signal) { follows = on; if (on && now) this.hear(now, at) },
+    follow(on: boolean, at: number, now?: Signal) { follows = on; held = false; if (on && now) this.hear(now, at) },
     /** Goes on to this second. The clock may stand still. */
     step(now: number) {
       listens = max(0, min(1, listens + (now - heardAt < HEARS.lasts ? 1 : -1) * max(0, now - time) / HEARS.fades)); time = now
