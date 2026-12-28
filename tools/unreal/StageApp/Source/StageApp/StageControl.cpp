@@ -1195,7 +1195,7 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 		Its->SetNumberField(TEXT("barsOfThis"), int32(Now.Since / 4));
 		TArray<TSharedPtr<FJsonValue>> Chapters;
 		const TArray<AStageShow::FChapter>& Story = Show->Chapters();
-		for (int32 I = FMath::Max(0, Story.Num() - 12); I < Story.Num(); I++) Chapters.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s, %d seconds"), *Story[I].Name, int32(FMath::RoundToInt((I + 1 < Story.Num() ? Story[I + 1].At : FPlatformTime::Seconds()) - Story[I].At)))));
+		for (int32 I = FMath::Max(0, Story.Num() - 12); I < Story.Num(); I++) Chapters.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("%s%s, %d seconds"), *Story[I].Name, Story[I].Shows.IsEmpty() ? TEXT("") : *(TEXT(" with ") + Story[I].Shows), int32(FMath::RoundToInt((I + 1 < Story.Num() ? Story[I + 1].At : FPlatformTime::Seconds()) - Story[I].At)))));
 		Its->SetArrayField(TEXT("chaptersSoFar"), Chapters);
 		Its->SetBoolField(TEXT("building"), Now.Building > 0);
 		Its->SetNumberField(TEXT("buildPercent"), FMath::RoundToInt(Now.Build * 100));

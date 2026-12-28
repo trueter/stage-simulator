@@ -7,7 +7,7 @@ import { LOOK } from './look.ts'
 const BACK = 10, SLOW = 1 / 25, MOST = 1 / 15, SONG = 240 // the second one for the chapters
 const COLOURS = { bass: LOOK.on, mid: LOOK.pink, high: LOOK.cold, ink: LOOK.ink, soft: LOOK.soft, line: LOOK.line, held: LOOK.stop, good: LOOK.good, light: LOOK.lamp }
 /** Something that held for a while: a level, a moment or the safe light, from second `at` on. build: something built up in it. */
-export interface Chapter { at: number; name: string; mood: number; colours: string[]; build: boolean }
+export interface Chapter { at: number; name: string; /** Which look of the level, or -1. Another part of the song has another one. */ look: number; mood: number; colours: string[]; build: boolean }
 /** A colour from 0 to 1 as the page writes it. */
 export const webColour = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`
 export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; /** The song is known beforehand, its beat too. */ known: boolean; heard: Heard | null; /** The chapters so far, the newest at the end, and the name of the colours that they have now. */ story: Chapter[]; /** What comes next in a song that is known beforehand. */ next: { name: string; bars: number; drop: boolean } | null; mood: string; laser: LaserNow | null; zones: { name: string; light: number }[]; lost: number; flashes: number }
@@ -67,7 +67,8 @@ export function debugView(box: HTMLElement) {
       for (const m of past) if (m.beat) { g.fillStyle = '#ffeadb40'; g.fillRect(x(m.t), 92, 1, 128) }
       const curve = (from: number, height: number, colour: string, of: (m: Moment) => number) => { if (past.length < 2) return; g.fillStyle = colour; g.beginPath(); g.moveTo(x(past[0].t), from + height); for (const m of past) g.lineTo(x(m.t), from + height - of(m) * height); g.lineTo(x(past[past.length - 1].t), from + height); g.fill() }
       for (const [k, from, height] of rows) { curve(from, height, `${COLOURS[k]}b0`, m => m[k]); word({ bass: 'Bass, bright marks on the beat', mid: 'Middle', high: 'Treble' }[k], 2, from + 10, COLOURS.ink) }
-      for (const m of past) { if (m.hit) { const on = m.hit === 'on'; g.fillStyle = on ? COLOURS.ink : '#ffeadb66'; g.fillRect(x(m.t) - 1, on ? 92 : 94, 3, on ? 5 : 3) } if (m.mark && x(m.t) > 178) word(m.mark, Math.min(W - 24, x(m.t)), 108, COLOURS.ink, 'left', true) }
+      for (const m of past) { if (m.hit) { const on = m.hit === 'on'; g.fillStyle = on ? COLOURS.ink : '#ffeadb66'; g.fillRect(x(m.t) - 1, on ? 92 : 94, 3, on ? 5 : 3) } }
+      let free = Infinity; for (let i = past.length - 1; i >= 0; i--) { const { mark: said, t } = past[i], from = Math.min(W - 24, x(t)); if (!said || from <= 178) continue; g.font = '700 12px "Familjen Grotesk",system-ui,sans-serif'; if (from + g.measureText(said).width + 4 > free) continue; word(said, from, 108, COLOURS.ink, 'left', true); free = from } // the newest first: a word that would lie on it has to go
       curve(178, 38, `${COLOURS.light}b0`, m => m.light); word('Light on the stage', 2, 188, COLOURS.ink); g.fillStyle = COLOURS.held; for (const m of past) if (m.lost > .02) g.fillRect(x(m.t), 178, 2, m.lost * 38)
 
       // the chapters of the last minutes, with their colours
