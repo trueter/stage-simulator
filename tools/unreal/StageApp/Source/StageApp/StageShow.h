@@ -106,6 +106,7 @@ public:
 	{
 		double At = 0; // when it began, in seconds of FPlatformTime
 		FString Name;
+		FString Shows; // the look of this level. Another part of the song has another one, and a refrain the same as before
 		int32 Mood = 0;
 		FLinearColor Colours[3];
 		bool bBuild = false; // something built up in it

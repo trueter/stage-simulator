@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createListener, createLivePlay, createTestBeat } from '@stage/lights'
 import type { Note } from '@stage/lights'
+import { popSong } from '../../../../packages/lights/test/pop-song.ts'
 import { show } from './show.ts'
 
 function setUp() { const live = createLivePlay(show.live!, show.programs), notes: Note[] = []; live.begin(show.programs[0].name); return { live, notes, listener: createListener(show.live!, live, n => { notes.push(n) }, () => {}) } }
@@ -37,4 +38,11 @@ test('a song that is known beforehand leads the lights: beat, chapters, drops, a
   assert.deepEqual(notes.map(n => n.sign).filter(Boolean), ['Rest', 'Groove', 'Drop', moments[0].name, 'Build', 'Drop', 'Groove']); assert.equal(listener.next, null)
   listener.press('bpm', 90, 300); assert.equal(live.now.bpm, 120); go(200.01, 200.05); listener.play(66, 301); assert.equal(notes.at(-1)!.sign, 'Peak', 'a jump into a chapter is no drop'); assert.deepEqual(listener.next, { name: moments[0].name, bars: 23, drop: false })
   listener.press('level', 0, 302); listener.play(113, 303); live.step(303); assert.equal(live.now.level, 0, 'what a hand picks stays'); listener.press('follow', 1, 304); assert.equal(live.now.moment, 0)
+})
+
+test('a refrain that comes back begins a chapter and has the same look again', () => {
+  const { live, notes, listener } = setUp(), rate = 24_000, sound = popSong(rate, 120, [['verse', 8], ['refrain', 8], ['verse', 8], ['refrain', 8], ['bridge', 8], ['refrain', 8]]), shows: { at: number; what: string; look: string }[] = []; listener.begin('a song', 0)
+  for (let i = 0; i + 1200 <= sound.length; i += 1200) { const at = (i + 1200) / rate, before = notes.length; listener.feed(sound.subarray(i, i + 1200), rate, at); live.step(at); for (const n of notes.slice(before)) if (/part/.test(n.what)) shows.push({ at, what: n.what, look: live.now.program }) }
+  const words = JSON.stringify(shows), back = shows.filter(s => /is back$/.test(s.what)); assert.equal(back.length, 3, words); assert.equal(back[1].look, back[2].look, words); assert.notEqual(back[0].look, back[1].look, words)
+  for (let i = 1; i < shows.length; i++) { assert.notEqual(shows[i].look, shows[i - 1].look, `another part looks different: ${words}`); assert.ok(shows[i].at - shows[i - 1].at > 4, `no two changes at once: ${words}`) }
 })

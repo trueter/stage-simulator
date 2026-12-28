@@ -161,12 +161,15 @@ void AStageShow::Remember()
 	const FLivePlan& Plan = Looks.Live();
 	const int32 Level = int32(Playing.Level), Moment = int32(Playing.Moment), Mood = int32(Playing.Mood);
 	const FString Name = Playing.Safe > 0 ? FString(TEXT("Safe light")) : Plan.Moments.IsValidIndex(Moment) ? Plan.Moments[Moment].Name.ToString() : Plan.Levels.IsValidIndex(Level) ? Plan.Levels[Level].Name.ToString() : FString();
-	if (Story.IsEmpty() || Story.Last().Name != Name || Story.Last().Mood != Mood)
+	const int32 Which = int32(Playing.Look);
+	const FString Shows = Playing.Safe <= 0 && !Plan.Moments.IsValidIndex(Moment) && Plan.Levels.IsValidIndex(Level) && Plan.Levels[Level].Looks.IsValidIndex(Which) ? Plan.Levels[Level].Looks[Which].ToString() : FString();
+	if (Story.IsEmpty() || Story.Last().Name != Name || Story.Last().Shows != Shows || Story.Last().Mood != Mood)
 	{
 		if (Story.Num() >= 60) Story.RemoveAt(0);
 		FChapter Next;
 		Next.At = FPlatformTime::Seconds();
 		Next.Name = Name;
+		Next.Shows = Shows;
 		Next.Mood = Mood;
 		Story.Add(MoveTemp(Next));
 	}

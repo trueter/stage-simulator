@@ -73,6 +73,7 @@ test('the app counts as the bridge does, and says the same', { skip: !clang && '
 
 test('every channel is said as on the page', { skip: !clang && 'needs clang++' }, t => {
   const ask = all.flatMap(u => Array.from({ length: 512 }, (_, i) => [u, i + 1] as const)), lights = built.fixtures.map(f => ['light', f.label, usesByChannel(f), +(f.kind === 'laser'), f.px, ...channelsOf(f).flatMap(c => [c.universe, c.from, c.to])].join('\t'))
-  const said = program(t, 'arrivals').run([], [...lights, ...ask.map(([u, c]) => `channel\t${u}\t${c}`)].join('\n') + '\n').toString().trim().split('\n'); assert.deepEqual(said, ask.map(([u, c]) => channelSays(built.fixtures, u, c, 7)))
+  const said = program(t, 'arrivals').run([], [...lights, ...ask.map(([u, c]) => `channel\t${u}\t${c}`)].join('\n') + '\n').toString().trim().split(/\r?\n/); assert.equal(said.length, ask.length)
+  ask.forEach(([u, c], i) => assert.equal(said[i], channelSays(built.fixtures, u, c, 7))) // one by one: a comparison of all 32,000 lines takes minutes to print
   const strip = built.fixtures.find(f => f.kind === 'line' && channelsOf(f).length > 1)!, [first, second] = channelsOf(strip); assert.equal(channelSays(built.fixtures, second.universe, 1, 9), `${second.universe}.1 is at 9: red of pixel ${(first.to - first.from + 1) / 3 + 1}, ${strip.label}`)
 })
