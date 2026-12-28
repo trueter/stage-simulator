@@ -7,7 +7,7 @@ import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, 
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
 import { ask, Closed, start } from './app.ts'
-import { inputSays, lightOf, recordingSays } from './input.ts'
+import { inputSays, lightOf, recordingInShort, recordingSays } from './input.ts'
 import type { Input } from './input.ts'
 import { cancel, restart } from './restart.ts'
 
@@ -254,12 +254,12 @@ export function addTools(server: McpServer) {
     return say({ ...inputSays(input), ...(wanted.length ? { values: wanted.map(n => lightOf(st, input, n, within, one)) } : {}) })
   }))
   server.registerTool('record_light_data', {
-    description: 'Writes down every packet of light data that arrives for some seconds, and says what was missing, came twice or came late, and when. For something that light_data cannot show because it passes too fast, such as a flicker: let the person make it happen meanwhile. The table with every packet is in the file that the answer names; the next recording replaces it. With universes or a light, it also has the light of those, and the answer says which channels changed. Changes nothing and does not need begin_work.',
+    description: 'Writes down every packet of light data that arrives for some seconds, and says what was missing, came twice or came late, and when. For something that light_data cannot show because it passes too fast, such as a flicker: let the person make it happen meanwhile. The table with every packet is in the file that the answer names; the next recording replaces it. With universes or a light, it also has the light of those, and the answer describes these one by one, with the channels that changed. Without any, it describes the 8 with the most trouble. The others are added up. Changes nothing and does not need begin_work.',
     inputSchema: z.object({ seconds: z.number().min(.5).max(30), universes: z.array(z.number().int().min(0).max(63999)).max(8).optional().describe('Whose light to write down too'), light: z.string().optional().describe('The same for the universes of one light') }), annotations: { ...READS, idempotentHint: false },
   }, ({ seconds, universes = [], light }) => answer(async () => {
     const wanted = [...new Set([...universes, ...(light === undefined ? [] : channelsOf(oneLight(await stage(), light)).map(c => c.universe))])]
     await ask('record', { seconds, light: wanted }); await new Promise(r => setTimeout(r, seconds * 1000 + 150)); const { file } = await ask('record')
-    return say({ ...recordingSays(fs.readFileSync(file, 'utf8')), file })
+    return say({ ...recordingInShort(recordingSays(fs.readFileSync(file, 'utf8')), wanted), file })
   }))
   server.registerTool('mark_favourite', {
     description: 'Marks a view or a light demo of the app as a favourite, or takes the mark away. Favourites come first: light demos the next time their list opens, views when somebody turns to more views and back. They stay when the app opens again. They belong to the person at the computer: change them only when asked to. get_status lists them.',
