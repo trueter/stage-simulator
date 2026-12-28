@@ -40,7 +40,7 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   function press(what: Press, value = 1, e?: Event) { if (!on && !['tap', 'bpm', 'times', 'auto', 'follow'].includes(what)) wants('live'); listener.press(what, value, seconds(e)); say() }
 
   // ---- Listening ----
-  const debug = debugView($('hears')), listener = createListener(plan, live, n => debug.note(n), () => debug.kick()); let sound: Listening | null = null, asked: SoundKind | null = null, problem = '', begun = 0
+  const debug = debugView($('hears')), listener = createListener(plan, live, n => debug.note(n), between => debug.hit(between)); let sound: Listening | null = null, asked: SoundKind | null = null, problem = '', begun = 0
   /** Ends listening. */
   function hush() { begun++; sound?.stop(); sound = asked = null; source = ''; listener.end(); $('v-song').hidden = true; changed() }
   /** The whole song with its chapters, to jump to one: two bars before it, so that one sees how it comes. */
@@ -114,8 +114,8 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   for (const row of dots) for (let i = 0; i < TEMPO.bar; i++) row.append(document.createElement('i')); say()
   /** Which chapters came one after the other, for the debug view. */
   function remember(now: number) {
-    const n = live.now, name = n.safe ? 'Safe light' : n.moment >= 0 ? plan.moments[n.moment].name : plan.levels[n.level].name, last = story.at(-1); if (last && last.name === name && last.mood === n.mood) { last.colours = n.colours.map(webColour); last.build ||= n.building; return }
-    story.push({ at: now, name, mood: n.mood, colours: n.colours.map(webColour), build: false }); if (story.length > 60) story.shift()
+    const n = live.now, name = n.safe ? 'Safe light' : n.moment >= 0 ? plan.moments[n.moment].name : plan.levels[n.level].name, look = n.safe || n.moment >= 0 ? -1 : n.look, last = story.at(-1); if (last && last.name === name && last.look === look && last.mood === n.mood) { last.colours = n.colours.map(webColour); last.build ||= n.building; return }
+    story.push({ at: now, name, look, mood: n.mood, colours: n.colours.map(webColour), build: false }); if (story.length > 60) story.shift()
   }
   /** Draws the debug view, if it is open. */
   function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, linked: listener.linked, known: listener.planned.length > 0, heard: listener.heard, story, next: listener.next, mood: plan.moods[live.now.mood].name }) }
