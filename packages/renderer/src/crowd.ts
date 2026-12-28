@@ -142,7 +142,7 @@ export const BUSY = [[0, 1], [3, .95], [5.5, .72], [7.8, .8], [9.5, .45], [12.5,
 export const busy = (h: number) => { let i = 1; while (h > BUSY[i][0]) i++; const [a, b] = [BUSY[i - 1], BUSY[i]]; return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]) }
 
 const CELL = .3, G = 420, HALF = CELL * G / 2, MIDZ = 6 // the walking map: 126 m square
-/** route: points [x, z] of the demo flight at head height, kept free of standing people. */
+/** route: points [x, z] of the demo flight at head height, kept free of standing people, except in areas with onRoute. */
 export function crowd(route: Point2[]) {
   let s = 20270427; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = <A,>(a: readonly A[]): A => a[Math.floor(r() * a.length)], chance = (p: any) => r() < p
   const data = new Float32Array(PEOPLE * ROW * 4), tex = new T.DataTexture(data, ROW, PEOPLE, T.RGBAFormat, T.FloatType); tex.magFilter = tex.minFilter = T.NearestFilter
@@ -170,7 +170,7 @@ export function crowd(route: Point2[]) {
     if (plan.staffOnly) { const { x: [x0, x1], z: [z0, z1] } = plan.staffOnly; for (let x = x0; x < x1; x += .2) for (let z = z0; z < z1; z += .2) { const c = at(x, z); if (c >= 0) solid[c] = 1 } }
     wide.fill(0); for (let k = 0; k < G * G; k++) if (solid[k]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = k + i + j * G; if (c >= 0 && c < G * G) wide[c] = 1 }
     spots = []; focus = plan.focus; most = Math.min(PEOPLE, plan.max ?? PEOPLE); const free = (x: number, z: number) => { const c = at(x, z); return c >= 0 && !wide[c] }, clear = (x: number, z: number, d: number) => route.every(p => Math.hypot(p[0] - x, p[1] - z) > d) && (plan.keepClear ?? []).every(p => Math.hypot(p[0] - x, p[1] - z) > 1.5)
-    const zone = ({ count: n, gap, kind, x: [x0, x1], z: [z0, z1], ok = () => true }: CrowdPlan['areas'][number]) => { for (let t = 0, k = 0; k < n && t < 9000; t++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (!free(x, z) || !ok(x, z) || !clear(x, z, kind === 'far' ? .9 : .35) || spots.some(p => Math.hypot(p.x - x, p.z - z) < gap)) continue; spots.push({ x, z, kind, who: null }); k++ } }
+    const zone = ({ count: n, gap, kind, x: [x0, x1], z: [z0, z1], ok = () => true, onRoute }: CrowdPlan['areas'][number]) => { for (let t = 0, k = 0; k < n && t < 9000; t++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (!free(x, z) || !ok(x, z) || !clear(x, z, onRoute ? -1 : kind === 'far' ? .9 : .35) || spots.some(p => Math.hypot(p.x - x, p.z - z) < gap)) continue; spots.push({ x, z, kind, who: null }); k++ } }
     plan.areas.forEach(zone)
     if (plan.chat) { const { count, x: [x0, x1], z: [z0, z1], ok = () => true } = plan.chat; for (let k = 0, t = 0; k < count && t < 900; t++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (!ok(x, z) || !free(x, z) || !clear(x, z, 1.6) || spots.some(p => Math.hypot(p.x - x, p.z - z) < 1.5)) continue; const n = 2 + (chance(.6) ? 1 : 0), a0 = r() * 6; const ring = Array.from({ length: n }, (_, i): Spot => [x + .48 * cos(a0 + i / n * 6.283), z + .48 * sin(a0 + i / n * 6.283)]); if (!ring.every(p => free(...p))) continue; for (const p of ring) spots.push({ x: p[0], z: p[1], kind: 'chat', cx: x, cz: z, who: null }); k++ } } // friends standing together
     // light on a one-metre raster, blended in between, so walking people pass through the colours
