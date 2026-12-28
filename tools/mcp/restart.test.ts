@@ -61,6 +61,12 @@ test('an agent need not wait, and hears later how it went', { timeout: 40_000 },
   assert.equal(log().filter(line => line.startsWith('start')).length, 1); assert.ok(!log().some(line => line.includes('other words')))
 })
 
+test('how it went is told once, also to a new process of the same agent', { timeout: 40_000 }, async t => {
+  const { env } = await fakeApp(t, ['later']), named = { ...env, STAGE_AGENT: 'the same' }, question = { name: 'Tester', why: 'A new build' }
+  const first = await agent(t, named)({ ...question, longest: 20_000 }); assert.equal(first.over, 'later', first.text)
+  const second = await agent(t, named)({ ...question, longest: 20_000 }); assert.equal(second.over, 'later', second.text); assert.match(second.text, /^It later/)
+})
+
 test('a question can be taken back', { timeout: 40_000 }, async t => {
   const { env, log } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 })
   assert.equal(await ask({ cancel: true }), 'Taken back.'); await new Promise(done => { setTimeout(done, 2500) })

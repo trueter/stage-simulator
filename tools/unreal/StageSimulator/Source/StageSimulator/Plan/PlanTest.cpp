@@ -110,7 +110,11 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Tap(EKeys::One);
 		Say(FString::Printf(TEXT("Then the key 1 %s"), Mode.Board->On() == Sheet::Plan ? TEXT("works") : TEXT("does nothing")));
 	}});
-	Steps.Add({TEXT("back"), [this] { To(EKeys::One); }});
+	Steps.Add({TEXT("back"), [this]
+	{
+		To(EKeys::One);
+		Mode.Overlay->ClosePanel(); // it lies where plan mode has its list, and some drags begin there
+	}});
 	Steps.Add({TEXT("dragged"), [this]
 	{
 		Say(FString::Printf(TEXT("Back on the stage: the world is %s, the keys go %s"), GEngine->GameViewport->bDisableWorldRendering ? TEXT("not drawn") : TEXT("drawn"), Mode.Overlay->HasKeyboardFocus() ? TEXT("there") : TEXT("nowhere")));

@@ -11,5 +11,5 @@ run = [
   "pnpm lint",
   "pnpm test",
   "pnpm check",
-  "for event in events/*/; do pnpm build \"$(basename \"$event\")\" || exit 1; done",
+  "node tools/check/build.ts",
 ]
