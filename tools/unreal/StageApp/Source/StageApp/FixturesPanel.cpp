@@ -115,7 +115,7 @@ TSharedRef<SWidget> SFixturesPanel::List()
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(FixtureText(F.Name)).ColorAndOpacity(Colour(StageStyle::Ink)).OverflowPolicy(ETextOverflowPolicy::Ellipsis)]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 4, 0)[SNew(STextBlock).Font(StageStyle::Font(11)).Text(FixtureText(F.Channels)).ColorAndOpacity(Colour(StageStyle::Soft))]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8, 0, 4, 0)[SNew(STextBlock).Font(StageStyle::Font(12, true)).Text(FixtureText(F.Channels)).ColorAndOpacity(Colour(StageStyle::Ink))]
 				]
 			];
 		}
