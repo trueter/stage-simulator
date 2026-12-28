@@ -137,8 +137,10 @@ for (const system of SYSTEMS) test(`the app receives the same light as the bridg
   // Over Wi-Fi a packet can come a second time after newer ones. Both programs have to leave it out
   const [first1, at1] = runs[0], step = async (what: string, number: number, value: number, wanted: number, sender?: string) => {
     for (const port of [ports.sacn, bridge.sacn]) out.send(sacn(first1, number & 255, Buffer.alloc(512, value), sender), port, `239.255.${first1 >> 8}.${first1 & 255}`)
-    await new Promise(r => setTimeout(r, 80)); const [run] = runs.filter(r => r[0] === first1 && r[1] === at1)
-    for (const [name, frame] of [['app', newest], ['bridge', theirs]]) assert.equal(Buffer.from(frame.split(' ')[0], 'hex')[run[3]], wanted, `${name}: ${what}`)
+    const [run] = runs.filter(r => r[0] === first1 && r[1] === at1), shown = (frame: string) => Buffer.from(frame.split(' ')[0], 'hex')[run[3]], since = performance.now()
+    do await new Promise(r => setTimeout(r, 80)); while ((shown(newest) !== wanted || shown(theirs) !== wanted) && performance.now() - since < 5000) // a busy computer may need longer. What has to be left out has 80 ms to show up wrongly
+    assert.equal(app.exitCode, null, `the program of the app has ended before: ${what}`)
+    for (const [name, frame] of [['app', newest], ['bridge', theirs]]) assert.equal(shown(frame), wanted, `${name}: ${what}`)
   }
   await step('a first packet', 250, 10, 10, 'another sender..'); await step('a newer one', 255, 20, 20, 'another sender..'); await step('the late copy', 250, 10, 20, 'another sender..')
   await step('newer, past the end of the numbers', 256, 30, 30, 'another sender..'); await step('late, from before the end', 255, 20, 30, 'another sender..'); await step('the same number again', 256, 40, 30, 'another sender..')
