@@ -28,12 +28,20 @@ int main()
 		{
 			Stage::Fixture F;
 			F.Name = W[1];
-			for (size_t I = 2; I + 2 < W.size(); I += 3)
+			F.Uses = W[2];
+			F.bLaser = W[3] == "1";
+			F.Pixels = std::stoi(W[4]);
+			for (size_t I = 5; I + 2 < W.size(); I += 3)
 			{
 				F.At.push_back({std::stoi(W[I]), std::stoi(W[I + 1]), std::stoi(W[I + 2])});
 				Ours.push_back(F.At.back().Universe);
 			}
 			Lights.push_back(F);
+			continue;
+		}
+		if (W[0] == "channel")
+		{
+			std::printf("%s\n", Stage::ChannelSays(Lights, std::stoi(W[1]), std::stoi(W[2]), 7).c_str());
 			continue;
 		}
 		if (!Came)
@@ -72,7 +80,7 @@ int main()
 			Out += "; ";
 		}
 		for (const Stage::Warning& One : Stage::WarningsOf(Now, Lights)) Out += One.About + ": " + One.Says + "; ";
-		std::printf("%s\n", Out.c_str());
+		std::printf("%s%s\n", Out.c_str(), Stage::ArrivingText(Now, 62).c_str());
 	}
 	if (!Came) return 0;
 	const std::vector<Stage::Noted> Tape = Came->Recorded();
