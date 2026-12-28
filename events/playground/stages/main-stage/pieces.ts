@@ -5,7 +5,7 @@ import type { Kit, Point2, Sizes, Vec } from '@stage/core'
 import * as T from 'three'
 
 /** The middle of the DJ's table. The DJ stands behind it and looks at the audience. */
-export const BOOTH = { x: -.1, z: -1.35 }
+export const BOOTH = { x: -.1, z: -.9 }
 const ring3 = (r: number, tube: number) => new T.TorusGeometry(r, tube, 6, 40)
 
 // ---- The inflatable: fat tubes along the edges of a twelve-sided body, so that every side is a hole ----
@@ -35,7 +35,7 @@ function skin(distance: (p: Vec) => number, reach: number, n: number) {
 const soft = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4 }
 
 export function inflatable({ prop, line }: Kit, s: Sizes) {
-  const group = 'Inflatable', size = s.orb / 2, tube = size * .14, R = size - tube, floats = s.orbPlace === 2, c = floats ? V(2.8, 3.1, .9) : V(.45, .74 + size, -3.75), turn = new T.Matrix4().makeRotationFromEuler(new T.Euler(.12, .1, .3)).multiply(new T.Matrix4().makeRotationY(-Math.atan(1 / PHI))) /* one of the holes looks at the audience */, corners = CORNERS.map(v => v.clone().multiplyScalar(R).applyMatrix4(turn)), edges = EDGES.map(([a, b]) => [a, b].map(v => v.clone().multiplyScalar(R).applyMatrix4(turn)))
+  const group = 'Inflatable', size = s.orb / 2, tube = size * .14, R = size - tube, floats = s.orbPlace === 2, c = floats ? V(2.8, 2.1 + size, .9) : V(.45, .74 + size, -3.95), turn = new T.Matrix4().makeRotationFromEuler(new T.Euler(.12, .1, .3)).multiply(new T.Matrix4().makeRotationY(-Math.atan(1 / PHI))) /* one of the holes looks at the audience */, corners = CORNERS.map(v => v.clone().multiplyScalar(R).applyMatrix4(turn)), edges = EDGES.map(([a, b]) => [a, b].map(v => v.clone().multiplyScalar(R).applyMatrix4(turn)))
   const nearTo = (p: Vec, a: Vec, b: Vec) => { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / ab.lengthSq())); return p.distanceTo(a.clone().addScaledVector(ab, t)) - tube * (1.08 - .14 * Math.sin(t * Math.PI)) }
   const shape = skin(p => { const l = p.length(); if (l < R * .45) return 1; let d = 9; for (const [a, b] of edges) d = soft(d, nearTo(p, a, b), tube * .55); return d }, size * 1.1, 40).translate(c.x, c.y, c.z)
   // one pixel for every corner, on a string that runs through the tubes
@@ -76,7 +76,7 @@ export function discoShark(kit: Kit, s: Sizes) {
 }
 
 /** The mouth of the smoke ring cannon, and the way it points. */
-export const CANNON = { from: V(-3.15, 1.25, -.95), to: V(.35, .26, 1).normalize() }
+export const CANNON = { from: V(-3.15, 1.25, -.5), to: V(.35, .26, 1).normalize() }
 export function smokeCannon({ prop }: Kit) {
   const group = 'Smoke ring cannon', { from, to } = CANNON, m = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 0, 1), to)).setPosition(from), r = .32
   prop('cannon_barrel', { group, material: 'cannon', at: m, shape: merge([new T.CylinderGeometry(r, r, .75, 32, 1, true).rotateX(Math.PI / 2).translate(0, 0, -.4), new T.RingGeometry(r * .48, r, 32).translate(0, 0, -.03), ...[-.05, -.4, -.76].map(z => ring3(r, .02).translate(0, 0, z)), ring3(r * .48, .018).translate(0, 0, -.02)]) })
@@ -93,7 +93,7 @@ export function booth({ prop, line }: Kit) {
   for (const k of [-1, 1]) { const q = p(k * 1.72, 0, .05, -k * .12); prop('speaker', { group: 'Speakers', material: 'speaker', shape: merge([box(.62, .78, .7).translate(0, .39, 0), box(.44, .82, .44).translate(0, 1.2, 0)]), at: q }); prop('speaker_front', { group: 'Speakers', material: 'grille', shape: merge([box(.56, .7, .02).translate(0, .39, .355), box(.39, .76, .02).translate(0, 1.2, .225)]), at: q }) }
 }
 
-/** PLAY, four soft letters 1.8 m high that lie on the ground for people to sit on. */
+/** PLAY, four soft letters 1.8 m high that lie on the ground for people to sit on. They lie one below the other, because the free strip beside the basin is long and narrow. */
 export function letters({ prop }: Kit, s: Sizes) {
   const shapes: Record<string, { w: number; path: Point2[]; hole?: Point2[] }> = {
     P: { w: 1.3, path: [[0, 0], [.42, 0], [.42, .62], [.8, .62], [1.12, .74], [1.3, 1.02], [1.3, 1.4], [1.12, 1.68], [.8, 1.8], [0, 1.8]], hole: [[.42, 1.02], [.76, 1.02], [.9, 1.12], [.9, 1.3], [.76, 1.4], [.42, 1.4]] },
@@ -101,11 +101,11 @@ export function letters({ prop }: Kit, s: Sizes) {
     A: { w: 1.7, path: [[0, 0], [.46, 0], [.6, .38], [1.1, .38], [1.24, 0], [1.7, 0], [1.08, 1.8], [.62, 1.8]], hole: [[.72, .74], [.98, .74], [.85, 1.18]] },
     Y: { w: 1.6, path: [[.58, 0], [1.02, 0], [1.02, .78], [1.6, 1.8], [1.1, 1.8], [.8, 1.2], [.5, 1.8], [0, 1.8], [.58, .78]] },
   }
-  const gap = .22, puff = .11, total = Object.values(shapes).reduce((a, l) => a + l.w + gap, -gap); let x = 0
+  const gap = .2, puff = .11, high = 1.8, total = Object.values(shapes).reduce((a, l) => a + l.w + gap, -gap); let x = 0
   for (const [name, { w, path, hole }] of Object.entries(shapes)) {
     const shape = new T.Shape(path.map(([a, b]) => new T.Vector2(a, b))); if (hole) shape.holes.push(new T.Path(hole.map(([a, b]) => new T.Vector2(a, b))))
-    const g = new T.ExtrudeGeometry(shape, { depth: s.lettersT - 2 * puff, bevelEnabled: true, bevelThickness: puff, bevelSize: .07, bevelOffset: -.07, bevelSegments: 5 }).translate(0, 0, puff), u = g.attributes.uv, q = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, (q.getX(i) + x) / total, q.getY(i) / 1.8)
-    const turn = [-.06, .05, -.03, .08][Object.keys(shapes).indexOf(name)]; prop('letter_' + name, { group: 'PLAY letters', material: 'patchwork', shape: g.rotateX(-Math.PI / 2), at: at(s.lettersX - total / 2 + x, .035, s.lettersZ, turn) }); x += w + gap
+    const g = new T.ExtrudeGeometry(shape, { depth: s.lettersT - 2 * puff, bevelEnabled: true, bevelThickness: puff, bevelSize: .07, bevelOffset: -.07, bevelSegments: 5 }).translate(0, 0, puff), u = g.attributes.uv, q = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, (q.getX(i) + x) / total, q.getY(i) / high)
+    const i = Object.keys(shapes).indexOf(name), turn = [-.06, .05, -.03, .08][i]; prop('letter_' + name, { group: 'PLAY letters', material: 'patchwork', shape: g.rotateX(-Math.PI / 2), at: at(s.lettersX - w / 2, .035, s.lettersZ - (3 - i) * (high + gap), turn) }); x += w + gap
   }
 }
 
@@ -115,9 +115,9 @@ export function floods({ prop, light }: Kit) {
     const dir = aim.clone().sub(p).normalize(), m = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 0, 1), dir)).setPosition(p)
     light(id, { label, group, role, zone, color, at: p.clone().addScaledVector(dir, .12), size: .2, strength }); prop(id + '_body', { group, material: 'gear', shape: merge([new T.CylinderGeometry(.11, .1, .18, 16).rotateX(Math.PI / 2), box(.26, .03, .05).translate(0, -.14, -.02)]), at: m }); prop(id + '_lens', { group, material: 'lens', shape: new T.CircleGeometry(.1, 18).translate(0, 0, .092), at: m, fixture: id })
   }
-  one('tower_flood_front', 'Flood on the tower, front', V(-3.7, .2, -.6), V(-3.7, 5, -3), 'tower', 'wash', 0xffd2a0, 34); one('tower_flood_side', 'Flood on the tower, side', V(-.35, .2, -5.4), V(-2.2, 5, -4.6), 'tower', 'wash', 0xffd2a0, 34)
-  for (const [i, [x, z]] of [[-4.4, -3.8], [-3, -5.2]].entries()) light('belfry_' + (i + 1), { label: `Belfry, inside ${i + 1}`, group, role: 'belfry', zone: 'tower', color: 0xffc27a, at: V(x, 8, z), size: .2, strength: 14 })
-  one('gate_flood', 'Flood on the gate', V(2.75, .2, -4.2), V(2.75, 3, -6.7), 'tower', 'wash', 0xffd9ae, 18)
-  one('flower_flood_left', 'Flood on the bougainvillea, left', V(-5.6, .2, -.1), V(-4.6, 3, -2.6), 'garden', 'flowers', 0xff2a22, 26); one('flower_flood_right', 'Flood on the bougainvillea, right', V(-1.4, .2, -1.6), V(-2.2, 3, -2.9), 'garden', 'flowers', 0xff2a22, 18)
-  light('house_window', { label: 'Behind the window of the house', group, role: 'window', zone: 'garden', color: 0x3040ff, at: V(-5.5, 5.6, -2.5), size: .2, strength: 7 })
+  one('tower_flood_front', 'Flood on the tower, front', V(-3.7, .2, -.6), V(-3.7, 5, -3), 'tower', 'wash', 0xffd2a0, 34); one('tower_flood_side', 'Flood on the tower, side', V(-.6, .2, -6.2), V(-2.2, 5, -4.8), 'tower', 'wash', 0xffd2a0, 34)
+  for (const [i, [x, z]] of [[-4.6, -4], [-3, -5.6]].entries()) light('belfry_' + (i + 1), { label: `Belfry, inside ${i + 1}`, group, role: 'belfry', zone: 'tower', color: 0xffc27a, at: V(x, 8.3, z), size: .2, strength: 14 })
+  one('gate_flood', 'Flood on the gate', V(2.88, .2, -4.4), V(2.88, 3, -6.9), 'tower', 'wash', 0xffd9ae, 18)
+  one('flower_flood_left', 'Flood on the bougainvillea, left', V(-5.6, .2, -.3), V(-4.8, 3, -2.8), 'garden', 'flowers', 0xff2a22, 26); one('flower_flood_right', 'Flood on the bougainvillea, right', V(-1.3, .2, -1.9), V(-2.2, 3, -3), 'garden', 'flowers', 0xff2a22, 18)
+  light('house_window', { label: 'Behind the window of the house', group, role: 'window', zone: 'garden', color: 0x3040ff, at: V(-5.8, 5.8, -2.9), size: .2, strength: 7 })
 }
