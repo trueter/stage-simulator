@@ -10,6 +10,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 - An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
 - While the app starts, its window shows a picture of the dark stage instead of black.
+- A guide shows the three most important things the first time, and you learn them by trying: go anywhere, the three modes, and who runs the lights. "Show the guide" in the help (H) brings it back. The help no longer covers the stage at every start.
 - Developer mode, at the bottom of the help (H), or in the app with Control and D: a bar with the debug view, the speed, a log of slow frames, agents, the opening to play again, and a way to start like the first time. The keys Control and R, G, K and L, and X, work only with it. The web page has it too, with fewer tools.
 - The app's mouse pointer goes away together with the buttons while the mouse rests.
 - Three modes instead of a row of buttons, at the top right: Stage for the picture and the lights, Planning for the measured drawing, and DMX (new) for light data and fixtures. Command with 1, 2 or 3 changes between them, Control on Windows. G no longer opens the plan. The web page has the same modes with Option or Alt.
