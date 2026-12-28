@@ -71,8 +71,6 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 	Blue = Filled(BlueColor);
 	PaleBlue = Filled(0xe3ecf9);
 	Green = Filled(GreenColor);
-	Chosen = FSlateRoundedBoxBrush(ColorOf(BlueColor), Of(6));
-	Holder = FSlateRoundedBoxBrush(ColorOf(0xe3ecf9), Of(8));
 	None = FSlateNoResource();
 	const auto Outlined = [](const FLinearColor& Fill, uint32 Color, float Round, float Thick) { return FSlateRoundedBoxBrush(Fill, Of(Round), ColorOf(Color), Of(Thick)); };
 	Framed = Outlined(FLinearColor::White, InkColor, 0, 1);
@@ -86,6 +84,7 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 	const FSlateBrush Thumb = FSlateRoundedBoxBrush(ColorOf(0xa9b4bd), Of(3));
 	Bar.SetVerticalBackgroundImage(None).SetVerticalTopSlotImage(None).SetVerticalBottomSlotImage(None).SetNormalThumbImage(Thumb).SetHoveredThumbImage(Thumb).SetDraggedThumbImage(Thumb);
 
+	static constexpr float Corner = FStageUi::FromEdge + FStageUi::Around; // where the panel of the stage has the modes
 	Long.SetTopShadowBrush(None).SetBottomShadowBrush(None);
 
 	ChildSlot
@@ -93,14 +92,27 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 		SNew(SBorder).BorderImage(&White).Padding(FMargin(0))
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Head()]
-			+ SVerticalBox::Slot().AutoHeight()[Rule(Ink, 2)]
 			+ SVerticalBox::Slot().FillHeight(1)
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1)[Middle()]
+				+ SHorizontalBox::Slot().FillWidth(1)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[Head()]
+					+ SVerticalBox::Slot().AutoHeight()[Rule(Ink, 2)]
+					+ SVerticalBox::Slot().FillHeight(1)[Middle()]
+				]
 				+ SHorizontalBox::Slot().AutoWidth()[Rule(Ink, 2)]
-				+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(Of(370))[Side()]]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SBox).WidthOverride(Of(370))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, Corner, Corner, FStageUi::Around)[Modes()]
+						+ SVerticalBox::Slot().AutoHeight()[Rule(Light)]
+						+ SVerticalBox::Slot().FillHeight(1)[Side()]
+					]
+				]
 			]
 			+ SVerticalBox::Slot().AutoHeight()[Rule(Ink, 2)]
 			+ SVerticalBox::Slot().AutoHeight()[Foot()]
@@ -129,32 +141,15 @@ TSharedRef<SWidget> SPlanPage::Head()
 	using namespace PlanPage;
 	const TSharedRef<SHorizontalBox> Out = SNew(SHorizontalBox);
 	for (int32 I = 0; I < Sheets; I++) Out->AddSlot().AutoWidth()[SheetTab(Sheet(I))];
-	Out->AddSlot().FillWidth(1)[SNew(SSpacer)];
-	Out->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(0, 0, 10, 0))[Modes()];
 	return Out;
 }
 
 TSharedRef<SWidget> SPlanPage::Modes()
 {
-	using namespace PlanPage;
-	static const TCHAR* const Icons[] = {TEXT("stage"), TEXT("plan"), TEXT("dmx")}; // in the order of Stage::Mode
-	const TSharedRef<SHorizontalBox> Out = SNew(SHorizontalBox);
-	for (int32 I = 0; I < Stage::Modes; I++)
-	{
-		const bool bThis = Stage::Mode(I) == Stage::Mode::Planning;
-		const uint32 Color = bThis ? WhiteColor : InkColor;
-		const FText Key = PLATFORM_MAC ? FText::AsNumber(I + 1) : FText::Format(LOCTEXT("Ctrl", "Ctrl {0}"), FText::AsNumber(I + 1));
-		const TSharedRef<SHorizontalBox> Inside = SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(0, 0, 6, 0))[FStageUi::Icon(Icons[I], Of(16), FSlateColor(ColorOf(Color)))]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Words(FText::FromString(Stage::ModeNames[I]), 14, true, Color)];
-		if (PLATFORM_MAC) Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(7, 0, 1, 0))[FStageUi::Icon(TEXT("command"), Of(11), FSlateColor(ColorOf(bThis ? WhiteColor : SoftColor)))];
-		Inside->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(Pad(PLATFORM_MAC ? 0 : 7, 0, 0, 0))[Words(Key, 11, false, bThis ? WhiteColor : SoftColor)];
-		Out->AddSlot().AutoWidth()
-		[
-			Press([this, I] { if (Stage::Mode(I) != Stage::Mode::Planning) ToMode.ExecuteIfBound(Stage::Mode(I)); }, SNew(SBorder).BorderImage(bThis ? &Chosen : &None).Padding(Pad(12, 6))[Inside])
-		];
-	}
-	return SNew(SBorder).BorderImage(&Holder).Padding(Pad(2, 2))[Out];
+	FStageUi Ui;
+	Ui.Home = AsShared();
+	const auto Go = [this](Stage::Mode To) { if (To != Stage::Mode::Planning) ToMode.ExecuteIfBound(To); };
+	return SNew(SBox).WidthOverride(FStageUi::Wide - 2 * FStageUi::Around)[Ui.Group(FStageUi::Modes(Go, [] { return Stage::Mode::Planning; }), FStageUi::EFace::Paper)];
 }
 
 TSharedRef<SWidget> SPlanPage::SheetTab(Stage::Plan::Sheet To)
