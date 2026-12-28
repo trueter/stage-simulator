@@ -556,4 +556,67 @@ namespace Stage
 		if (!Doubled.empty()) Out.push_back({"twice", Said(Doubled) + (Doubled.size() == 1 ? " arrives" : " arrive") + " twice, the copies up to " + Millis(Copied) + " after the first. " + (bCopies ? "Art-Net is shown as it comes, so the light can jump back." : "The app leaves the copies out, a controller may not and would flicker."), Doubled});
 		return Out;
 	}
+
+	/** Who sends, how much and how often, in one line. Used: how many universes the stage has. */
+	inline std::string ArrivingText(const std::vector<UniverseNow>& Universes, int Used)
+	{
+		std::vector<std::string> Who;
+		int Here = 0, Low = 1 << 30, High = -1;
+		for (const UniverseNow& U : Universes)
+		{
+			if (!U.Arrives()) continue;
+			Here++;
+			for (const SenderNow* S : U.Sending())
+			{
+				if (std::find(Who.begin(), Who.end(), S->Who()) == Who.end()) Who.push_back(S->Who());
+				if (S->Rate < 0) continue;
+				Low = std::min(Low, int(std::floor(S->Rate + .5)));
+				High = std::max(High, int(std::floor(S->Rate + .5)));
+			}
+		}
+		if (!Here) return Universes.empty() ? "No light data has arrived yet." : "No light data arrives any more.";
+		std::string Out;
+		for (size_t I = 0; I < Who.size(); I++) Out += (I == 0 ? "" : I + 1 == Who.size() ? " and " : ", ") + Who[I];
+		Out += ": " + std::to_string(Here) + (Here == 1 ? " universe" : " universes") + " (the stage has " + std::to_string(Used) + ")";
+		if (High >= 0) Out += ", " + (Low == High ? "" : std::to_string(Low) + " to ") + std::to_string(High) + " packets a second each";
+		return Out + ".";
+	}
+
+	/** The number of the light that has a channel, or -1. */
+	inline int LightAt(const std::vector<Fixture>& Lights, int Universe, int Channel)
+	{
+		for (size_t I = 0; I < Lights.size(); I++)
+			for (const ChannelsOf& A : Lights[I].At)
+				if (A.Universe == Universe && Channel >= A.From && Channel <= A.To) return int(I);
+		return -1;
+	}
+
+	/** What a channel is at and what it does: "12.169 is at 255: red of pixel 1, Star 3". */
+	inline std::string ChannelSays(const std::vector<Fixture>& Lights, int Universe, int Channel, int Value)
+	{
+		static const char* const Colours[] = {"red", "green", "blue"};
+		const std::string Start = std::to_string(Universe) + "." + std::to_string(Channel) + " is at " + std::to_string(Value) + ": ";
+		const int Number = LightAt(Lights, Universe, Channel);
+		if (Number < 0) return Start + "no light has this address";
+		const Fixture& F = Lights[size_t(Number)];
+		if (F.Uses.empty() && !F.bLaser && F.Pixels > 0) // a strip
+		{
+			int Before = 0;
+			for (const ChannelsOf& A : F.At)
+			{
+				if (A.Universe == Universe && Channel >= A.From && Channel <= A.To)
+				{
+					Before += Channel - A.From;
+					break;
+				}
+				Before += A.To - A.From + 1;
+			}
+			return Start + Colours[Before % 3] + " of pixel " + std::to_string(Before / 3 + 1) + ", " + F.Name;
+		}
+		const std::string Uses = ", " + F.Uses, Wanted = ", " + std::to_string(Channel) + " "; // such as "10 red, 11 green"
+		const size_t At = Uses.find(Wanted);
+		if (At == std::string::npos) return Start + "not decided, " + F.Name;
+		const size_t From = At + Wanted.size(), To = Uses.find(", " + std::to_string(Channel + 1) + " ", From);
+		return Start + Uses.substr(From, To == std::string::npos ? To : To - From) + ", " + F.Name;
+	}
 }
