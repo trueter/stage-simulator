@@ -1,0 +1,11 @@
+{
+  "name": "@tools/replay",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@stage/lights": "workspace:*",
+    "@tools/events": "workspace:*",
+    "playwright-core": "^1.56.0"
+  }
+}
