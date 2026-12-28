@@ -158,8 +158,8 @@ export interface View {
 export interface CrowdPlan {
   /** The most people at the busiest hour, with the People slider all the way up. Without it, 110. */
   max?: number;
-  /** Areas where people dance: how many, the least distance between them, and the area in metres. */
-  areas: { count: number; gap: number; kind: 'floor' | 'far'; x: Point2; z: Point2; ok?: (x: number, z: number) => boolean }[];
+  /** Areas where people dance: how many, the least distance between them, and the area in metres. onRoute: also where the demo flight passes at head height; they step aside for it. */
+  areas: { count: number; gap: number; kind: 'floor' | 'far'; x: Point2; z: Point2; ok?: (x: number, z: number) => boolean; onRoute?: boolean }[];
   /** Area where small groups of friends stand together. */
   chat?: { count: number; x: Point2; z: Point2; ok?: (x: number, z: number) => boolean };
   /** Kept free for the crew, such as the DJ's own space. */
