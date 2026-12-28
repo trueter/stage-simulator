@@ -1,10 +1,11 @@
 // The debug view of the Live panel: what sound arrives, what the page makes of it, and what the lights do and why. It lies over the picture and only shows, it changes nothing.
 import { BANDS, STEPS, SURE } from '@stage/lights'
 import type { Heard, LaserNow, LiveNow, Note } from '@stage/lights'
+import { LOOK } from './look.ts'
 
 /** Seconds that the curves go back. */
 const BACK = 10, SONG = 240 // the second one for the chapters
-const COLOURS = { bass: '#ff8a2b', mid: '#ff5fa2', high: '#7fd4ff', ink: '#ffeadb', soft: '#dcae9d', line: '#5a2a3f', held: '#ff4d4d', good: '#7be0a0', light: '#ffd76a' }
+const COLOURS = { bass: LOOK.on, mid: LOOK.pink, high: LOOK.cold, ink: LOOK.ink, soft: LOOK.soft, line: LOOK.line, held: LOOK.stop, good: LOOK.good, light: LOOK.lamp }
 /** Something that held for a while: a level, a moment or the safe light, from second `at` on. build: something built up in it. */
 export interface Chapter { at: number; name: string; mood: number; colours: string[]; build: boolean }
 /** A colour from 0 to 1 as the page writes it. */

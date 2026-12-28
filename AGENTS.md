@@ -81,6 +81,7 @@ You do not need MadMapper, Unreal or any lights for this. The short commands `pn
 | The prayer grove | `events/prayer-grove/` |
 | The engine: building a stage, light programs, 3D picture, page | `packages/core`, `lights`, `renderer`, `viewer` |
 | Receiving light data from MadMapper | `tools/bridge` |
+| Testing without a screen: numbers, pictures, before and after | `tools/replay` |
 | The Unreal version, with its own README files | `tools/unreal` |
 | Where the page and the Unreal app may differ | [`docs/web-and-unreal.md`](docs/web-and-unreal.md) |
 | What agents can do with the running app, over MCP | `tools/mcp`, and `StageControl.cpp` in `tools/unreal/StageApp/Source/StageApp` |
@@ -104,6 +105,7 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 
 ## Rules
 
+- **After a change to the lights or the page, look at what it changed** with `pnpm replay`, which needs no app and no screen. [How it works](README.md#testing-without-a-screen). Say in the pull request which of the differences are meant.
 - **Run `mise run check` before every push.** It checks types, tests, exports and builds, and runs the linter. GitHub runs the same for every pull request, on Linux, Mac and Windows (`.github/workflows/check.yml`). That is free because the repo is public, as long as it uses only GitHub's standard machines. Never connect a computer of your own to this repo as a runner: a stranger's pull request could run code on it. A change to Markdown files alone does not need it.
 - **Work on a branch and open a pull request against `main`.** Say what became a fact, with its source, and what is still assumed.
 - **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.

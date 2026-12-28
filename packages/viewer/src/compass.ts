@@ -4,7 +4,7 @@ import type { MakeExtra } from './extras.ts'
 const COURSE = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west']
 
 export const compass: MakeExtra = () => ({ scene: { cam }, $, css, sky }) => {
-  css('#compass{width:64px;height:64px;display:block;fill:var(--ink)}#compass circle{fill:#1a0914a6;stroke:#ffeadb59}#compass text{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central}#compass text:first-of-type,#needle{fill:var(--hot)}#needle2{fill:var(--soft)}')
+  css('#compass{width:64px;height:64px;display:block;fill:var(--ink)}#compass circle{fill:#1a0914a6;stroke:#ffeadb59}#compass text{font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central}#compass text:first-of-type,#needle{fill:var(--on)}#needle2{fill:var(--soft)}')
   $('corner').insertAdjacentHTML('beforeend', '<svg id="compass" viewBox="-32 -32 64 64" role="img" aria-label="Compass"><circle r="27"/><path id="needle" d="M0-14 4 0H-4Z"/><path id="needle2" d="M0 14 4 0H-4Z"/><text>N</text><text>E</text><text>S</text><text>W</text><path d="M-4-31.500H4L0-26Z"/></svg>')
   const dial: Element[] = [...$('compass').querySelectorAll('text')]; let facing: number
   return {

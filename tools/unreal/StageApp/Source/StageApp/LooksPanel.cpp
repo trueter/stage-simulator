@@ -1,8 +1,7 @@
 #include "LooksPanel.h"
 
-#include "Brushes/SlateRoundedBoxBrush.h"
 #include "StageShow.h"
-#include "Styling/CoreStyle.h"
+#include "StageStyle.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -12,13 +11,12 @@
 
 #define LOCTEXT_NAMESPACE "LooksPanel"
 
-static FSlateFontInfo LooksFont(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
 void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 {
 	Show = InShow;
 	OnUse = Args._OnUse;
-	Panel = FSlateRoundedBoxBrush(FLinearColor(.01f, .01f, .015f, .72f), 10.f);
+	Panel = StageStyle::Panel();
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
 
 	const auto Button = [this, &Args](const FText& Words, TFunction<void(FLightLook&)> Press, TFunction<bool(const FLightLook&)> Lit)
@@ -47,7 +45,7 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 			[this, bWay](const FLightLook& Now) { return !Now.IsLed() && Now.IsClockwise(SignPart) == bWay; }));
 
 	TArray<TSharedRef<SWidget>> Limits;
-	Limits.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34).Padding(FMargin(0, 0, 6, 0))[SNew(STextBlock).Font(LooksFont(12)).Text(LOCTEXT("Flashes", "Flashes a second, at most"))]);
+	Limits.Add(SNew(SBox).VAlign(VAlign_Center).HeightOverride(34).Padding(FMargin(0, 0, 6, 0))[SNew(STextBlock).Font(StageStyle::Font(12)).Text(LOCTEXT("Flashes", "Flashes a second, at most"))]);
 	for (int32 I = Its.FewestFlashes(); I <= Its.HighestFlashes(); I++)
 		Limits.Add(Button(FText::AsNumber(I), [I](FLightLook& Now) { Now.PickFlashes(I); }, [I](const FLightLook& Now) { return Now.Flashes() == I; }));
 
@@ -61,12 +59,12 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(LooksFont(22, "Bold")).Text(LOCTEXT("Title", "Light settings"))]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(22, true)).Text(LOCTEXT("Title", "Light settings"))]
 					+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 0, 0, 0)
 					[
 						SNew(SBox).HeightOverride(34).VAlign(VAlign_Center) // two lines keep their place, so that nothing moves when there is something to say
 						[
-							SNew(STextBlock).Font(LooksFont(11)).ColorAndOpacity(FLinearColor(1, .8f, .4f)).AutoWrapText(true).Text_Lambda([this] { return Show.IsValid() ? Show->LookNote() : FText(); })
+							SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Wait).AutoWrapText(true).Text_Lambda([this] { return Show.IsValid() ? Show->LookNote() : FText(); })
 						]
 					]
 				]
@@ -80,7 +78,7 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[SNew(STextBlock).Font(LooksFont(13, "Bold")).Text(Its.Sign())]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(Its.Sign())]
 					+ SHorizontalBox::Slot().FillWidth(1)[Chips(Parts)]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[Chips(OfSign)]
@@ -117,10 +115,10 @@ bool SLooksPanel::ShowsWires(int32 Pattern) const
 TSharedRef<SWidget> SLooksPanel::Slider(const FText& Name, ELightPart Part)
 {
 	return SNew(SHorizontalBox).IsEnabled_Lambda([this, Part] { return Part == ELightPart::Bright || !IsLed(); })
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[SNew(STextBlock).Font(LooksFont(12)).Text(Name)]]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(90)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name)]]
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 8)
 		[
-			SNew(SSlider).IsFocusable(false)
+			SNew(SSlider).Style(&StageStyle::Slider()).IsFocusable(false)
 			.Value_Lambda([this, Part]
 			{
 				if (!Show.IsValid()) return 0.f;
@@ -136,7 +134,7 @@ TSharedRef<SWidget> SLooksPanel::Slider(const FText& Name, ELightPart Part)
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(52).HAlign(HAlign_Right)[SNew(STextBlock).Font(LooksFont(12)).Text_Lambda([this, Part]
+			SNew(SBox).WidthOverride(52).HAlign(HAlign_Right)[SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([this, Part]
 			{
 				if (!Show.IsValid()) return FText();
 				const double Value = Show->Look().Get(Part);

@@ -114,6 +114,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `pnpm bridge [event] [stage]` | Receives sACN or Art-Net for the stage page and for Unreal. A test page shows the pixel colours: http://localhost:8090. |
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
 | `pnpm rekordbox ["part of a name"] [--out songs.json]` | Shows the parts that rekordbox found in the songs on this computer: intro, up, down, chorus, outro, with times and loudness. It only reads. Keep the file it writes out of the repo, it holds the names of your songs. |
+| `pnpm replay <what>` | Tests a stage [without a screen](#testing-without-a-screen): as numbers, pictures or a video, and compares two versions. |
 | `node tools/mcp/server.ts` | Lets AI agents use the [Unreal app](tools/unreal/StageApp/README.md#agents). Claude Code starts it by itself. |
 | `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
@@ -124,6 +125,24 @@ Without names, commands use AfrikaBurn and its first stage; `check` looks at eve
 Before a push, run `mise run check`. It does all the checks in one go: types, the linter, tests, `pnpm check` and a build of every event. GitHub runs the same checks on Linux, Mac and Windows for every pull request.
 
 MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through the bridge: tried on 24 December 2026 with all lights, over sACN, with MadMapper Demo 6.2.2 on a Mac.
+
+### Testing without a screen
+
+`pnpm replay` plays and draws a stage without the app, a window or a graphics card. It is made for agents, and for checking a change before anyone looks at it.
+
+    pnpm replay numbers                      # what every light does: all light programs, all looks of playing live, and a made-up song
+    pnpm replay pictures                     # the set that is compared: every view, light program, time of day and live look
+    pnpm replay picture --view "DJ view" --light Heartbeat --hour 21 --size 1600x900
+    pnpm replay video --live Peak --look "Great star" --mood Ocean --seconds 10
+    pnpm replay compare before after         # what differs between two folders
+    pnpm replay --help
+
+- **Numbers** come from the code that the page and the Unreal app share, faster than real time: 150 seconds of a song take about 12. `numbers.json` has the light of every part of the stage twice a second, the laser, the flashes, what the flash limiter takes away, and what the show decided and when. `colours.gz` has every pixel. `--songs` plays songs from `pnpm rekordbox --out` instead of the made-up one.
+- **Pictures** show the web page, not the Unreal app. The page's clock stands still and is moved by hand, so the same code gives the same picture, bit by bit. That holds on one computer with one browser: another one may round differently, so never compare pictures from two computers. `pictures` takes one of them twice and stops if it differs.
+- They need Chrome, or another Chromium browser named in `CHROME`. A picture takes about 15 seconds, the whole set of Why Not two to three minutes. A video needs `ffmpeg` and about a second for each frame, and has no sound.
+- **To compare two versions**, make both with the same options, for example the older one in a `git worktree`: `pnpm replay pictures --out before` there, `--out after` here. The report `index.html` shows both side by side, with the differences in white.
+- **Every pull request** that touches the lights or the page gets this on GitHub (`.github/workflows/compare.yml`), against `main`. The summary of the check "Before and after" lists what differs, and its file `before-and-after` has the pictures for 14 days. It does not fail because something looks different. Nothing of it goes into the repo.
+- What it cannot tell: how the Unreal app looks, its buttons, flicker on a real screen, and frames a second. That still needs the app.
 
 ### Make a release
 
