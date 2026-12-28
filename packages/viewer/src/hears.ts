@@ -7,7 +7,7 @@ import { LOOK } from './look.ts'
 const BACK = 10, SLOW = 1 / 25, MOST = 1 / 15, SONG = 240 // the second one for the chapters
 const COLOURS = { bass: LOOK.on, mid: LOOK.pink, high: LOOK.cold, ink: LOOK.ink, soft: LOOK.soft, line: LOOK.line, held: LOOK.stop, good: LOOK.good, light: LOOK.lamp }
 /** Something that held for a while: a level, a moment or the safe light, from second `at` on. build: something built up in it. */
-export interface Chapter { at: number; name: string; /** Which look of the level, or -1. Another part of the song has another one. */ look: number; mood: number; colours: string[]; build: boolean }
+export interface Chapter { at: number; name: string; /** Which look of the level, or -1. Another part of the song has another one. */ look: number; mood: number; /** For so many it has lasted. When the count begins anew, so does a chapter. */ beats: number; colours: string[]; build: boolean }
 /** A colour from 0 to 1 as the page writes it. */
 export const webColour = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`
 export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; /** The song is known beforehand, its beat too. */ known: boolean; heard: Heard | null; /** The chapters so far, the newest at the end, and the name of the colours that they have now. */ story: Chapter[]; /** What comes next in a song that is known beforehand. */ next: { name: string; bars: number; drop: boolean } | null; mood: string; laser: LaserNow | null; zones: { name: string; light: number }[]; lost: number; flashes: number }

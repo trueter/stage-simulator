@@ -108,6 +108,7 @@ public:
 		FString Name;
 		FString Shows; // the look of this level. Another part of the song has another one, and a refrain the same as before
 		int32 Mood = 0;
+		float Beats = 0; // for so many it has lasted. When the count begins anew, so does a chapter
 		FLinearColor Colours[3];
 		bool bBuild = false; // something built up in it
 	};

@@ -1,97 +1,113 @@
-// The parts of a song, such as verse and refrain, and which of them comes back. It remembers the notes and the colour of the sound for every half second, and looks for the same stretch earlier in the song.
-// It does not know what a refrain is, only that this part was there before. The numbers are our choice and were tried with made-up songs and one real recording.
+// The parts of a song, such as verse and refrain: where the next one begins, and whether it was there before.
+// A part begins where the music after a moment differs from the music before it. It does so most often 8, 16, 32 or 64 beats after the last one, so it listens for smaller differences there, and wants bigger ones in between. Then it compares the first seconds of the new part with the beginnings of all the others, mostly by their notes: a refrain that comes back is often louder and fuller than before, but has the same tune.
+// It does not know what a refrain is, only that this part was there before. The numbers are our choice. They were set with 16 real songs with free licenses, whose parts another program had marked.
 import { BANDS } from './spectrum.ts'
 import type { Look } from './spectrum.ts'
 
-/** Seconds that are remembered as one, and how many of those at most: ten minutes. */
-const STEP = .5, MOST = 1200
-/** What follows counts these. side: so much before and after a moment is compared to find where a part begins. top: and it is the clearest place among so many on both sides. apart: parts are at least so long. long, short: how much of the last music must be found again, all of it and its end. lag: at least so far back. holds: for so long. rest: before the next one. lost: after so long without a match it is another part. */
-const COUNTS = { side: 24, top: 12, apart: 20, long: 12, short: 6, lag: 16, holds: 3, rest: 14, lost: 10 }
-/** begins: how much a part must differ from the one before it, in dB, a full change of the notes counting as `notes`. That is for sound whose bands lie `depth` below the loudest on average: noise from a room fills them up and makes everything more alike. alike: 1 is the same music, 0 has nothing in common. more: by so much another part must fit better than the one that plays. perDb: what one dB of difference in the sound takes away. */
-const FITS = { begins: 2.6, depth: 22, notes: 8, alike: .33, more: .2, perDb: 1 / 7, deep: 45 }
-/** So much of the moment before stays in each one. Without it, a part that begins between two half seconds would not look like itself. */
-const KEEP = .75
-const PAIRS = BANDS / 2, N = 12
+const N = 12
+/** Moments a second, and how many are remembered at most: ten minutes. */
+const PACE = 4, MOST = 2400
+/** In moments. least, most: so much after the beginning of a part is compared with up to `before` in front of it. The longer, the surer. first: a song begins with a part of at least this length. waits: after so long it decides whether the part is known. slip: the beginnings may lie so far beside each other. usual: how long it takes to learn how much this song changes all the time, and soon: the same at its beginning. */
+const COUNTS = { least: 10, most: 24, before: 56, first: 24, waits: 20, slip: 6, usual: 400, soon: 40 }
+/** How much must change. notes: a full change of the notes counts as so many dB. floor: 2dB that count in any song. times: as many times the usual change of this song, and `early` more after only a short time. starts: the usual change of a song that has just begun. */
+const CHANGE = { notes: 12, floor: 2, times: 1.5, early: .75, starts: 3.5 }
+/** Beats, and how much easier a part begins there. near: so far beside it still counts. expected: where the same part had ended the last time. late: so much easier still, little by little, from 32 to 96 beats after the last part began. */
+const EASIER = { every: 8, near: 1.2, on8: .8, on16: 1.25, on32: 1.5, beside: .7, expected: 1.25, late: .3 }
+/** How alike two beginnings are: 1 is the same tune, 0 has nothing in common. sure: known at once. known: known after all of the time. other: this is another one, there is no need to wait. perDb: .04what one dB of difference in the sound takes away. changed: from so many dB on, a part that goes on with the same notes counts as another one. */
+const ALIKE = { sure: .85, known: .62, other: .2, perDb: .04, changed: 4, close: 1, less: .1, still: .002, alone: .8, apart: 16, than: .15, little: .45, much: .45 }
+/** dB below the loudest that still count, and by how many dB the loudest part must stand out. */
+const DEEP = 45, LOUDEST = .3
 
-/** Another part of the song. id: which one. known: it has been there before. Otherwise the music fits to nothing so far. first: the second at which it was heard first, counted from the beginning of the song. loudest: it is clearly louder than all the others. */
-export interface Part { id: number; known: boolean; first: number; loudest: boolean }
+/** Another part of the song. id: which one. at: the second at which it began. known: it has been there before. first: the second at which it was heard first, counted from the beginning of the song. loudest: it is clearly louder than all the others. fuller: by so many dB it is louder than the part before, as a mean of all bands, so that a voice or cymbals count as much as the bass. */
+export interface Part { id: number; at: number; known: boolean; first: number; loudest: boolean; fuller: number }
 
 export function createParts() {
-  /** notes, sound: what is remembered, one row each half second. The notes are compared with those of the whole song, or a song in one key would be all the same. */
-  const raw = new Float32Array(MOST * N), notes = new Float32Array(MOST * N), sound = new Float32Array(MOST * PAIRS), loud = new Float32Array(MOST), usual = new Float32Array(N), change = new Float32Array(MOST), found = new Int32Array(MOST) /* where each moment was found again, or -1 */, rows = Array.from({ length: COUNTS.long }, () => new Float32Array(MOST))
-  const sumNotes = new Float32Array(N), sumSound = new Float32Array(BANDS), lastNotes = new Float32Array(N), lastSound = new Float32Array(PAIRS); let many = 0, power = 0, last = 0, started = false, top = -90, depth: number = FITS.depth
-  let count = 0, dropped = 0, marks: { at: number; id: number }[] = [{ at: 0, id: 0 }], firsts = [0], fits: number[] = [], now = 0, since = 0, holds = 0, who = -1, lost = 0, settled = false
-  const forget = () => { count = dropped = many = power = 0; marks = [{ at: 0, id: 0 }]; firsts = [0]; fits = []; now = since = holds = lost = 0; who = -1; started = settled = false; top = -90; depth = FITS.depth; usual.fill(0); sumNotes.fill(0); sumSound.fill(0) }
-  /** Takes the usual notes of the song off this moment, and gives all moments the same weight. */
-  function centre(i: number) { let s = 0; for (let k = 0; k < N; k++) { const v = raw[i * N + k] - usual[k]; notes[i * N + k] = v; s += v * v } s = Math.sqrt(s) || 1; for (let k = 0; k < N; k++) notes[i * N + k] /= s }
+  /** All that has sounded up to each moment, so that the mean of any stretch is one subtraction. tune: the notes of each moment. */
+  const sound = new Float64Array((MOST + 1) * BANDS), notes = new Float64Array((MOST + 1) * N), tune = new Float32Array(MOST * N)
+  const sumBands = new Float64Array(BANDS), lastNotes = new Float32Array(N), usualNotes = new Float32Array(N); let many = 0, next = -1, top = -90
+  let count = 0, begun = 0 /* second of the first moment that is remembered */, dropped = 0, marks: { at: number; id: number }[] = [{ at: 0, id: 0 }], firsts = [0], now = 0, last = 0, usual: number = CHANGE.starts, lag = 0 /* so far back the same part is remembered, or 0 */, pending = -1, clear = false /* what is pending is much more like an earlier part than like the one that plays */
+  function forget() { count = begun = dropped = now = last = lag = many = 0; marks = [{ at: 0, id: 0 }]; firsts = [0]; usual = CHANGE.starts; pending = next = -1; top = -90; sumBands.fill(0); lastNotes.fill(0) }
   /** Room for more: the oldest quarter goes. */
   function shorten() {
-    const by = MOST / 4; for (const [of, n] of [[raw, N], [notes, N], [sound, PAIRS], [loud, 1], [change, 1], [found, 1]] as const) of.copyWithin(0, by * n); for (const row of rows) row.copyWithin(0, by); for (let i = 0; i < MOST; i++) found[i] = Math.max(-1, found[i] - by)
-    count -= by; since -= by; dropped += by; marks = marks.map(m => ({ at: m.at - by, id: m.id })).filter((m, i, all) => i === all.length - 1 || all[i + 1].at > 0); marks[0].at = Math.max(0, marks[0].at)
+    const by = MOST / 4; for (const [of, n] of [[sound, BANDS], [notes, N], [tune, N]] as const) of.copyWithin(0, by * n)
+    count -= by; dropped += by; last -= by; if (pending >= 0) pending -= by; marks = marks.map(m => ({ at: m.at - by, id: m.id })).filter(m => m.at >= 0 || m.id === now); if (!marks.length) marks = [{ at: 0, id: now }]
   }
-  /** How much the music after moment p differs from that before it. Both sides are longer than most rows of chords, so that a new chord alone does not count. */
-  function changeAt(p: number) {
-    let a = 0, b = 0; const n = COUNTS.side
-    for (let k = 0; k < PAIRS; k++) { let d = 0; for (let i = 0; i < n; i++) d += sound[(p + i) * PAIRS + k] - sound[(p - 1 - i) * PAIRS + k]; a += Math.abs(d / n) }
-    for (let k = 0; k < N; k++) { let d = 0; for (let i = 0; i < n; i++) d += raw[(p + i) * N + k] - raw[(p - 1 - i) * N + k]; b += (d / n) ** 2 }
-    return a / PAIRS + FITS.notes * Math.sqrt(b)
+  /** How much the music from p to now differs from that before p. from: where that begins. */
+  function changeAt(p: number, from: number) {
+    let a = 0, b = 0; const after = count - p, before = p - from
+    for (let k = 0; k < BANDS; k++) { const here = sound[p * BANDS + k]; a += Math.abs((sound[count * BANDS + k] - here) / after - (here - sound[from * BANDS + k]) / before) }
+    for (let k = 0; k < N; k++) { const here = notes[p * N + k]; b += ((notes[count * N + k] - here) / after - (here - notes[from * N + k]) / before) ** 2 }
+    return a / BANDS + CHANGE.notes * Math.sqrt(b)
   }
-  /** Where parts began is only certain some time later. That is early enough to know them again. */
-  function mark() {
-    const p = count - COUNTS.side; if (p < COUNTS.side) return; change[p] = changeAt(p)
-    const m = p - COUNTS.top, before = marks[marks.length - 1]; if (m < COUNTS.side || change[m] < FITS.begins * Math.min(1.15, (depth / FITS.depth) ** 1.5) || (before.at > 0 && m - before.at < COUNTS.apart)) return
-    for (let k = Math.max(COUNTS.side, m - COUNTS.top); k <= p; k++) if (change[k] > change[m]) return
-    let same = 0; for (let i = m + COUNTS.top; i < count; i++) if (found[i] >= before.at && found[i] < m) same++
-    if (same > COUNTS.side / 3) return // the part from before goes on, after a turn in the music
-    const known = since > m - 10 && now !== before.id; if (!known) { now = firsts.length; firsts.push((m + dropped) * STEP); settled = false } marks.push({ at: m, id: now })
+  /** How much easier a part begins at p. beats: how many of them pass in a moment. */
+  function easier(p: number, beats: number) {
+    if (!last) return 1
+    const eights = (p - last) * beats / EASIER.every, n = Math.round(eights); let is = Math.abs(eights - n) * EASIER.every > EASIER.near ? EASIER.beside : n % 4 === 0 ? EASIER.on32 : n % 2 === 0 ? EASIER.on16 : EASIER.on8
+    if (lag) for (const m of marks) if (m.at > last - lag + 4 * PACE && Math.abs(m.at + lag - p) <= 3) is = Math.max(is, EASIER.expected)
+    return is * (1 + EASIER.late * Math.min(1, Math.max(0, eights - 4) / 8))
   }
-  /** How well the last seconds fit to each part so far. */
-  function compare() {
-    const i = count - 1, row = rows[i % COUNTS.long], end = i - COUNTS.lag
-    for (let j = 0; j <= end; j++) { let a = 0, d = 0; for (let k = 0, p = i * N, q = j * N; k < N; k++) a += notes[p + k] * notes[q + k]; for (let k = 0, p = i * PAIRS, q = j * PAIRS; k < PAIRS; k++) { const v = sound[p + k] - sound[q + k]; d += v < 0 ? -v : v } row[j] = a - d / PAIRS * FITS.perDb }
-    fits = firsts.map(() => -1); let best = FITS.alike; found[i] = -1
-    for (let x = 0; x < marks.length; x++) for (let id = marks[x].id, j = Math.max(COUNTS.long - 1, marks[x].at + COUNTS.short), to = Math.min(end, x + 1 < marks.length ? marks[x + 1].at - 1 : end); j <= to; j++) {
-      let s = 0; for (let k = 0; k < COUNTS.short; k++) s += rows[(i - k) % COUNTS.long][j - k]; if (s / COUNTS.short <= fits[id]) continue
-      const its = s / COUNTS.short; for (let k = COUNTS.short; k < COUNTS.long; k++) s += rows[(i - k) % COUNTS.long][j - k]; const fit = Math.min(its, s / COUNTS.long); if (fit > fits[id]) fits[id] = fit; if (fit > best) { best = fit; found[i] = j }
+  /** Where another part has begun in the last seconds, or -1. */
+  function begins(bpm: number) {
+    let beats = bpm / 60 / PACE; while (beats * PACE < 4 / 3) beats *= 2; while (beats * PACE > 8 / 3) beats /= 2 // half or twice the tempo makes the same eights
+    let best = 1, where = -1
+    for (let d = COUNTS.least; d <= COUNTS.most; d++) {
+      const p = count - d, from = Math.max(0, p - COUNTS.before, last); if (p - from < 4 * PACE || (last ? (p - last) * beats < 2 * EASIER.every - 1 : p < COUNTS.first)) continue
+      const change = changeAt(p, from), needs = Math.max(CHANGE.floor, usual) * (CHANGE.times + CHANGE.early * COUNTS.least / d) / easier(p, beats); if (change > best * needs) { best = change / needs; where = p }
+      if (d === COUNTS.most) usual += (change - usual) / Math.min(COUNTS.usual, COUNTS.soon + count)
     }
+    return where
   }
-  /** How loud each part is on average, and whether this one stands out by at least one dB. */
+  /** The part whose beginning is the most like that of the one at p. */
+  function likest(p: number, slip = COUNTS.slip, may = (_id: number) => true) {
+    const found = { like: -1, id: -1, at: 0, apart: 0 }, long = count - p; for (let k = 0; k < N; k++) usualNotes[k] = (notes[count * N + k] - notes[k]) / count // or a song in one key would be all the same
+    for (const m of marks) {
+      if (m.at + 6 * PACE > p || !may(m.id)) continue
+      for (let q = Math.max(0, m.at - slip); q <= m.at + slip; q++) {
+        let like = 0, apart = 0
+        for (let i = 2; i < long; i++) { let a = 0, b = 0, c = 0; for (let k = 0, x = (p + i) * N, y = (q + i) * N; k < N; k++) { const v = tune[x + k] - usualNotes[k], w = tune[y + k] - usualNotes[k]; a += v * w; b += v * v; c += w * w } like += (a + ALIKE.still) / (Math.sqrt(b * c) + ALIKE.still) }
+        for (let k = 0; k < BANDS; k++) apart += Math.abs(sound[count * BANDS + k] - sound[p * BANDS + k] - sound[(q + long) * BANDS + k] + sound[q * BANDS + k]); apart /= BANDS * long
+        like = like / (long - 2) - ALIKE.perDb * apart; if (like > found.like) { found.like = like; found.id = m.id; found.at = q; found.apart = apart }
+      }
+    }
+    return found
+  }
+  /** Whether this part is louder than all the others, over all bands. */
   function loudest(id: number) {
-    const sum = firsts.map(() => 0), n = firsts.map(() => 0); marks.forEach((m, x) => { const to = x + 1 < marks.length ? marks[x + 1].at : count; for (let i = m.at; i < to; i++) { sum[m.id] += loud[i]; n[m.id]++ } })
-    const of = (k: number) => 10 * Math.log10(sum[k] / n[k] + 1e-12); return firsts.length > 2 && firsts.every((_, k) => k === id || !n[k] || of(id) > of(k) + 1)
+    const sum = firsts.map(() => 0), n = firsts.map(() => 0), upTo = (i: number) => { let s = 0; for (let k = 0; k < BANDS; k++) s += sound[i * BANDS + k]; return s / BANDS }
+    marks.forEach((m, x) => { const from = Math.max(0, m.at), to = x + 1 < marks.length ? marks[x + 1].at : count; sum[m.id] += upTo(to) - upTo(from); n[m.id] += to - from })
+    return firsts.length > 2 && firsts.every((_, k) => k === id || !n[k] || sum[id] / n[id] > sum[k] / n[k] + LOUDEST)
   }
-  function step(): Part | null {
+  /** How much louder the music is since p than between p and `from`, over all bands. */
+  function fuller(p: number, from: number) { let s = 0; for (let k = 0; k < BANDS; k++) { const here = sound[p * BANDS + k]; s += (sound[count * BANDS + k] - here) / (count - p) - (here - sound[from * BANDS + k]) / (p - from) } return s / BANDS }
+  function step(bpm: number): Part | null {
     if (count === MOST) shorten()
-    const i = count++; let s = 0; for (const v of sumNotes) s += v * v; s = Math.sqrt(s) || 1; const weight = 1 / Math.min(i + dropped + 1, MOST); for (let k = 0; k < N; k++) { const v = sumNotes[k] / s; raw[i * N + k] = (v + lastNotes[k] * KEEP) / (1 + KEEP); lastNotes[k] = raw[i * N + k]; usual[k] += (v - usual[k]) * weight }
-    centre(i); if (!dropped && (i === 30 || i === 60 || i === 120 || i === 240)) for (let k = 0; k < i; k++) centre(k) // by now it knows the song better
-    top -= .02; for (const v of sumSound) top = Math.max(top, v / many); for (let k = 0; k < PAIRS; k++) { const v = (Math.max(top - FITS.deep, sumSound[2 * k] / many) + Math.max(top - FITS.deep, sumSound[2 * k + 1] / many)) / 2; sound[i * PAIRS + k] = i ? (v + lastSound[k] * KEEP) / (1 + KEEP) : v; lastSound[k] = sound[i * PAIRS + k] }
-    let deep = 0; for (let k = 0; k < PAIRS; k++) deep += (top - sound[i * PAIRS + k]) / PAIRS; depth += (deep - depth) * weight
-    loud[i] = power / many; compare(); mark(); while (fits.length < firsts.length) fits.push(-1)
-    let best = -1; fits.forEach((v, id) => { if (id !== now && (best < 0 || v > fits[best])) best = id }); const mine = fits[now]
-    if (settled) { lost = mine < 0 ? lost + 1 : 0; if (lost >= COUNTS.lost) { const at = i - lost - COUNTS.short; now = firsts.length; firsts.push((at + dropped) * STEP); fits.push(-1); marks.push({ at, id: now }); since = i; lost = holds = 0; settled = false; return { id: now, known: false, first: firsts[now], loudest: false } } }
-    holds = best >= 0 && fits[best] > FITS.alike && fits[best] > mine + FITS.more ? best === who ? holds + 1 : 1 : 0; who = best; if (holds < COUNTS.holds || i - since < COUNTS.rest) return null
-    const at = i - 8, before = marks[marks.length - 1]; now = best; since = i; holds = lost = 0; settled = true; if (at - before.at < COUNTS.apart) before.id = best; else marks.push({ at, id: best })
-    return { id: best, known: true, first: firsts[best], loudest: loudest(best) }
+    const i = count++; top -= .01; for (const v of sumBands) top = Math.max(top, v / many); for (let k = 0; k < BANDS; k++) sound[count * BANDS + k] = sound[i * BANDS + k] + Math.max(top - DEEP, sumBands[k] / many)
+    for (let k = 0; k < N; k++) { notes[count * N + k] = notes[i * N + k] + lastNotes[k]; tune[i * N + k] = i ? (notes[count * N + k] - notes[(i - 1) * N + k]) / 2 : lastNotes[k] }
+    if (pending < 0) pending = begins(bpm); if (pending < 0) {
+      const p = count - COUNTS.waits; if (last && (p - last) * bpm / 60 / PACE < ALIKE.apart) return null
+      if (p < COUNTS.first) return null; const mine = likest(p, COUNTS.slip, id => id === now).like, other = likest(p, 1, id => id !== now).like
+      clear = other > ALIKE.little && other > mine + ALIKE.much; if (!clear && (other < ALIKE.alone || other < mine + ALIKE.than)) return null; pending = p // no change was heard, but this is how another part began
+    }
+    const p = pending, best = likest(p); if (!clear && best.like < ALIKE.sure && best.like > ALIKE.other && count - p < COUNTS.waits) return null
+    const more = fuller(p, Math.max(0, p - COUNTS.before, last)), known = best.like > (clear ? ALIKE.little : ALIKE.known) - (best.apart < ALIKE.close ? ALIKE.less : 0), same = known && best.id === now; pending = -1; clear = false; last = p; lag = known ? p - best.at : 0
+    if (same && best.apart < ALIKE.changed) { marks.push({ at: p, id: now }); return null } // it only begins once more
+    if (known && !same) now = best.id; else { now = firsts.length; firsts.push((p + dropped) / PACE) }
+    marks.push({ at: p, id: now }); return { id: now, at: begun + (p + dropped) / PACE, known: known && !same, first: firsts[now], loudest: known && !same && loudest(now), fuller: more }
   }
   return {
-    /** The next look at the sound. Says so when a part has come back, or when one that it knew has ended, as soon as it is sure. New parts at the beginning of a song it only finds later on, and then `now` changes. */
-    hear(look: Look): Part | null {
-      if (!started) { started = true; last = look.at } many++; power += look.rms * look.rms; for (let b = 0; b < BANDS; b++) sumSound[b] += Math.max(-90, look.db[b]); if (look.notes) for (let k = 0; k < N; k++) sumNotes[k] += look.notes[k]
-      if (look.at - last < STEP) return null
-      last = Math.max(last + STEP, look.at - STEP); const part = step(); many = power = 0; sumSound.fill(0); sumNotes.fill(0); return part
+    /** The next look at the sound. bpm: how fast the beats go. Says so when another part has begun, as soon as it is sure, which takes two to six seconds. */
+    hear(look: Look, bpm: number): Part | null {
+      if (next < 0) { begun = look.at; next = look.at + 1 / PACE } many++; for (let b = 0; b < BANDS; b++) sumBands[b] += Math.max(-90, look.db[b])
+      if (look.notes) { let s = 0; for (const v of look.notes) s += v * v; s = Math.sqrt(s); if (s > 0) for (let k = 0; k < N; k++) lastNotes[k] = look.notes[k] / s }
+      if (look.at < next) return null
+      next = Math.max(next + 1 / PACE, look.at - 1); const part = step(bpm); many = 0; sumBands.fill(0); return part
     },
     /** The next song begins. */
     forget,
     /** Which part plays, as far as it knows. */
     get now() { return now },
-    /** The part that plays has been heard before, and it still sounds like it. */
-    get same() { return (fits[now] ?? -1) > FITS.alike },
-    /** The part that plays has come back or goes on for the second time, so it will notice soon when it ends. */
-    get settled() { return settled },
-    /** Another part than this one may have come back, but it is too early to say. */
-    get maybe() { return fits.some((v, id) => id !== now && v > 0) },
-    /** For a look inside: how well the last seconds fit to each part, and the second at which each began first. */
-    get inside() { return { fits, firsts } },
+    /** Another part seems to begin, and it compares it with the others. */
+    get compares() { return pending >= 0 },
   }
 }
 export type Parts = ReturnType<typeof createParts>

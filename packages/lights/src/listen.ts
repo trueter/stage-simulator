@@ -22,9 +22,9 @@ export interface LinkSays { programs: number; bpm: number; beat: number | null }
 /** note(): something for the list. hit(): the bass drum or another hard low note, which come too often for the list. between: it lies between two beats of the lights, as a bass note often does. */
 export function createListener(plan: LivePlan, live: ReturnType<typeof createLivePlay>, note: (n: Note) => void, hit: (between: boolean) => void) {
   let ear: Ear | null = null, chapters: Chapters = createChapters(), building = false, spectrum: ReturnType<typeof createSpectrum> | null = null, rateNow = 0, heard: Heard | null = null, on = false, mic = false, since = 0, nothing = true, happened: [HeardWhat, string][] = []
-  /** The look that each part of the song had, by chapter, so that a refrain looks like the one before. */
-  let looks = new Map<string, number>(), part = 0
-  const remember = (name: string) => { if (live.now.follows && !live.now.safe) looks.set(`${part} ${name}`, live.now.look) }
+  /** The look that each part of the song had, by chapter, so that a refrain looks like the one before, in the same colours. */
+  let looks = new Map<string, { look: number; turned: boolean }>(), part = 0
+  const remember = (name: string) => { if (live.now.follows && !live.now.safe) looks.set(`${part} ${name}`, { look: live.now.look, turned: live.now.turned }) }
   /** What the stage calls a chapter. */
   const nameOf = (s: Signal) => s.moment === undefined ? plan.levels[Math.min(s.level ?? 0, plan.levels.length - 1)].name : plan.moments[s.moment].name
   /** The level, build and drop of the ear are only its first thoughts: the chapters say what comes of them. */
@@ -73,8 +73,8 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
         live.hear(link || song ? { sound } : { bpm, beat, phase, sound }, look.at) // Link and a known song know the beat, the ear only guesses it
         if (song) return // its parts are known too
         const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { live.nextPart(); const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); if (chapters.now === 'Rest') looks = new Map(); part = chapters.part
-          const had = next.known ? looks.get(`${part} ${next.chapter}`) : undefined, its = had === live.now.look && s.level === live.now.level ? undefined : had // the one that shows already would hide the change
-          live.hear(next.drop ? { drop: true } : { ...s, build: false, again: next.again, part: next.part, ...its !== undefined && { look: its } }, look.at); remember(next.chapter)
+          const had = next.known ? looks.get(`${part} ${next.chapter}`) : undefined, its = had?.look === live.now.look && had.turned === live.now.turned && s.level === live.now.level ? undefined : had // the one that shows already would hide the change
+          live.hear(next.drop ? { drop: true } : { ...s, build: false, again: next.again, part: next.part, ...its }, look.at); remember(next.chapter)
         } else if (chapters.part !== part) { part = chapters.part; remember(chapters.now) }
         const builds = heard.building && chapters.now === 'Break'; if (builds !== building) { building = builds; note({ who: 'music', what: own(builds ? 'Build: the rest rises without the bass' : 'Build called off: it falls again'), sign: builds ? 'Build' : '' }); live.hear({ build: builds }, look.at) }
       })
