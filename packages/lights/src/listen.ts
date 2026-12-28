@@ -19,13 +19,13 @@ export interface Note { who: 'music' | 'hand'; what: string; sign: string }
 /** What music programs agree on over Ableton Link. programs: how many there are. beat: beats since a bar began, or null while only the tempo is known. */
 export interface LinkSays { programs: number; bpm: number; beat: number | null }
 
-/** note(): something for the list. hit(): the bass drum or another hard low note, which come too often for the list. between: it lies between two beats of the lights, as a bass note often does. */
-export function createListener(plan: LivePlan, live: ReturnType<typeof createLivePlay>, note: (n: Note) => void, hit: (between: boolean) => void) {
+/** note(): something for the list. kick(): the bass drum, which comes too often for the list. */
+export function createListener(plan: LivePlan, live: ReturnType<typeof createLivePlay>, note: (n: Note) => void, kick: () => void) {
   let ear: Ear | null = null, chapters: Chapters = createChapters(), building = false, spectrum: ReturnType<typeof createSpectrum> | null = null, rateNow = 0, heard: Heard | null = null, on = false, mic = false, since = 0, nothing = true, happened: [HeardWhat, string][] = []
   /** What the stage calls a chapter. */
   const nameOf = (s: Signal) => s.moment === undefined ? plan.levels[Math.min(s.level ?? 0, plan.levels.length - 1)].name : plan.moments[s.moment].name
   /** The level, build and drop of the ear are only its first thoughts: the chapters say what comes of them. */
-  function tell(what: HeardWhat, words: string) { if (song && what === 'tempo') return; if (what === 'kick') { const off = live.now.beat % 1; hit(live.now.known && off > .25 && off < .75) } else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
+  function tell(what: HeardWhat, words: string) { if (song && what === 'tempo') return; if (what === 'kick') kick(); else if (what === 'tempo' || what === 'quiet' || what === 'music') note({ who: 'music', what: `${what === 'tempo' ? 'Tempo: ' : ''}${words}`, sign: '' }) }
   const own = (words: string) => `${words}${!live.now.follows || live.now.safe ? '. Not followed, a hand has picked' : ''}`
   let wants = false, link: LinkSays | null = null, linkAt = 0, wantedAt = 0, noted = 0, notedAt = -Infinity, bar = 0 /* beats that somebody has moved the beginning of the bar by */
   /** Where the bar of Link is at this second, as far as Link knows. */
@@ -69,7 +69,7 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
         const h = ear!.hear(look), { bpm, beat, phase, sound, drop } = h.signal, all = happened; happened = []; heard = h.heard; for (const [what, words] of all) tell(what, words)
         live.hear(link || song ? { sound } : { bpm, beat, phase, sound }, look.at) // Link and a known song know the beat, the ear only guesses it
         if (song) return // its parts are known too
-        const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { live.nextPart(); const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); live.hear(next.drop ? { drop: true } : { ...s, build: false, again: next.again, part: next.part }, look.at) }
+        const next = chapters.hear(heard, !!drop, live.now.bpm); if (next) { live.nextPart(); const s = signalOf(next.chapter), name = nameOf(s); building = false; note({ who: 'music', what: own(`${name}: ${next.why}`), sign: next.drop ? 'Drop' : name }); live.hear(next.drop ? { drop: true } : { ...s, build: false }, look.at) }
         const builds = heard.building && chapters.now === 'Break'; if (builds !== building) { building = builds; note({ who: 'music', what: own(builds ? 'Build: the rest rises without the bass' : 'Build called off: it falls again'), sign: builds ? 'Build' : '' }); live.hear({ build: builds }, look.at) }
       })
     },

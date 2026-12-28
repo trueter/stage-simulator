@@ -28,8 +28,6 @@ const GAP = 11, GAP_LASTS = 2.5
 const RISEN = { treble: 5, all: 3.5 }, SETTLES = 3, FAINT = 20
 /** The attack shows in a look before its sound is in the middle of it. Seconds from the attack to the end of the look that shows it most, measured with clicks. */
 const LATE = .018
-/** Seconds from one hit of the bass to the next, or fewer (soon) if it is this many times as hard as the one before and nearly as hard as the hardest (full): a kick right after a bass note counts. */
-const HIT = { apart: .16, soon: .09, harder: 1.25, full: .7 }
 
 const between = (x: number, a: number, b: number) => Math.max(0, Math.min(1, (x - a) / (b - a)))
 /** Which bands belong to bass, middle and treble. */
@@ -70,7 +68,7 @@ export interface Heard {
 export function createEar(pace: number, told: (what: HeardWhat, words: string, at: number) => void = () => {}) {
   const dt = 1 / pace, size = Math.round(BACK * pace), attacks = [new Float32Array(size), new Float32Array(size)] /* below and above 200 Hz: a kick and a hat that take turns are not two beats */; let count = 0
   const ranges = PARTS.map(() => new Range(dt, 7)), falls = [.16, .22, .1].map(s => Math.exp(-dt / s)), sound: Sound = { bass: 0, mid: 0, high: 0 }, names = ['bass', 'mid', 'high'] as const
-  let was: Float32Array[] = [], hardest = 6, kicks = 0, lastKick = -Infinity, lastHard = 0, sinceSearch = 0, first = -Infinity
+  let was: Float32Array[] = [], hardest = 6, kicks = 0, lastKick = -Infinity, sinceSearch = 0, first = -Infinity
   let silent = true, quietFor = 0, loudest = SILENT, bpm = 0, sure = 0, follows = 0, others: Heard['others'] = [], rival = 0, rivalFor = 0, beatAt = 0, middle = 122, width = .7
   // how strong it is
   let level = 0, levelAt = -Infinity, strength = 0, slowAll = -90, slowBass = -90, slowHigh = -90, fastBass = -90, bestAll = -14, bestBass = -14, bestHigh = -42, knows = false, heardFor = 0, gap = 0, building = false, calmAll = -90, calmHigh = -90, dips: Swing = { least: 0, most: 0 }, dipsHigh: Swing = { least: 0, most: 0 }, usual = 0, risen = -Infinity, lastDrop = -Infinity
@@ -119,11 +117,11 @@ export function createEar(pace: number, told: (what: HeardWhat, words: string, a
       if (old && !quiet) for (let b = 0; b < BANDS; b++) { const floor = loudest - 45, rise = Math.max(floor, db[b]) - Math.max(floor, old[b]); if (rise > 0) { if (EDGES[b] < 200) attack += Math.min(rise, 20) / 4; else above += Math.min(rise, 20) / 16 } }
       was.push(db); if (was.length > 2) was = was.slice(1)
       let low = 0; if (old && !quiet) low = loud(db, PARTS[0]) - loud(old, PARTS[0])
-      const needs = Math.max(3, hardest * .45); if (low > needs && at - lastKick > (low > Math.max(lastHard * HIT.harder, hardest * HIT.full) ? HIT.soon : HIT.apart) && loud(db, PARTS[0]) > loudest - 16) { kick = true; kicks++; lastKick = at; lastHard = low; told('kick', '', at) }
+      const needs = Math.max(3, hardest * .45); if (low > needs && at - lastKick > .16 && loud(db, PARTS[0]) > loudest - 16) { kick = true; kicks++; lastKick = at; told('kick', '', at) }
       hardest = Math.max(low, hardest * Math.exp(-dt / 4)); attacks[0][count % size] = attack; attacks[1][count++ % size] = above; attack = low
 
       // what moves the lights right now
-      PARTS.forEach((bands, i) => { const v = quiet ? 0 : ranges[i].see(loud(db, bands)) ** 1.6, k = names[i]; sound[k] = Math.max(v, sound[k] * falls[i]) }); if (kick) sound.bass = Math.max(sound.bass, Math.min(1, low / hardest)) // as hard as it is, against the hardest of the last seconds
+      PARTS.forEach((bands, i) => { const v = quiet ? 0 : ranges[i].see(loud(db, bands)) ** 1.6, k = names[i]; sound[k] = Math.max(v, sound[k] * falls[i]) }); if (kick) sound.bass = 1
       signal.sound = { ...sound }
 
       if ((sinceSearch += dt) >= SEARCH) { if (!silent) search(at); else sure *= .7; sinceSearch = 0; if (follows && sure >= SURE && !silent) { signal.bpm = follows; signal.phase = (at - beatAt) * follows / 60 } }

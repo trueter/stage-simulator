@@ -43,7 +43,7 @@ namespace Stage
 		static constexpr int BandCount = 24, ZoneCount = 8;
 		float Arrives = 0, Loud = -120, Silent = 0;       // whether there is any sound to say something about, in dB, and whether it is too quiet
 		float Bass = 0, Middle = 0, Treble = 0;           // what moves the lights right now
-		float Kicks = 0;                                  // hard hits of the bass, how many so far: the drum, but other low notes too
+		float Kicks = 0;                                  // of the bass drum, how many so far
 		float Bpm = 0, Sure = 0;                          // the tempo that the lights follow, 0 for none
 		float Strength = 0, Loudness = 0, Low = 0, High = 0; // of the music, and what it is made of: how loud it is, how much bass and treble
 		float Gap = 0;                                    // seconds for which the bass has been missing
@@ -54,7 +54,6 @@ namespace Stage
 		float Trouble = 0;                                // with the sound: 1 if Words say what, 2 if there is nothing but silence
 		float Told = 0, ByHand = 0;                       // how many things have happened so far, and whether a person did the last one
 		float Linked = 0;                                 // the tempo comes from Ableton Link
-		float Between = 0;                                // how many of the Kicks fell between two beats of the lights
 		char Words[160] = {}, What[160] = {}, Sign[16] = {}; // about the sound that comes in, about the last thing that happened, and a short word for it, or nothing
 		char LinkWords[160] = {};                         // about Ableton Link
 	};

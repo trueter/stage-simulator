@@ -25,7 +25,7 @@ private:
 	{
 		double At = 0;
 		float Bass = 0, Middle = 0, Treble = 0, Light = 0, Lost = 0;
-		bool bKick = false, bBetween = false, bBeat = false;
+		bool bKick = false, bBeat = false;
 		FString Sign;
 	};
 
@@ -34,7 +34,7 @@ private:
 	FSlateBrush White;
 	TArray<FMoment> Past; // the oldest first
 	double Time = 0;
-	float Brightest = .5f, KicksThen = 0, BetweenThen = 0;
+	float Brightest = .5f, KicksThen = 0;
 	int32 BeatThen = -1;
 	uint32 EventsThen = 0;
 };

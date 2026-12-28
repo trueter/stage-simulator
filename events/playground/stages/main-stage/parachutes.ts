@@ -8,12 +8,12 @@ const GROUP = 'Parachutes', RIG = 'Rigging', GORES = 24, SAG = .42
 export const CANOPIES: { id: 'blue' | 'green' | 'olive'; name: string; zone: string; x: number; z: number; up: number }[] = [
   { id: 'blue', name: 'Blue parachute', zone: 'canopy_1', x: -1.7, z: 2.7, up: .25 },
   { id: 'green', name: 'Green parachute', zone: 'canopy_2', x: 3.7, z: 1.3, up: 0 },
-  { id: 'olive', name: 'Olive parachute', zone: 'canopy_3', x: -7.1, z: 2.6, up: -.2 },
+  { id: 'olive', name: 'Olive parachute', zone: 'canopy_3', x: -7.6, z: 2.6, up: -.2 },
 ]
 /** Poles that carry the lines away from the tower: x, z, height. */
-const POLES: [number, number, number][] = [[7.5, -1.9, 6.3], [8.5, 6, 6.3]]
+const POLES: [number, number, number][] = [[7.5, -3.4, 6.3], [7.5, 5.5, 6.3]]
 /** Where the lines end on the building beside the audience, under its upper roof. */
-const HOOKS = [V(-2.5, 5, 8.1), V(-9.6, 5, 8.1)]
+const HOOKS = [V(-2.5, 5, 8.3), V(-9.6, 5, 8.3)]
 
 export function parachutes(kit: Kit, s: Sizes, tower: { x: number; z: number; y: number }) {
   const { prop, line } = kit, R = s.canopyR, H = R * .36, shades: Vec[][] = []

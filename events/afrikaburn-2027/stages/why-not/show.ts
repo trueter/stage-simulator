@@ -33,7 +33,7 @@ const OWN: Record<string, Program> = {
 
 // ---- Play live ----
 // Moods, looks and what moves in them are our own choice, to be tried with music. What they follow: few things move at a time, each kind of light has its own job, and more joins in as the music gets stronger.
-// Each look has one movement across the stage, over whole bars. Only the legs of the pyramid keep the beat, and softly. The rest glows and gives the room its colour.
+// The legs of the pyramid keep the beat. The star, the flowers and the triangles move over whole bars. The rest glows and gives the room its colour.
 
 const DEEP = [.1, .1, .85], SEA = [0, .5, .62], INDIGO = [.26, .1, .95], ORCHID = [.6, .07, 1], EMBER = [1, .4, .05], CORAL = [1, .2, .2], SUN = [1, .52, .1], MAGENTA = [1, .06, .5], CREAM = [1, .78, .5], MINT = [.2, 1, .5], SKY = [.1, .3, 1], PALM = [0, .8, .35]
 /** Always the main colour, the second one, which the laser has too, and the highlights. */
@@ -60,50 +60,33 @@ function glow(p: any, k: number, o: number[]) {
     default: return put(.6, 0) // the uplights and umbrellas
   }
 }
-/** A look: how much each kind of light has, and what moves, as a number that its light is multiplied by. The sign never goes dark. */
-const look = (name: string, all: number, parts: Parts, moves: (p: any, beat: number, feel: Feel) => number, tent: number, laser?: LiveLook['laser']): LiveLook => ({ name, tent, laser, f(p, beat, feel, o) { const m = moves(p, beat, feel); glow(p, all * (parts[p.role] ?? 1) * (p.role === 'outline' || p.role === 'fill' ? .5 + .5 * m : m), o) } })
+/** A look: how much each kind of light has, and what moves, as a number that its light is multiplied by. */
+const look = (name: string, all: number, parts: Parts, moves: (p: any, beat: number, feel: Feel) => number, tent: number, laser?: LiveLook['laser']): LiveLook => ({ name, tent, laser, f(p, beat, feel, o) { glow(p, all * (parts[p.role] ?? 1) * moves(p, beat, feel), o) } })
 /** Between low and 1, once in so many beats, as soft as breath. */
 const breath = (beat: number, beats: number, low: number, at = 0) => low + (1 - low) * wave(beat / beats - at)
-/** A soft band of light that travels: at says where a pixel lies on its way, 0 to 1, and it takes so many beats. The narrower, the clearer it can be seen to move. */
-const band = (beat: number, beats: number, at: number, wide: number) => { const d = abs(fract(beat / beats - at + .5) - .5) / wide; return exp(-d * d) }
 const STAR = 56 // metres of wire round the longer ring of the star
-/** Where a pixel lies, 0 to 1: from the left to the right, from the middle to both sides, from the ground to the roof, once round the stage, and from the sign outwards. */
-const ACROSS = (p: any) => (p.x + 8.2) / 16.4, ASIDE = (p: any) => abs(p.x) / 8.2, UP = (p: any) => p.y / 5, ROUND = (p: any) => Math.atan2(p.x, p.z) / (2 * Math.PI) + .5, OUT = (p: any) => p.r / 14.5
-/** Only the legs of the pyramid keep the beat, and softly: with the whole stage blinking the movement would not be seen. */
-const legs = (pulse: number, by: number) => 1 - by * (1 - pulse)
 
-// Every look has one movement of its own across the whole stage, so that a new chapter of the song can be seen from far away, in the same colours too.
 const EMBERS = look('Embers', .55, { garland: .35, figure: .3, neon: .3, edge: .5, pole: .6, cloud: 1.2 }, (p, beat) => p.role === 'flower' ? breath(beat, 32, .6, p.spiral * .13) : p.role === 'cloud' ? breath(beat, 64, .6, p.x * .05) : 1, .5)
-const FIREFLIES = look('Fireflies', .55, { garland: 1, figure: .3, neon: .3, edge: .4, pole: .5, cloud: .9, flower: .7 }, (p, beat) => p.role === 'garland' ? .15 + 1.3 * wave(beat / 24 + hash(floor(p.s * 1.5) + p.f * 7)) ** 6 : p.role === 'tree' || p.role === 'flower' ? breath(beat, 32, .4, hash(p.f)) : 1, .5)
 const OPEN_SKY = look('Open sky', .5, { cloud: 2, ornament: 1.6, garland: 1.1, figure: .2, neon: .2, edge: .4, pole: .5, flower: .7 }, (p, beat, { swell }) => p.role === 'garland' ? .3 + .9 * breath(beat, 32, 0, p.x * .04) ** 2 : p.role === 'cloud' ? (.6 + .6 * swell) * breath(beat, 32, .5, p.x * .04) : 1, .8, { pattern: 'Liquid sky', beams: 14, spread: 100, tilt: -2, rate: .1, bright: 1.1 })
-const DEEP_WATER = look('Deep water', .55, { cloud: 1, garland: .7, flower: 1.4, tree: 1.4, figure: .3, neon: .3, edge: .5, pole: .5 }, (p, beat) => p.role === 'flower' || p.role === 'tree' ? .3 + band(beat, 32, .8 * UP(p), .22) : p.role === 'garland' || p.role === 'cloud' ? breath(beat, 32, .4, .5 + ROUND(p)) : 1, .9, { pattern: 'Tunnel', beams: 14, spread: 60, tilt: 2, rate: .08, bright: .9 })
-// Groove: one slow movement, the rest glows
-const LANTERNS = look('Lanterns', .9, { garland: .6, figure: .5, neon: .5, flower: 1.35, cloud: .8 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .3) : p.role === 'flower' ? .3 + 1.2 * band(beat, 16, p.ang / (2 * Math.PI), .22) : .8, .65, { pattern: 'Fan', beams: 5, spread: 55, tilt: -4, rate: .08, bright: .35 }) // the flowers turn
-const TIDE = look('Slow tide', .95, { garland: .9, figure: .9, neon: .8, flower: 1.1, cloud: 1.1 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .3) : p.role === 'under' ? 1 : .12 + 1.4 * band(beat, 16, ACROSS(p) * .7, .2), .7, { pattern: 'Wave', beams: 7, spread: 70, tilt: -4, rate: .07, bright: .35 }) // from the left to the right
-const SAP = look('Sap rises', .95, { garland: .8, figure: .8, neon: .7, tree: 2.4, edge: 1.2 }, (p, beat, { pulse }) => p.role === 'under' || p.role === 'uplight' ? 1 : p.role === 'pole' ? .3 + band(beat, 8, .5 * (1 - p.u), .18) * legs(pulse, .2) : .28 + 1.35 * band(beat, 8, .1 + .75 * UP(p), .22), .65, { pattern: 'Fan', beams: 4, spread: 40, tilt: 2, rate: .06, bright: .35 }) // from the ground up into the roof
-const CAROUSEL = look('Carousel', .95, { garland: 1.1, figure: .8, neon: .7, flower: 1.1, cloud: 1.2 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .3) : p.role === 'under' ? 1 : .12 + 1.4 * band(beat, 16, ROUND(p) * 2, .2), .7, { pattern: 'Fan', beams: 6, spread: 60, tilt: -4, rate: .07, bright: .35 }) // two lights opposite each other walk round the whole stage
-// Lift: two things move, or one of them moves through everything
-const STAR_RISES = look('The star rises', 1.15, { flower: 1.15, figure: .8 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .4) : p.role === 'garland' ? .2 + 1.9 * comet(fract(beat / 16 + (p.data.second ? .5 : 0)) * STAR - p.s % STAR, 10) : p.role === 'flower' ? .3 + .9 * band(beat, 16, p.ang / (2 * Math.PI), .22) : 1, .8, { pattern: 'Fan', beams: 11, spread: 90, tilt: -4, rate: .15, bright: .6, pulse: .15 })
-const TRIANGLES = look('Triangles', 1.15, { garland: .7, flower: .9, figure: 1.7, edge: 1.3 }, (p, beat, { pulse }) => { if (p.role === 'pole') return legs(pulse, .4); if (p.role === 'edge') return .2 + 1.3 * band(beat, 8, p.u, .18); if (p.role !== 'figure') return .7; const at = beat % 16; return .08 + 1.2 * smooth(p.nest, p.nest + 1, at) * (1 - smooth(11 + p.nest, 12 + p.nest, at)) } /* one after the other they light up, stay, and go in the same order */, .8, { pattern: 'Scissors', beams: 9, spread: 80, tilt: -4, rate: .1, bright: .6, pulse: .15 })
-const WINGS = look('Wings', 1.2, { garland: 1.1, figure: 1.2, flower: 1.15 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .4) : p.role === 'under' ? 1 : .15 + 1.4 * band(beat, 8, ASIDE(p) * .8, .19), .8, { pattern: 'Wave', beams: 13, spread: 95, tilt: -4, rate: .12, bright: .6, pulse: .15 }) // from the middle to both sides
-const RAIN = look('Rain of light', 1.15, { garland: 1.1, tree: 2.6, figure: .9, cloud: 1.4 }, (p, beat, { pulse }) => p.role === 'pole' ? .4 + .8 * band(beat, 8, p.u, .2) * legs(pulse, .2) : p.role === 'garland' ? .15 + 1.6 * band(beat, 16, 1 - fract(p.s / 12), .13) : p.role === 'tree' || p.role === 'flower' || p.role === 'figure' ? .15 + 1.4 * band(beat, 8, .8 * (1 - UP(p)) + hash(p.zone === 'left' ? 1 : p.spiral + 2) * .3, .18) : 1, .8, { pattern: 'Cross', beams: 10, spread: 85, tilt: -6, rate: .1, bright: .6, pulse: .15 }) // it falls from the roof
-// Peak: the whole stage moves as one
-const FULL_STAGE = look('Full stage', 1.75, { flower: 1.05, tree: 1.6 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .4) : .3 + 1.1 * band(beat, 8, OUT(p) * 1.2, .22), 1.1, { pattern: 'Cone', beams: 20, spread: 85, tilt: -4, rate: .2, turn: 6, bright: 1, pulse: .2 }) // rings from the sign outwards
-const GREAT_STAR = look('Great star', 1.7, { garland: 1.35, cloud: 1.1, tree: 1.4 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .4) : p.role === 'garland' ? .1 + 2 * band(beat, 8, p.s / STAR * 2, .16) : p.role === 'flower' ? .2 + 1.2 * band(beat, 8, p.ang / (2 * Math.PI) + p.rad * .3, .2) : p.role === 'under' ? 1 : .6, 1.05, { pattern: 'Scissors', beams: 18, spread: 105, tilt: -4, rate: .16, bright: 1, pulse: .2 }) // light runs along the star and round the flowers, and the rest steps back
-const CROSSING = look('Crossing', 1.75, { garland: 1.2, figure: 1.2, tree: 1.5 }, (p, beat, { pulse }) => p.role === 'pole' ? legs(pulse, .4) : p.role === 'under' ? 1 : .3 + .9 * band(beat, 8, ACROSS(p), .14) + .9 * band(beat, 8, 1 - ACROSS(p), .14), 1.1, { pattern: 'Cross', beams: 18, spread: 100, tilt: -4, rate: .18, bright: 1, pulse: .2 }) // two lights go through each other
+const LANTERNS = look('Lanterns', .85, { garland: .6, figure: .5, neon: .5, flower: 1.3, cloud: .8 }, (p, beat, { pulse }) => p.role === 'pole' ? .6 + .5 * pulse : p.role === 'flower' ? breath(beat, 16, .55, -p.ang) : 1, .8, { pattern: 'Fan', beams: 5, spread: 55, tilt: -4, rate: .08, bright: .35 })
+const TIDE = look('Slow tide', .9, { garland: .5, figure: .8, neon: .8, flower: 1.2, cloud: 1.1 }, (p, beat, { pulse }) => p.role === 'pole' ? .6 + .5 * pulse : p.role === 'flower' || p.role === 'cloud' || p.role === 'figure' ? breath(beat, 32, .45, p.x * .06) : 1, .9, { pattern: 'Wave', beams: 7, spread: 70, tilt: -4, rate: .07, bright: .35 })
+const STAR_RISES = look('The star rises', 1.15, { flower: 1.15, figure: .8 }, (p, beat, { pulse }) => p.role === 'pole' ? .5 + .75 * pulse : p.role === 'garland' ? .55 + 1.2 * comet(fract(beat / 32 + (p.data.second ? .5 : 0)) * STAR - p.s % STAR, 9) : p.role === 'flower' ? breath(beat, 16, .7, -p.ang) : 1, 1, { pattern: 'Fan', beams: 11, spread: 90, tilt: -4, rate: .15, bright: .6, pulse: .3 })
+const TRIANGLES = look('Triangles', 1.15, { garland: .9, flower: 1.1, figure: 1.5 }, (p, beat, { pulse }) => { if (p.role === 'pole') return .5 + .75 * pulse; if (p.role !== 'figure') return 1; const at = beat % 16; return .3 + .9 * smooth(p.nest, p.nest + 1, at) * (1 - smooth(11 + p.nest, 12 + p.nest, at)) } /* one after the other they light up, stay, and go in the same order */, 1, { pattern: 'Wave', beams: 13, spread: 95, tilt: -4, rate: .12, bright: .6, pulse: .3 })
+const FULL_STAGE = look('Full stage', 1.7, { flower: 1.05, tree: 1.6 }, (p, beat, { pulse }) => p.role === 'pole' || p.role === 'garland' || p.role === 'figure' || p.role === 'under' ? .5 + .6 * pulse : p.role === 'flower' ? breath(beat, 8, .7, -p.ang) : 1, 1.3, { pattern: 'Cone', beams: 20, spread: 85, tilt: -4, rate: .2, turn: 6, bright: 1, pulse: .4 })
+const GREAT_STAR = look('Great star', 1.65, { garland: 1.35, cloud: 1.1, tree: 1.4 }, (p, beat, { pulse }) => p.role === 'garland' ? .5 + .7 * breath(beat, 8, 0, p.r * .06) : p.role === 'pole' || p.role === 'under' || p.role === 'figure' ? .5 + .6 * pulse : p.role === 'flower' ? breath(beat, 8, .7, p.rad * .5) : 1, 1.2, { pattern: 'Scissors', beams: 18, spread: 105, tilt: -4, rate: .16, bright: 1, pulse: .4 })
 const FIRST_LIGHT: LiveLook = { ...look('First light', .9, { garland: .7, cloud: 1.6 }, (p, beat) => breath(beat, 64, .5, p.z * .035), .7), colours: [[.5, .24, .9], [1, .42, .3], GOLD] }
 
 const add = (o: number[], main: number, second: number, light: number) => { o[0] += main; o[1] += second; o[2] += light }
 const STEADY: Record<string, number> = { under: .7, uplight: .8, umbrella: .8, fill: .7, tree: .22, edge: .22 }
 const live: LivePlan = {
   levels: [
-    { name: 'Rest', about: 'Arriving, talking, the end of a song. No beat in the light, no laser', looks: [EMBERS, FIREFLIES] },
-    { name: 'Groove', about: 'People dance. The legs of the pyramid keep the beat, the rest drifts', looks: [LANTERNS, TIDE, SAP, CAROUSEL] },
-    { name: 'Lift', about: 'More light. The star or the triangles join in, or light goes through the whole stage', looks: [STAR_RISES, WINGS, TRIANGLES, RAIN] },
-    { name: 'Peak', about: 'The whole stage moves as one, for a few minutes', looks: [FULL_STAGE, GREAT_STAR, CROSSING] },
+    { name: 'Rest', about: 'Arriving, talking, the end of a song. No beat in the light, no laser', looks: [EMBERS] },
+    { name: 'Groove', about: 'People dance. The legs of the pyramid keep the beat, the rest drifts', looks: [LANTERNS, TIDE] },
+    { name: 'Lift', about: 'More light. The star or the triangles join in, over whole bars', looks: [STAR_RISES, TRIANGLES] },
+    { name: 'Peak', about: 'The whole stage on one beat, for a few minutes', looks: [FULL_STAGE, GREAT_STAR] },
   ],
   moments: [ // the first one also comes with a break in the music
-    { name: 'Break', about: 'The beat is gone: clouds, star and a wide sheet of laser light, slow', look: OPEN_SKY, more: [DEEP_WATER], level: 0 },
+    { name: 'Break', about: 'The beat is gone: clouds, star and a wide sheet of laser light, slow', look: OPEN_SKY, level: 0 },
     { name: 'Sunrise', about: 'First light, soft and warm, with colours of its own', look: FIRST_LIGHT, level: 1 },
   ],
   moods: MOODS,

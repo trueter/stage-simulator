@@ -11,7 +11,7 @@ export interface Chapter { at: number; name: string; mood: number; colours: stri
 /** A colour from 0 to 1 as the page writes it. */
 export const webColour = (c: number[]) => `rgb(${c.map(v => Math.round(v * 255)).join(' ')})`
 export interface DebugNow { live: LiveNow; on: boolean; /** The tempo comes from Ableton Link. */ linked: boolean; /** The song is known beforehand, its beat too. */ known: boolean; heard: Heard | null; /** The chapters so far, the newest at the end, and the name of the colours that they have now. */ story: Chapter[]; /** What comes next in a song that is known beforehand. */ next: { name: string; bars: number; drop: boolean } | null; mood: string; laser: LaserNow | null; zones: { name: string; light: number }[]; lost: number; flashes: number }
-interface Moment { t: number; bass: number; mid: number; high: number; hit: '' | 'on' | 'between'; beat: boolean; level: number; light: number; lost: number; mark: string }
+interface Moment { t: number; bass: number; mid: number; high: number; kick: boolean; beat: boolean; level: number; light: number; lost: number; mark: string }
 
 /** How many frames a second, and every frame of the last seconds, so that a single slow one shows, which a number hides. */
 function speedView() {
@@ -33,12 +33,12 @@ function speedView() {
 
 export function debugView(box: HTMLElement) {
   const canvas = document.createElement('canvas'), list = document.createElement('ol'), g = canvas.getContext('2d')!, speed = speedView(); box.append(speed.canvas, canvas, list); list.setAttribute('aria-label', 'What happened last')
-  let past: Moment[] = [], hit: Moment['hit'] = '', mark = '', lastBeat = -1, brightest = .5
+  let past: Moment[] = [], kick = false, mark = '', lastBeat = -1, brightest = .5
   const word = (text: string, x: number, y: number, colour: string, align: CanvasTextAlign = 'left', bold = false) => { g.font = `${bold ? 700 : 500} 12px "Familjen Grotesk",system-ui,sans-serif`; g.textAlign = align; g.fillStyle = colour; g.fillText(text, x, y) }
   const bar = (x: number, y: number, w: number, h: number, v: number, colour: string) => { g.fillStyle = '#ffeadb1f'; g.fillRect(x, y, w, h); g.fillStyle = colour; g.fillRect(x, y, w * Math.max(0, Math.min(1, v)), h) }
   return {
-    /** Something happened, to be marked in the curves. Hits of the bass come too often for the list. */
-    hit(between: boolean) { hit = between ? 'between' : 'on' },
+    /** Something happened, to be marked in the curves. Kicks come too often for the list. */
+    kick() { kick = true },
     note({ who, what, sign }: Note) {
       const line = document.createElement('li'), time = document.createElement('time'), by = document.createElement('b'); time.textContent = new Date().toTimeString().slice(0, 8); by.textContent = who; by.className = who; line.append(time, by, what); list.prepend(line); while (list.children.length > 7) list.lastChild!.remove(); if (sign) mark = sign
     },
@@ -47,7 +47,7 @@ export function debugView(box: HTMLElement) {
     frame: speed.frame,
     draw(now: number, { live, on, linked, known, heard, story, next, mood, laser, zones, lost, flashes }: DebugNow) {
       const light = zones.reduce((s, z) => s + z.light, 0); brightest = Math.max(light, brightest * .9995, .5); const whole = Math.floor(live.beat)
-      past.push({ t: now, bass: heard?.sound.bass ?? 0, mid: heard?.sound.mid ?? 0, high: heard?.sound.high ?? 0, hit, beat: on && whole !== lastBeat, level: on ? live.level : -1, light: light / brightest, lost, mark }); hit = ''; mark = ''; lastBeat = whole; while (past.length && past[0].t < now - BACK) past.shift()
+      past.push({ t: now, bass: heard?.sound.bass ?? 0, mid: heard?.sound.mid ?? 0, high: heard?.sound.high ?? 0, kick, beat: on && whole !== lastBeat, level: on ? live.level : -1, light: light / brightest, lost, mark }); kick = false; mark = ''; lastBeat = whole; while (past.length && past[0].t < now - BACK) past.shift()
       const room = (box.parentElement?.clientHeight ?? 999) - 224, W = box.clientWidth - 24, H = room < 360 ? 222 : 364 /* a phone has no room for what comes last */, sharp = devicePixelRatio; list.hidden = room < H + 60; speed.draw(now, W); if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); canvas.style.height = `${H}px` } g.setTransform(sharp, 0, 0, sharp, 0, 0); g.clearRect(0, 0, W, H)
       const half = Math.floor(W * .5) - 8, right = half + 16, rest = W - right
 
@@ -66,8 +66,8 @@ export function debugView(box: HTMLElement) {
       const x = (t: number) => W - (now - t) / BACK * W, rows = [['bass', 98, 30], ['mid', 131, 22], ['high', 156, 18]] as const
       for (const m of past) if (m.beat) { g.fillStyle = '#ffeadb40'; g.fillRect(x(m.t), 92, 1, 128) }
       const curve = (from: number, height: number, colour: string, of: (m: Moment) => number) => { if (past.length < 2) return; g.fillStyle = colour; g.beginPath(); g.moveTo(x(past[0].t), from + height); for (const m of past) g.lineTo(x(m.t), from + height - of(m) * height); g.lineTo(x(past[past.length - 1].t), from + height); g.fill() }
-      for (const [k, from, height] of rows) { curve(from, height, `${COLOURS[k]}b0`, m => m[k]); word({ bass: 'Bass, bright marks on the beat', mid: 'Middle', high: 'Treble' }[k], 2, from + 10, COLOURS.ink) }
-      for (const m of past) { if (m.hit) { const on = m.hit === 'on'; g.fillStyle = on ? COLOURS.ink : '#ffeadb66'; g.fillRect(x(m.t) - 1, on ? 92 : 94, 3, on ? 5 : 3) } if (m.mark && x(m.t) > 178) word(m.mark, Math.min(W - 24, x(m.t)), 108, COLOURS.ink, 'left', true) }
+      for (const [k, from, height] of rows) { curve(from, height, `${COLOURS[k]}b0`, m => m[k]); word({ bass: 'Bass', mid: 'Middle', high: 'Treble' }[k], 2, from + 10, COLOURS.ink) }
+      for (const m of past) { if (m.kick) { g.fillStyle = COLOURS.ink; g.fillRect(x(m.t) - 1, 92, 3, 5) } if (m.mark) word(m.mark, Math.min(W - 24, x(m.t)), 108, COLOURS.ink, 'left', true) }
       curve(178, 38, `${COLOURS.light}b0`, m => m.light); word('Light on the stage', 2, 188, COLOURS.ink); g.fillStyle = COLOURS.held; for (const m of past) if (m.lost > .02) g.fillRect(x(m.t), 178, 2, m.lost * 38)
 
       // the chapters of the last minutes, with their colours
