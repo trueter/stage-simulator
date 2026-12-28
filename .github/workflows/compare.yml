@@ -1,0 +1,67 @@
+# What a pull request changes in the lights and in the picture: plays and draws the stages with and without it, and compares.
+# It never fails because something looks different, since that is often the point. It fails if the stages can't be played or drawn, or if a picture is not the same twice.
+name: Before and after
+on:
+  pull_request:
+    # What the lights and the page are made of. The Unreal app can't be built here
+    paths: ['packages/**', 'events/afrikaburn-2027/**', 'events/prayer-grove/**', 'tools/replay/**', 'tools/shell/**', 'vite.config.ts', 'pnpm-lock.yaml', '.github/workflows/compare.yml', '!**.md']
+
+# Pull requests of strangers run here too, so this may only read, and gets no secrets
+permissions:
+  contents: read
+
+concurrency:
+  group: compare-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Lights and pictures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Both versions run on this one machine, because another one may round differently. So no pictures have to be kept in the repo
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the pull request merged into main, and main itself
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - name: Get main as well
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/main" HEAD^1
+          mise trust "$RUNNER_TEMP/main"
+          pnpm install --frozen-lockfile
+          (cd "$RUNNER_TEMP/main" && pnpm install --frozen-lockfile)
+      - name: Play and draw this version
+        run: &replay |
+          for stage in "afrikaburn-2027 why-not" "prayer-grove prayer-tree"; do
+            pnpm replay numbers $stage --out "$OUT"
+            pnpm replay pictures $stage --out "$OUT"
+          done
+        env:
+          OUT: ${{ runner.temp }}/after
+      - name: Is this in main already?
+        id: main
+        run: test ! -f "$RUNNER_TEMP/main/tools/replay/replay.ts" || echo "can=yes" >> "$GITHUB_OUTPUT"
+      - name: Play and draw main
+        if: steps.main.outputs.can
+        working-directory: ${{ runner.temp }}/main
+        run: *replay
+        env:
+          OUT: ${{ runner.temp }}/before
+      - name: Compare
+        if: steps.main.outputs.can
+        run: |
+          pnpm replay compare "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" --out "$RUNNER_TEMP/report"
+          cat "$RUNNER_TEMP/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Say that there is nothing to compare with
+        if: ${{ !steps.main.outputs.can }}
+        run: echo "Main has no \`pnpm replay\` yet, so there is nothing to compare with. All pictures of this version are in the file below." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: before-and-after
+          path: |
+            ${{ runner.temp }}/report
+            ${{ !steps.main.outputs.can && format('{0}/after', runner.temp) || '' }}
+          retention-days: 14
+          if-no-files-found: ignore

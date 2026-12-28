@@ -16,6 +16,7 @@
     "fake-madmapper": "node tools/bridge/fake-madmapper.ts",
     "new": "node tools/new/new.ts",
     "poster": "node tools/poster/poster.ts",
+    "replay": "node tools/replay/replay.ts",
     "rekordbox": "node tools/rekordbox/rekordbox.ts",
     "typecheck": "tsc",
     "lint": "oxlint .",
