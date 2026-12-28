@@ -10,3 +10,5 @@ Config/DefaultEngine.ini
 Build/Mac/FileOpenOrder/
 Build/Windows/FileOpenOrder/
 Build/Mac/*.PackageVersionCounter
+# Unreal writes them while it packages
+Build/Mac/Resources/Sandbox.*.entitlements
