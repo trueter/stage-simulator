@@ -67,6 +67,12 @@ test('a question can be taken back', { timeout: 40_000 }, async t => {
   assert.ok(log().includes('cancel')); const asked = log().length; await new Promise(done => { setTimeout(done, 1500) }); assert.equal(log().length, asked)
 })
 
+test('a question that is written once more just while it is taken back stays taken back', { timeout: 40_000 }, async t => {
+  const { env, log, folder } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 })
+  const file = path.join(folder, 'restarting.json'), mine = fs.readFileSync(file, 'utf8'); await ask({ cancel: true }); fs.writeFileSync(file, mine) // as the process that asks does when it looked just before
+  await new Promise(done => { setTimeout(done, 2500) }); const asked = log().length; await new Promise(done => { setTimeout(done, 2500) }); assert.equal(log().length, asked); assert.deepEqual(fs.readdirSync(folder).filter(name => name.startsWith('restarting')), [])
+})
+
 test('an app that the person closes meanwhile stays closed', { timeout: 40_000 }, async t => {
   const { env, app, log } = await fakeApp(t, ['waits']), ask = agent(t, env); await ask({ name: 'Tester', why: 'A new build', longest: 1500 })
   while (log().filter(line => line.startsWith('ask')).length < 2) await new Promise(done => { setTimeout(done, 100) }) // on a busy computer the process that asks starts slowly. Its second question shows that it has the answer to the first, and so knows the app
