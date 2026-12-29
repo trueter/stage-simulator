@@ -1,5 +1,6 @@
 #include "DemoScript.h"
 
+#include <cstdlib>
 #include <cstring>
 #include <type_traits>
 
@@ -236,5 +237,30 @@ namespace Stage
 		if (Sound) std::memcpy(Lot, Sound, offsetof(SoundLot, Samples) + size_t(Sound->Count) * sizeof(float));
 		else std::memset(Lot, 0, offsetof(SoundLot, Samples));
 		return Own->Draw(Choice, Seconds);
+	}
+
+	static std::string Base64(const std::string& From)
+	{
+		static constexpr char Letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+		std::string Out;
+		Out.reserve(From.size() * 4 / 3 + 4);
+		uint32_t Held = 0;
+		int Bits = 0;
+		for (const char C : From)
+		{
+			Held = (Held << 8 | uint8_t(C)) & 0xffff;
+			for (Bits += 8; Bits >= 6;) Out += Letters[Held >> (Bits -= 6) & 63];
+		}
+		if (Bits > 0) Out += Letters[Held << (6 - Bits) & 63];
+		return Out;
+	}
+
+	int DemoScript::Know(int Number, const std::string& Dat, const std::string& Ext)
+	{
+		if (Names.empty() || !Problem.empty()) return 0;
+		const auto Out = Own->Run("demos.know(" + std::to_string(Number) + ",'" + Base64(Dat) + "','" + Base64(Ext) + "')");
+		const int Chapters = Out ? std::atoi(Own->Text(Out).c_str()) : 0;
+		Problem.clear(); // a song that cannot be read is no reason to stop the lights
+		return Chapters;
 	}
 }
