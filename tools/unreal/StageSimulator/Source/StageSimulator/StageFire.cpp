@@ -108,6 +108,7 @@ FString AStageFire::Begin(AStageSky* InSky)
 		const float* N = &Symbols[I * 5];
 		Stock.Symbol[I] = FVector4f(N[0], N[1], N[2], N[3]);
 		Stock.Tall[I] = N[4];
+		Marks[I] = Stock.Symbol[I];
 	}
 	Stock.Shapes = FVector4f(About[0], About[1], About[2], About[3]);
 	Stock.Place = FVector3f(At[0], 0, At[1]);
@@ -152,6 +153,20 @@ void AStageFire::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Pass.Reset();
 	Super::EndPlay(Reason);
+}
+
+TStaticArray<FFireInSea, 4> AStageFire::InSea() const
+{
+	static_assert(FFireStock::Symbols == 4 && FFireNow::Lines <= 4);
+	TStaticArray<FFireInSea, 4> Out;
+	if (!IsThere()) return Out;
+	const bool bWords = Said.bRoom && (Said.Lines[0].Wide > 0 || Said.Lines[1].Wide > 0);
+	for (int32 I = 0; I < 4; I++)
+	{
+		if (!bWords) Out[I] = {Marks[I], 1, bSymbols ? .45f * FMath::Clamp(Lit < 1 ? Lit : 2 - Lit, 0.f, 1.f) : 0.f}; // thin lines, with much sky between them
+		else if (I < FFireNow::Lines && Said.Lines[I].Wide > 0) Out[I] = {Said.Lines[I].At, Said.Lines[I].Wide, FMath::Clamp(Said.Lines[I].Sung / 1.5f, 0.f, 1.f) * FMath::Clamp(1 - Said.Lines[I].Gone, 0.f, 1.f)};
+	}
+	return Out;
 }
 
 void AStageFire::Tick(float Seconds)

@@ -23,10 +23,12 @@ float3 SeaWaves(Texture2D Noise, SamplerState NoiseSampler, float2 At, float Sec
 	const float X = (Texture2DSample(Noise, NoiseSampler, Swell).r - .5f) * .3f + (Texture2DSample(Noise, NoiseSampler, Wave).r - .5f) * .34f + (Texture2DSample(Noise, NoiseSampler, Ripple).r - .5f) * .26f;
 	const float Z = (Texture2DSample(Noise, NoiseSampler, Swell + .37f).r - .5f) * .3f + (Texture2DSample(Noise, NoiseSampler, Wave + .53f).r - .5f) * .34f + (Texture2DSample(Noise, NoiseSampler, Ripple + .71f).r - .5f) * .26f;
 	const float High = .85f / (1 + Away * .012f);
-	return normalize(float3(X * High, 1, Z * High));
+	const float2 Fine = At * 1.17f + float2(Seconds * -.05f, Seconds * .06f); // breaks the light of lamps into glitter
+	const float Close = .3f / (1 + Away * .035f);
+	return normalize(float3(X * High + (Texture2DSample(Noise, NoiseSampler, Fine).r - .5f) * Close, 1, Z * High + (Texture2DSample(Noise, NoiseSampler, Fine + .29f).r - .5f) * Close));
 }
 
-/** The colour of the plain, without what it mirrors. Grain: the painted sand. Land: from SeaLand. The fourth number says how much of this spot is water. */
+/** The colour of the plain, without what it mirrors. Grain: the painted sand. Land: from SeaLand. The fourth number says how much of this spot is water that mirrors: 0 on the beach, and little in the foam. */
 float4 SeaPaint(Texture2D Noise, SamplerState NoiseSampler, float3 Grain, float Land, float2 At, float Seconds, float Away)
 {
 	const float N1 = Texture2DSample(Noise, NoiseSampler, At * .043f).r, N2 = Texture2DSample(Noise, NoiseSampler, At * .37f + float2(Seconds * .012f, Seconds * .009f)).r, N3 = Texture2DSample(Noise, NoiseSampler, At * .93f - float2(Seconds * .017f, Seconds * .006f)).r;
@@ -41,7 +43,7 @@ float4 SeaPaint(Texture2D Noise, SamplerState NoiseSampler, float3 Grain, float 
 	const float Rolls = Edge + 4.2f + 1.6f * sin(Seconds * .32f + N1 * 9); // a low wave that breaks further out
 	const float Foam = saturate(exp(Edge * 1.5f) * (.35f + .9f * Lace) + exp(Rolls * Rolls * -2.4f) * Lace * .75f);
 	Sea = lerp(Sea, float3(.8f, .84f, .84f), Foam * Water);
-	return float4(lerp(Beach, Sea, Water), Water);
+	return float4(lerp(Beach, Sea, Water), Water * (1 - .85f * Foam));
 }
 
 /** How much of what is above the water it mirrors. Way: from the eye to the spot. */
@@ -68,5 +70,17 @@ float3 SeaGlint(float3 At, float3 Way, float3 Lamp, float3 Light)
 {
 	const float3 To = Lamp - At;
 	const float Far2 = dot(To, To), Meets = max(dot(To, Way) / sqrt(Far2 + .01f), 0.f);
-	return Light * ((pow(Meets, 60.f) * .07f + pow(Meets, 700.f) * .4f) * 14 / (14 + sqrt(Far2)));
+	return Light * ((pow(Meets, 60.f) * .05f + pow(Meets, 700.f) * .4f) * 14 / (14 + sqrt(Far2)));
+}
+
+/** What burns in the sky, in the water: a symbol, or a line of words. Way: from SeaBounce. Its: the way to its middle, and half its height one metre away. Wide: how many half heights it reaches to the side. Burns: how bright it is. The waves blur it, so a bright field will do for the letters. */
+float3 SeaFire(float3 Way, float4 Its, float Wide, float Burns)
+{
+	const float Ahead = dot(Way, Its.xyz);
+	if (Burns <= 0 || Ahead <= .05f) return float3(0, 0, 0);
+	const float3 Aside = normalize(cross(Its.xyz, float3(0, 1, 0))), Up = cross(Aside, Its.xyz);
+	const float2 P = float2(dot(Way, Aside), dot(Way, Up)) / (Ahead * Its.w);
+	const float X = max(abs(P.x) - Wide * .85f, 0.f), Y = max(abs(P.y) - .15f, 0.f), Off = X * X + Y * Y;
+	const float Gaps = .62f + .38f * sin(P.x * 7.3f) * sin(P.x * 3.1f + 1); // between letters it is darker
+	return (float3(1.5f, .6f, .13f) * (exp(Off * -4.5f) * Gaps) + float3(.14f, .034f, .005f) * exp(Off * -.45f)) * Burns;
 }
