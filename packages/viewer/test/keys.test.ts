@@ -7,6 +7,10 @@ const press = (key: string, code = '', held: Partial<Record<'shiftKey' | 'ctrlKe
 test('H opens the help, also as a capital', () => {
   assert.deepEqual(actionOf(press('h'), false), { do: 'help' }); assert.deepEqual(actionOf(press('H', 'KeyH', { shiftKey: true }), false), { do: 'help' })
 })
+test('Z hides everything but the picture, also while somebody plays', () => {
+  for (const playing of [false, true]) assert.deepEqual(actionOf(press('z', 'KeyZ'), playing), { do: 'bare' })
+  assert.equal(actionOf(press('z', 'KeyZ', { metaKey: true }), false), null)
+})
 test('digits are views, also on a keyboard that needs Shift for them', () => {
   assert.deepEqual(actionOf(press('1', 'Digit1'), false), { do: 'view', n: 0 }); assert.deepEqual(actionOf(press('ç', 'Digit9'), false), { do: 'view', n: 8 }); assert.deepEqual(actionOf(press('0', 'Numpad0'), false), { do: 'home' })
 })

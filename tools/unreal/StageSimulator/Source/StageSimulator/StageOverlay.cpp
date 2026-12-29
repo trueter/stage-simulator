@@ -135,7 +135,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		+ SOverlay::Slot()
 		[
 			SNew(SStageMarks, Data->Marker, InCamera, InSky).Clear_Lambda([this] { return Clear; })
-			.Light_Lambda([this]() -> const TArray<FVector>* { const int32 Its = Show.IsValid() ? Show->Check().Light() : -1; return Data->Along.IsValidIndex(Its) ? &Data->Along[Its] : nullptr; })
+			.Light_Lambda([this]() -> const TArray<FVector>* { const int32 Its = Show.IsValid() && !bBare ? Show->Check().Light() : -1; return Data->Along.IsValidIndex(Its) ? &Data->Along[Its] : nullptr; })
 			.Runs_Lambda([this] { return Show.IsValid() && Show->Check().IsOn() && Show->Check().IsChasing(); }).Lift_Lambda(Lift)
 		]
 		+ SOverlay::Slot()
@@ -147,7 +147,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).Visibility_Lambda([this] { return bPaused && Still && !bHelp ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).Visibility_Lambda([this] { return bPaused && Still && !bHelp && !bBare ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(18, true)).Text(LOCTEXT("Paused", "Scene paused to save resources"))]
@@ -245,7 +245,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		Its.Runner = Show.IsValid() ? int32(Show->Runs().Now()) : 0;
 		return Its;
 	};
-	Guide->Covered = [this] { return bHelp || bPaused || bOpens || Flies() || Cover > 0 || (Guide->Now() != 2 && Show.IsValid() && Show->IsFromOutside()); }; // light data: somebody is at work
+	Guide->Covered = [this] { return bBare || bHelp || bPaused || bOpens || Flies() || Cover > 0 || (Guide->Now() != 2 && Show.IsValid() && Show->IsFromOutside()); }; // light data: somebody is at work
 	Guide->Prepare = [this](int32 Step)
 	{
 		if (Step == 2) ShowTab(Stage::Tab::Lights);
@@ -424,6 +424,7 @@ void SStageOverlay::Open(bool& bBar)
 void SStageOverlay::SetMode(Stage::Mode To)
 {
 	FStageUi::CloseList();
+	SetBare(false);
 	Awake();
 	if (To == Stage::Mode::Planning) // this overlay is not there meanwhile
 	{
@@ -449,6 +450,14 @@ void SStageOverlay::ShowTab(Stage::Tab To)
 	bHelp = false; // it would lie over the panel
 	Content->ScrollToStart();
 	Awake();
+}
+
+void SStageOverlay::SetBare(bool bIt)
+{
+	if (bIt == bBare) return;
+	bBare = bIt;
+	if (bBare) bHelp = false;
+	else Awake();
 }
 
 void SStageOverlay::PauseCheck()
@@ -948,6 +957,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("LogKeys", "Control and G"), LOCTEXT("LogWhat", "Start or end a log of slow frames")},
 		{LOCTEXT("ControlKeys", "Control and K"), LOCTEXT("ControlWhat", "Let agents on this computer control the app, or stop that")},
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
+		{LOCTEXT("BareKey", "Z"), LOCTEXT("BareWhat", "Hide everything but the picture. Z or Escape brings it back")},
 		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
 	};
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel); // as wide as its longest words, whatever the size of the window makes of the letters
@@ -976,10 +986,12 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Idle = bHelp || (Guide->IsOn() && !Guide->Covered()) ? 0 : Idle + Seconds;
 	WatchOpening();
 	Uncover(Seconds);
-	Clear = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
+	const float Rested = float(FMath::Clamp(HideAfter + .5 - Idle, 0., .5) * 2);
+	Clear = bBare ? 0.f : Rested;
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
 	NewsBox->SetRenderOpacity(Clear);
+	Notes->SetVisibility(bBare ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible);
 	Note->SetRenderOpacity(StateNow.bWaits ? 1 : Clear); // stays while something is missing
 	if (const bool bNone = Clear <= 0; bNone != bGone)
 	{
@@ -993,6 +1005,11 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 		}
 		Corner->SetVisibility(bGone ? EVisibility::HitTestInvisible : CornerWas); // nobody can press what does not show, and it does not turn the pointer into a hand
 		Bar->SetVisibility(bGone ? EVisibility::HitTestInvisible : BarWas);
+		AskPointer = 3;
+	}
+	if (const bool bNone = Rested <= 0; bNone != bRests)
+	{
+		bRests = bNone;
 		AskPointer = 3;
 	}
 	if (AskPointer > 0) // Slate itself asks for the pointer only when the mouse moves. Not at once, because during a tick it does not know what lies under it
@@ -1099,6 +1116,7 @@ void SStageOverlay::ToggleLog()
 // ---- Mouse and trackpad ----
 bool SStageOverlay::IsOnPanel(const FVector2D& Screen) const
 {
+	if (bBare) return false;
 	if (Guide->IsOnCard(Screen)) return true;
 	for (const TSharedPtr<SWidget>& Column : {Notes, Corner, Low})
 	{
@@ -1116,7 +1134,7 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 	const bool bListed = FStageUi::CloseList();
 	Touched = FVector2D(Event.GetScreenSpacePosition());
 	if (Guide->IsOnCard(Touched)) return FReply::Handled().SetUserFocus(AsShared()); // the stage behind the card stays still
-	bTaps = !bListed && !bHelp && !bPaused && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
+	bTaps = !bListed && !bHelp && !bPaused && !bBare && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
 	bHelp = false;
 	Expected = FKey();
 	Dragging = Event.GetEffectingButton();
@@ -1202,7 +1220,7 @@ FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEv
 FCursorReply SStageOverlay::OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const
 {
 	if (Dragging.IsValid()) return FCursorReply::Cursor(EMouseCursor::GrabHandClosed);
-	return FCursorReply::Cursor(bGone ? EMouseCursor::None : EMouseCursor::Default);
+	return FCursorReply::Cursor(bRests ? EMouseCursor::None : EMouseCursor::Default);
 }
 
 // ---- Keys ----
@@ -1322,11 +1340,17 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		if (Key == EKeys::I) Show->Press(Stage::Press::Drop);
 		if (Key == EKeys::X && Show->Runs().Now() == Stage::Runner::Autopilot && DevHint.Allows()) Show->bDebugs = !Show->bDebugs;
 	}
-	if (Key == EKeys::H) bHelp = !bHelp;
+	if (Key == EKeys::H)
+	{
+		SetBare(false);
+		bHelp = !bHelp;
+	}
+	if (Key == EKeys::Z) SetBare(!bBare);
 	if (Key == EKeys::Escape)
 	{
 		const UGameUserSettings* Settings = GEngine->GetGameUserSettings();
-		if (bHelp) bHelp = false;
+		if (bBare) SetBare(false);
+		else if (bHelp) bHelp = false;
 		else if (Guide->IsOn() && !Guide->Covered()) Guide->End();
 		else if (Settings && Settings->GetFullscreenMode() != EWindowMode::Windowed) ToggleFullScreen();
 		else SetMode(Stage::Mode::Stage);
