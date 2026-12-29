@@ -229,8 +229,10 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   }
   /** Dresses the lights and whoever is about. The laser keeps a colour that somebody has picked. */
   let dyed = laserDefaults().color
+  /** Brings the boxes under Show and hide up to date. */
+  let tick = () => {}
   function wear(name: string) {
-    theme = themes.find(t => t.name === name); if (!theme) return; if (theme !== themes[0]) endJokes(); funUi(); scene.wear(theme)
+    theme = themes.find(t => t.name === name); if (!theme) return; if (theme !== themes[0]) endJokes(); funUi(); scene.wear(theme); tick()
     live?.wear(theme); const dye = theme.laser ?? laserDefaults().color; if (LASER.color === dyed) LASER.color = dye; dyed = dye; laserUi(); shelves.programs.stale(); shelves.views.stale(); for (const x of extras) x.theme?.(name)
   }
   btns('times', sky.moments, h => { play(false); glide(+h) })
@@ -275,11 +277,11 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     const hide = (n: string, on: boolean) => { prefs.hide(n, on); const extra = showExtra.get(n); if (extra) extra(!on); else scene.hide(n, on) }
     const check = (text: string, parts: string[]) => {
       const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; l.append(i, text)
-      marks.push(() => { const gone = parts.filter(isHidden).length; i.checked = !gone; i.indeterminate = gone > 0 && gone < parts.length }); i.onchange = () => { const { checked } = i; for (const n of parts) hide(n, !checked); mark() }; return l
+      marks.push(() => { const gone = parts.filter(isHidden).length; i.checked = !gone; i.indeterminate = gone > 0 && gone < parts.length; i.disabled = parts.every(n => scene.gone.has(n)) /* the theme does without them */ }); i.onchange = () => { const { checked } = i; for (const n of parts) hide(n, !checked); mark() }; return l
     }
     $('groups').replaceChildren(...[...partGroups(scene.stage), ...extraGroups].map(({ name, parts }) => {
       const box = document.createElement('div'), list = document.createElement('div'); list.className = 'checks'; list.append(...parts.map(n => check(n, [n]))); if (name) { box.role = 'group'; box.ariaLabel = name; box.append(check(name, parts)) } box.append(list); return box
-    })); mark()
+    })); mark(); tick = mark
   }
   $('eye').onclick = () => { const on = $('hidebar').hidden; $('hidebar').hidden = !on; $('eye').setAttribute('aria-pressed', String(on)) }; roomy.addEventListener('change', groups)
   function sizeInputs() { $('sizes').replaceChildren(...def.sizes.map(([k, name, , min, max, step, src]) => { const l = document.createElement('label'), s = document.createElement('span'), m = document.createElement('small'), i = document.createElement('input'); s.textContent = name; m.textContent = src; s.append(m); Object.assign(i, { type: 'number', id: 'size-' + k, min, max, step, value: sizes[k], inputMode: 'decimal' }); i.onchange = () => { const v = i.valueAsNumber; sizes[k] = Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : original[k]; i.value = String(sizes[k]); rebuild() }; l.append(s, i); return l })) }

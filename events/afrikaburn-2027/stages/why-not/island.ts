@@ -1,5 +1,5 @@
 // Where Why Not stands in the themes Thai and Japanese: a small island in a warm sea, with rocks like those of Phang Nga on the horizon, and one with cherry trees in a bay below Mount Fuji. All of it is made up. The site of the festival is in site/site.ts.
-import type { Island, Point2, Point3, Range } from '@stage/core'
+import type { Crafts, Island, Point2, Point3, Range } from '@stage/core'
 
 const { sin } = Math
 /** Rocks that rise steeply out of the sea and stand close together. Each: its middle on the compass, half its width, its height, all in degrees. */
@@ -15,14 +15,31 @@ const skyline = (): Range[] => [
   rocks(.34, [[222, 1.9, 6.8], [225.6, 1.6, 4.1]]), rocks(.32, [[304, 2.6, 5.4], [308.4, 1.5, 7.6], [311, 1.2, 3.2]]), rocks(.36, [[99, 2.4, 4.6], [103, 1.4, 6.2]]), rocks(.36, [[172, 1.4, 5.2]]),
 ]
 
+/** The same on both sides of the stage. */
+const both = <T,>(f: (side: -1 | 1) => T[]): T[] => [...f(-1), ...f(1)]
+/** Places along an edge of the tent, which hangs in between its corners: from a to b, by way of the pull at c. */
+const edge = (a: Point3, c: Point3, b: Point3, places: number[]): Point3[] => places.map(t => [0, 1, 2].map(i => +(a[i] * (1 - t) ** 2 + 2 * c[i] * t * (1 - t) + b[i] * t * t).toFixed(3)) as Point3)
+/** In place of the umbrellas and clouds: x, z, how wide and how high the tent is there. */
+const LAMPS = [[3.5, 4.4, .42, 3.95], [2.05, 6.1, .5, 4.14], [.75, 6.9, .36, 3.91], [3.9, 2.4, .4, 4.04], [1.75, 2.2, .42, 4.44], [5.4, .3, .38, 4.13], [3.1, .1, .4, 4.41], [4.6, -1.9, .36, 4.06], [2.9, -3.6, .36, 4.32]]
+const CRAFTS: Crafts = {
+  // the deck in front, then where the sofas and the benches are without the theme
+  chairs: [[-1.3, .55, 8.85, .5, 'ikat'], [1.36, .55, 8.57, -.5, 'reed'], ...both<NonNullable<Crafts['chairs']>[number]>(k => [[k * 4.2, .55, 8.6, -k * 1.75, k < 0 ? 'reed' : 'ikat'], [k * 4.2, .55, 9.65, -k * 1.4, k < 0 ? 'ikat' : 'reed'], [k * 6.2, 0, 2.7, -k * .9, k < 0 ? 'ikat' : 'reed']])],
+  baskets: both(k => [{ at: [k * 6.85, -3.15], turned: -k * 1.043, size: [5.2, 1.3], high: 3.55, count: 32 }]), // where the containers are without the theme
+  posts: both(k => [[k * 7.415, 3.97, -.05], [k * 4.43, 3.97, -5.18]]), // they hold the corners of the tent, as the containers do
+  lanterns: [...edge([-2.92, 3.87, 9.25], [0, 3.61, 7.03], [2.92, 3.87, 9.25], [.17, .3, .43, .57, .7, .83]), ...both(k => edge([k * 7.445, 4.02, 0], [k * 3.935, 3.655, 3.515], [k * 2.92, 3.87, 9.25], [.08, .22, .36, .5, .64, .78, .92]))],
+  lamps: both(k => LAMPS.map(([x, z, wide, high]) => [k * x, +(high - .28 - .6 * wide).toFixed(3), z, wide, high] as [number, number, number, number, number])),
+  sky: { count: 280, from: 22, to: 95 },
+  fair: [
+    { kind: 'wheel', at: [13.5, 7.2, -11.5], size: 4.6, turned: -.45 }, { kind: 'flower', at: [-13.8, 5.4, -10.5], size: 3.3, turned: .5 }, { kind: 'fan', at: [-20.5, 0, -1.5], size: 2.8, turned: 1.1 }, { kind: 'fan', at: [21, 0, 1.5], size: 3, turned: -1.25 },
+    { kind: 'row', at: [-19.6, 0, 14.6], size: 3, turned: 1.9 }, { kind: 'row', at: [20.6, 0, 13], size: 3.2, turned: -1.8 }, { kind: 'row', at: [0, 0, -13.5], size: 7, turned: 0 },
+  ],
+  shop: [-18.6, 4.6, 1.25],
+}
+
 export const ISLAND: Island = {
   isles: [[0, 6, 27], [-391, -233, 15]], // the second one is a sandbank under the burning heart, HEART in extras/fire-shapes.ts
   palms: [[-14.5, -3.5, 8.6, 2.7], [-12.4, -6.6, 7.1, 3.6], [-6.5, -9.2, 9.6, 4.4], [5.2, -9.6, 8.2, 5], [12.8, -5.6, 9.2, 5.8], [15, -2.4, 6.9, .2], [-19.5, 9.5, 7.6, 3.2], [19.4, 7, 8.4, -.2], [-15.8, 21, 6.8, 2.2], [17.6, 20.4, 7.4, .7]],
-  crafts: {
-    chairs: [[-1.3, .55, 8.85, .5, 'ikat'], [1.36, .55, 8.57, -.5, 'reed'], [-8.5, 0, 10.7, 1.9, 'reed'], [-7, 0, 11.3, 2.7, 'ikat']],
-    baskets: { at: [-7.7, 10.3], turned: .35, size: [3.1, 2.1], high: 4.1, count: 60 },
-    lanterns: { hung: [[-2.1, 3.05, 4.05, 4.3], [2.1, 3.05, 4.05, 4.3]], poles: [[-5.4, 13.2, 2.6], [9.9, 9.4, -2.3], [-12.8, 5.8, 1.6], [11.9, 5.2, -1.6], [-11.4, 12.9, 2.2], [-12.4, .2, 1.4], [13, .2, -1.4]] },
-  },
+  crafts: CRAFTS,
   site: {
     skyline, green: 1,
     tones: [ // clearer and more colourful than over the Karoo: a turquoise day, and an evening in pink and violet

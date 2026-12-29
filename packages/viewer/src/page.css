@@ -110,7 +110,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--on);margin:0;flex
 small{display:block;font-size:12px;font-weight:500;color:var(--soft)}
 input[type=number]{font:inherit;width:84px;height:var(--h);background:var(--deep);color:var(--ink);border:0;border-radius:var(--r);padding:0 8px;flex:none}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:0 14px}#groups label{display:flex;align-items:center;gap:8px;min-height:38px;font-size:var(--text);white-space:nowrap;cursor:pointer}
-#groups>div{padding-block:4px}#groups>[role=group]>label{font-weight:700}#groups>[role=group]>.checks{padding-left:28px}
+#groups label:has(:disabled){opacity:.45}#groups>div{padding-block:4px}#groups>[role=group]>label{font-weight:700}#groups>[role=group]>.checks{padding-left:28px}
 p{margin-block:10px 0;color:var(--soft);max-width:60ch}#to-drawing{color:var(--on);text-decoration:none}
 #scale{display:flex;justify-content:space-between;color:var(--soft);font-size:12px;margin-top:-6px;margin-bottom:8px}
 /* Where there is room at the side, the panel stands there, below the modes and the tabs. Without a panel the picture takes the whole width */

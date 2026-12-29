@@ -54,8 +54,24 @@ void FStageParts::Set(int32 Number, bool bIt)
 	One.bByView = false; // a hand has the last word
 	if (One.bHidden == bIt) return;
 	One.bHidden = bIt;
+	Draw(One);
+}
+
+void FStageParts::Draw(const FPart& One)
+{
 	for (const TWeakObjectPtr<AActor>& Its : One.Its)
-		if (Its.IsValid()) Its->SetActorHiddenInGame(bIt);
+		if (Its.IsValid()) Its->SetActorHiddenInGame(One.bHidden || One.bGone);
+}
+
+void FStageParts::DoWithout(const TArray<FString>& Names)
+{
+	for (FPart& One : All)
+	{
+		const bool bWanted = Names.Contains(One.Name);
+		if (One.bGone == bWanted) continue;
+		One.bGone = bWanted;
+		Draw(One);
+	}
 }
 
 void FStageParts::HideForView(const TArray<FString>& Names)

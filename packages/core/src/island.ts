@@ -10,11 +10,11 @@ export function landAt(isles: Island['isles'], x: number, z: number) {
   return Math.max(...isles.map(([cx, cz, r]) => { const dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx); return r * (1 + .05 * Math.sin(a * 3 + .7) + .035 * Math.sin(a * 5 + 2.1) + .015 * Math.sin(a * 11 + .4)) - Math.hypot(dx, dz) }))
 }
 
-/** Triangles, three corners each. colour: as light, not as on a screen. sway: how far a corner goes with the wind, 0 to 1. Below 0: it stands still and shines by itself, down to -1. piece: corners with the same number are lit as one. */
+/** Triangles, three corners each. colour: as light, not as on a screen. sway: how far a corner goes with the wind, 0 to 1. From 0 to -1: it stands still and shines by itself. From -2 to -3: it shines when its turn comes, as lights that run round a wheel. From 2 to 3: it shines and flies up, see RISE, and what comes after the 2 is how far it has come. piece: corners with the same number are lit as one. */
 export interface Growth { at: number[]; facing: number[]; colour: number[]; sway: number[]; piece: number[] }
 
 const TRUNK = [[.21, .15, .1], [.3, .23, .16]], COCONUT = [.2, .13, .05], RED = [.42, .015, .03], GOLD = [.75, .45, .09]
-const BARK = [.075, .045, .035], PINK = [.86, .27, .4], PALE = [.92, .58, .66], VERMILION = [.72, .075, .02], INK = [.018, .016, .018], STONE = [.2, .2, .19], FLAME = [1, .56, .2], PAPER = [.95, .045, .02]
+const BARK = [.075, .045, .035], PINK = [.86, .27, .4], PALE = [.92, .58, .66], VERMILION = [.72, .075, .02], INK = [.018, .016, .018], STONE = [.2, .2, .19], FLAME = [1, .56, .2], PAPER = [.9, .008, .012]
 const { sin, cos, hypot, max } = Math
 
 /** What grows and stands on an island, and the podiums of the dancers. */
@@ -57,7 +57,9 @@ export function growthOf({ place, dancers = [] }: Pick<Theme, 'place' | 'dancers
       for (let i = 0; i < n; i++) { // petals in bunches, as triangles that lie on a flat ball
         const up = 1 - 2 * (i + .5) / n, a = i * 2.39996, flat = Math.sqrt(1 - up * up), k = wide * (.72 + .36 * r()), out = [cos(a) * flat, up, sin(a) * flat], p = [px + out[0] * k, py + out[1] * k * .62, pz + out[2] * k], half = .085 + .08 * r(), turn = r() * 6, tilt = r() * 2 - 1
         const shade = (.72 + .28 * r()) * (.72 + .28 * (up * .5 + .5)), c = (r() < .22 ? PALE : PINK).map(v => v * shade), face = [out[0], out[1] + .5, out[2]]
-        for (let j = 0; j < 3; j++) { const b = turn + j * 2.0944; corner([p[0] + cos(b) * half, p[1] + sin(b + tilt) * half * .8, p[2] + sin(b) * half], face, c, .22) }
+        // It lies the way it faces, a little tilted. Leaning another way, it would show its unlit back
+        const long = hypot(...face), f = face.map(v => v / long), l = hypot(f[1], f[2]) || 1, u = [0, f[2] / l, -f[1] / l], w = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]]
+        for (let j = 0; j < 3; j++) { const b = turn + j * 2.0944; corner(p.map((v, q) => v + (cos(b) * u[q] + sin(b) * w[q] + sin(b) * tilt * f[q]) * half), face, c, .22) }
       }
     }
     piece++; for (let i = 0; i < 70; i++) { const a = r() * 6.2832, far = reach * 1.35 * Math.sqrt(r()), turn = r() * 6, c = (i % 3 ? PINK : PALE).map(v => v * .8), [px, pz] = [x + cos(a) * far, z + sin(a) * far]; for (let j = 0; j < 3; j++) { const b = turn - j * 2.0944, half = .05; corner([px + cos(b) * half, .015, pz + sin(b) * half], [0, 1, 0], c, 0) } } // petals on the ground
@@ -93,7 +95,7 @@ export function growthOf({ place, dancers = [] }: Pick<Theme, 'place' | 'dancers
     tube([[[x, 0, z], .05, 0], [[x, 3.1, z], .04, 0]], 8, () => BARK); box([x, 2.95, z], [.72, .03, .03], turned, BARK)
     for (const k of [-1, 1]) {
       const [px, pz] = [x + cos(turned) * k * .6, z - sin(turned) * k * .6], rings = [[.36, .1], [.32, .19], [.2, .26], [0, .285], [-.2, .26], [-.32, .19], [-.36, .1]]
-      tube(rings.map(([y, w]) => [[px, 2.42 - y, pz], w, -.42] as [Point3, number, number]), 14, () => PAPER); for (const y of [2.8, 2.03]) box([px, y, pz], [.085, .03, .085], turned, INK); box([px, 2.87, pz], [.008, .06, .008], turned, INK)
+      tube(rings.map(([y, w]) => [[px, 2.42 - y, pz], w, -.3] as [Point3, number, number]), 14, () => PAPER); for (const y of [2.8, 2.03]) box([px, y, pz], [.085, .03, .085], turned, INK); box([px, 2.87, pz], [.008, .06, .008], turned, INK)
     }
   }
   for (const [x, z, turned] of place?.lanterns?.floating ?? []) { box([x, .05, z], [.25, .04, .25], turned, BARK); box([x, .27, z], [.17, .19, .17], turned, FLAME, 1, 1.12) }

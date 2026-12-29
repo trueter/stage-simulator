@@ -1,6 +1,6 @@
 // Materials: standard surfaces that also receive the LED light worked out in bake.ts.
 import * as T from 'three'
-import { SPIRAL_START } from '@stage/core'
+import { RISE, SPIRAL_START } from '@stage/core'
 import type { Textile } from '@stage/core'
 import { FLAME } from './candles.ts'
 import { BODY_GLSL } from './crowd.ts'
@@ -62,7 +62,7 @@ export function createMaterials({ skyU, U, sea }: Uniforms, streets: { uniforms:
       vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;`)
       if (kind === 'ground') { s.uniforms.noiseT = skyU.noiseT; if (streets) Object.assign(s.uniforms, streets.uniforms); s.fragmentShader = GROUND_HEAD + (streets ? ROAD_GLSL : NO_ROAD_GLSL) + s.fragmentShader.replace('#include <map_fragment>', GROUND_PAINT).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GROUND_FLAT) }
       if (kind === 'crowd') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vCol;')
-      if (kind === 'growth') s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSway;uniform float uWT;varying float vShines;').replace('vec4 wp=vec4(transformed,1.);', 'vShines=max(-aSway,0.);transformed+=max(aSway,0.)*vec3(.16*sin(uWT*.9+position.x*.5+position.z*.3),.07*sin(uWT*2.3+position.x*3.),.12*sin(uWT*.7+position.z*.6));vec4 wp=vec4(transformed,1.);')
+      if (kind === 'growth') s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSway;uniform float uWT;varying float vShines;').replace('vec4 wp=vec4(transformed,1.);', `float turn=-aSway-2.,air=aSway-2.,k=fract(air+uWT/${RISE.seconds}.);vShines=air>-.5?smoothstep(0.,.03,k)*(1.-smoothstep(.75,1.,k)):turn>-.5?.14+.86*pow(.5+.5*cos(6.28318*(turn-uWT*.3)),3.):max(-aSway,0.);if(air>-.5)transformed+=vec3(1.5*sin(uWT*.11+air*40.),(k-air)*${RISE.high}.,1.5*cos(uWT*.09+air*70.));else transformed+=max(aSway,0.)*vec3(.16*sin(uWT*.9+position.x*.5+position.z*.3),.07*sin(uWT*2.3+position.x*3.),.12*sin(uWT*.7+position.z*.6));vec4 wp=vec4(transformed,1.);`)
       if (kind === 'growth') s.fragmentShader = `varying float vShines;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vShines*2.2;') // lanterns
       if (kind === 'sea') { // what Shaders/Sea.ush paints and mirrors
         const { noiseT, zen, nearC, farC, sunD } = skyU; Object.assign(s.uniforms, sea, { noiseT, zen, nearC, farC, sunD })

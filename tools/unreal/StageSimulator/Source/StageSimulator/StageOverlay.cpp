@@ -713,7 +713,8 @@ TSharedRef<SWidget> SStageOverlay::Check(const FText& Words, const TArray<FHidea
 		for (const FHideable& One : Its) Shown += One.Is();
 		return Shown == Its.Num() ? ECheckBoxState::Checked : Shown ? ECheckBoxState::Undetermined : ECheckBoxState::Unchecked;
 	};
-	return SNew(SButton).ButtonStyle(&Plain).ContentPadding(FMargin(7, 6)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand)
+	const auto Can = [Its] { return Its.ContainsByPredicate([](const FHideable& One) { return !One.Gone || !One.Gone(); }); };
+	return SNew(SButton).ButtonStyle(&Plain).ContentPadding(FMargin(7, 6)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand).IsEnabled_Lambda(Can)
 		.OnClicked_Lambda([this, Its, State]
 		{
 			Awake();
@@ -760,7 +761,7 @@ TSharedRef<SWidget> SStageOverlay::Parts()
 			Its.Reset();
 			Name = Show->Parts().Group(I);
 		}
-		Its.Add({Show->Parts().Name(I), [this, I] { return Show.IsValid() && !Show->Parts().IsHidden(I); }, [this, I](bool bIt) { if (Show.IsValid()) Show->Parts().Hide(I, !bIt); }});
+		Its.Add({Show->Parts().Name(I), [this, I] { return Show.IsValid() && !Show->Parts().IsHidden(I); }, [this, I](bool bIt) { if (Show.IsValid()) Show->Parts().Hide(I, !bIt); }, [this, I] { return Show.IsValid() && Show->Parts().IsGone(I); }});
 	}
 	Add(Name, Its);
 	if (Fire.IsValid() && Fire->IsThere())
@@ -892,7 +893,7 @@ int32 SStageOverlay::LightAt(const FGeometry& Geometry, const FVector2D& Screen)
 	double Shortest = LightWithin;
 	for (int32 I = 0; I < Data->Along.Num(); I++)
 	{
-		if (Show.IsValid() && Show->Parts().IsHidden(Groups[I])) continue;
+		if (Show.IsValid() && (Show->Parts().IsHidden(Groups[I]) || Show->Parts().IsGone(Groups[I]))) continue;
 		const TArray<FVector>& Corners = Data->Along[I];
 		for (int32 K = 0; K < FMath::Max(1, Corners.Num() - 1); K++)
 		{
