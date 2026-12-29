@@ -31,7 +31,7 @@ int main()
 	// Two places in turn: 0 and 5 burn in the first one, 1 and 6 in the second one, 4 in the first one
 	Want(PlaceOf(Lines, 0) == 0 && PlaceOf(Lines, 1) == 1 && PlaceOf(Lines, 4) == 0 && PlaceOf(Lines, 5) == 1 && PlaceOf(Lines, 6) == 0, "the places");
 	Want(BurnAt(Lines, 11)[0].Which == -1 && BurnAt(Lines, 11)[1].Which == -1, "nothing before the first line");
-	Want(BurnAt(Lines, 11.9)[0].Which == 0 && Near(BurnAt(Lines, 11.9)[0].Sung, .02), "it catches fire a little before");
+	Want(BurnAt(Lines, 11.99)[0].Which == -1 && BurnAt(Lines, 12.02)[0].Which == 0 && Near(BurnAt(Lines, 12.02)[0].Sung, .02), "it begins with the voice, not before");
 	Want(BurnAt(Lines, 26)[0].Which == -1 && BurnAt(Lines, 26)[1].Which == -1 && BurnAt(Lines, 33)[0].Which == -1, "an empty sky in a break");
 	const std::vector<Line> Quick = ReadLyrics("[00:10]one two\n[00:12]three four\n[00:14]five six\n[00:14.6]seven\n[00:15.1]eight");
 	Want(BurnAt(Quick, 12.1)[1].Which == 1 && BurnAt(Quick, 12.1)[0].Which == 0 && BurnAt(Quick, 12.1)[0].Out > 0, "one goes out while the next one begins");

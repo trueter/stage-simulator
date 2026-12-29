@@ -306,7 +306,7 @@ void AStageLyrics::Tick(float Seconds)
 	if (Text)
 	{
 		const std::array<Stage::Burning, 2> Burns = Stage::BurnAt(*Text, Second);
-		const int32 Next = Stage::NextWords(*Text, Stage::LineAt(*Text, Second + Stage::Early)), After = Next < 0 ? -1 : Stage::NextWords(*Text, Next);
+		const int32 Next = Stage::NextWords(*Text, Stage::LineAt(*Text, Second)), After = Next < 0 ? -1 : Stage::NextWords(*Text, Next);
 		for (int32 I = 0; I < 2; I++)
 		{
 			const Stage::Burning& One = Burns[size_t(I)];
