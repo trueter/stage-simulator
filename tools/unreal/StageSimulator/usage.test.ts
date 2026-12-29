@@ -9,7 +9,7 @@ test('the app counts what the page counts', { skip: !clang && 'needs clang++' },
   const watch = createWatch({ mode: '0', who: '0', theme: '0', demo: false }), asked: string[] = [], page: string[] = []
   for (let i = 0; i < 60; i++) { const [mode, who, theme] = [random(3), random(4), random(3)].map(String), demo = i > 20 && !random(3); asked.push(`${mode} ${who} ${theme} ${+demo}`); page.push(watch({ mode, who, theme, demo }).map(([e, v]) => `${e}:${v},`).join('')) }
   assert.equal(page.filter(Boolean).join('').split(',').length - 1, 2 + 3 + 2 + 1, 'each thing once')
-  const [token, address, frames, events, ...app] = program(t, 'usage').run([], asked.join('\n')).toString().replace(/\n$/, '').split('\n')
+  const [token, address, frames, events, ...app] = program(t, 'usage').run([], asked.join('\n')).toString().replace(/\r?\n$/, '').split(/\r?\n/)
   assert.deepEqual([token, address, frames], [USAGE.token, USAGE.address, `${FRAMES.after} ${FRAMES.long}`]); assert.equal(events, Object.values(EVENTS).map(e => `${e}=${VALUES[e] ?? ''},`).join('')); assert.deepEqual(app, page)
 })
 test('a letter names nobody', () => {
