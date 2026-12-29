@@ -1,11 +1,11 @@
 // The animals that are about between the people, such as cats that fly and bunnies: how each of them looks, and what it can do. The page and the Unreal app both draw them from here.
 // All have their joints in the same places, so one shader bends them all (Shaders/Animals.ush of the app, animal-shader.ts here), and animal-moves.ts makes them run and dance, as Animals.h does in the app.
-// To add one, write another function like cat() and put it into ANIMALS. Nothing else is needed, unless it gets a step or a dance of its own.
+// To add one, write another function like cat() and put it into WEARS, once for every theme. Nothing else is needed, unless it gets a step or a dance of its own.
 import * as T from 'three'
 import type { Stage } from '@stage/core'
 
 type Rgb = [number, number, number]
-/** What a part is made of. Top to extra are colours of the coat. LED shines in the colour of the animal's light, rainbow in that of its stripe. */
+/** What a part is made of. Top to extra are colours of the coat. LED shines in the colour of the animal's light, rainbow in that of its stripe: 0 to 5 are those of a rainbow, and 6 to 8 the red, white and blue of the Thai flag. */
 const PAINT = { fur: 0, top: 1, bottom: 2, detail: 3, extra: 4, led: 5, dark: 6, rainbow: 7 }
 type Paint = keyof typeof PAINT
 /** What a part moves with. The animal looks towards -z. On its left as seen from behind is -1, on the right 1. */
@@ -116,7 +116,72 @@ function bunny(): AnimalKind {
     { fur: 0xf4c8d0, top: 0x7ad0c8, bottom: 0xf0a0c0, detail: 0xff7a9a, extra: 0xfff4f0, light: 0x60ffd0 }, { fur: 0xa8a4a8, top: 0xf28ab0, bottom: 0x6a4ac0, detail: 0xff9ab4, extra: 0xffffff, light: 0xc080ff }] }
 }
 
-export const ANIMALS = [cat(), bunny()]
+/** A big smile, eyes, brows and cheeks on something round, for whoever has no head of its own. */
+function smile({ add }: ReturnType<typeof sheet>, y: number, [wide, high, deep]: Rgb) {
+  const out = (x: number, up: number) => -deep * Math.sqrt(Math.max(0, 1 - (x / wide) ** 2 - ((up - y) / high) ** 2))
+  for (const side of SIDES) {
+    const x = side * .072, up = y + .035
+    add(ball(x, up, out(x, up), .032, .042, .016), 'body', 'dark'); add(ball(x - .009, up + .015, out(x, up) - .014, .012, .014, .007, 8), 'body', 'extra'); add(ball(x + .01, up - .014, out(x, up) - .014, .006, .007, .005, 6), 'body', 'extra')
+    add(ball(side * .125, y - .03, out(side * .125, y - .03), .026, .017, .014, 10), 'body', 'detail')
+  }
+  // The mouth is open: a dark half moon that lies on the round face, with a tongue in it
+  const mouth = new T.CircleGeometry(.062, 24, Math.PI, Math.PI).rotateY(Math.PI), tongue = new T.CircleGeometry(.031, 16).rotateY(Math.PI).scale(1, .62, 1)
+  for (const [shape, down, off] of [[mouth, -.022, .007], [tongue, -.063, .011]] as const) {
+    const at = shape.attributes.position; for (let i = 0; i < at.count; i++) { const px = at.getX(i), py = at.getY(i) + y + down; at.setXYZ(i, px, py, out(px, py) - off) } shape.computeVertexNormals(); add(shape, 'body', shape === mouth ? 'dark' : 'detail')
+  }
+}
+/** Four short legs in shoes. */
+function feet({ add }: ReturnType<typeof sheet>) {
+  for (const side of SIDES) for (const [bone, from] of [['front', LEG.front], ['back', LEG.back]] as const) {
+    const x = side * LEG.x; add(post([[.034, .03], ...dome(.038, LEG.y)], x, from), bone, 'fur', { side }); add(ball(x, .034, from - .018, .047, .034, .066), bone, 'top', { side }); add(rod(.044, .044, .05, .068, x, from), bone, 'extra', { side })
+  }
+}
+
+/** A young coconut, cut white and with a point as they are sold in Thailand, with a straw and an orchid. It flies, and the flag of Thailand comes out behind it. */
+function youngCoconut(): AnimalKind {
+  const all = sheet(), { add, parts } = all, y = .37, wide = .2, high = .2; feet(all); smile(all, y, [wide, high, wide])
+  add(ball(0, y, 0, wide, high, wide, 26), 'body', 'fur')
+  add(post([[.197, y + .06], [.186, y + .115], [.066, y + .235]], 0, 0), 'body', 'fur'); add(post([[.072, y + .232], [.062, y + .244], [.05, y + .232], [.03, y + .222]], 0, 0), 'body', 'bottom') // the cut, and the green of the shell round the hole
+  add(post([[.128, y - .172], [.156, y - .15], [.172, y - .118]], 0, 0), 'body', 'bottom') // a bit of the green is left below
+  add(tube(Array.from({ length: 18 }, (_, i): Rgb => { const a = i / 18 * Math.PI * 2; return [Math.sin(a) * .192, y + .112, Math.cos(a) * .192] }), .0085, 40, true), 'body', 'led')
+  add(tube([[.02, y + .2, -.02], [.05, y + .32, -.05], [.06, y + .4, -.06], [.12, y + .45, -.08]], .013, 14), 'body', 'top') // the straw
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new T.SphereGeometry(1, 10, 7).scale(.03, .012, .046).translate(0, 0, .042).rotateY(a).rotateX(-.5).rotateZ(.35).translate(-.085, y + .215, -.075), 'body', 'detail') } // the orchid
+  add(ball(-.088, y + .225, -.082, .017, .017, .017, 8), 'body', 'extra')
+  // The flag: red, white, twice blue, white, red
+  const FLAG = [6, 7, 8, 8, 7, 6]
+  for (let block = 0; block < 12; block++) for (let stripe = 0; stripe < 6; stripe++) add(new T.BoxGeometry(.06, .042, 1 / 12, 1, 1, 2).translate(0, .475 - stripe * .042, (block + .5) / 12), 'trail', 'rainbow', { along: FLAG[stripe], block })
+  return { name: 'flying coconut', size: .9, step: 'fly', dances: ['float', 'swing', 'circle'], speed: [1.6, 2.6], parts, coats: [
+    { fur: 0xf6efdc, top: 0xd8243c, bottom: 0x7cb84a, detail: 0xff7a9a, extra: 0xffffff, light: 0xff3040 }, { fur: 0xf4ead2, top: 0x2f4bb8, bottom: 0x8cc050, detail: 0xff86a8, extra: 0xffffff, light: 0x5078ff }, { fur: 0xf8f3e6, top: 0xf6f2ea, bottom: 0x74b048, detail: 0xf070b0, extra: 0xfff4d0, light: 0xfff0e0 }] }
+}
+
+/** A ripe, brown coconut with leaves of its palm for hair and a garland that shines. It hops. */
+function coconut(): AnimalKind {
+  const all = sheet(), { add, parts } = all, y = .35, wide = .215, high = .205; feet(all); smile(all, y, [wide, high, wide])
+  add(ball(0, y, 0, wide, high, wide, 26), 'body', 'fur')
+  for (let i = 0; i < 26; i++) { // the hair of its shell, but not over the face
+    const a = i * 2.39996, up = y - .1 + .24 * ((i * .618034) % 1), r = wide * Math.sqrt(Math.max(0, 1 - ((up - y) / high) ** 2)); if (Math.cos(a) < -.45) continue
+    add(ball(0, 0, 0, .006, .034, .005, 5).rotateX(.5).translate(0, up, r).rotateY(a), 'body', 'dark')
+  }
+  /** Part of the body, because the ears of an animal that hops lay back, and the leaves would sink into the shell. A leaf that rises, bends over and hangs down, folded along its middle. way: where it points, round the upright. */
+  const leaf = (way: number, long: number, side: number) => {
+    const at: number[] = [], order: number[] = [], N = 9; for (let i = 0; i <= N; i++) { const k = i / N, out = long * k, rises = .5 * long * Math.sin(k * 2.5) - .1 * k * k, half = .038 * Math.sin(Math.PI * (.12 + .88 * k)) * (i % 2 ? 1 : .74); at.push(-half, rises - half * .5, out, 0, rises, out, half, rises - half * .5, out); if (i < N) for (const s of [0, 1]) { const a = i * 3 + s, b = a + 3; order.push(a, b, a + 1, a + 1, b, b + 1) } }
+    const shape = new T.BufferGeometry(); shape.setAttribute('position', new T.Float32BufferAttribute(at, 3)); shape.setIndex(order); shape.computeVertexNormals(); add(shape.rotateY(way).translate(side * .02, y + high * .95, 0), 'body', 'bottom')
+  }
+  for (const [way, long] of [[.35, .2], [1.15, .24], [1.95, .22], [2.75, .17]]) for (const side of SIDES) leaf(side * way, long, side)
+  for (let i = 0; i < 3; i++) add(ball(Math.sin(i * 2.1) * .034, y + high + .012, Math.cos(i * 2.1) * .034, .024, .024, .024, 10), 'body', 'detail') // little flowers between them
+  // The garland, as it is given to guests: beads that shine on a string round its belly, and a red flower at the back
+  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, low = y - .105, r = wide * Math.sqrt(1 - (.105 / high) ** 2) + .008; add(ball(Math.sin(a) * r, low, Math.cos(a) * r, .0155, .0155, .0155, 8), 'body', i % 2 ? 'led' : 'extra') }
+  add(ball(0, y - .08, .215, .04, .04, .024), 'tail', 'top', { along: 1 })
+  return { name: 'coconut', size: .88, step: 'hop', dances: ['leap', 'twist', 'knead', 'sit'], speed: [1.3, 2.1], parts, coats: [
+    { fur: 0x8a5a34, top: 0xd8243c, bottom: 0x5cb84a, detail: 0xff86a0, extra: 0xfff6e8, light: 0xff3040 }, { fur: 0x9c6a40, top: 0x2f4bb8, bottom: 0x4cae52, detail: 0xff90a8, extra: 0xfff6e8, light: 0x5078ff }, { fur: 0x7c5030, top: 0xf6f2ea, bottom: 0x6ac04c, detail: 0xff7a98, extra: 0xfff6e8, light: 0xfff0e0 }] }
+}
+
+/** Who is about in each theme of themes.ts, by its name. The first theme is the stage as it is. All have the same number of kinds, and the step of the first, the second and so on is the same in all of them, so that each animal can change its looks where it is. */
+export const WEARS: Record<string, AnimalKind[]> = { 'Why Not': [cat(), bunny()], Thai: [youngCoconut(), coconut()] }
+/** All of them, one theme after the other, and how many belong to each. */
+export const ANIMALS = Object.values(WEARS).flat(), EACH = WEARS['Why Not'].length
+/** The place of a theme in WEARS. One without animals of its own has those of the first. */
+export const wornBy = (theme: string) => Math.max(0, Object.keys(WEARS).indexOf(theme))
 
 /** Where the LEDs of an animal are, to light its fur. */
 function lamps(parts: Part[]) {

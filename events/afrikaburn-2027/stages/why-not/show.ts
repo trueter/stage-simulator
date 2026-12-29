@@ -1,6 +1,7 @@
 // What Why Not adds to the general light programs, the order of all programs on the page, and the demo flight.
 import type { Cue, Feel, FlightPlan, LiveLook, LiveMood, LivePlan, Opening, Program, Show, Sky } from '@stage/core'
 import { AMBER, BLUE, GOLD, ICE, PINK, ROSE, TEAL, VIOLET, WARM, abs, comet, drift, drift3, exp, floor, fract, hash, mix, set, sin, smooth, wave, PROGRAMS } from '@stage/lights'
+import { themes } from './themes.ts'
 
 // name, patterns for the sign and the flowers, tent projection colours, projection strength, projection speed, pixel function(p, t, out)
 const OWN: Record<string, Program> = {
@@ -193,5 +194,5 @@ const opening: Opening = {
 
 export const show: Show = {
   programs: [OWN['Like the picture'], OWN['Slow drift'], PROGRAMS['Warm-up'], PROGRAMS['Golden hour'], OWN['Star wakes up'], PROGRAMS.Rainbow, PROGRAMS.Heartbeat, OWN['Triangles'], OWN['Desert storm'], PROGRAMS['Full power'], PROGRAMS['Deep night'], PROGRAMS['First light'], PROGRAMS['Pixel test'], PROGRAMS['Lights off']],
-  live, flight, opening,
+  themes, live, flight, opening,
 }

@@ -10,6 +10,8 @@ export interface Setup {
   light?: string;
   /** Plays live instead: a level or a moment, one of the level's looks, and a set of colours, by their names. */
   live?: string; look?: string; mood?: string; bpm?: number;
+  /** What the stage wears, by the name of the theme. */
+  theme?: string;
   /** The hour of the day, 0 to 24. */
   hour?: number;
   /** Seconds that the lights and the people have played before the picture, or before the video begins. */
@@ -32,7 +34,7 @@ export function standard(event: EventDefinition, { stage, heading }: Placement):
     ...names.map((view): Setup => ({ name: `View ${view}`, view, hour: stage.views?.[view]?.hour })),
     ...programs.slice(1).map((p): Setup => ({ name: `Light ${p.name}`, view: first, light: p.name })),
     ...createSky(event.site, heading).moments.map(([hour, name]): Setup => ({ name: `Time ${name}`, view: wide, hour })),
-  ], ...live ? [...live.levels.flatMap(l => l.looks.map((k): Setup => ({ name: `Live ${l.name}, ${k.name}`, view: first, live: l.name, look: k.name }))), ...live.moments.map((m): Setup => ({ name: `Live ${m.name}`, view: first, live: m.name }))].map(s => [s]) : []]
+  ], ...live ? [...live.levels.flatMap(l => l.looks.map((k): Setup => ({ name: `Live ${l.name}, ${k.name}`, view: first, live: l.name, look: k.name }))), ...live.moments.map((m): Setup => ({ name: `Live ${m.name}`, view: first, live: m.name }))].map(s => [s]) : [], ...(stage.show?.themes ?? []).slice(1).map(({ name }): Batch => [{ name: `Theme ${name}`, view: first, theme: name }])]
 }
 
 /** Says what is wrong with a setup, or nothing. */
@@ -43,5 +45,5 @@ export function mistake({ stage }: Placement, s: Setup): string {
   if (s.demo !== undefined && !stage.show?.flight) return 'This stage has no demo flight.'
   if (s.demo !== undefined && (s.view ?? s.light ?? s.live ?? s.hour) !== undefined) return 'The demo flight brings its own camera, light and hour.'
   if (s.look !== undefined && live?.moments.some(m => m.name === s.live)) return `${s.live} has no looks to choose from.`
-  return wrong('view', s.view, Object.keys(stage.views ?? { Front: 0 })) || wrong('light program', s.light, (stage.show?.programs ?? EVENING).map(p => p.name)) || wrong('level or moment', s.live, [...live?.levels ?? [], ...live?.moments ?? []].map(l => l.name)) || wrong('look', s.look, level?.looks.map(l => l.name) ?? []) || wrong('mood', s.mood, live?.moods.map(m => m.name) ?? [])
+  return wrong('theme', s.theme, stage.show?.themes?.map(t => t.name) ?? []) || wrong('view', s.view, Object.keys(stage.views ?? { Front: 0 })) || wrong('light program', s.light, (stage.show?.programs ?? EVENING).map(p => p.name)) || wrong('level or moment', s.live, [...live?.levels ?? [], ...live?.moments ?? []].map(l => l.name)) || wrong('look', s.look, level?.looks.map(l => l.name) ?? []) || wrong('mood', s.mood, live?.moods.map(m => m.name) ?? [])
 }

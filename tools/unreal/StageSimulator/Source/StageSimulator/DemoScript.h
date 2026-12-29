@@ -93,6 +93,7 @@ namespace Stage
 		double Live = 0;                // 1 while somebody plays live, which replaces the program and all patterns
 		double Pressed = 0, Value = 0, Ago = 0; // a Press, the number that goes with it, and how many seconds ago it was
 		double Opens = -1;              // while the stage opens: the second of its lights, as in packages/core/src/opening.ts. -1 otherwise
+		double Theme = 0;               // what the stage wears: a number in the list of looks.json
 
 		bool operator==(const Choices&) const = default;
 	};

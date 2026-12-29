@@ -1,6 +1,6 @@
 // Sun, moon, stars and skyline for one place, as seen from a stage that faces a given way.
 // Everything is worked out as north, up and east, and then turned to the stage: x to the audience's right, z towards the audience.
-import type { Placement, Point2, Point3, Range, Site } from './types.ts'
+import type { Placement, Point2, Point3, Range, Site, SkyTone } from './types.ts'
 
 /** The hour at which page and app open, unless the event says something else: dusk at Why Not, when both the stage and its lights can be seen. */
 export const OPENS = 18.55
@@ -54,11 +54,12 @@ export function starList(): { size: number; at: number[]; colour: number[] }[] {
 export interface SkyColours { zenith: Point3; near: Point3; far: Point3; sun: Point3; sunI: number; skyI: number; exposure: number; night: number }
 const hex = (h: number) => [h >> 16 & 255, h >> 8 & 255, h & 255].map(v => Math.pow(v / 255, 2.2))
 // sun height: zenith, horizon towards the sun, horizon away from it, sun colour, sun strength, sky light strength, exposure
-const KEYS: any[][] = ([
+const read = (tones: SkyTone[]): any[][] => tones.map(k => [k[0], hex(k[1]), hex(k[2]), hex(k[3]), hex(k[4]), k[5], k[6], k[7]])
+const USUAL = read([
   [-16, 0x070b20, 0x1a1f3a, 0x161a34, 0xffffff, 0, .75, 1.15], [-9, 0x101a44, 0x5a3452, 0x282a50, 0xffffff, 0, .6, 1.12], [-4, 0x182452, 0xd0603a, 0x3a3058, 0xff7030, 0, .5, 1.05],
   [-.5, 0x33487e, 0xff8a3c, 0x7a5a78, 0xff6a28, .5, .85, 1], [3, 0x4a6a9e, 0xffb060, 0xa88a94, 0xff8a3e, 2.5, 1.3, 1.05], [7, 0x4a74aa, 0xfbb562, 0x9c9094, 0xffa04e, 3.2, 1.4, .95], [10, 0x4f82bd, 0xf6d3a0, 0xb8bcc4, 0xffc07a, 3.9, 1.6, .95], [25, 0x3f7cc4, 0xdfe0d8, 0xc4d2dc, 0xffe6c4, 4.8, 1.9, .85], [60, 0x2f70c0, 0xd2dde2, 0xc8d8e2, 0xfff3e0, 5.2, 2, .8],
-] as number[][]).map(k => [k[0], hex(k[1]), hex(k[2]), hex(k[3]), hex(k[4]), k[5], k[6], k[7]])
-export function skyAt(alt: number): SkyColours {
+])
+export function skyAt(alt: number, KEYS: any[][] = USUAL): SkyColours {
   let i = 0; while (i < KEYS.length - 2 && alt > KEYS[i + 1][0]) i++
   const a = KEYS[i], b = KEYS[i + 1], k = Math.max(0, Math.min(1, (alt - a[0]) / (b[0] - a[0]))), m = (n: number): any => Array.isArray(a[n]) ? a[n].map((v: number, j: number) => mixN(v, b[n][j], k)) : mixN(a[n], b[n], k)
   return { zenith: m(1), near: m(2), far: m(3), sun: m(4), sunI: m(5), skyI: m(6), exposure: m(7), night: 1 - Math.max(0, Math.min(1, (alt + 7) / 13)) }
@@ -66,7 +67,7 @@ export function skyAt(alt: number): SkyColours {
 
 /** The light at a clock time, for everything that draws the place. Light is in the units of the page: a white surface square to a light of strength 1 is 1 / pi bright. */
 export function daylight(sky: Sky, clock: number) {
-  const hour = ((clock % 24) + 24) % 24, { dir, alt } = sky.sunAt(hour), moon = sky.moonAt(hour), day = alt > -1.2, c = skyAt(alt), share = (v: number) => Math.max(0, Math.min(1, v)), clear = share(sky.clearance(hour) / .5 + .5)
+  const hour = ((clock % 24) + 24) % 24, { dir, alt } = sky.sunAt(hour), moon = sky.moonAt(hour), day = alt > -1.2, c = sky.colours(alt), share = (v: number) => Math.max(0, Math.min(1, v)), clear = share(sky.clearance(hour) / .5 + .5)
   const d: Point3 = [...day ? dir : moon]; d[1] = Math.max(d[1], .015); const l = Math.hypot(...d) // the strongest light never comes from below the plain
   return {
     ...c, hour, alt, sunDir: dir, moonDir: moon,
@@ -115,7 +116,12 @@ export function createSky(site: Site, heading = 90) {
   const sundown = meet(Math.round((NOON + 2.37) * 100) / 100, NOON + 12)
   const evening = (alt: number) => { let h = NOON; while (h < NOON + 12 && trueSun(h).alt > alt) h += .01; return h }
 
+  const tones = site.tones && read(site.tones)
   return {
+    /** The colours of the sky when the sun stands so many degrees high. */
+    colours: (alt: number) => skyAt(alt, tones),
+    /** How green the mountains are, 0 to 1. */
+    green: site.green ?? 0,
     /** Clock times at which the sun clears the skyline and goes behind it. */
     sunup, sundown,
     /** Clock time in the evening at which the sun has sunk to a height in degrees, or midnight by the sun if it does not get that low. */

@@ -17,7 +17,7 @@ const spill = new Float32Array(24)
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer) // what Tent in DemoScript.h holds
 const now = new Float32Array(35), nowBytes = new Uint8Array(now.buffer) // LiveNow
 const heard = new Float32Array(17 + BANDS + 8 + 7), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 3 * LONGEST + 2 * SIGN // Heard: numbers, then words
-const look = new Float64Array(17), lookBytes = new Uint8Array(look.buffer) // and what Choices holds, in the same order
+const look = new Float64Array(18), lookBytes = new Uint8Array(look.buffer) // and what Choices holds, in the same order
 const lot = new Float64Array(11), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
 const limiter = createLimiter(), live = createLivePlay(show.live!, programs); let wasLive = false
 
@@ -80,15 +80,15 @@ export function begin(lights: PackedLight[]) {
 
 /** Fills a frame, with the channels as tools/bridge sends them, and after them what shows on the tent, how far playing live has come and what it hears. Behind that it finds what people have chosen, and new sound. choice: a number from names. t: seconds for the programs, which only go up or stand still. Gives back which program shows. */
 export function draw(choice: number, t: number, frame: Uint8Array): number {
-  const end = frame.length - LOT - lookBytes.length - HEARD; lookBytes.set(frame.subarray(end + HEARD, end + HEARD + lookBytes.length)); const [level, spirals, poles, wires, spread, logo, logoWay, edge, edgeWay, sign, clock, flashes, playing, pressed, value, ago, opens] = look // clock: real seconds, however fast the programs run
-  if (playing > 0 && !wasLive) live.begin(programs[to].name)
+  const end = frame.length - LOT - lookBytes.length - HEARD; lookBytes.set(frame.subarray(end + HEARD, end + HEARD + lookBytes.length)); const [level, spirals, poles, wires, spread, logo, logoWay, edge, edgeWay, sign, clock, flashes, playing, pressed, value, ago, opens, theme] = look, worn = show.themes![theme] // clock: real seconds, however fast the programs run
+  live.wear(worn); if (playing > 0 && !wasLive) live.begin(programs[to].name)
   if (playing > 0) hear(frame, frame.length - LOT, clock); else if (wasLive) { listener.end(); listener.takeLink(false, clock); song = null; source = leads = 0 }
   if (pressed > 0) listener.press(PRESSES[pressed - 1], value, clock - ago)
   const next = choice > 0 ? choice - 1 : turnAt(order, clock); let video
   if (playing > 0) { live.step(clock); video = live.draw(px, level, buf, spill); from = to; since = clock - FADE } else {
     if (since === -Infinity) { from = to = next; since = clock - FADE } else if (next !== to) { from = to; to = next; since = clock === last ? clock - FADE : clock } // no time to fade while it stands still
-    const k = Math.min(1, (clock - since) / FADE), m = k * k * (3 - 2 * k); video = tentVideo(programs[from], programs[to], m, t)
-    run(px, programs[from], programs[to], m, t, level, buf, spill, { spirals: PATTERN_MODES[spirals], poles: PATTERN_MODES[poles], t: wires, spread, sign: [{ mode: SIGN_MODES[logo], dir: logoWay }, { mode: SIGN_MODES[edge], dir: edgeWay }], signT: sign })
+    const k = Math.min(1, (clock - since) / FADE), m = k * k * (3 - 2 * k); video = tentVideo(programs[from], programs[to], m, t, worn.paint)
+    run(px, programs[from], programs[to], m, t, level, buf, spill, { spirals: PATTERN_MODES[spirals], poles: PATTERN_MODES[poles], t: wires, spread, sign: [{ mode: SIGN_MODES[logo], dir: logoWay }, { mode: SIGN_MODES[edge], dir: edgeWay }], signT: sign, paint: worn.paint })
     if (opens >= 0 && show.opening) { applyOpening(px, show.opening, opens, buf, spill); video.strength *= smooth(...show.opening.tent, opens) }
   }
   last = clock; wasLive = playing > 0; video.strength *= limiter.apply(px, buf, spill, clock, flashes)

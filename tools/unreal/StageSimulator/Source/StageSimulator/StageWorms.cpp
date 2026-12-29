@@ -20,6 +20,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "StageCamera.h"
 #include "StageFlight.h"
+#include "StageShow.h"
 #include "StageSky.h"
 #include "StageSparkle.h"
 
@@ -37,8 +38,9 @@ AStageWorms::AStageWorms()
 	RootComponent->SetMobility(EComponentMobility::Movable);
 }
 
-FString AStageWorms::Begin(AStageCamera* InCamera, AStageSky* InSky, AStageSparkle* InSparkle, AStageFlight* InFlight)
+FString AStageWorms::Begin(AStageCamera* InCamera, AStageSky* InSky, AStageSparkle* InSparkle, AStageFlight* InFlight, AStageShow* InShow)
 {
+	Show = InShow;
 	Camera = InCamera;
 	Sky = InSky;
 	Sparkle = InSparkle;
@@ -157,6 +159,7 @@ void AStageWorms::Play()
 {
 	if (!IsThere() || bOn) return;
 	if (Flight.IsValid()) Flight->Stop();
+	if (Show.IsValid() && Show->Look().Theme() != 0) Show->Look().Wear(0);
 	bOn = true;
 	for (UInstancedStaticMeshComponent* Part : Moved) Part->SetVisibility(true);
 	Seek(0);
@@ -200,6 +203,11 @@ void AStageWorms::Tick(float Seconds)
 	if (Flight.IsValid() && Flight->Clock().IsOn()) // it has the camera now
 	{
 		bLeads = false;
+		Stop();
+		return;
+	}
+	if (Show.IsValid() && Show->Look().Theme() != 0)
+	{
 		Stop();
 		return;
 	}

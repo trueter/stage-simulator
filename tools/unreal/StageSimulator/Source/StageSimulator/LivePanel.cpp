@@ -29,7 +29,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 
 	TArray<FStageUi::FChoice> Levels, Moods, Moments;
 	for (int32 L = 0; L < Plan.Levels.Num(); L++) Levels.Add({Plan.Levels[L].Name, [this, L] { Give(Stage::Press::Level, L); }, [this, L] { return Shines(L, -1); }, nullptr, Plan.Levels[L].About});
-	for (int32 I = 0; I < Plan.Moods.Num(); I++) Moods.Add({Plan.Moods[I].Name, [this, I] { Give(Stage::Press::Mood, I); }, [this, I] { return Now().On > 0 && Now().Safe <= 0 && int32(Now().Mood) == I; }, nullptr, Plan.Moods[I].About});
+	for (int32 I = 0; I < Plan.Moods.Num(); I++) Moods.Add({Plan.Moods[I].Name, [this, I] { Give(Stage::Press::Mood, I); }, [this, I] { return Now().On > 0 && Now().Safe <= 0 && int32(Now().Mood) == I; }, nullptr, TAttribute<FText>::CreateLambda([this, I] { return Show.IsValid() ? Show->Look().Themes()[Show->Look().Theme()].Moods[I] : FText(); })});
 	for (int32 I = 0; I < Plan.Moments.Num(); I++) Moments.Add({Plan.Moments[I].Name, [this, I] { Give(Stage::Press::Moment, I); }, [this, I] { return Shines(-1, I); }, nullptr, Plan.Moments[I].About});
 	Moments.Add({LOCTEXT("Safe", "Safe light"), [this] { Give(Stage::Press::Safe, Now().Safe > 0 ? 0 : 1); }, [this] { return Now().On > 0 && Now().Safe > 0; }, nullptr, LOCTEXT("SafeTip", "Steady light to walk and work by, and nothing else (Shift 0)")});
 

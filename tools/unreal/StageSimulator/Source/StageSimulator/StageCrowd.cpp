@@ -73,11 +73,19 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 	Plan.Trousers = Colours(Read(TEXT("trousers")));
 	Plan.Coats = Colours(Read(TEXT("coats")));
 	Plan.Leds = Colours(Read(TEXT("leds")));
+	const std::vector<double> Stars = Read(TEXT("stars"));
+	for (size_t I = 0; I + 11 < Stars.size(); I += 12)
+	{
+		const auto Colour = [&Stars, I](size_t N) { return Stage::CrowdColour{Stars[I + N * 3], Stars[I + N * 3 + 1], Stars[I + N * 3 + 2]}; };
+		Plan.Stars.push_back({Colour(0), Colour(1), Colour(2), Colour(3)});
+	}
+	for (const double What : Read(TEXT("starsWear"))) Plan.StarsWear |= 1u << int(What);
+	for (const double Move : Read(TEXT("show"))) Plan.Show.push_back(int(Move));
 	if (Focus.size() != 2 || Plan.Busy.size() < 2 || Plan.Solid.size() < size_t(Stage::CrowdMap::Side * Stage::CrowdMap::Side) || Plan.Skins.empty() || Plan.Hairs.empty() || Plan.Tops.empty() || Plan.Trousers.empty() || Plan.Coats.empty() || Plan.Leds.empty()) return TEXT("Data/crowd.json does not belong to this app");
 	Plan.FocusX = Focus[0];
 	Plan.FocusZ = Focus[1];
 
-	Table = MakeTable(Stage::CrowdCells, Stage::CrowdPeople, TEXT("Crowd"));
+	Table = MakeTable(Stage::CrowdCells, Stage::CrowdRows, TEXT("Crowd"));
 	Body = UMaterialInstanceDynamic::Create(Skin, this);
 	Body->SetTextureParameterValue(TEXT("Table"), Table);
 	Feet = UMaterialInstanceDynamic::Create(Dark, this);
@@ -126,12 +134,22 @@ void AStageCrowd::Dress()
 	for (int32 I = 0; I < Shapes.Num(); I++)
 	{
 		Who.Reset();
-		for (int32 P = 0; P < Stage::CrowdPeople; P++)
+		for (int32 P = 0; P < Stage::CrowdRows; P++)
 			if (Folk->IsOn(P) && (I == 0 || Folk->Wears(P, I - 1))) Who.Add(P);
 		DrawFor(Shapes[I], Who);
 		DrawFor(Shades[I], Who);
-		if (I == 0) DrawFor(Shadows, Who);
+		if (I == 0)
+		{
+			Who.RemoveAll([](int32 P) { return P >= Stage::CrowdPeople; }); // a podium has no soft shadow
+			DrawFor(Shadows, Who);
+		}
 	}
+}
+
+int32 AStageCrowd::Dancers() const // asks the theme, so that the answer to set_theme is right before the next picture
+{
+	const FStageTheme* Its = IsThere() && Wanted > 0 && Show.IsValid() ? Show->Look().Worn() : nullptr;
+	return Its ? FMath::Min(Its->Dancers.Num(), int32(Stage::CrowdDancers)) : 0;
 }
 
 void AStageCrowd::Tick(float Seconds)
@@ -149,6 +167,18 @@ void AStageCrowd::Tick(float Seconds)
 		for (UInstancedStaticMeshComponent* One : Shades) One->SetVisibility(bShown && Shade == 1);
 	}
 	if (!bShown) return;
+
+	if (Show.IsValid() && Show->Look().Theme() != Wears)
+	{
+		Wears = Show->Look().Theme();
+		if (const FStageTheme* Its = Show->Look().Worn())
+		{
+			std::vector<std::array<double, 3>> Podiums;
+			for (const FVector& At : Its->Dancers) Podiums.push_back({At.X, At.Y, At.Z});
+			const Stage::CrowdBeach Beach = Its->Isles.IsEmpty() ? Stage::CrowdBeach{} : Stage::CrowdBeach{Its->Isles[0].X, Its->Isles[0].Y, Its->Isles[0].Z};
+			Folk->SettleOn(Its->Isles.IsEmpty() ? nullptr : &Beach, Podiums);
+		}
+	}
 
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);

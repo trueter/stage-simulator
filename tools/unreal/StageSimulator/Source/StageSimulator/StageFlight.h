@@ -53,8 +53,10 @@ private:
 	struct FCue
 	{
 		int32 Demo = 0;
-		Stage::LaserSettings Laser; // off if the part has none
+		TArray<Stage::LaserSettings> Lasers; // one for each theme, off if the part has none
 	};
+	/** What the laser does in a part, in the colours that the stage wears. */
+	const Stage::LaserSettings& LaserOf(const FCue& Cue) const;
 	FStageView Here() const;
 	/** The camera is on its way into the flight for so many seconds. */
 	void Join(double Seconds);

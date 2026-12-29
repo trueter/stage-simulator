@@ -1,18 +1,20 @@
-// "Play Dune", a joke beside the demo: sandworms on the plain. Dune and the demo never run together.
+// "Dune", a joke under Fun: sandworms on the plain. Dune and the demo never run together.
 import { Vector3 } from 'three'
 import type { Fog } from 'three'
 import type { View } from '@stage/core'
 import type { MakeExtra } from '@stage/viewer'
+import { DUNE } from '../stages/why-not/letters.ts'
 import { sandworms } from './worms.ts'
 
+export const ABOUT = 'Sandworms leap out of the plain beside the stage'
 /** Over the crowd to the worm, which looks at the crowd. The Unreal app has the same. */
 export const VIEW: View = { at: [4.5, 2, 26], look: [12.5, 4.6, -4], fov: 56 }, CROWD = new Vector3(3, 0, 24)
 
 export const dune: MakeExtra = (scene, noise) => {
   const worms = sandworms(scene, noise), led = new Vector3(), state = { on: false, cam: false, t: 0 }
-  return ({ scene: s, $, css, playButton, look, stopDemo, closePanel, calm }) => {
-    css('#dune:not([aria-pressed=true]){background:#e9c58d}')
-    const playing = playButton('dune', 'Play Dune', () => play(!state.on)), { cam, ctl } = s
+  return ({ scene: s, $, css, fun, playButton, look, stopDemo, closePanel, calm }) => {
+    css('#dune:not([aria-pressed=true]){display:none}') // the button in the picture only stops it, because the panel closes on a small screen
+    const flip = () => play(!state.on), stops = playButton('dune', 'Dune', flip), starts = fun('Dune', DUNE, ABOUT, flip), playing = (on: boolean) => { stops(on); starts(on) }, { cam, ctl } = s
     function play(on: boolean) {
       if (on) stopDemo(); if (on === state.on) return; state.on = on; worms.set(on); playing(on); if (!on) { state.cam = false; return }
       closePanel(); look(VIEW); state.t = 0; state.cam = !calm
