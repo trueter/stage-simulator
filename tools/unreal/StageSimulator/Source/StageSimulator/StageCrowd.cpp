@@ -175,8 +175,10 @@ void AStageCrowd::Tick(float Seconds)
 		{
 			std::vector<std::array<double, 3>> Podiums;
 			for (const FVector& At : Its->Dancers) Podiums.push_back({At.X, At.Y, At.Z});
+			std::vector<std::array<double, 3>> Obstacles;
+			for (const FVector& At : Its->Stands) Obstacles.push_back({At.X, At.Y, At.Z});
 			const Stage::CrowdBeach Beach = Its->Isles.IsEmpty() ? Stage::CrowdBeach{} : Stage::CrowdBeach{Its->Isles[0].X, Its->Isles[0].Y, Its->Isles[0].Z};
-			Folk->SettleOn(Its->Isles.IsEmpty() ? nullptr : &Beach, Podiums);
+			Folk->SettleOn(Its->Isles.IsEmpty() ? nullptr : &Beach, Podiums, Obstacles);
 		}
 	}
 

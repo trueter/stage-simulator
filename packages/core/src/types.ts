@@ -295,6 +295,18 @@ export interface Crafts {
   shop?: [x: number, z: number, turned: number];
   /** What stands on the tables. Towers of beer with a tap: x, height of the table, z and where the tap points. Full glasses. Plastic boxes with a roll of pink paper inside, as in every simple restaurant: x, height, z, turned and colour. */
   table?: { towers: [x: number, y: number, z: number, turned: number][]; glasses: Point3[]; tissues: [x: number, y: number, z: number, turned: number, colour: 'pink' | 'blue' | 'green'][] };
+  /** Long-tail boats: where the keel touches the sand, x and z, which way the bow points, and the colour. */
+  boats?: [x: number, z: number, turned: number, hue: 'blue' | 'red' | 'green'][];
+  /** Huts with a thatched roof and two mats for a massage: x, z, and which way the sign looks. */
+  huts?: Point3[];
+  /** Barbecues made of half an oil drum: x, z, turned. The cook stands behind. */
+  grills?: Point3[];
+  /** A cart full of durians: x, z, and which way its sign looks. */
+  cart?: Point3;
+  /** Street dogs that sleep: x, height of the ground, z, turned, their coat, and whether they lie stretched out or rolled up. */
+  dogs?: [x: number, y: number, z: number, turned: number, coat: 'sand' | 'black' | 'white' | 'brown', lies: 'side' | 'curled'][];
+  /** A yadom, the green pot with herbs to smell at, much too big: x, z, which way its label looks, and its height. */
+  inhaler?: [x: number, z: number, turned: number, high: number];
 }
 
 export interface Show {
