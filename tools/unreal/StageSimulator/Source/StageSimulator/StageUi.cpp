@@ -313,6 +313,26 @@ TSharedRef<SWidget> FStageUi::Act(const TAttribute<FText>& Name, TFunction<void(
 		+ SOverlay::Slot()[SNew(SStageLitFrame).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })];
 }
 
+TSharedRef<SWidget> FStageUi::Hold(const FText& Name, TFunction<void(bool)> Press, const TCHAR* Picture, TFunction<bool()> Lit, const FText& Tip) const
+{
+	const auto Colour = [Lit] { return FSlateColor(StageUiParts::Is(Lit) ? StageStyle::OnInk : StageStyle::Ink); };
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SButton).ButtonStyle(&StageUiParts::Solid()).ContentPadding(FMargin(4, 6)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(Tip))
+			.OnPressed_Lambda([Ui = *this, Press] { CloseList(); if (Ui.OnUse) Ui.OnUse(); Press(true); })
+			.OnReleased_Lambda([Press] { Press(false); }) // the button has the mouse until then, and says so too when it loses it
+			.OnClicked_Lambda([Ui = *this] { return Ui.Done(); })
+		]
+		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(StageStyle::Ink).Edge(StageStyle::On).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(4, 6)
+		[
+			SNew(SHorizontalBox).Visibility(EVisibility::HitTestInvisible)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[Icon(Picture, 15, TAttribute<FSlateColor>::CreateLambda(Colour))]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Font(StageStyle::Font(12)).Text(Name).ColorAndOpacity_Lambda(Colour)]
+		];
+}
+
 TSharedRef<SWidget> FStageUi::Sign(const TCHAR* Picture, const FText& Tip, TFunction<void()> Press, TFunction<bool()> Lit) const
 {
 	const auto Colour = [Lit] { return FSlateColor(StageUiParts::Is(Lit) ? StageStyle::On : StageStyle::Ink); };
@@ -347,9 +367,9 @@ TSharedRef<SWidget> FStageUi::Slide(const FText& Name, TFunction<float()> Get, T
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(StageUiParts::SaysWide).HAlign(HAlign_Right)[SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Soft).Text_Lambda([Says = MoveTemp(Says)] { return Says(); })]];
 }
 
-TSharedRef<SWidget> FStageUi::Fold(const FText& Name, TFunction<FText()> Now, const TSharedRef<SWidget>& Inside) const
+TSharedRef<SWidget> FStageUi::Fold(const FText& Name, TFunction<FText()> Now, const TSharedRef<SWidget>& Inside, TSharedPtr<bool> Open) const
 {
-	const TSharedRef<bool> bOpen = MakeShared<bool>(false);
+	const TSharedRef<bool> bOpen = Open ? Open.ToSharedRef() : MakeShared<bool>(false);
 	const TSharedRef<SWidget> Arrow = Icon(TEXT("down"), 14, FSlateColor(StageStyle::Soft));
 	Arrow->SetRenderTransformPivot(FVector2D(.5, .5));
 	Arrow->SetRenderTransform(TAttribute<TOptional<FSlateRenderTransform>>::CreateLambda([bOpen] { return *bOpen ? TOptional<FSlateRenderTransform>() : TOptional<FSlateRenderTransform>(FSlateRenderTransform(TQuat2<float>(-UE_HALF_PI))); }));

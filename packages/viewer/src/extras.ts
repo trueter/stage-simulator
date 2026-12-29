@@ -11,7 +11,7 @@ export interface Page {
   css(text: string): void;
   /** Adds a play button beside Play demo. Gives back a function that says whether it is playing. */
   playButton(id: string, label: string, press: () => void): (on: boolean) => void;
-  /** Adds a joke to Fun, at the top of the tab Scene. It never runs together with a theme or another joke. about: what it does, in a sentence without a full stop. press: starts it, or ends it while it runs. Gives back a function that says whether it is running. */
+  /** Adds a joke to Fun, in the tab Scene. It never runs together with a theme or another joke. about: what it does, in a sentence without a full stop. press: starts it, or ends it while it runs. Gives back a function that says whether it is running. */
   fun(name: string, letters: Letters, about: string, press: () => void): (on: boolean) => void;
   /** Fills an element with buttons of which one is chosen, and starts with the first. Gives back a function that marks another one as chosen. */
   chips(id: string, names: string[], pick: (name: string) => void): (name: string) => void;

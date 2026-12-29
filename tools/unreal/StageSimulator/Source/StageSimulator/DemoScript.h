@@ -18,7 +18,7 @@ namespace Stage
 	};
 
 	/** What somebody who plays live can press. In the order of PRESSES in packages/lights/src/live-play.ts, which says what the number with each of them means. */
-	enum class Press : uint8_t { Nothing, Level, Look, Moment, Accent, Build, Drop, Safe, Tap, Bpm, Times, Auto, Follow, Mood };
+	enum class Press : uint8_t { Nothing, Level, Look, Moment, Accent, Build, Drop, Safe, Tap, Bpm, Times, Auto, Follow, Mood, Blackout };
 
 	/** How playing live stands. demos.ts writes it behind the Tent, in this order. */
 	struct LiveNow
@@ -32,6 +32,7 @@ namespace Stage
 		float Colours[3][3] = {};                       // the three that show, as in a web colour, 0 to 1
 		float LaserPattern = -1, LaserBeams = 0, LaserSpread = 0, LaserTilt = 0, LaserTurn = 0; // what the show does with the laser, as in LaserSettings. Pattern: -1 while it is dark
 		float LaserMoved = 0, LaserRate = 0, LaserBright = 0, LaserColour[3] = {}; // how far the pattern has gone on, by how much it does in a second, and the colour as light
+		float Dark = 0;                                  // somebody holds the blackout
 	};
 
 	/** Where sound comes from while somebody plays live. TestBeat is a made-up song that nobody hears: demos.ts makes it. */

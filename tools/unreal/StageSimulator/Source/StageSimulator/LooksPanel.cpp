@@ -14,20 +14,26 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Ui = Args._Ui;
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
 	const FLightLook& Its = InShow->Look();
-	ChildSlot[Args._Piece == EPiece::Together ? Together(Its) : Args._Piece == EPiece::Speed ? Slider(LOCTEXT("Speed", "Speed"), ELightPart::Speed) : Patterns(Its)];
+	switch (Args._Piece)
+	{
+	case EPiece::Bright: ChildSlot[Slider(LOCTEXT("Bright", "Brightness"), ELightPart::Bright)]; break;
+	case EPiece::Flashes: ChildSlot[Flashes(Its)]; break;
+	case EPiece::Speed: ChildSlot[Slider(LOCTEXT("Speed", "Speed"), ELightPart::Speed)]; break;
+	case EPiece::Patterns: ChildSlot[Patterns(Its)]; break;
+	}
 }
 
-TSharedRef<SWidget> SLooksPanel::Together(const FLightLook& Its)
+TSharedRef<SWidget> SLooksPanel::Flashes(const FLightLook& Its)
 {
 	TArray<FText> Limits;
 	const int32 Fewest = Its.FewestFlashes();
 	for (int32 I = Fewest; I <= Its.HighestFlashes(); I++) Limits.Add(FText::Format(LOCTEXT("Limit", "{0} a second"), FText::AsNumber(I)));
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Bright", "Brightness"), ELightPart::Bright)]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			Ui.Drop(LOCTEXT("Flashes", "Flashes, at most"), Limits, [this, Fewest] { return Show.IsValid() ? Show->Look().Flashes() - Fewest : INDEX_NONE; }, [this, Fewest](int32 I) { if (Show.IsValid()) Show->Look().PickFlashes(Fewest + I); })
-		];
+			Ui.Drop(LOCTEXT("Flashes", "Flash limit"), Limits, [this, Fewest] { return Show.IsValid() ? Show->Look().Flashes() - Fewest : INDEX_NONE; }, [this, Fewest](int32 I) { if (Show.IsValid()) Show->Look().PickFlashes(Fewest + I); })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[FStageUi::Words(LOCTEXT("LimitWhy", "No part of the stage flashes more often than this. Flashes that come faster can cause seizures. The laser, the fires and light data from outside are not limited."))];
 }
 
 TSharedRef<SWidget> SLooksPanel::Patterns(const FLightLook& Its)

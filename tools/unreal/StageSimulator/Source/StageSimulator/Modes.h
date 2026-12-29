@@ -9,12 +9,12 @@ namespace Stage
 	enum class Mode { Stage, Planning, Dmx };
 	inline constexpr const char* ModeNames[] = {"Stage", "Planning", "DMX"};
 	/** Only Stage has tabs. */
-	enum class Tab { Lights, Scene, Views };
-	inline constexpr const char* TabNames[] = {"Lights", "Scene", "Views"};
+	enum class Tab { Lights, Scene };
+	inline constexpr const char* TabNames[] = {"Lights", "Scene"};
 	/** Live: somebody plays by hand. Autopilot: the lights follow the music. Demo: built-in programs. MadMapper: light data from outside. */
 	enum class Runner { Live, Autopilot, Demo, MadMapper };
 	inline constexpr const char* RunnerNames[] = {"Live", "Autopilot", "Demo", "MadMapper"};
-	inline constexpr int Modes = 3, Tabs = 3, Runners = 4;
+	inline constexpr int Modes = 3, Tabs = 2, Runners = 4;
 
 	/** Always exactly one runs the lights. Whoever calls this looks afterwards whether Now() is another one. */
 	class WhoRuns
