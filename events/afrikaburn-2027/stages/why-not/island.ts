@@ -20,13 +20,13 @@ const both = <T,>(f: (side: -1 | 1) => T[]): T[] => [...f(-1), ...f(1)]
 /** Places along an edge of the tent, which hangs in between its corners: from a to b, by way of the pull at c. */
 const edge = (a: Point3, c: Point3, b: Point3, places: number[]): Point3[] => places.map(t => [0, 1, 2].map(i => +(a[i] * (1 - t) ** 2 + 2 * c[i] * t * (1 - t) + b[i] * t * t).toFixed(3)) as Point3)
 /** In place of the umbrellas and clouds: x, z, how wide and how high the tent is there. */
-const LAMPS = [[3.5, 4.4, .42, 3.95], [2.05, 6.1, .5, 4.14], [.75, 6.9, .36, 3.91], [3.9, 2.4, .4, 4.04], [1.75, 2.2, .42, 4.44], [5.4, .3, .38, 4.13], [3.1, .1, .4, 4.41], [4.6, -1.9, .36, 4.06], [2.9, -3.6, .36, 4.32]]
+const LAMPS = [[3.5, 4.4, .46, 3.95], [1.75, 2.2, .42, 4.44], [5.2, .3, .4, 4.13], [2.9, -2.6, .38, 4.32]]
 const CRAFTS: Crafts = {
   // the deck in front, then where the sofas and the benches are without the theme
   chairs: [[-1.3, .55, 8.85, .5, 'ikat'], [1.36, .55, 8.57, -.5, 'reed'], ...both<NonNullable<Crafts['chairs']>[number]>(k => [[k * 4.2, .55, 8.6, -k * 1.75, k < 0 ? 'reed' : 'ikat'], [k * 4.2, .55, 9.65, -k * 1.4, k < 0 ? 'ikat' : 'reed'], [k * 6.2, 0, 2.7, -k * .9, k < 0 ? 'ikat' : 'reed']])],
   baskets: both(k => [{ at: [k * 6.85, -3.15], turned: -k * 1.043, size: [5.2, 1.3], high: 3.55, count: 32 }]), // where the containers are without the theme
   posts: both(k => [[k * 7.415, 3.97, -.05], [k * 4.43, 3.97, -5.18]]), // they hold the corners of the tent, as the containers do
-  lanterns: [...edge([-2.92, 3.87, 9.25], [0, 3.61, 7.03], [2.92, 3.87, 9.25], [.17, .3, .43, .57, .7, .83]), ...both(k => edge([k * 7.445, 4.02, 0], [k * 3.935, 3.655, 3.515], [k * 2.92, 3.87, 9.25], [.08, .22, .36, .5, .64, .78, .92]))],
+  lanterns: [...edge([-2.92, 3.87, 9.25], [0, 3.61, 7.03], [2.92, 3.87, 9.25], [.27, .73]), ...both(k => edge([k * 7.445, 4.02, 0], [k * 3.935, 3.655, 3.515], [k * 2.92, 3.87, 9.25], [.14, .38, .62, .86]))],
   lamps: both(k => LAMPS.map(([x, z, wide, high]) => [k * x, +(high - .28 - .6 * wide).toFixed(3), z, wide, high] as [number, number, number, number, number])),
   sky: { count: 280, from: 22, to: 95 },
   fair: [
