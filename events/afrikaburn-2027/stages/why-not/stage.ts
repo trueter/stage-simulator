@@ -44,7 +44,7 @@ const ZONES: Zone[] = [ // light that spills on the stage
   { id: 'star', ambient: 1, mirror: 1, haze: 'split' }, { id: 'front', ambient: .5, mirror: 1, haze: true }, { id: 'centre', mirror: 1, dust: true, haze: true },
   { id: 'left', fine: true, haze: true }, { id: 'right', fine: true, haze: true }, { id: 'trees', ambient: 1 }, { id: 'clouds', ambient: 1, mirror: .5, haze: true }, { id: 'uplights' }]
 const ZONE: Record<string, string> = { // the zone of every group of lights
-  'Star garland': 'star', 'Front stage': 'front', Umbrellas: 'front', 'Main pyramid': 'centre', 'Why Not sign': 'centre', Laser: 'centre', 'Container left': 'left', 'Container right': 'right', Trees: 'trees', Flowers: 'trees', Clouds: 'clouds', Stars: 'clouds', Uplights: 'uplights' }
+  'Star garland': 'star', 'Front stage': 'front', Umbrellas: 'front', 'Main pyramid': 'centre', 'Why Not sign': 'centre', Laser: 'centre', 'Container left': 'left', 'Container right': 'right', Trees: 'trees', Flowers: 'trees', Clouds: 'clouds', Stars: 'clouds', Uplights: 'uplights', 'Container lights': 'uplights' }
 const LAMP = { tube: { stub: true, radius: .045 } } // small round lamps, drawn on the page
 
 /** The strip on each leg of the main pyramid, in metres: 4 of 5 m in the notes. */
@@ -139,10 +139,10 @@ function build(kit: Kit, s: Sizes): Built {
     for (let i = 0; i < 4; i++) { const a = i * 1.571 + .8, [g, m] = beam(V(x + Math.cos(a) * r * .85, y, z + Math.sin(a) * r * .85), V(x + Math.cos(a) * r * .6, y + .33, z + Math.sin(a) * r * .6), .045); add(name + '_leg', 'Lounge', g, 'wood_dark', m) }
   }
   function lantern(x: number, y: number, z: number, h: number) {
-    for (const v of [0, h]) add('lantern_frame', 'Lounge', new T.CylinderGeometry(.062, .066, .02, 8), 'lantern', at(x, y + v + .01, z))
-    for (let i = 0; i < 4; i++) add('lantern_frame', 'Lounge', box(.009, h, .009), 'lantern', at(x + Math.cos(i * 1.571) * .057, y + h / 2, z + Math.sin(i * 1.571) * .057))
-    add('lantern_candle', 'Lounge', new T.CylinderGeometry(.026, .026, h * .45, 10), 'rug_fringe', at(x, y + h * .24, z))
-    const p = V(x, y + h * .62, z); add('lantern_flame', 'Lounge', new T.SphereGeometry(.021, 10, 8).scale(1, 1.9, 1), 'flame', at(p.x, p.y, p.z)); kit.candle(p)
+    for (const v of [0, h]) add('lantern_frame', 'Candles', new T.CylinderGeometry(.062, .066, .02, 8), 'lantern', at(x, y + v + .01, z))
+    for (let i = 0; i < 4; i++) add('lantern_frame', 'Candles', box(.009, h, .009), 'lantern', at(x + Math.cos(i * 1.571) * .057, y + h / 2, z + Math.sin(i * 1.571) * .057))
+    add('lantern_candle', 'Candles', new T.CylinderGeometry(.026, .026, h * .45, 10), 'rug_fringe', at(x, y + h * .24, z))
+    const p = V(x, y + h * .62, z); add('lantern_flame', 'Candles', new T.SphereGeometry(.021, 10, 8).scale(1, 1.9, 1), 'flame', at(p.x, p.y, p.z)); kit.candle(p)
   }
   // One layer of a rug. The files keep the plain layers; the page draws the first one as a woven rug and leaves out the others.
   function rugLayer(name: string, group: string, k: number, w: number, d: number, material: string, x: number, y: number, z: number, weave = 'rug') {
@@ -159,9 +159,9 @@ function build(kit: Kit, s: Sizes): Built {
   function lounge(sx: number, side: string, H: number, zm: number) {
     const L = 'Lounge', X = (v: number) => sx * v, n = (k: number) => ['pillow_a', 'pillow_b', 'pillow_c', 'pillow_d'][((k + (sx > 0 ? 2 : 0)) % 4 + 4) % 4], back = -sx * Math.PI / 2;
     ([['rug_dark', 0], ['rug_red', .15]] as const).forEach(([c, i], k) => rugLayer(`rug_lounge_${side}`, L, k, 2.3 - i * 2, 2.5 - i * 2, c, X(2.75), H + .012 + k * .004, zm + .05))
-    add('sofa_base', L, box(.86, .2, 2.05), 'sofa', at(X(4.2), H + .12, zm))
-    for (let i = 0; i < 3; i++) { const z = zm + (i - 1) * .68; add('sofa_seat', L, pillow(.84, .69, .3).rotateX(Math.PI / 2), 'sofa', at(X(4.18), H + .3, z)); add('sofa_back', L, pillow(.68, .5, .26), 'sofa', at(X(4.52), H + .56, z, back, 0)) }
-    [[-.82, .42, .1], [-.42, .36, -.25], [.02, .44, .16], [.45, .38, -.12], [.84, .42, .2]].forEach(([z, w, t], i) => add('sofa_pillow', L, pillow(w, w, .17), n(i), at(X(4.3 - (i % 2) * .1), H + .55 - (i % 2) * .05, zm + z).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.28, back + t, t * .8, 'YXZ')))))
+    add('sofa_base', 'Couches', box(.86, .2, 2.05), 'sofa', at(X(4.2), H + .12, zm))
+    for (let i = 0; i < 3; i++) { const z = zm + (i - 1) * .68; add('sofa_seat', 'Couches', pillow(.84, .69, .3).rotateX(Math.PI / 2), 'sofa', at(X(4.18), H + .3, z)); add('sofa_back', 'Couches', pillow(.68, .5, .26), 'sofa', at(X(4.52), H + .56, z, back, 0)) }
+    [[-.82, .42, .1], [-.42, .36, -.25], [.02, .44, .16], [.45, .38, -.12], [.84, .42, .2]].forEach(([z, w, t], i) => add('sofa_pillow', 'Couches', pillow(w, w, .17), n(i), at(X(4.3 - (i % 2) * .1), H + .55 - (i % 2) * .05, zm + z).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.28, back + t, t * .8, 'YXZ')))))
     table('table_' + side, X(3.05), H, zm - .05, .42); lantern(X(2.9), H + .365, zm - .15, .25); lantern(X(3.2), H + .365, zm + .1, .17); lantern(X(3.05), H + .365, zm + .2, .12)
     table('side_table_' + side, X(3.75), H, zm + 1.2, .24); lantern(X(3.75), H + .365, zm + 1.2, .22);
     [[2.15, .75, .36], [2.02, -.55, .33], [2.95, 1.02, .34], [3.02, -1.02, .3]].forEach(([x, z, r], i) => add(i % 2 ? 'pouf_b' : 'pouf', L, pouf(r), i % 2 ? 'pouf_b' : 'pouf', at(X(x), H + r * .44, zm + z, i)));
@@ -376,7 +376,7 @@ function build(kit: Kit, s: Sizes): Built {
     tri('triangle_2', 'Small triangle down, front', 3, .63, .42, 1.17, .69, 0xff6a5a)
     tri('triangle_3', 'Small triangle up, rear', 3, 5, .42, 1.48, 1.94, 0xe03cff)
     tri('triangle_4', 'Small triangle down, rear', 3, 5, .42, 1.14, .66, 0xff6a5a)
-    for (let i = 0; i < 6; i++) { const t = .55 + i; point(`${side}_uplight_${i + 1}`, `Wall uplight ${i + 1}, ${side}`, 'Uplights', 'uplight', P(t, .12, .22), F(t, .12), i % 4 === 0 ? 0xc040ff : 0xff7a20, .05, LAMP) }
+    for (let i = 0; i < 6; i++) { const t = .55 + i; point(`${side}_uplight_${i + 1}`, `Wall uplight ${i + 1}, ${side}`, 'Container lights', 'uplight', P(t, .12, .22), F(t, .12), i % 4 === 0 ? 0xc040ff : 0xff7a20, .05, LAMP) }
 
     for (const tree of ['front', 'rear']) for (const [id, pts, c2] of TREES[tree]) {
       const curve = new T.CatmullRomCurve3(pts.map(p => V(p[0], p[1] * TY, .16))).getSpacedPoints(pts.length * 6).map(p => [p.x, p.y, p.z])
@@ -458,9 +458,9 @@ function build(kit: Kit, s: Sizes): Built {
   for (const sx of [-1, 1]) { // cushions beside the dance floor
     [[4.5, 5.9, .4], [5.2, 5.2, .36], [3.9, 6.6, .34]].forEach(([x, z, r], i) => add(i === 1 ? 'pouf_b' : 'pouf', 'Lounge', pouf(r), i === 1 ? 'pouf_b' : 'pouf', at(sx * x, r * .44, z, i)))
     const M = at(sx * 6.1, 0, 4.4, -sx * .5), on = (m: Matrix4) => M.clone().multiply(m)
-    add('bench', 'Lounge', box(1.7, .07, .75), 'wood', on(at(0, .26, 0))); for (const x of [-.75, .75]) for (const z of [-.3, .3]) add('bench_leg', 'Lounge', box(.08, .24, .08), 'wood', on(at(x, .12, z)))
-    for (const x of [-.42, .42]) add('bench_seat', 'Lounge', pillow(.84, .74, .24).rotateX(Math.PI / 2), 'pillow_c', on(at(x, .4, 0)));
-    ([[-.55, 'pillow_a', .2], [-.05, 'pillow_b', -.2], [.5, 'pillow_d', .12]] as const).forEach(([x, c, t]) => add('bench_pillow', 'Lounge', pillow(.44, .42, .18), c, on(at(x, .66, -.22).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.35, 0, t))))))
+    add('bench', 'Couches', box(1.7, .07, .75), 'wood', on(at(0, .26, 0))); for (const x of [-.75, .75]) for (const z of [-.3, .3]) add('bench_leg', 'Couches', box(.08, .24, .08), 'wood', on(at(x, .12, z)))
+    for (const x of [-.42, .42]) add('bench_seat', 'Couches', pillow(.84, .74, .24).rotateX(Math.PI / 2), 'pillow_c', on(at(x, .4, 0)));
+    ([[-.55, 'pillow_a', .2], [-.05, 'pillow_b', -.2], [.5, 'pillow_d', .12]] as const).forEach(([x, c, t]) => add('bench_pillow', 'Couches', pillow(.44, .42, .18), c, on(at(x, .66, -.22).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.35, 0, t))))))
   }
 
   // ---- Lights that the picture suggests and our notes do not have. They come last, so that only the laser moves to another address. ----
@@ -469,7 +469,7 @@ function build(kit: Kit, s: Sizes): Built {
   [-1, 0, 1].forEach((k, i) => { lamp(`booth_light_${i + 1}`, `Light on the booth ${i + 1}`, k * s.bW / 3, .07, bz + .24, 1.6, [k * s.bW / 3, -.2]) })
 
   // ---- Blocks that shade the sky and stop laser beams ----
-  for (const m of [wall, mirror.clone().multiply(wall)]) kit.block([0, s.cL], [0, s.cH], [-2.44, -.05], m)
+  for (const [side, m] of [['left', wall], ['right', mirror.clone().multiply(wall)]] as const) kit.block([0, s.cL], [0, s.cH], [-2.44, -.05], m, 'Container ' + side)
   kit.block([-s.bW / 2, s.bW / 2], [0, s.bH], [bz - bd, bz - .02])
   for (const k of [-1, 1]) kit.block([k * spx - .43, k * spx + .43], [0, 1.8], [-1.15, -.36])
   kit.block([-4.885, 4.885], [s.deckH - .08, s.deckH], [bz + s.deckZ, bz + s.deckZ + 3.09])
@@ -531,8 +531,8 @@ export default defineStage<WhyNotPlan>({
   partGroups: {
     Stage: ['Main pyramid', 'Booth', 'Speakers', 'Front stage', 'Why Not sign', 'Laser'],
     Overhead: ['Tent', 'Clouds', 'Stars', 'Star garland', 'Disco balls', 'Umbrellas'],
-    'Round the stage': ['Container left', 'Container right', 'Uplights', 'Trees', 'Flowers'],
-    'On the ground': ['Crowd', 'Lounge', 'Floor'],
+    'Round the stage': ['Container left', 'Container right', 'Container lights', 'Uplights', 'Trees', 'Flowers'],
+    'On the ground': ['Crowd', 'Lounge', 'Couches', 'Candles', 'Floor'],
   },
   atlas: {
     tent_roof: { at: [.01, .51, .48, .48], color: '#7a2a9a' }, tent_back: { at: [.51, .51, .48, .30], color: '#b0452a' },

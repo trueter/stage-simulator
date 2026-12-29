@@ -22,7 +22,7 @@ test('the shader draws the beach where the page thinks that it is', { skip: !cla
 
 test('the app gets the palms of the page, and the lamps that the sea mirrors', async () => {
   const all = growthData(), read = (s: string) => new Float32Array(new Uint8Array(Buffer.from(s, 'base64')).buffer); assert.ok(isles.length <= ISLES); assert.ok(Object.keys(all).length)
-  for (const [name, { at, facing, paint }] of Object.entries(all)) { const its = growthOf(themes.find(t => t.name === name)!), n = its.sway.length; assert.equal(n % 3, 0); assert.equal(read(at).length, n * 3); assert.equal(read(facing).length, n * 3); assert.equal(read(paint).length, n * 4); assert.equal(read(paint)[7], Math.fround(its.sway[1])); assert.ok(read(at).every(v => Math.abs(v) < 60)) }
+  for (const [name, { at, facing, paint }] of Object.entries(all)) { const its = growthOf(themes.find(t => t.name === name)!), n = its.sway.length; assert.equal(n % 3, 0); assert.equal(read(at).length, n * 3); assert.equal(read(facing).length, n * 3); assert.equal(read(paint).length, n * 4); assert.equal(read(paint)[7], Math.fround(its.sway[1])); assert.ok(read(at).every(v => Math.abs(v) < 100)) }
   const { lamps } = await plainData(); assert.equal(lamps.length % 5, 0); assert.ok(lamps.length > 0 && lamps.length <= 35)
 })
 

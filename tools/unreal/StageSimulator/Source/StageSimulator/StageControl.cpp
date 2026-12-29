@@ -1154,10 +1154,12 @@ void FStageControl::PartsStatus(FJsonObject& Out) const
 {
 	if (!Show.IsValid()) return;
 	TArray<TSharedPtr<FJsonValue>> There, Gone;
-	for (int32 I = 0; I < Show->Parts().Num(); I++) (Show->Parts().IsHidden(I) ? Gone : There).Add(MakeShared<FJsonValueString>(Show->Parts().Name(I)));
+	TArray<TSharedPtr<FJsonValue>> Off;
+	for (int32 I = 0; I < Show->Parts().Num(); I++) (Show->Parts().IsGone(I) ? Off : Show->Parts().IsHidden(I) ? Gone : There).Add(MakeShared<FJsonValueString>(Show->Parts().Name(I)));
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetArrayField(TEXT("shown"), There);
 	Its->SetArrayField(TEXT("hidden"), Gone);
+	Its->SetArrayField(TEXT("notInThisTheme"), Off);
 	const TSharedRef<FJsonObject> Groups = MakeShared<FJsonObject>();
 	for (int32 I = 0; I < Show->Parts().Num(); I++)
 	{

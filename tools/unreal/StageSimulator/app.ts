@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { build } from 'vite'
-import { aboutLight, addressText, channelsOf, channelText, outline, partGroups, usesByChannel } from '@stage/core'
+import { aboutLight, addressText, channelsOf, channelText, outline, partGroups, RISE, usesByChannel } from '@stage/core'
 import type { Fixture, Stage } from '@stage/core'
 import { channelMap, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../../bridge/light-list.ts'
@@ -121,7 +121,7 @@ export async function dataFiles() {
 if (import.meta.main) {
   const { files, plain, textiles, string, flame } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky')
   fs.mkdirSync(folder, { recursive: true }); for (const [name, its] of Object.entries(files)) fs.writeFileSync(path.join(folder, name + '.json'), JSON.stringify(its))
-  fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })) // Scripts/ground.py makes textures and materials of all this
+  fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour, rise: RISE })) // Scripts/ground.py makes textures and materials of all this
   fs.writeFileSync(path.join(paints, 'textiles.json'), JSON.stringify(Object.keys(textiles)))
   fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string, flame }))
   fs.writeFileSync(path.join(paints, 'tent.json'), JSON.stringify(tentCloth()))

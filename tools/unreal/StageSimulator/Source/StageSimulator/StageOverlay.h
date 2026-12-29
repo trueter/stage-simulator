@@ -175,6 +175,7 @@ private:
 		FString Name;
 		TFunction<bool()> Is;       // whether it shows
 		TFunction<void(bool)> Show;
+		TFunction<bool()> Gone = nullptr; // whether the theme does without it, so there is nothing to tick
 	};
 	/** A box to tick for all of these together, with its name beside it. */
 	TSharedRef<SWidget> Check(const FText& Words, const TArray<FHideable>& Its, bool bHead = false);

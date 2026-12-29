@@ -9,7 +9,7 @@ import math
 LINEAR = [(v / 255) ** 2.2 for v in range(256)]
 # Light of a strip per metre and of a single light, as in packages/lights/src/pixels.ts, times 10 candela
 PER_METRE = {'Star garland': .55, 'Main pyramid': .72, 'Front stage': .7, 'Trees': .3, 'Flowers': .03, 'Why Not sign': .06, 'Umbrellas': .35}
-SINGLE = {'Clouds': .35, 'Stars': .03, 'Uplights': .3, 'Umbrellas': .25, 'Front stage': .3, 'Why Not sign': .75}
+SINGLE = {'Clouds': .35, 'Stars': .03, 'Uplights': .3, 'Container lights': .3, 'Umbrellas': .25, 'Front stage': .3, 'Why Not sign': .75}
 PIECE = {'Star garland': 2.0, 'Main pyramid': .9, 'Front stage': 1.5, 'Trees': 1.5, 'Flowers': 99, 'Why Not sign': 99}  # metres of strip that share a light
 OFF = .25  # metres from a strip that lies on something to its lights. Closer, each one makes a bright spot on the wood
 # Decoration at the edge lights less of the stage. What lights the booth, the tent and the containers keeps its reach.

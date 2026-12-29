@@ -45,8 +45,11 @@ FString AStageLaser::Begin(AStageShow* InShow, AStageSky* InSky)
 		Stage::LaserBlock Block;
 		for (int32 I = 0; I < 12; I++) Block.Back[I] = Numbers[I]->AsNumber();
 		for (int32 I = 0; I < 6; I++) Block.Edges[I] = Numbers[12 + I]->AsNumber();
-		Room.Blocks.push_back(Block);
+		AllBlocks.push_back(Block);
 	}
+	Room.Blocks = AllBlocks;
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("parts"))) PartOf.Add(V->AsString());
+	if (size_t(PartOf.Num()) != AllBlocks.size()) return TEXT("Data/laser.json does not belong to this app");
 
 	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("patterns")))
 	{
@@ -166,6 +169,13 @@ void AStageLaser::Tick(float Seconds)
 		const int32 Next = Show->Look().Themes()[Show->Look().Theme()].Laser;
 		if (Next != Usually && Picked == Usually) Dye(Next); // somebody who has picked a colour keeps it
 		Usually = Next;
+		if (Wears != Show->Look().Theme()) // what the theme does without stops no beams
+		{
+			Wears = Show->Look().Theme();
+			Room.Blocks.clear();
+			for (int32 I = 0; I < PartOf.Num(); I++)
+				if (!Show->Look().Worn()->Without.Contains(PartOf[I])) Room.Blocks.push_back(AllBlocks[size_t(I)]);
+		}
 	}
 	const double Step = Seconds * (Show.IsValid() ? Show->Look().Pace() : 1);
 	Passed += Step;

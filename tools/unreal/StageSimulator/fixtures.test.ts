@@ -49,5 +49,5 @@ test('every mesh in the level belongs to one part of the stage that can be hidde
   const file = fs.readFileSync(path.join(import.meta.dirname, 'StageBuilder/Scene/stage.glb')), { nodes } = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12))) as { nodes: { name: string }[] }, parts = partsData(built), views = Object.values(built.def.views ?? {}).flatMap(v => v.hide ?? [])
   for (const { name } of nodes) assert.equal(parts.filter(p => p.meshes.includes(name.replace(/_\d+$/, ''))).length, 1, name); for (const name of views) assert.ok(parts.some(p => p.name === name), name)
   assert.ok(parts.every(p => p.group && p.group !== 'Other'), 'a part is in no group of stage.ts')
-  for (const name of ['Crowd', 'Laser', 'Disco balls', 'Lounge']) assert.ok(parts.some(p => p.name === name), `${name}: C++ asks for it`)
+  for (const name of ['Crowd', 'Laser', 'Disco balls', 'Candles']) assert.ok(parts.some(p => p.name === name), `${name}: C++ asks for it`)
 })
