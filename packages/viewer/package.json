@@ -7,10 +7,11 @@
     "./playback": "./src/playback.ts"
   },
   "dependencies": {
+    "@sentry/browser": "11.29.0",
     "@stage/core": "workspace:*",
     "@stage/lights": "workspace:*",
     "@stage/renderer": "workspace:*",
-    "three": "catalog:",
-    "@types/three": "catalog:"
+    "@types/three": "catalog:",
+    "three": "catalog:"
   }
 }

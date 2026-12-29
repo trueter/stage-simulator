@@ -27,6 +27,7 @@ The lines in `events/afrikaburn-2027/site/roads-data.ts`, and the points in `eve
 - The outline of the word ไทย in `events/afrikaburn-2027/stages/why-not/letters.ts` was drawn with the font [Chonburi](https://github.com/cadsondemak/chonburi) by Cadson Demak, which is under the SIL Open Font License. The font itself is not in this repo. The same goes for 日本 and the font [Yuji Syuku](https://github.com/Kinutafontfactory/Yuji) by the Yuji Project Authors, under the same license.
 - The formula for the heart in `tools/unreal/StageSimulator/Shaders/Fire.ush` is by [Inigo Quilez](https://iquilezles.org/articles/distfunctions2d).
 - The app that you can download replaces itself with [Velopack](https://github.com/velopack/velopack), which is under the MIT license. It is not in this repo, `tools/unreal/StageSimulator/velopack.ts` fetches it.
+- Error reports are sent with [Sentry's plugin for Unreal](https://github.com/getsentry/sentry-unreal) in the app and with [`@sentry/browser`](https://github.com/getsentry/sentry-javascript) on the page. Both are under the MIT license. The plugin is not in this repo, `tools/unreal/StageSimulator/sentry.ts` fetches it, and its folder has its license and those of the programs in it.
 - Unreal Engine belongs to Epic Games and is not in this repo. The app that you can download contains parts of it, and has [its own terms](tools/release/licence.txt).
 
 ## If you contribute

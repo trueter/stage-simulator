@@ -25,6 +25,11 @@ public:
 	static constexpr const TCHAR* SavedChapters = TEXT("SavedChapters");
 	/** Whether somebody has seen the guide, see StageGuide.h. */
 	static constexpr const TCHAR* Guided = TEXT("Guided");
+	/** Whether usage numbers may be sent: yes, no, or nobody has said, see StageUsage.h. */
+	static constexpr const TCHAR* Usage = TEXT("Usage");
+	/** Whether errors may be reported: yes, no, or nobody has said, see StageReports.h. And the version that reported last, to know an update. */
+	static constexpr const TCHAR* Reports = TEXT("Reports");
+	static constexpr const TCHAR* Version = TEXT("Version");
 
 	/** Empty if nobody has picked anything, and in a test, which always begins the same way. */
 	static FString Read(const TCHAR* What);

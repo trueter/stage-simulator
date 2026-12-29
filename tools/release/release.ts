@@ -10,8 +10,10 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { REPORTS } from '../../packages/viewer/src/reports.ts'
 import { findDotnet } from '../unreal/StageSimulator/engine.ts'
 import { fetchBefore, pack, sha256 } from './pack.ts'
+import { missing, uploadSymbols } from './symbols.ts'
 import { upload } from './upload.ts'
 import { brokenOff, FILES, has, isComplete, releaseBefore, systemOf, versionOf, waitingFor } from './parts.ts'
 import type { Release } from './parts.ts'
@@ -51,6 +53,7 @@ if (how !== 'build' && how !== 'try') {
   if (has(release, system)) stop(`${wanted} already has its file for ${system}. Take it away on GitHub first if it has to be replaced.`)
 }
 const token = release && login(), version = versionOf(release?.tag_name ?? wanted)!, tag = `v${version}` // the login is checked before the long build
+if (release && REPORTS.app && missing().length) stop(`Not set: ${missing().join(' and ')}. Crashes of this version could not be read in Sentry. See "Make a release" in README.md.`)
 const name = 'Stage Simulator', folder = path.join(app, 'Saved/Release'), inside = path.join(folder, name), packages = path.join(folder, 'Packages'), zip = path.join(folder, FILES[system]), note = path.join(folder, 'packed.json')
 
 if (how !== 'upload') {
@@ -67,6 +70,7 @@ if (how !== 'upload') {
   const env = { STAGE_VERSION: version }
   show('pnpm', ['install', '--frozen-lockfile'], { shell: system === 'Windows' })
   show(process.execPath, [path.join(app, 'velopack.ts')])
+  show(process.execPath, [path.join(app, 'sentry.ts'), ...REPORTS.app ? [] : ['remove']]) // without an address the app cannot report, and does not need it
   if (system === 'Mac') show('sh', [path.join(app, 'app.sh')], { env })
   else show(process.execPath, [path.join(app, 'windows.ts')], { env })
 
@@ -100,6 +104,7 @@ if (how !== 'upload') {
 } else if (!fs.existsSync(note) || JSON.parse(fs.readFileSync(note, 'utf8')).version !== version) stop(`${version} is not packed here. Run this with "build" first.`)
 
 if (release) {
+  if (REPORTS.app) { const problem = uploadSymbols(); if (problem) stop(problem) } // first, so that no version is public whose crashes nobody can read
   console.log('Uploading…')
   const files = (JSON.parse(fs.readFileSync(note, 'utf8')).files as string[]).map(file => path.join(folder, file))
   for (const { id } of brokenOff(await github<Release>(`releases/${release.id}`, token), system, files.map(file => path.basename(file)))) await github(`releases/assets/${id}`, token, 'DELETE')

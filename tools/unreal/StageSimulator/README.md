@@ -146,6 +146,8 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `burn_lyrics` | [Lyrics in the sky](#lyrics-in-the-sky): of the song that Spotify plays, or any words once |
 | `use_saved_chapters` | [Chapters from rekordbox](#chapters-from-rekordbox) for songs that Spotify plays, on or off |
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
+| `stop_usage_numbers` | Turns [usage numbers](#usage-numbers) off. Only a person can turn them on |
+| `stop_error_reports` | Turns [error reports](#error-reports) off. Only a person can turn them on |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. In DMX it shows or hides the incoming data |
@@ -222,6 +224,23 @@ On that PC the first build took about three minutes with the stage and the level
 Unreal's log says that 43 materials have no permission for Nanite. In the pictures all of them look right.
 
 What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number, and how busy other programs are) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
+
+## Usage numbers
+
+A release asks once, a minute after the start, whether it may send usage numbers to PostHog. [What they are](../../../docs/usage.md). Until somebody says yes nothing is sent, and "Send usage numbers" at the bottom of the help (H) changes it at any time. The question does not come up while light data arrives, somebody plays live, or something else is in front.
+
+- `Usage.h` has the events, and a test compares them with the page's. `StageUsage.cpp` sends them.
+- Builds between two releases neither ask nor send, and neither does an app that agents may control. Without a token in `Usage.h` no app does.
+- To try it with any build: `-StageUsage=http://127.0.0.1:8099` asks and sends there, also while agents have access. `node tools/usage/listen.ts` shows what arrives.
+
+## Error reports
+
+A release asks in the same question whether it may report crashes and errors to Sentry. [What a report says](../../../docs/error-reports.md). Sentry's code does not start before a yes, and stops with a no. "Send error reports" at the bottom of the help (H) changes it at any time.
+
+- `node sentry.ts` fetches Sentry's plugin into `Plugins/Sentry`, about 150 MB, and `node sentry.ts remove` takes it away. The app is built with or without it, and without it does not report. `release.ts` fetches it by itself once there is an address.
+- `Reports.h` has the address, which has to be the same as in the page's `reports.ts`. `StageReports.cpp` decides what is said and when, and the module `StageReports` is the only code that knows the plugin. Every setting of the plugin is in `Sender.cpp`, not in an .ini file.
+- To try it with any build that has the plugin: `node tools/reports/listen.ts` in one window, and start the app with `-StageReports=http://key@127.0.0.1:8098/1`. It asks and sends there, also while agents have access. With `-StageCrash=20` as well it crashes after 20 seconds, on purpose. On a Mac the report of a crash comes at the next start.
+- Sentry's plugin 1.29.0 has no package for Unreal 5.9 yet, so `sentry.ts` takes the one for all versions.
 
 ## New versions
 

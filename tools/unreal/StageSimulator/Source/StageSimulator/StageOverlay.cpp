@@ -33,12 +33,14 @@
 #include "StageGuide.h"
 #include "StageMarks.h"
 #include "StageOpening.h"
+#include "StageReports.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageStart.h"
 #include "StageStar.h"
 #include "StageStyle.h"
 #include "StageUpdate.h"
+#include "StageUsage.h"
 #include "StageWorms.h"
 #include "WindowSight.h"
 #include "TimePanel.h"
@@ -85,6 +87,8 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Lyrics = Args._Lyrics;
 	Opening = Args._Opening;
 	Update = Args._Update;
+	Usage = Args._Usage;
+	Reports = Args._Reports;
 	Problem = InProblem;
 	Cover = Stage::StartPicture() ? 1 : 0;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
@@ -213,7 +217,12 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		}))
 		[SAssignNew(HelpBox, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Help()]]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(6, 0, 0, 2)[Version] // at the very edge, in the strip below the views, where nothing else is
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { const float Agents = AgentsHigh ? AgentsHigh() : 0; return FMargin(96, 20, 20, 84 + Lifts() + (Agents > 0 ? Agents + 8 : 0)); }))[News()] // beside the compass, above the box about agents
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { const float Agents = AgentsHigh ? AgentsHigh() : 0; return FMargin(96, 20, 20, 84 + Lifts() + (Agents > 0 ? Agents + 8 : 0)); }))
+		[
+			SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[News()]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SendQuestion()]
+		] // beside the compass, above the box about agents
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
 			SAssignNew(Bar, SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
@@ -859,6 +868,59 @@ TSharedRef<SWidget> SStageOverlay::News()
 		];
 }
 
+bool SStageOverlay::CanAsk() const
+{
+	return Clear > 0 && !bHelp && !bPaused && !bOpens && !Flies() && !Guide->IsOn() && !IsShowRunning() && !(Update && Update->IsToSay());
+}
+
+bool SStageOverlay::AsksUsage() const { return Usage && Usage->IsToAsk() && CanAsk(); }
+
+bool SStageOverlay::AsksReports() const { return Reports && Reports->IsToAsk() && CanAsk(); }
+
+TSharedRef<SWidget> SStageOverlay::SendQuestion()
+{
+	const auto Shows = [this](bool bIt) { return bIt ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; };
+	const auto Say = [this](bool bReports, bool bUsage)
+	{
+		const bool bAskedReports = AsksReports(), bAskedUsage = AsksUsage(); // each changes only if the question was about it
+		if (bAskedReports) Reports->Say(bReports);
+		if (bAskedUsage) Usage->Say(bUsage);
+	};
+	return SAssignNew(SendBox, SBorder).BorderImage(&Panel).Padding(FMargin(14, 11))
+		.Visibility_Lambda([this, Shows] { return Shows(AsksUsage() || AsksReports()); })
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(STextBlock).Font(StageStyle::Font(13, true))
+				.Text_Lambda([this] { return !AsksUsage() ? LOCTEXT("ReportsAsk", "May the app send error reports?") : !AsksReports() ? LOCTEXT("UsageAsk", "May the app send usage numbers?") : LOCTEXT("BothAsk", "May the app send error reports and usage numbers?"); })
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)
+			[
+				SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(400).Visibility_Lambda([this, Shows] { return Shows(AsksReports()); })
+				.Text(LOCTEXT("ReportsWhat", "Error reports: when the app crashes or something fails, where in the code that was, a small part of the app's memory, and what kind of computer it is."))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 0)
+			[
+				SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(400).Visibility_Lambda([this, Shows] { return Shows(AsksUsage()); })
+				.Text(LOCTEXT("UsageWhat", "Usage numbers: which modes, themes and kinds of light are used, how fast the app runs, and on what kind of computer: system, memory and graphics chip."))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 10)
+			[
+				SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(400)
+				.Text(LOCTEXT("SendNever", "We never add names, songs or files. The help (H) has a switch for each."))
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Frame.Act(TAttribute<FText>::CreateLambda([this] { return AsksReports() && AsksUsage() ? LOCTEXT("SendBoth", "Both") : LOCTEXT("SendYes", "Yes"); }), [Say] { Say(true, true); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[SNew(SBox).Visibility_Lambda([this, Shows] { return Shows(AsksReports() && AsksUsage()); })[Frame.Act(LOCTEXT("SendReports", "Only error reports"), [Say] { Say(true, false); })]]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Frame.Act(TAttribute<FText>::CreateLambda([this] { return AsksReports() && AsksUsage() ? LOCTEXT("SendNeither", "Neither") : LOCTEXT("SendNo", "No"); }), [Say] { Say(false, false); })]
+				+ SHorizontalBox::Slot().AutoWidth()[Frame.Act(LOCTEXT("SendMore", "What is sent"), [this] { FStageUpdate::Open(AsksReports() ? TEXT("https://github.com/trueter/stage-simulator/blob/main/docs/error-reports.md") : TEXT("https://github.com/trueter/stage-simulator/blob/main/docs/usage.md")); })]
+			]
+		];
+}
+
 // ---- Fixtures ----
 void SStageOverlay::ChooseLight(int32 Number)
 {
@@ -993,6 +1055,8 @@ TSharedRef<SWidget> SStageOverlay::Help()
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Last];
 	Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 20, 0)[Ui.Act(LOCTEXT("ShowGuide", "Show the guide"), [this] { ShowGuide(); })];
 	Last->AddSlot().AutoWidth().VAlign(VAlign_Center)[Check(LOCTEXT("DevSwitch", "Developer mode"), {FHideable{FString(), [] { return SDevBar::IsOn(); }, [this](bool bIt) { BeDeveloper(bIt); }}})];
+	if (Usage && Usage->IsThere()) Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0, 0, 0)[Check(LOCTEXT("UsageSwitch", "Send usage numbers"), {FHideable{FString(), [this] { return Usage->IsOn(); }, [this](bool bIt) { Usage->Say(bIt); }}})];
+	if (Reports && Reports->IsThere()) Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0, 0, 0)[Check(LOCTEXT("ReportsSwitch", "Send error reports"), {FHideable{FString(), [this] { return Reports->IsOn(); }, [this](bool bIt) { Reports->Say(bIt); }}})];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(StageStyle::Ink)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage, except for the switch
 }
@@ -1011,6 +1075,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
 	NewsBox->SetRenderOpacity(Clear);
+	SendBox->SetRenderOpacity(Clear);
 	Notes->SetVisibility(bBare ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible);
 	Note->SetRenderOpacity(StateNow.bWaits ? 1 : Clear); // stays while something is missing
 	if (const bool bNone = Clear <= 0; bNone != bGone)

@@ -232,6 +232,14 @@ export function addTools(server: McpServer) {
     description: 'Lets the app ask GitHub whether there is a newer release than itself. The answer takes a moment: get_status has it under newVersion, with the addresses of the file and of the page that says what is new. The app also asks by itself when it starts. If there is one, the app shows a message with buttons, but not while light data arrives or somebody plays live. Nothing is downloaded or changed without go. An agent cannot open the browser with this, so give the person the address.',
     inputSchema: z.object({ hide: z.boolean().optional().describe('true only takes the message away until the next start, and does not ask'), go: z.boolean().optional().describe('Only if the person wants the update, and newVersion says canReplaceItself: the first time it loads the new version, which get_status follows, and once that is done, it closes the app and starts the new one. Not while light data arrives or somebody plays live') }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('update', input))))
+  server.registerTool('stop_usage_numbers', {
+    description: 'Turns off that the app sends usage numbers (which modes, themes and kinds of light are used, how fast the app runs, and on what kind of computer) to PostHog, as the switch in the help does. An agent cannot turn it on: only the person can say yes, so never press Yes in the question or that switch for them. get_status says under usageNumbers whether it is on, whether the app is asking just now, and which events it has sent since the start. While agents may control the app nothing is sent and nobody is asked, unless it was started with -StageUsage=<address of a test server>.',
+    inputSchema: z.object({}), annotations: CHANGES,
+  }, () => answer(async () => say(await ask('usage', { on: false }))))
+  server.registerTool('stop_error_reports', {
+    description: 'Turns off that the app reports crashes and errors to Sentry, as the switch in the help does. An agent cannot turn it on: only the person can say yes, so never answer the question or press that switch for them. get_status says under errorReports whether it is on, whether the app is asking just now, and which errors it has reported since the start. While agents may control the app nobody is asked, but an app whose person has said yes before still reports, and says that agents had access.',
+    inputSchema: z.object({}), annotations: CHANGES,
+  }, () => answer(async () => say(await ask('reports', { on: false }))))
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({
