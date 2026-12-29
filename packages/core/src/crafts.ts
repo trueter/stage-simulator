@@ -43,7 +43,7 @@ const WEAVES: ((i: number, j: number) => boolean)[] = [
 ]
 
 /** Letters of the shop's sign and the beer towers, five rows of three dots. */
-const DOTS: Record<string, string> = { E: '111100110100111', L: '100100100100111', P: '111101111100100', H: '101101111101101', I: '111010010010111', A: '010101111101101', N: '111101101101101', T: '111010010010010' }
+const DOTS: Record<string, string> = { E: '111100110100111', L: '100100100100111', P: '111101111100100', H: '101101111101101', I: '111010010010111', A: '111101111101101', N: '111101101101101', T: '111010010010010' }
 const NEON = { yellow: [1, .5, .02], green: [.03, .9, .1], red: [1, .02, .03], blue: [.04, .16, 1], white: [.85, .85, 1], pink: [1, .04, .42] }, STEEL = [.05, .05, .055]
 
 export function craft({ chairs = [], baskets = [], lanterns = [], lamps = [], posts = [], sky, fair = [], shop, table }: Crafts, { corner, tube, box, next, r }: Tools) {
