@@ -53,9 +53,9 @@ export function watchTabs() {
   return (e: KeyboardEvent) => { const at = e.target as Element | null; if (!at?.matches) return false; return /^(Arrow|Page|Home$|End$)/.test(e.key) ? at.matches('input[type=range]') : e.key === ' ' && tabbed && at.matches('button,summary,input,a') }
 }
 
-export interface Has { views: number; flight: boolean; live: { levels: number; accents: number } | null; laser: boolean; plan: boolean; more: [string, string][] }
+export interface Has { views: number; flight: boolean; live: { levels: number; accents: number } | null; laser: boolean; plan: boolean; wiring: boolean; more: [string, string][] }
 /** What the help says, for what this stage has. */
-export function helpRows({ views, flight, live, laser, plan, more }: Has, mac: boolean): [string, string][] {
+export function helpRows({ views, flight, live, laser, plan, wiring, more }: Has, mac: boolean): [string, string][] {
   const rows: ([string, string] | false | null)[] = [
     ['Drag', 'Turn round the stage'], ['Two fingers up or down, pinch, or the mouse wheel', 'Closer or further away'], ['Shift and drag, or drag with the right button', 'Move sideways, up and down'],
     [mac ? 'Option and drag' : 'Alt and drag', 'Look around from where you stand'], ['Arrow keys or W A S D, and Q E', 'Walk, and go down or up'],
@@ -63,7 +63,7 @@ export function helpRows({ views, flight, live, laser, plan, more }: Has, mac: b
     ['N and B', 'Next light program, and the one before'], ['M', 'Lights, and who runs them'], live && ['J, U, I and X', 'In Live and Autopilot: tap the beat, build, drop, debug view'],
     live && [`Shift and 1 to ${live.levels}, 0, ${ACCENTS.slice(0, live.accents).join(' ').toUpperCase()}`, 'In Live and Autopilot: levels, safe light, accents'],
     flight && ['Space', 'The demo flight through a whole day. Again: it stands still, or goes on'], laser && ['L', 'The laser, in Demo: patterns, colours, on and off'],
-    ['T, comma and full stop', 'Time of day, a little earlier, a little later'], [`${mac ? 'Option' : 'Alt'} and 1, 2 or 3`, `The three modes: Stage, ${plan ? 'Planning with the measured drawing' : 'Planning with its sizes'}, and DMX`], ...more,
+    ['T, comma and full stop', 'Time of day, a little earlier, a little later'], [`${mac ? 'Option' : 'Alt'} and 1, 2${wiring ? ', 3' : ''} or 4`, `The modes: Stage, ${plan ? 'Planning with the measured drawing' : 'Planning with its sizes'}${wiring ? ', Wiring with the cables' : ''}, and DMX`], ...more,
     ['P', 'Pause the scene to save resources, and go on'], ['Z', 'Hide everything but the picture. Z or Escape brings it back'], ['H', 'Show or hide this help'],
   ]
   return rows.filter(r => !!r)

@@ -6,6 +6,7 @@ import { at, beam, box, defineStage, merge, octagon, outline, pixelsAlong, poly,
 import type { Built, Fixture, Kit, Point2, PointOptions, PropOptions, Role, Size, Sizes, Stage, View, Zone } from '@stage/core'
 import { HEART } from '../../extras/fire-shapes.ts'
 import { drawing } from './drawing.ts'
+import { wiring } from './wiring.ts'
 import { show } from './show.ts'
 
 const SIZES: Size[] = [
@@ -525,7 +526,7 @@ const crowd = ({ laser }: Stage) => {
 export type WhyNotPlan = Record<string, any>
 export default defineStage<WhyNotPlan>({
   id: 'why-not', title: 'Why Not', marker: 'Our stage', sizes: SIZES, zones: ZONES, paint: PAINT, pixelsPerMetre: s => s.ppm,
-  build, views: VIEWS, viewKeys: VIEW_KEYS, laser: true, crowd, show, drawing,
+  build, views: VIEWS, viewKeys: VIEW_KEYS, laser: true, crowd, show, drawing, wiring,
   words: { spirals: 'Flowers', poles: 'Pyramids', both: 'Flowers and pyramids', sign: 'Why Not sign', signParts: ['Inner logo', 'Outer edge'] },
   partGroups: {
     Stage: ['Main pyramid', 'Booth', 'Speakers', 'Front stage', 'Why Not sign', 'Laser'],

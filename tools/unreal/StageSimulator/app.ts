@@ -131,6 +131,6 @@ if (import.meta.main) {
   for (const font of fs.readdirSync(path.join(here, 'Fonts'))) fs.copyFileSync(path.join(here, 'Fonts', font), path.join(folder, font)) // their license goes with them
   const icons = path.join(folder, 'Icons'); fs.mkdirSync(icons, { recursive: true }); for (const [name, picture] of Object.entries(iconFiles())) fs.writeFileSync(path.join(icons, name), picture)
   fs.writeFileSync(path.join(folder, 'version.txt'), appVersion())
-  fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, (await lightList(event.id, 'why-not')).built))
+  const whyNot = (await lightList(event.id, 'why-not')).built; fs.writeFileSync(path.join(folder, 'plan.txt'), planText(event.title, whyNot)); fs.writeFileSync(path.join(folder, 'wiring.txt'), planText(event.title, whyNot, whyNot.def.wiring))
   console.log(`${data.lights.length} lights, ${data.runs.length} runs of channels, ${data.views.length + data.moreViews.length} views, ${(script.length / 1e6).toFixed(1)} MB of light programs. ${data.settings}`)
 }

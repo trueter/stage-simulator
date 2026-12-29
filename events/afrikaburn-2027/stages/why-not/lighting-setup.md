@@ -1,6 +1,6 @@
 # Why Not: open items for the real light setup
 
-Status on 23 December 2026: paused. Nothing here is decided. AfrikaBurn runs from [26 April to 2 May 2027](https://tickets.afrikaburn.org/afrikaburn-2027-theme/).
+Status on 30 December 2026: there is a first draft of the [wiring](#wiring-a-first-draft). Little is decided, and nothing is measured. AfrikaBurn runs from [26 April to 2 May 2027](https://tickets.afrikaburn.org/afrikaburn-2027-theme/).
 
 What is known about the gear and its power, and what is only assumed, is in [`facts.md`](facts.md). Record measurements there.
 
@@ -18,9 +18,30 @@ What is known about the gear and its power, and what is only assumed, is in [`fa
 
 1. [ ] List the gear and split the lights into must-have and wish.
 2. [ ] Test one real strip in January, before ordering anything: MadMapper to a Dig-Quad over Art-Net, then to 5 m of pyramid strip. Measure the watts at full white. The [MadMapper demo](https://docs.madmapper.com/madmapper/6/faqs) is enough, but it can't save and blacks out DMX lights every 30 seconds.
-3. [ ] Decide where controllers and power supplies go. ENTTEC advises [at most 3 m of data wire](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) from a controller to its first pixel. Longer runs need [differential senders and receivers](https://kno.wled.ge/advanced/longdata).
+3. [ ] Decide where controllers and power supplies go. The [first draft](#wiring-a-first-draft) has the controllers on the left container. ENTTEC advises [at most 3 m of data wire](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) from a controller to its first pixel, the lighting builder says under 4 m. Longer runs need [differential senders and receivers](https://kno.wled.ge/advanced/longdata).
 4. [ ] Work out the total power, with the watts measured in step 2.
 5. [ ] Set the final addresses, run `pnpm export`, and import [`exports/madmapper-lights.svg`](exports/madmapper-lights.svg) into MadMapper. The README says how. The import already works with the placeholder addresses.
+
+## Wiring: a first draft
+
+Draft of 30 December 2026, for the star and the three pyramids. It is the mode Wiring on the stage page and in the app: `pnpm dev afrikaburn-2027` and `#wiring`. **It is a proposal to argue with, not an instruction to build from.** All lengths are worked out from the model, so they are only as sure as its heights, which are assumed.
+
+- **Controllers** on the roof of the left container, all together.
+- **Line A**, 638 LEDs: from the rear left post, with the main pyramid right after the first strip of the star.
+- **Line B**, 840 LEDs: from the front left post, with both small pyramids between the strips of the star. The page has the exact order.
+- **24 V** goes in at several places, not only at the start of a line.
+- **Network** from the light desk in the right small pyramid to the controllers, about 23 m. A second cable lies beside it as a spare. Cables should not catch the eye: no yellow or other odd colours.
+- **Mains** from behind the left container to the controllers, both sides of the stage and the desk. An electrician has to plan and check it.
+
+Not in it yet: the sign, the flowers and trees, the containers, the deck edges and the clouds.
+
+Problems we know of:
+
+- [ ] **The data wire is too long.** From the controllers down to the first LED it is about 4.4 m in the model, because the star begins on top of the post, 1.3 m above the roof. That is more than both limits, 3 and 4 m. Two ways out: a receiver at each post with a sender at the controllers, or the controllers at the front corner of the roof, beside the front left post, so that everything starts there. The second one needs another order of the strips and probably a third output. The first test is Q7.
+- [ ] **Line B has more than 680 LEDs.** On a Falcon F16V5 it would run at about 20 pictures a second, not 40. Splitting it over a third output solves that, but needs one more data wire.
+- [ ] **One line for star and pyramids** needs strips with the same chip and voltage (Q1). One broken LED or plug can also darken everything after it.
+
+What nobody knows yet is on the page under "Nobody knows yet", Q1 to Q8, with a button that copies it as a task for an agent. Answers go into [`facts.md`](facts.md), and into `wiring.ts` where they change the plan.
 
 ## Problems in the current plan
 

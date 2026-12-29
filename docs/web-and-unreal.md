@@ -19,7 +19,7 @@ The browser or Unreal does not allow it.
 | Light data over Art-Net and sACN | Needs `pnpm bridge` on the same computer, and a switch in DMX | Listens by itself, always | A page may not listen to the network |
 | Listening to this computer's sound | Chrome or Edge only. Asks in a sharing window every time | Listens directly. Needs Windows or macOS 14.2, and a Mac asks once | A page may not listen by itself |
 | Ableton Link | Only on a page that `pnpm dev` runs, which reads the network for it. Not on a published page | Reads it itself, always | A page may not listen to the network |
-| Keys of the three modes | Alt and 1, 2 or 3, on a Mac Option. Firefox on Linux may change its tab instead | Command and 1, 2 or 3, on Windows Control | Command or Control with a number changes the browser's tab |
+| Keys of the modes | Alt and 1, 2, 3 or 4, on a Mac Option. Firefox on Linux may change its tab instead | Command and 1, 2, 3 or 4, on Windows Control | Command or Control with a number changes the browser's tab |
 | Other keys with Control | None. The browser needs them | D developer mode, and in it R speed, G log of slow frames, K agents, L one shader for all LEDs, comma and full stop the lyrics | Control and R loads a page again, for example |
 | Tools in developer mode | Debug view, playing the opening, like the first time, this build | The same, and speed, log of slow frames, agents, one shader for all LEDs, lyrics, chapters from rekordbox | A browser has its own tools for speed, and the page has no agents and only one shader |
 | Lyrics from Spotify in the sky | No | Yes, for testing at home: a switch in developer mode, with the keys Control and comma or full stop. Not in a released version | A page cannot ask Spotify's app which song it plays |

@@ -5,7 +5,7 @@ import path from 'node:path'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { drawnParts, readings, SHEETS } from '@stage/core'
+import { drawnParts, readings, SHEETS, taskText } from '@stage/core'
 import type { DrawingSheet, Stage } from '@stage/core'
 import { gridStep, onGrid } from '../../../packages/viewer/src/snap.ts'
 import { standing } from '../../../packages/viewer/src/sight.ts'
@@ -18,7 +18,7 @@ let folder: string, stage: Stage, says: ReturnType<typeof readings>
 
 /** Gives orders to plan mode, see Tests/plan.cpp, and returns the lines it answers. */
 function plan(...orders: string[]) {
-  const { status, stdout } = spawnSync(path.join(folder, 'plan'), [path.join(folder, 'plan.txt')], { input: [SIZE, ...orders].join('\n') + '\n', encoding: 'utf8' })
+  const { status, stdout } = spawnSync(path.join(folder, 'plan'), [path.join(folder, 'plan.txt'), path.join(folder, 'wiring.txt')], { input: [SIZE, ...orders].join('\n') + '\n', encoding: 'utf8' })
   assert.equal(status, 0, stdout); return stdout.trimEnd().split('\n')
 }
 type Spot = [x: number, y: number]
@@ -31,7 +31,7 @@ const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <
 before(async () => {
   if (skip) return
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-plan-')); stage = (await lightList('afrikaburn-2027', 'why-not')).built; says = readings(stage.def.drawing!.measure(stage, stage.sizes))
-  fs.writeFileSync(path.join(folder, 'plan.txt'), planText('Why Not 2027', stage))
+  fs.writeFileSync(path.join(folder, 'plan.txt'), planText('Why Not 2027', stage)); fs.writeFileSync(path.join(folder, 'wiring.txt'), planText('Why Not 2027', stage, stage.def.wiring))
   const source = path.join(import.meta.dirname, 'Source/StageSimulator/Plan'), parts = ['Drawing', 'Notes', 'Painter', 'Measure', 'Board'].map(n => path.join(source, `Plan${n}.cpp`))
   const built = spawnSync('clang++', ['-std=c++20', '-O1', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(import.meta.dirname, 'Tests/plan.cpp'), ...parts, '-o', path.join(folder, 'plan')], { encoding: 'utf8' })
   assert.equal(built.status, 0, built.stderr)
@@ -79,6 +79,15 @@ test('corrections make a text to send, and everything is there the next time', {
   const [a, b] = [says[0], says.at(-1)!], out = plan(`fix ${a.code} 5,1`, `fix ${b.code} 2.345`, 'fix nothing', 'click 40 700 0 0', 'click 300 740 1 0', 'again', 'letter', 'undo', `fix ${a.code} 0`, 'letter')
   const line = (r: typeof a, size: string) => `${r.code} (${r.part}: ${r.name.toLowerCase().replace('dj', 'DJ')}) is ${size} m. The drawing says ${r.text} m.`, title = `Corrections to the Why Not 2027 stage drawing of ${stage.def.drawing!.date}`
   assert.deepEqual(out.filter(l => l && !l.startsWith('Click')), ['same', title, line(a, '5.10'), line(b, '2.35'), title, line(b, '2.35')])
+})
+
+test('the wiring is another drawing at the same place, with corrections of its own', { skip }, () => {
+  const wiring = stage.def.wiring!, cables = readings(wiring.measure(stage, stage.sizes)), ends = cables.find(r => r.code === 'WD1')!.at.plan!, [a, b] = places('plan', ends.slice(0, 2)), point = `screen ${ends[0].toArray().join(' ')}`
+  const out = plan('sheet plan', 'zoom 2 300 300', point, 'fix M2 6', 'fix WD1 4.5', `measure plan ${ends.slice(0, 2).flatMap(p => p.toArray()).join(' ')}`, 'wiring 1', point, 'letter', 'wiring 0', 'letter', 'again', 'keep')
+  assert.equal(out[0], out[3], 'the same place on the screen'); assert.equal(out[2], 'wiring, wiring plan, 1'); assert.match(out[4], /^Corrections to the Why Not 2027 wiring plan of /); assert.match(out[5], /^WD1 .* is 4\.50 m\./)
+  assert.equal(out[7], 'stage, stage drawing, 1'); assert.match(out[9], /^M2 .* is 6\.00 m\./); assert.ok(out.includes('same')); assert.equal(kept(out).length, 1); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 20)
+  assert.equal(plan('wiring 1', 'task').slice(1).join('\n'), taskText(wiring, 'Why Not 2027')); assert.equal(plan('wiring 1', 'pick WD1', 'wiring 0', 'labels').filter(l => l.startsWith('WD1|')).length, 0)
+  for (const sheet of Object.keys(SHEETS) as DrawingSheet[]) { const labels = plan('wiring 1', `sheet ${sheet}`, 'labels').map(l => l.split('|')).filter(l => l.length > 5 && l[0]); for (const [code, words] of labels) assert.equal(words.trim(), cables.find(r => r.code === code)?.text, `${sheet} ${code}`) }
 })
 
 test('an agent can measure without a hand', { skip }, () => {

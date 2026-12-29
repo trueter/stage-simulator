@@ -261,7 +261,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	};
 }
 
-/** The column on the right: the three modes, and what belongs to the one that is on. */
+/** The column on the right: the modes, and what belongs to the one that is on. */
 TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData& InData, AStageShow* InShow, AStageSky* InSky)
 {
 	static constexpr float Wide = FStageUi::Wide, Around = FStageUi::Around, Rest = 200; // units of the window. Rest: above the content, and below it for the button at the bottom right
@@ -428,10 +428,10 @@ void SStageOverlay::SetMode(Stage::Mode To)
 	FStageUi::CloseList();
 	SetBare(false);
 	Awake();
-	if (To == Stage::Mode::Planning) // this overlay is not there meanwhile
+	if (Stage::IsDrawing(To)) // this overlay is not there meanwhile
 	{
 		Guide->SawPlan();
-		if (OnPlan) OnPlan();
+		if (OnPlan) OnPlan(To);
 		return;
 	}
 	if (To == Mode) return;
@@ -968,7 +968,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
 		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser, in Demo: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
-		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2 or 3") : LOCTEXT("ModeKeys", "Control and 1, 2 or 3"), LOCTEXT("ModeWhat", "The three modes: Stage, Planning with the measured drawing, and DMX")},
+		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2, 3 or 4") : LOCTEXT("ModeKeys", "Control and 1, 2, 3 or 4"), LOCTEXT("ModeWhat", "The modes: Stage, Planning with the measured drawing, Wiring with the cables, and DMX")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("DevKeys", "Control and D"), LOCTEXT("DevWhat", "Developer mode, for the keys with Control below, X and more tools")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},

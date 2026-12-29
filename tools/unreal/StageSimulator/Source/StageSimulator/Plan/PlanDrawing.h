@@ -73,6 +73,20 @@ namespace Stage::Plan
 		std::string Text;
 	};
 
+	/** Something that nobody knows yet. */
+	struct Question
+	{
+		std::string Code, Ask, Assumed, How;
+	};
+
+	/** What a colour of the lines means. */
+	struct Legend
+	{
+		uint32_t Color = 0;
+		bool bDashes = false;
+		std::string Name;
+	};
+
 	struct Drawing
 	{
 		struct Page
@@ -80,13 +94,16 @@ namespace Stage::Plan
 			std::string Name, Hint;
 			double Left = -1, Right = 1, Bottom = -1, Top = 1; // what it shows at first
 		};
-		std::string Title, Date;
+		std::string Title, Date, Called; // Called: what it is, such as "stage drawing"
+		std::string Task;                // the questions as a text to send
 		std::array<Page, Sheets> Pages;
 		std::vector<std::string> First; // codes of the measurements to check first
 		std::vector<Reading> Readings;
 		std::vector<Body> Bodies;
 		std::vector<Lines> Wires;
 		std::vector<Word> Words;
+		std::vector<Question> Questions;
+		std::vector<Legend> Legends;
 
 		/** Reads what plan.ts wrote. */
 		bool Load(const std::string& Text);

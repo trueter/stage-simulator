@@ -1,8 +1,10 @@
-// What the page is for just now, and who runs the lights. The Unreal app has the same three modes, tabs and four choices: tools/unreal/StageSimulator/modes.test.ts compares them.
+// What the page is for just now, and who runs the lights. The Unreal app has the same modes, tabs and four choices: tools/unreal/StageSimulator/modes.test.ts compares them.
 
 /** Each shows only what it needs. Command and its number opens it in the app (Control on Windows), Option or Alt and its number on the page, because the browser needs the others for its tabs. */
-export const MODES = [{ id: 'stage', name: 'Stage' }, { id: 'plan', name: 'Planning' }, { id: 'dmx', name: 'DMX' }] as const
+export const MODES = [{ id: 'stage', name: 'Stage' }, { id: 'plan', name: 'Planning' }, { id: 'wiring', name: 'Wiring' }, { id: 'dmx', name: 'DMX' }] as const
 export type Mode = (typeof MODES)[number]['id']
+/** The modes of a stage. Wiring is only there if somebody has drawn it. The numbers of the others stay the same without it. */
+export const modesOf = (def: { wiring?: unknown }) => MODES.filter(m => m.id !== 'wiring' || def.wiring)
 /** Only Stage has tabs. */
 export const TABS = [{ id: 'lights', name: 'Lights' }, { id: 'scene', name: 'Scene' }, { id: 'views', name: 'Views' }] as const
 /** live: somebody plays by hand. auto: the lights follow the music. demo: built-in programs. mad: light data from outside, for example from MadMapper. */

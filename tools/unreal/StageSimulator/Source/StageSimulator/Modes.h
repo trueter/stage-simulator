@@ -6,15 +6,17 @@
 namespace Stage
 {
 	/** Each shows only what it needs. Command and its number opens it, on Windows Control. */
-	enum class Mode { Stage, Planning, Dmx };
-	inline constexpr const char* ModeNames[] = {"Stage", "Planning", "DMX"};
+	enum class Mode { Stage, Planning, Wiring, Dmx };
+	inline constexpr const char* ModeNames[] = {"Stage", "Planning", "Wiring", "DMX"};
 	/** Only Stage has tabs. */
 	enum class Tab { Lights, Scene, Views };
 	inline constexpr const char* TabNames[] = {"Lights", "Scene", "Views"};
 	/** Live: somebody plays by hand. Autopilot: the lights follow the music. Demo: built-in programs. MadMapper: light data from outside. */
 	enum class Runner { Live, Autopilot, Demo, MadMapper };
 	inline constexpr const char* RunnerNames[] = {"Live", "Autopilot", "Demo", "MadMapper"};
-	inline constexpr int Modes = 3, Tabs = 3, Runners = 4;
+	/** Both are drawings that cover the stage. */
+	inline constexpr bool IsDrawing(Mode Its) { return Its == Mode::Planning || Its == Mode::Wiring; }
+	inline constexpr int Modes = 4, Tabs = 3, Runners = 4;
 
 	/** Always exactly one runs the lights. Whoever calls this looks afterwards whether Now() is another one. */
 	class WhoRuns

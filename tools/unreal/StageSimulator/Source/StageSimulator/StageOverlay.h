@@ -128,7 +128,7 @@ public:
 	void Awake() { Idle = 0; }
 
 	/** Opens the measured drawing. */
-	TFunction<void()> OnPlan;
+	TFunction<void(Stage::Mode)> OnPlan;
 	/** Says for good that something is missing. */
 	void Report(const FString& What) { if (Problem.IsEmpty()) Problem = What; }
 	/** The stage is there again. If the hand holds this button down already, the drag goes on here with the next move. */

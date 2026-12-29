@@ -370,15 +370,15 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		FString Wanted;
 		int32 Mode = INDEX_NONE, Tab = INDEX_NONE;
 		bool bPanel = true, bIncoming = true, bAll = true;
-		if (Ask.TryGetStringField(TEXT("mode"), Wanted) && !NumberOf(Wanted, Stage::ModeNames, Mode)) return FString(TEXT("The modes are Stage, Planning and DMX"));
+		if (Ask.TryGetStringField(TEXT("mode"), Wanted) && !NumberOf(Wanted, Stage::ModeNames, Mode)) return FString(TEXT("The modes are Stage, Planning, Wiring and DMX"));
 		if (Ask.TryGetStringField(TEXT("tab"), Wanted) && !NumberOf(Wanted, Stage::TabNames, Tab)) return FString(TEXT("The tabs of the stage are Lights, Scene and Views"));
 		if (Tab != INDEX_NONE && Mode > 0) return FString(TEXT("Only the mode Stage has tabs"));
 		if (Ask.TryGetBoolField(TEXT("incoming"), bIncoming)) Overlay->ShowIncoming(bIncoming);
-		if (Mode == int32(Stage::Mode::Planning))
+		if (Mode != INDEX_NONE && Stage::IsDrawing(Stage::Mode(Mode)))
 		{
 			if (!Plan || !Plan->Drawing()) return FString(TEXT("The app has no measured drawing. Its window says why"));
-			Plan->SetOpen(true);
-			Plan->SetBare(false); // also when it was open: a mode that is asked for shows everything
+			if (Mode == int32(Stage::Mode::Wiring) && !Plan->Drawing()->HasWiring()) return FString(TEXT("The app has no wiring plan. Its window says why"));
+			Plan->GoTo(Stage::Mode(Mode)); // also when it was open: a mode that is asked for shows everything
 		}
 		else if (Mode != INDEX_NONE || Tab != INDEX_NONE || Ask.HasField(TEXT("panel"))) // the rest leaves the window in its mode
 		{
@@ -1068,7 +1068,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 void FStageControl::ModeStatus(FJsonObject& Out) const
 {
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
-	const Stage::Mode Mode = Plan && Plan->IsWanted() ? Stage::Mode::Planning : Overlay->ModeNow(); // it opens and closes with the next frame
+	const Stage::Mode Mode = Plan && Plan->IsWanted() ? Plan->Which() : Overlay->ModeNow(); // it opens and closes with the next frame
 	Its->SetStringField(TEXT("mode"), Stage::ModeNames[int32(Mode)]);
 	if (Mode == Stage::Mode::Stage)
 	{
@@ -1076,7 +1076,7 @@ void FStageControl::ModeStatus(FJsonObject& Out) const
 		Its->SetBoolField(TEXT("panel"), Overlay->HasPanel());
 	}
 	else if (Mode == Stage::Mode::Dmx) Its->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
-	Its->SetBoolField(TEXT("interface"), !(Mode == Stage::Mode::Planning ? Plan->IsBare() : Overlay->IsBare()));
+	Its->SetBoolField(TEXT("interface"), !(Stage::IsDrawing(Mode) ? Plan->IsBare() : Overlay->IsBare()));
 	Out.SetObjectField(TEXT("windowMode"), Its);
 }
 
@@ -1601,7 +1601,12 @@ void FStageControl::AddPlan()
 		const bool bSheet = ReadSheet(Ask, To, Problem);
 		if (!Problem.IsEmpty()) return Problem;
 		const bool bCode = Ask.TryGetStringField(TEXT("code"), Code);
-		if (bCode && !Code.IsEmpty() && !Board->Get().Find(TCHAR_TO_UTF8(*Code))) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
+		FString Which;
+		int32 Its = INDEX_NONE;
+		if (Ask.TryGetStringField(TEXT("drawing"), Which) && (!NumberOf(Which, Stage::ModeNames, Its) || !Stage::IsDrawing(Stage::Mode(Its)))) return FString(TEXT("The drawings are Planning and Wiring"));
+		if (Its == int32(Stage::Mode::Wiring) && !Board->HasWiring()) return FString(TEXT("The app has no wiring plan. Its window says why"));
+		if (Its != INDEX_NONE) Board->Show(Its == int32(Stage::Mode::Wiring));
+		if (bCode && !Code.IsEmpty() && !Board->Reach(TCHAR_TO_UTF8(*Code))) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
 		bool bWhole = false;
 		Ask.TryGetBoolField(TEXT("whole"), bWhole);
 		Plan->SetOpen(bOpen); // first, because it opens in 3D
@@ -1639,7 +1644,7 @@ void FStageControl::AddPlan()
 		Ask.TryGetStringField(TEXT("code"), Code);
 		Ask.TryGetNumberField(TEXT("metres"), Size);
 		const std::string Its = TCHAR_TO_UTF8(*Code);
-		if (!Board->Get().Find(Its)) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
+		if (!Board->Reach(Its)) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
 		Out.SetNumberField(TEXT("before"), Board->Fixed(Its));
 		Board->Fix(Its, TCHAR_TO_UTF8(*FString::SanitizeFloat(Size)));
 		Out.SetNumberField(TEXT("metres"), Board->Fixed(Its));
@@ -1654,6 +1659,7 @@ void FStageControl::PlanStatus(FJsonObject& Out) const
 	if (!Board) return;
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("open"), Plan->IsOpen());
+	Its->SetStringField(TEXT("drawing"), Stage::ModeNames[int32(Plan->Which())]);
 	Its->SetStringField(TEXT("sheet"), UTF8_TO_TCHAR(Stage::Plan::NameOf(Board->On())));
 	if (const std::optional<Stage::Plan::Stand> Standing = Board->Standing(); Standing && Board->On() == Stage::Plan::Sheet::Solid)
 	{
@@ -1891,6 +1897,7 @@ bool FStageControl::Remember() const
 		One->SetBoolField(TEXT("interface"), !Plan->IsBare());
 		if (const Stage::Plan::Board* Board = Plan->Drawing())
 		{
+			One->SetStringField(TEXT("drawing"), Stage::ModeNames[int32(Plan->Which())]);
 			One->SetStringField(TEXT("sheet"), UTF8_TO_TCHAR(Stage::Plan::NameOf(Board->On())));
 			if (const Stage::Plan::Reading* Picked = Board->Picked()) One->SetStringField(TEXT("code"), UTF8_TO_TCHAR(Picked->Code.c_str()));
 		}

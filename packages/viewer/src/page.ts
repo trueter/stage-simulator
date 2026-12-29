@@ -6,7 +6,7 @@ import type { EventDefinition, StageDefinition, Words } from '@stage/core'
 import { icon } from './icons.ts'
 import type { Icon } from './icons.ts'
 import { STEPS } from './guide.ts'
-import { MODES, RUNNERS, TABS } from './modes.ts'
+import { modesOf, RUNNERS, TABS } from './modes.ts'
 import type { Runner } from './modes.ts'
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -18,8 +18,8 @@ const draw = (paths: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p
 const slider = (label: string, id: string, max: number, step: number, value: number, { unit = '', min = 0, wrap = '', by = '' } = {}) => `<label class="sl"${wrap && ` id="${wrap}"`}${by && ` data-by="${by}"`}>${label} <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"${unit && ` data-unit="${unit}"`}${by && ' aria-describedby="over"'}><output for="${id}"></output></label>`
 const lightSlider = (label: string, id: string, what: keyof typeof LIGHT_RANGES, more: { unit: string; by?: string }) => { const { min, max, step, opens } = LIGHT_RANGES[what]; return slider(label, id, max, step, opens, { min, ...more }) }
 const laserSlider = (label: string, what: keyof typeof LASER_RANGES, value: number) => { const { min, max, step } = LASER_RANGES[what]; return slider(label, 'l-' + what, max, step, value, { min }) }
-/** Stage, Planning and DMX. The drawing covers the page, so it has them a second time. */
-const modes = () => `<nav class="modes" aria-label="Mode">${MODES.map(({ id, name }, i) => `<button inert data-mode="${id}" aria-pressed="${!i}">${icon(id)}<span>${name}</span><kbd></kbd></button>`).join('')}</nav>`
+/** Stage, Planning, Wiring and DMX. The drawing covers the page, so it has them a second time. */
+const modes = (def: StageDefinition) => `<nav class="modes" aria-label="Mode">${modesOf(def).map(({ id, name }, i) => `<button inert data-mode="${id}" aria-pressed="${!i}">${icon(id)}<span>${name}</span></button>`).join('')}</nav>`
 /** A dropdown: one of many, or one that is rarely changed. */
 const pick = (label: string, id: string) => `<label class="line"><span>${label}</span><span class="drop"><select id="${id}"></select>${icon('down')}</span></label>`
 /** A switch: on or off. */
@@ -67,9 +67,9 @@ ${only(['live', 'auto', 'demo'], `<h2>All together</h2>${lightSlider('Brightness
 <section id="p-plan" inert hidden><a id="to-drawing" href="#plan"${def.drawing ? '' : ' hidden'}>‹ The drawing</a><h2>Sizes</h2><p>What you change here, the stage in the picture and the files below take over. It stays in this browser.</p><div class="sizes" id="sizes"></div><button class="act" id="reset">Back to the original sizes</button>
 <h2>Files</h2><p id="filenote">A 3D model, ${def.atlas ? 'the surfaces for projection with a texture guide, ' : ''}the light lines, a light list with suggested DMX addresses, and the position of every pixel. All use the sizes set on this page.</p><button class="act" id="save">${icon('get')}Save all files (.zip)</button></section>
 <nav id="tabs" aria-label="Panels of the stage">${TABS.map(({ id, name }) => `<button inert aria-controls="p-${id}" aria-expanded="false">${icon(id)}${name}</button>`).join('')}</nav>
-${modes()}
+${modes(def)}
 <div id="ring" hidden></div><div id="guide" role="dialog" aria-labelledby="g-title" hidden><b id="g-title"></b><p id="g-says" role="status"></p><div><span id="g-dots" aria-hidden="true">${STEPS.map(() => '<i></i>').join('')}</span><button id="g-skip">Skip</button><button id="g-next">Next</button></div></div>
-<div id="plan"><div id="phead"><nav id="psheets" aria-label="Drawings"></nav>${modes()}</div>
+<div id="plan"><div id="phead"><nav id="psheets" aria-label="Drawings"></nav>${modes(def)}</div>
 <div id="pdraw"><canvas id="pc"></canvas><svg id="ps" role="img" aria-label="Drawing of the stage with its measurements. Every number is also in the list."></svg><svg id="pml" aria-hidden="true"></svg><div id="ptip" hidden></div><div id="phint"></div><div id="pmore" hidden></div><div id="pscale"><div id="pbar"></div></div><div id="pzoom"><button id="pin" aria-label="Zoom in">+</button><button id="pout" aria-label="Zoom out">−</button><button id="pfit">Fit</button></div>
 <div id="pm"><div id="pm-top"><button id="pm-help" aria-label="How to measure" aria-controls="pm-how">?</button><button id="pm-on" aria-pressed="false">Measure <kbd>M</kbd></button></div><div id="pm-how"><div id="pm-say" role="status"></div>
 <div id="pm-snaps"><span><svg viewBox="0 0 16 16"><path d="M3 3h10v10H3z"/></svg>Corner</span><span><svg viewBox="0 0 16 16"><path d="M8 2l6 11H2z"/></svg>Middle</span><span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.500"/></svg>End of a line</span><span><svg viewBox="0 0 16 16"><path d="M8 1v14M1 8h14"/></svg>Grid, finer as you zoom in</span></div>
@@ -77,4 +77,4 @@ ${modes()}
 <dl><dt><kbd>Esc</kbd></dt><dd>Start again</dd><dt><kbd>⌫</kbd></dt><dd>Remove the last one</dd><dt><kbd>Drag</kbd></dt><dd id="pm-drag">Move the drawing</dd></dl><button id="pm-clear" hidden></button></div></div>
 <div id="pcard" hidden><div id="pc-t"></div><button id="pc-x">Close</button><div id="pc-v"></div><span id="pc-k" class="tagk"></span><p id="pc-w"></p><label>Real size <input id="pc-i" inputmode="decimal" autocomplete="off" placeholder="0.00"> m</label></div></div>
 <div id="plist"></div>
-<div id="pfoot"><b>${esc(title)}, stage</b><span>Metres, <span id="pdate"></span></span><span><svg><line x2="26" y1="5" y2="5" stroke="#1b2026"/></svg>From the plan</span><span class="est"><svg><line x2="26" y1="5" y2="5" stroke="#b23c0a" stroke-dasharray="5 3"/></svg>≈ Estimate, check before building</span><span class="clash">≠ Sources differ</span><span class="own" id="pm-own" hidden><svg><line x2="26" y1="5" y2="5" stroke="#0a55c4"/></svg>Measured by you in this drawing</span><textarea id="ptext" hidden aria-label="Your corrections"></textarea><button id="pcopy" hidden></button></div></div>`
+<div id="pfoot"><b id="pwhat">${esc(title)}, stage</b><span>Metres, <span id="pdate"></span></span><span><svg><line x2="26" y1="5" y2="5" stroke="#1b2026"/></svg>Known</span><span class="est"><svg><line x2="26" y1="5" y2="5" stroke="#b23c0a" stroke-dasharray="5 3"/></svg>≈ Estimate, check before building</span><span class="clash">≠ Sources differ</span><span id="plegend"></span><span class="own" id="pm-own" hidden><svg><line x2="26" y1="5" y2="5" stroke="#0a55c4"/></svg>Measured by you in this drawing</span><textarea id="ptext" hidden aria-label="Your corrections"></textarea><button id="pcopy" hidden></button></div></div>`

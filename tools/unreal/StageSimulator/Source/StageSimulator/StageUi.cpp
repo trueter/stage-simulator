@@ -161,18 +161,6 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		Inside = SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[Icon(One.Icon, 16, TAttribute<FSlateColor>::CreateLambda(Colour))]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Name];
-	if (One.Digit)
-	{
-		const auto Fainter = [Colour] { return FSlateColor(Colour().GetSpecifiedColor().CopyWithNewOpacity(.6f)); };
-		const TSharedRef<SHorizontalBox> With = SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Inside];
-		if (PLATFORM_MAC) With->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 1, 0)[Icon(TEXT("command"), 10, TAttribute<FSlateColor>::CreateLambda(Fainter))];
-		With->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(PLATFORM_MAC ? 0 : 4, 0, 0, 0)
-		[
-			SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity_Lambda(Fainter).Text(PLATFORM_MAC ? FText::AsNumber(One.Digit) : FText::Format(LOCTEXT("Ctrl", "Ctrl {0}"), FText::AsNumber(One.Digit)))
-		];
-		Inside = With;
-	}
 	return SNew(SOverlay)
 		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Fill).Edge(Edge).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
@@ -191,7 +179,7 @@ TSharedRef<SWidget> FStageUi::Group(const TArray<FChoice>& All, EFace Face, bool
 	for (const FChoice& One : All)
 	{
 		// A longer name gets more room, so that none is cut off
-		const float Share = 3 + (One.Wide > 0 ? 8 : float(One.Name.Get().ToString().Len())) + (One.Icon && !bStacked ? 3 : 0) + (!One.Digit ? 0 : PLATFORM_MAC ? 3 : 7);
+		const float Share = 3 + (One.Wide > 0 ? 8 : float(One.Name.Get().ToString().Len())) + (One.Icon && !bStacked ? 3 : 0);
 		Inside->AddSlot().FillWidth(bStacked ? 1.f : Share).Padding(1, 0)[Choice(One, Face, bStacked)];
 	}
 	return SNew(SBorder).BorderImage(Face == EFace::Paper ? &StageUiParts::PaperHolder() : &StageUiParts::Holder()).Padding(FMargin(2, 3)).Visibility(EVisibility::SelfHitTestInvisible)[Inside];
@@ -199,7 +187,7 @@ TSharedRef<SWidget> FStageUi::Group(const TArray<FChoice>& All, EFace Face, bool
 
 TArray<FStageUi::FChoice> FStageUi::Modes(TFunction<void(Stage::Mode)> Go, TFunction<Stage::Mode()> Now)
 {
-	static const TCHAR* const Icons[] = {TEXT("stage"), TEXT("plan"), TEXT("dmx")}; // in the order of Stage::Mode
+	static const TCHAR* const Icons[] = {TEXT("stage"), TEXT("plan"), TEXT("wiring"), TEXT("dmx")}; // in the order of Stage::Mode
 	TArray<FChoice> Out;
 	for (int32 I = 0; I < Stage::Modes; I++)
 	{

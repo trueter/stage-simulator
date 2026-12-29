@@ -60,6 +60,24 @@ namespace Stage::Plan
 			Sheet On = Sheet::Plan;
 			if (Is == "title") Title = Rest(In);
 			else if (Is == "date") Date = Rest(In);
+			else if (Is == "called") Called = Rest(In);
+			else if (Is == "legend")
+			{
+				Legend L;
+				In >> std::hex >> L.Color >> std::dec >> L.bDashes;
+				L.Name = Rest(In);
+				Legends.push_back(L);
+			}
+			else if (Is == "question")
+			{
+				Question Q;
+				In >> Q.Code;
+				Q.Ask = Rest(In);
+				Questions.push_back(Q);
+			}
+			else if (Is == "assumed" && !Questions.empty()) Questions.back().Assumed = Rest(In);
+			else if (Is == "how" && !Questions.empty()) Questions.back().How = Rest(In);
+			else if (Is == "task") Task += (Task.empty() ? "" : "\n") + (Line.size() > 5 ? Line.substr(5) : "");
 			else if (Is == "first")
 			{
 				while (In >> Id) First.push_back(Id);

@@ -110,12 +110,12 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, Corner, Corner, FStageUi::Around)[Modes()]
 						+ SVerticalBox::Slot().AutoHeight()[Rule(Light)]
-						+ SVerticalBox::Slot().FillHeight(1)[Side()]
+						+ SVerticalBox::Slot().FillHeight(1)[SAssignNew(SideBox, SBox)[Side()]]
 					]
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight()[Round(Rule(Ink, 2))]
-			+ SVerticalBox::Slot().AutoHeight()[Round(Foot())]
+			+ SVerticalBox::Slot().AutoHeight()[SAssignNew(FootBox, SBox)[Round(Foot())]]
 		]
 	];
 }
@@ -156,8 +156,8 @@ TSharedRef<SWidget> SPlanPage::Modes()
 {
 	FStageUi Ui;
 	Ui.Home = AsShared();
-	const auto Go = [this](Stage::Mode To) { if (To != Stage::Mode::Planning) ToMode.ExecuteIfBound(To); };
-	return SNew(SBox).WidthOverride(FStageUi::Wide - 2 * FStageUi::Around)[Ui.Group(FStageUi::Modes(Go, [] { return Stage::Mode::Planning; }), FStageUi::EFace::Paper)];
+	const auto Go = [this](Stage::Mode To) { if (To != Open()) ToMode.ExecuteIfBound(To); };
+	return SNew(SBox).WidthOverride(FStageUi::Wide - 2 * FStageUi::Around)[Ui.Group(FStageUi::Modes(Go, [this] { return Open(); }), FStageUi::EFace::Paper)];
 }
 
 TSharedRef<SWidget> SPlanPage::SheetTab(Stage::Plan::Sheet To)
@@ -408,7 +408,7 @@ TSharedRef<SWidget> SPlanPage::Card()
 						SNew(SBorder).BorderImage_Lambda([this, KindOf]() -> const FSlateBrush* { return &Tags[int32(KindOf())]; }).Padding(Pad(9, 3))
 						[
 							SNew(STextBlock).Font(FontOf(14, true)).ColorAndOpacity_Lambda([KindOf] { return FSlateColor(ColorOf(ColorOf(KindOf(), false))); })
-							.Text(Its([](const Reading& R) { return R.What == Kind::Estimate ? LOCTEXT("Estimate", "Estimate") : R.What == Kind::Clash ? LOCTEXT("Clash", "Sources differ") : LOCTEXT("Given", "From the plan"); }))
+							.Text(Its([](const Reading& R) { return R.What == Kind::Estimate ? LOCTEXT("Estimate", "Estimate") : R.What == Kind::Clash ? LOCTEXT("Clash", "Sources differ") : LOCTEXT("Given", "Known"); }))
 						]
 					]
 				]
@@ -455,6 +455,7 @@ TSharedRef<SWidget> SPlanPage::Side()
 	{
 		Out->AddSlot().Padding(Pad(16, 18, 16, Below))[Words(Name, 19, true)];
 	};
+	if (!About.Questions.empty()) Out->AddSlot()[Questions()];
 	Title(LOCTEXT("First", "Please check these first"), 2);
 	Out->AddSlot().Padding(Pad(16, 0, 16, 7))
 	[
@@ -478,6 +479,59 @@ TSharedRef<SWidget> SPlanPage::Side()
 	return Out;
 }
 
+TSharedRef<SWidget> SPlanPage::Questions()
+{
+	using namespace PlanPage;
+	const Drawing& About = Board->Get();
+	const TSharedRef<SVerticalBox> Out = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(Pad(16, 18, 16, 2))[Words(LOCTEXT("Nobody", "Nobody knows yet"), 19, true)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(Pad(16, 0, 16, 7))
+		[
+			SNew(STextBlock).Font(FontOf(15)).ColorAndOpacity(FSlateColor(ColorOf(SoftColor))).WrapTextAt(Of(330)).Text(LOCTEXT("NobodyWhy", "If you can answer one of these, you help the most."))
+		]
+		+ SVerticalBox::Slot().AutoHeight()[Rule(Ink, 1.5f)];
+	const auto Note = [](const FText& Text) { return SNew(STextBlock).Font(FontOf(15)).ColorAndOpacity(FSlateColor(ColorOf(SoftColor))).WrapTextAt(Of(264)).Text(Text); };
+	for (int32 I = 0; I < int32(About.Questions.size()); I++)
+	{
+		const Question& Q = About.Questions[size_t(I)];
+		Out->AddSlot().AutoHeight()
+		[
+			Press([this, I]
+			{
+				if (Unfolded.Remove(I) == 0) Unfolded.Add(I);
+			}, SNew(SBox).Padding(Pad(16, 10))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(Of(50))[Words(FText::FromString(ToText(Q.Code)), 16, true)]]
+				+ SHorizontalBox::Slot().FillWidth(1)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(FontOf(16)).ColorAndOpacity(FSlateColor(ColorOf(InkColor))).WrapTextAt(Of(264)).Text(FText::FromString(ToText(Q.Ask)))]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(SVerticalBox).Visibility(When([this, I] { return Unfolded.Contains(I); }))
+						+ SVerticalBox::Slot().AutoHeight().Padding(Pad(0, 6, 0, 0))[Note(FText::Format(LOCTEXT("Assumed", "Assumed until then: {0}"), FText::FromString(ToText(Q.Assumed))))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(Pad(0, 6, 0, 0))[Note(FText::Format(LOCTEXT("FindOut", "How to find out: {0}"), FText::FromString(ToText(Q.How))))]
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(Pad(8, 0, 0, 0))[Words(Live([this, I] { return Unfolded.Contains(I) ? LOCTEXT("Fold", "\u2212") : LOCTEXT("Unfold", "+"); }), 16, true, SoftColor)]
+			])
+		];
+		Out->AddSlot().AutoHeight()[Rule(Light)];
+	}
+	Out->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(Pad(16, 12, 16, 0))
+	[
+		Press([this] { CopyTask(); }, SNew(SBorder).BorderImage(&Blue).Padding(Pad(14, 0))
+		[
+			SNew(SBox).HeightOverride(Of(44)).VAlign(VAlign_Center)
+			[
+				Words(Live([this] { return FPlatformTime::Seconds() - TaskAt < 3 ? LOCTEXT("TaskCopied", "Copied, paste it to your agent") : LOCTEXT("TaskCopy", "Copy as a task for your agent"); }), 16, true, WhiteColor)
+			]
+		])
+	];
+	return Out;
+}
+
 TSharedRef<SWidget> SPlanPage::Row(const Stage::Plan::Reading& R, bool bWithPart)
 {
 	using namespace PlanPage;
@@ -489,7 +543,7 @@ TSharedRef<SWidget> SPlanPage::Row(const Stage::Plan::Reading& R, bool bWithPart
 			Press([this, Code] { Pick(Code); }, SNew(SBorder).BorderImage_Lambda([this, Code] { return Either(Board->Picked() && Board->Picked()->Code == Code, Pale, None); }).Padding(Pad(16, 11))
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(Of(42))[Words(FText::FromString(ToText(R.Code)), 16, true)]]
+				+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(Of(50))[Words(FText::FromString(ToText(R.Code)), 16, true)]]
 				+ SHorizontalBox::Slot().FillWidth(1)[SNew(STextBlock).Font(FontOf(16)).ColorAndOpacity(FSlateColor(ColorOf(InkColor))).AutoWrapText(true).Text(Name)]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(Pad(8, 0, 0, 0))
 				[
@@ -533,11 +587,13 @@ TSharedRef<SWidget> SPlanPage::Foot()
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Words(Name, 14, false, Color)];
 	};
 	const TSharedRef<SWrapBox> Out = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(Of(16), Of(2)));
-	Out->AddSlot().VAlign(VAlign_Center)[Words(FText::Format(LOCTEXT("Title", "{0}, stage"), FText::FromString(ToText(Board->Get().Title))), 14, true)];
+	Out->AddSlot().VAlign(VAlign_Center)[Words(FText::Format(Board->IsWiring() ? LOCTEXT("TitleWiring", "{0}, wiring") : LOCTEXT("Title", "{0}, stage"), FText::FromString(ToText(Board->Get().Title))), 14, true)];
 	Out->AddSlot().VAlign(VAlign_Center)[Words(FText::Format(LOCTEXT("Date", "Metres, {0}"), FText::FromString(ToText(Board->Get().Date))), 14)];
-	Out->AddSlot().VAlign(VAlign_Center)[Entry(InkColor, false, LOCTEXT("GivenLine", "From the plan"))];
+	Out->AddSlot().VAlign(VAlign_Center)[Entry(InkColor, false, LOCTEXT("GivenLine", "Known"))];
 	Out->AddSlot().VAlign(VAlign_Center)[Entry(ColorOf(Kind::Estimate, false), true, LOCTEXT("EstimateLine", "\u2248 Estimate, check before building"))];
 	Out->AddSlot().VAlign(VAlign_Center)[Words(LOCTEXT("ClashLine", "\u2260 Sources differ"), 14, false, ColorOf(Kind::Clash, false))];
+	for (const Legend& L : Board->Get().Legends)
+		Out->AddSlot().VAlign(VAlign_Center)[Entry(L.Color, L.bDashes, FText::FromString(ToText(L.Name)))];
 	Out->AddSlot().VAlign(VAlign_Center)[SNew(SBox).Visibility(ShownIf([this] { return !Board->Tool().Made().empty(); }))[Entry(BlueColor, false, LOCTEXT("OwnLine", "Measured by you in this drawing"))]];
 
 	return SNew(SHorizontalBox)
@@ -569,10 +625,27 @@ void SPlanPage::Copy()
 	CopiedAt = FPlatformTime::Seconds();
 }
 
+void SPlanPage::CopyTask()
+{
+	FPlatformApplicationMisc::ClipboardCopy(*Stage::Plan::ToText(Board->Get().Task));
+	TaskAt = FPlatformTime::Seconds();
+}
+
+Stage::Mode SPlanPage::Open() const { return Board->IsWiring() ? Stage::Mode::Wiring : Stage::Mode::Planning; }
+
+void SPlanPage::Renew()
+{
+	bWired = Board->IsWiring();
+	Unfolded.Empty();
+	SideBox->SetContent(Side());
+	FootBox->SetContent(Round(Foot()));
+}
+
 // ---- The hand and the keys ----
 void SPlanPage::Tick(const FGeometry& Geometry, const double Now, const float Seconds)
 {
 	SCompoundWidget::Tick(Geometry, Now, Seconds);
+	if (bWired != Board->IsWiring()) Renew();
 	const Stage::Plan::Reading* R = Board->Picked();
 	const std::string Code = R ? R->Code : "";
 	if (Code == Shown) return;
@@ -598,14 +671,13 @@ FReply SPlanPage::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 	}
 	if (Event.IsCommandDown() || Event.IsControlDown())
 	{
-		if (Key == EKeys::One || Key == EKeys::Three) // as on the stage
+		const FKey Digits[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four};
+		static_assert(UE_ARRAY_COUNT(Digits) == Stage::Modes);
+		for (int32 I = 0; I < Stage::Modes; I++) // as on the stage
 		{
-			ToMode.ExecuteIfBound(Key == EKeys::One ? Stage::Mode::Stage : Stage::Mode::Dmx);
-			return FReply::Handled();
-		}
-		if (Key == EKeys::Two) // the mode that is on already
-		{
-			SetBare(false);
+			if (Key != Digits[I]) continue;
+			if (Stage::Mode(I) == Open()) SetBare(false); // it is on already
+			else ToMode.ExecuteIfBound(Stage::Mode(I));
 			return FReply::Handled();
 		}
 		if (Key != EKeys::Z || Event.IsShiftDown()) return FReply::Unhandled(); // Command-Q and the like
