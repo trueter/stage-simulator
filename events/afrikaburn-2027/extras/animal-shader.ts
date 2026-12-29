@@ -1,4 +1,4 @@
-// Made by tools/unreal/StageApp/glsl.ts from Shaders/Animals.ush of the Unreal app. Change it there and run that again.
+// Made by tools/unreal/StageSimulator/glsl.ts from Shaders/Animals.ush of the Unreal app. Change it there and run that again.
 
 export const ANIMALS_GLSL = `vec4 AnimalCell(sampler2D Table, float Row, int Cell) { return texelFetch(Table, ivec2(Cell, int(Row + .5)), 0); }
 

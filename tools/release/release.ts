@@ -6,18 +6,18 @@
 //   node tools/release/release.ts 0.1.0 try       builds and packs the code that is in this folder, tag or not, under this number. It cannot be uploaded
 // With mise: mise exec -- node tools/release/release.ts
 // It changes to the tag, so give it a folder of its own: git worktree add --detach ../stage-release origin/main
-// It needs what the app needs to be built, see tools/unreal/StageApp/README.md, and a GitHub login that may write to the repo: GITHUB_TOKEN, gh, or the one git uses.
+// It needs what the app needs to be built, see tools/unreal/StageSimulator/README.md, and a GitHub login that may write to the repo: GITHUB_TOKEN, gh, or the one git uses.
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { findDotnet } from '../unreal/StageApp/engine.ts'
+import { findDotnet } from '../unreal/StageSimulator/engine.ts'
 import { fetchBefore, pack, sha256 } from './pack.ts'
 import { upload } from './upload.ts'
 import { brokenOff, FILES, has, isComplete, releaseBefore, systemOf, versionOf, waitingFor } from './parts.ts'
 import type { Release } from './parts.ts'
 
 const TAR = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe') // Windows brings one that reads and writes zip files
-const REPO = 'trueter/stage-simulator', here = import.meta.dirname, root = path.join(here, '../..'), app = path.join(root, 'tools/unreal/StageApp')
+const REPO = 'trueter/stage-simulator', here = import.meta.dirname, root = path.join(here, '../..'), app = path.join(root, 'tools/unreal/StageSimulator')
 function stop(why: string): never { console.error(why); process.exit(1) }
 
 function run(program: string, words: string[], { env, input }: { env?: NodeJS.ProcessEnv; input?: string } = {}) {
@@ -51,7 +51,7 @@ if (how !== 'build' && how !== 'try') {
   if (has(release, system)) stop(`${wanted} already has its file for ${system}. Take it away on GitHub first if it has to be replaced.`)
 }
 const token = release && login(), version = versionOf(release?.tag_name ?? wanted)!, tag = `v${version}` // the login is checked before the long build
-const name = 'Why Not Stage', folder = path.join(app, 'Saved/Release'), inside = path.join(folder, name), packages = path.join(folder, 'Packages'), zip = path.join(folder, FILES[system]), note = path.join(folder, 'packed.json')
+const name = 'Stage Simulator', folder = path.join(app, 'Saved/Release'), inside = path.join(folder, name), packages = path.join(folder, 'Packages'), zip = path.join(folder, FILES[system]), note = path.join(folder, 'packed.json')
 
 if (how !== 'upload') {
   const dotnet = findDotnet() // before the long build too
@@ -80,13 +80,14 @@ if (how !== 'upload') {
     const its = path.join(folder, 'Plain', `${name}.app`), done = path.join(inside, `${name}.app`), plist = path.join(its, 'Contents/Info.plist')
     show('ditto', [path.join(app, 'App', `${name}.app`), its])
     for (const key of ['CFBundleShortVersionString', 'CFBundleVersion']) show('plutil', ['-replace', key, '-string', version, plist]) // Unreal writes its own version there, and Finder shows it. A change needs a new signature
+    show('plutil', ['-replace', 'CFBundleName', '-string', name, plist]) // Xcode puts the name of the program there, StageSimulator-Mac-Shipping, and macOS may show it in the menu bar
     show('codesign', ['--force', '--sign', '-', '--preserve-metadata=identifier,entitlements,flags', its])
     const packed = await pack({ ...more, from: its, program: run('plutil', ['-extract', 'CFBundleExecutable', 'raw', plist]) ?? stop('The app does not say what its program is called.') }); updates = packed.updates
     const open = path.join(folder, 'Open'); show('ditto', ['-x', '-k', packed.portable, open])
     show('ditto', [path.join(open, fs.readdirSync(open).find(file => file.endsWith('.app')) ?? stop('The packer made no app.')), done])
     show('codesign', ['--verify', '--deep', '--strict', done])
   } else {
-    const packed = await pack({ ...more, from: path.join(app, 'App', name), program: 'StageApp.exe', icon: path.join(app, 'Build/Windows/Application.ico') }); updates = packed.updates
+    const packed = await pack({ ...more, from: path.join(app, 'App', name), program: 'StageSimulator.exe', icon: path.join(app, 'Build/Windows/Application.ico') }); updates = packed.updates
     show(TAR, ['-x', '-f', packed.portable, '-C', inside])
     if (!fs.existsSync(path.join(inside, `${name}.exe`))) stop('The packer made no program to start.')
   }

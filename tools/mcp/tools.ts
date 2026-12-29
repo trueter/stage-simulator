@@ -1,4 +1,4 @@
-// Everything agents can do with the stage. A tool that needs the app sends a question to Source/StageApp/StageControl.cpp.
+// Everything agents can do with the stage. A tool that needs the app sends a question to Source/StageSimulator/StageControl.cpp.
 import fs from 'node:fs'
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server'
 import { aboutLight, channelsOf, channelText, findFixtures, readings, usesOf } from '@stage/core'

@@ -36,9 +36,9 @@ test('an update starts from the last public release with packages', () => {
   assert.equal(releaseBefore('0.2.0', 'Windows', [with1('v0.1.0')]), undefined)
 })
 test('a release is complete with both systems', () => { assert.ok(!isComplete(release('v0.1.0', [FILES.Mac]))); assert.ok(isComplete(release('v0.1.0', Object.values(FILES)))) })
-test('the README links to the files of a release', () => {
+test('the README names the files of a release, and links to the newest one', () => {
   const text = fs.readFileSync(path.join(import.meta.dirname, '../../README.md'), 'utf8')
-  for (const file of Object.values(FILES)) assert.ok(text.includes(`/releases/latest/download/${file}`), file)
+  for (const file of Object.values(FILES)) assert.ok(text.includes(`[${file}](https://github.com/trueter/stage-simulator/releases/latest`), file)
 })
 test('a file arrives whole, with its length and the headers', async t => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stage-upload-')), 'its.zip'), bytes = Buffer.alloc(3_000_000, 'stage'); fs.writeFileSync(file, bytes); t.after(() => fs.rmSync(path.dirname(file), { recursive: true }))
@@ -49,6 +49,6 @@ test('a file arrives whole, with its length and the headers', async t => {
   assert.ok(got.equals(bytes)); assert.equal(headers['content-length'], String(bytes.length)); assert.equal(headers['content-type'], 'application/zip')
 })
 test('a release on a Mac may do all that the app may do before it is signed again', () => {
-  const rights = (file: string) => [...fs.readFileSync(path.join(import.meta.dirname, file), 'utf8').matchAll(/<key>(.+?)<\/key>\s*<true\/>/g)].map(m => m[1]), release = rights('app.entitlements'), built = rights('../unreal/StageApp/Build/Mac/Resources/App.entitlements')
+  const rights = (file: string) => [...fs.readFileSync(path.join(import.meta.dirname, file), 'utf8').matchAll(/<key>(.+?)<\/key>\s*<true\/>/g)].map(m => m[1]), release = rights('app.entitlements'), built = rights('../unreal/StageSimulator/Build/Mac/Resources/App.entitlements')
   assert.ok(built.length > 1); for (const right of built) assert.ok(release.includes(right), `${right} is missing in tools/release/app.entitlements`)
 })

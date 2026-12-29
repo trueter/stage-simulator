@@ -1,4 +1,4 @@
-// Candles: warm, flickering light without an address. The Unreal app is compared with these numbers (tools/unreal/StageApp/sparkle.test.ts).
+// Candles: warm, flickering light without an address. The Unreal app is compared with these numbers (tools/unreal/StageSimulator/sparkle.test.ts).
 
 /** What the flame itself looks like. */
 export const FLAME: [number, number, number] = [4, 1.9, .55]

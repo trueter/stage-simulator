@@ -1,5 +1,5 @@
 // How the drawing is seen: flat, as builders draw, where a metre is as long everywhere, or from a place on the stage, as the camera there sees it.
-// The Unreal app has the same in Plan/PlanDrawing.h and PlanDrawing.cpp, and tools/unreal/StageApp/plan.test.ts compares the two.
+// The Unreal app has the same in Plan/PlanDrawing.h and PlanDrawing.cpp, and tools/unreal/StageSimulator/plan.test.ts compares the two.
 import { MathUtils, Vector3 } from 'three'
 import type { DrawingSheet } from '@stage/core'
 

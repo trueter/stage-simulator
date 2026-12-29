@@ -1,5 +1,5 @@
 // How a stage opens: the lights come on one after the other, and the first time the camera arrives from the plain meanwhile.
-// The Unreal app does the same sums for the camera in tools/unreal/StageApp/Source/StageApp/Opening.h, and opening.test.ts there compares the two.
+// The Unreal app does the same sums for the camera in tools/unreal/StageSimulator/Source/StageSimulator/Opening.h, and opening.test.ts there compares the two.
 import type { Point3, View } from './types.ts'
 
 /** Between two seconds something comes up from nothing to all of it. */
