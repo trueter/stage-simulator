@@ -136,6 +136,14 @@ void AStageAnimals::Tick(float Seconds)
 	if (!bShown) return;
 
 	if (Show.IsValid() && Wears.IsValidIndex(Show->Look().Theme())) Herd->Wear(Wears[Show->Look().Theme()]);
+	if (Show.IsValid() && Show->Look().Theme() != Laid)
+	{
+		Laid = Show->Look().Theme();
+		std::vector<std::array<double, 3>> Obstacles;
+		if (const FStageTheme* Its = Show->Look().Worn())
+			for (const FVector& At : Its->Stands) Obstacles.push_back({At.X, At.Y, At.Z});
+		Herd->Lay(Obstacles);
+	}
 	if (const FStageTheme* Its = Show.IsValid() ? Show->Look().Worn() : nullptr; Its && !Its->Isles.IsEmpty())
 	{
 		const Stage::CrowdBeach Beach{Its->Isles[0].X, Its->Isles[0].Y, Its->Isles[0].Z};

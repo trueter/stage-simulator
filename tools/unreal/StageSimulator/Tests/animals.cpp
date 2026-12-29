@@ -1,5 +1,5 @@
 // Lets the animals of the app run without Unreal, and bends them, for animals.test.ts. Needs clang, for its vectors.
-// animals <folder> reads "solid" and "covered", one byte for every cell of the walking map, and "plan", numbers of 64 bits: focus x and z, x, z and radius of the island on which the other themes stand, the spots with their length first, how many kinds belong to a theme, then for each kind its step, size, slowest and fastest speed, its dances and its coats, both with their length first.
+// animals <folder> reads "solid" and "covered", one byte for every cell of the walking map, and "plan", numbers of 64 bits: focus x and z, x, z and radius of the island on which the other themes stand, the spots with their length first, what a theme has put in their way in the same way, how many kinds belong to a theme, then for each kind its step, size, slowest and fastest speed, its dances and its coats, both with their length first.
 // On its input a line for each frame: seconds, beats, share, x, y and z of the camera, 1 to write all cells as 32-bit numbers, the theme, and how many people there are, with x and z for each.
 // animals <folder> <row> reads "table", and "corners": place, direction, and the four numbers of a part. It writes 32-bit numbers for each corner of the animal in this row: place, direction, paint and light.
 #include "../Source/StageSimulator/Animals.h"
@@ -58,6 +58,9 @@ int main(int Count, char** Words)
 	std::vector<Stage::CrowdSpot> Spots;
 	const std::vector<double> Places = Several();
 	for (size_t I = 0; I + 1 < Places.size(); I += 2) Spots.push_back({Places[I], Places[I + 1], Stage::CrowdKind::Floor});
+	const std::vector<double> Around = Several();
+	std::vector<std::array<double, 3>> Stands;
+	for (size_t I = 0; I + 2 < Around.size(); I += 3) Stands.push_back({Around[I], Around[I + 1], Around[I + 2]});
 	const int Each = int(Next());
 	std::vector<Stage::AnimalKind> Kinds;
 	while (At < Numbers.size())
@@ -81,6 +84,7 @@ int main(int Count, char** Words)
 		for (Stage::CrowdPoint& P : People)
 			if (std::scanf("%lf %lf", &P.X, &P.Z) != 2) return 1;
 		Herd.Wear(Theme);
+		Herd.Lay(Theme ? Stands : std::vector<std::array<double, 3>>{});
 		Herd.Settle(Theme ? &Beach : nullptr);
 		Herd.Update(Dt, Beat, Share, People, X, Y, Z);
 		if (Wanted) std::fwrite(Herd.Cells().data(), sizeof(float), Herd.Cells().size(), stdout);

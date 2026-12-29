@@ -1,4 +1,5 @@
 // An island for a theme: where its beach is, and what stands on it. Nothing here draws, so the page and the Unreal app take it from here.
+import { beach } from './beach.ts'
 import { craft } from './crafts.ts'
 import type { Island, Point3, Theme } from './types.ts'
 
@@ -71,7 +72,7 @@ export function growthOf({ place, dancers = [] }: Pick<Theme, 'place' | 'dancers
       const face = [n[0] * co + n[2] * si, n[1], n[2] * co - n[0] * si], at = (u: number, v: number) => on(n[0] + a[0] * u + b[0] * v, n[1] + a[1] * u + b[1] * v, n[2] + a[2] * u + b[2] * v); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) corner(at(u, v), face, c, -shines)
     }
   }
-  if (place?.crafts) craft(place.crafts, { corner, tube, box, r, next: () => { piece++ } })
+  if (place?.crafts) for (const make of [craft, beach]) make(place.crafts, { corner, tube, box, r, next: () => { piece++ } })
   for (const [x, z, high, turned] of place?.gates ?? []) {
     const [co, si] = [cos(turned), sin(turned)], put = (u: number, y: number, d = 0): Point3 => [x + u * co + d * si, y * high, z - u * si + d * co], half = high * .36, thick = high * .042
     for (const side of [-1, 1]) {
