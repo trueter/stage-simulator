@@ -59,5 +59,10 @@ export function growthOf({ place, dancers = [] }: Pick<Theme, 'place' | 'dancers
     tube(bands.map(([y, w]) => ring(y, w)), 28, i => bands[i][2]); piece++
     for (let j = 0; j < 28; j++) { const [a, b] = [j, j + 1].map(k => k / 28 * 2 * Math.PI), on = (v: number) => [x + cos(v) * (R + .03), high, z + sin(v) * (R + .03)]; for (const p of [[x, high, z], on(b), on(a)]) corner(p, [0, 1, 0], RED, 0) }
   }
+  for (let i = 0; i < out.sway.length; i += 3) { // the corners of each triangle run round the side that it faces, or Unreal and the page light it from behind
+    const [a, b, c] = [0, 1, 2].map(k => out.at.slice((i + k) * 3, (i + k) * 3 + 3)), [u, v] = [b, c].map(q => q.map((w, k) => w - a[k])), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    if (n.reduce((sum, w, k) => sum + w * [0, 1, 2].reduce((all, q) => all + out.facing[(i + q) * 3 + k], 0), 0) >= 0) continue
+    for (const list of [out.at, out.facing, out.colour, out.sway, out.piece]) { const wide = list.length / out.sway.length, from = (i + 1) * wide; list.splice(from, wide * 2, ...list.slice(from + wide, from + wide * 2), ...list.slice(from, from + wide)) }
+  }
   return out
 }
