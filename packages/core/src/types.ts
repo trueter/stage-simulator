@@ -297,12 +297,25 @@ export interface Crafts {
   table?: { towers: [x: number, y: number, z: number, turned: number][]; glasses: Point3[]; tissues: [x: number, y: number, z: number, turned: number, colour: 'pink' | 'blue' | 'green'][] };
 }
 
+/**
+ * What a key of a controller does. The same for the simulator and for MadMapper, which has to be set up to match.
+ * blackout: dark while it is held, whatever else changes meanwhile. Letting go shows the newest state.
+ * look, moment and safe: begin when pressed and stay. accent: once, and ends by itself. tap: one beat.
+ */
+export type DeskKey = { does: 'blackout' | 'safe' | 'tap' } | { does: 'look'; level: number; look: number } | { does: 'moment'; moment: number } | { does: 'accent'; accent: number }
+/** What a fader does. lights: how bright the lights of these groups and roles are; a role counts before a group. accents: how strong accents are. master: how bright everything is; at zero it is a blackout that stays. */
+export type DeskFader = { name: string } & ({ does: 'lights'; groups?: string[]; roles?: Role[] } | { does: 'accents' | 'master' })
+/** What every pad and fader of a controller does, by the numbers that it sends: notes and controllers (CC). */
+export interface Desk { keys: Record<number, DeskKey>; faders: Record<number, DeskFader> }
+
 export interface Show {
   programs: Program[];
   /** What somebody can choose from. The first one is the stage as it is. */
   themes?: Theme[];
   /** Without it the stage has no Play live. */
   live?: LivePlan;
+  /** What an Akai APC mini mk2 does. Needs `live`, whose looks and accents its pads start. */
+  desk?: Desk;
   /** The demo: a camera flight through one whole day. */
   flight?(sky: Sky): FlightPlan;
   /** How the page and the app begin. Without it the finished picture is there at once. */
