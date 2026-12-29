@@ -164,7 +164,7 @@ function build(kit: Kit, s: Sizes): Built {
     [[-.82, .42, .1], [-.42, .36, -.25], [.02, .44, .16], [.45, .38, -.12], [.84, .42, .2]].forEach(([z, w, t], i) => add('sofa_pillow', L, pillow(w, w, .17), n(i), at(X(4.3 - (i % 2) * .1), H + .55 - (i % 2) * .05, zm + z).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.28, back + t, t * .8, 'YXZ')))))
     table('table_' + side, X(3.05), H, zm - .05, .42); lantern(X(2.9), H + .365, zm - .15, .25); lantern(X(3.2), H + .365, zm + .1, .17); lantern(X(3.05), H + .365, zm + .2, .12)
     table('side_table_' + side, X(3.75), H, zm + 1.2, .24); lantern(X(3.75), H + .365, zm + 1.2, .22);
-    [[2.15, .75, .36], [2.02, -.55, .33], [2.95, 1.02, .34], [3.02, -1.02, .3]].forEach(([x, z, r], i) => add('pouf', L, pouf(r), i % 2 ? 'pouf_b' : 'pouf', at(X(x), H + r * .44, zm + z, i)));
+    [[2.15, .75, .36], [2.02, -.55, .33], [2.95, 1.02, .34], [3.02, -1.02, .3]].forEach(([x, z, r], i) => add(i % 2 ? 'pouf_b' : 'pouf', L, pouf(r), i % 2 ? 'pouf_b' : 'pouf', at(X(x), H + r * .44, zm + z, i)));
     [[2.45, .2, .4, 0], [2.4, -1.15, .36, 1]].forEach(([x, z, w, i]) => add('floor_cushion', L, pillow(w * 1.3, w * 1.3, .2).rotateX(Math.PI / 2), n(i + 1), at(X(x), H + .1, zm + z, i + .4)))
   }
   function umbrella(id: string, label: string, p: Vector3, R: number, hue: string, reserve = 0) { // festival parasol, hung open, with beads and a tassel
@@ -456,7 +456,7 @@ function build(kit: Kit, s: Sizes): Built {
   const rug = (n: string, w: number, d: number, z: number, y: number, x = 0, weave = 'rug') => { ([['rug_dark', 0], ['rug_cream', .12], ['rug_red', .3], ['rug_dark', .55], ['rug_cream', .62]] as const).forEach(([c, i], k) => rugLayer(`rug_${n}`, 'Floor', k, w - i * 2, d - i * 2, c, x, y + k * .004, z, weave)); fringe(`rug_${n}_fringe`, w, d, x, y, z) }
   rug('centre', 3.5, 1.9, 1.75, .02, 0, 'rug_light'); rug('left', 2.5, 1.8, 1.95, .012, -2.75, 'rug_light'); rug('right', 2.5, 1.8, 1.95, .012, 2.75, 'rug_light'); rug('front', 5.4, 3, 4.15, .034)
   for (const sx of [-1, 1]) { // cushions beside the dance floor
-    [[4.5, 5.9, .4], [5.2, 5.2, .36], [3.9, 6.6, .34]].forEach(([x, z, r], i) => add('pouf', 'Lounge', pouf(r), i === 1 ? 'pouf_b' : 'pouf', at(sx * x, r * .44, z, i)))
+    [[4.5, 5.9, .4], [5.2, 5.2, .36], [3.9, 6.6, .34]].forEach(([x, z, r], i) => add(i === 1 ? 'pouf_b' : 'pouf', 'Lounge', pouf(r), i === 1 ? 'pouf_b' : 'pouf', at(sx * x, r * .44, z, i)))
     const M = at(sx * 6.1, 0, 4.4, -sx * .5), on = (m: Matrix4) => M.clone().multiply(m)
     add('bench', 'Lounge', box(1.7, .07, .75), 'wood', on(at(0, .26, 0))); for (const x of [-.75, .75]) for (const z of [-.3, .3]) add('bench_leg', 'Lounge', box(.08, .24, .08), 'wood', on(at(x, .12, z)))
     for (const x of [-.42, .42]) add('bench_seat', 'Lounge', pillow(.84, .74, .24).rotateX(Math.PI / 2), 'pillow_c', on(at(x, .4, 0)));

@@ -243,9 +243,14 @@ export interface Theme {
   place?: Island;
   /** Show dancers on small round podiums: x, the height of the podium and z. At most DANCERS. */
   dancers?: Point3[];
+  /** Other carpets and cloth for the seats, by the material that they have without a theme. */
+  textiles?: Record<string, Textile>;
   /** How its button is written. Without it, by its name. */
   letters?: Letters;
 }
+
+/** The picture of a carpet from above, or of the cloth round a seat. pixels: red, green and blue, each 0 to 255, in rows from the back to the front as the audience sees it. The Unreal app needs both sides to be powers of two. */
+export interface Textile { wide: number; high: number; pixels(): Uint8Array }
 
 /** An island in the sea. Sun, moon and clock stay those of the site, so every hour and the demo mean the same. */
 export interface Island {
@@ -253,10 +258,22 @@ export interface Island {
   isles: [x: number, z: number, radius: number][];
   /** Palm trees: x, z, height, and which way they lean (radians). */
   palms: [x: number, z: number, height: number, leans: number][];
+  /** Handmade things that stand and hang on it. */
+  crafts?: Crafts;
   /** The sky and what stands on the horizon. */
   site: Pick<Site, 'skyline' | 'tones' | 'green'>;
   /** What a view from high above the whole site shows instead. */
   high: View;
+}
+
+/** Handmade things from Isan and the north of Thailand, see crafts.ts. In metres, turned in radians. */
+export interface Crafts {
+  /** Round chairs: x, floor, z, which way somebody in it looks (0 is towards the audience), and whether they have a blue ikat throw or are woven from black and natural reed. */
+  chairs?: [x: number, floor: number, z: number, turned: number, cloth: 'ikat' | 'reed'][];
+  /** Winnowing baskets that hang as a cloud below a grid of bamboo on four poles. */
+  baskets?: { at: [x: number, z: number]; turned: number; size: [wide: number, deep: number]; high: number; count: number };
+  /** Paper lanterns with a tail, which shine. hung: x, middle, z, and the height where the string ends. poles: x, z, and which way the pole bends. */
+  lanterns?: { hung: [x: number, y: number, z: number, hook: number][]; poles: [x: number, z: number, turned: number][] };
 }
 
 export interface Show {

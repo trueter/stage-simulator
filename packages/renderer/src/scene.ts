@@ -141,10 +141,12 @@ export function createScene({ canvas, view, site, sky: atSite, placement, look =
   }
   /** Prepares the programs of an object as the picture needs them, which is not how the screen needs them. */
   function compile(o: T.Object3D, among: T.Scene | null = scene) { gl.setRenderTarget(comp.renderTarget1); try { return gl.compileAsync(o, cam, among) } finally { gl.setRenderTarget(null) } }
+  /** The material of a part of the stage, which can be another one with a theme. */
+  const skin = (name: string) => { const carpet = worn?.textiles?.[name]; return carpet ? materials.textile(carpet) : materials.get(name === 'floor' && worn?.place ? 'sea' : name) }
   function* build(sizes: Sizes) {
     if (root) { scene.remove(root); root.traverse(o => (o as T.Mesh).geometry?.dispose()) }
     st = buildStage(def, sizes); root = new T.Group(); scene.add(root); px = pixelMap(st); channels = channelMap(st, px); mark(null); pixelRoom(px.length); U.uTurns.value = st.fixtures.find(f => f.spiral)?.spiral!.turns ?? 5; const points = lightPoints(px, st), bake = baked = baker(st, points)
-    yield* addMeshes(root, st, bake, name => materials.get(name === 'floor' && worn?.place ? 'sea' : name), look.shadows); balls.add(root, st); addTubes(root, st, tubeMat)
+    yield* addMeshes(root, st, bake, skin, look.shadows); balls.add(root, st); addTubes(root, st, tubeMat)
     laserFx ??= laser(scene); laserFx.stage(st); if (def.crowd) folk!.people.stage(st, def.crowd(st), bake); gatherHaze(points); grow(); show()
   }
   function grow() { if (grown) { scene.remove(grown); grown.geometry.dispose(); grown = undefined } if (baked && (worn?.place || worn?.dancers)) { grown = growth(worn, materials.get('growth'), baked); scene.add(grown) } }
@@ -168,12 +170,12 @@ export function createScene({ canvas, view, site, sky: atSite, placement, look =
   }
 
   /** The plain, or the sea of a theme. */
-  const ground = () => materials.get(worn?.place ? 'sea' : 'floor')
+  const ground = () => skin('floor')
   /** What belongs to the desert alone. */
   const desert = () => { if (grass) grass.visible = !high && !worn?.place }
   /** The stage stands somewhere else: another ground, another sky and others who dance. Its colours are not changed here. */
   function wear(theme: Theme | undefined) {
-    if (theme === worn) return; const was = ground(), { place, dancers = [] } = theme ?? {}; worn = theme; for (const o of [plain, ...root?.children ?? []]) if (o && (o as T.Mesh).material === was) (o as T.Mesh).material = ground()
+    if (theme === worn) return; const { place, dancers = [] } = theme ?? {}; worn = theme; if (plain) plain.material = ground(); for (const o of root?.children ?? []) if (o.userData.mat) (o as T.Mesh).material = skin(o.userData.mat)
     sky = place ? createSky({ ...site, skyline: undefined, ...place.site }, placement.heading) : atSite; const old = mountains.geometry; mountains.geometry = hillShape(sky); old.dispose(); skyU.green.value = sky.green
     sea.isles.value.forEach((v, i) => { v.set(...place?.isles[i] ?? [0, 0, -1e6]) }); folk?.people.settleOn(place?.isles[0] ?? null, dancers); desert(); grow(); lastKey.set(0, 0, 0); setHour(hour)
   }

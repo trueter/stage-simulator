@@ -3,6 +3,7 @@ import type { LiveMood, Theme } from '@stage/core'
 import { max, min, smooth } from '@stage/lights'
 import { THAI } from './letters.ts'
 import { DANCERS, ISLAND } from './island.ts'
+import { ISAN } from './isan.ts'
 
 // The flag of Thailand: red, white, blue, white, red, the blue twice as wide. As LEDs show it, because its own blue would be nearly dark on a strip.
 const RED = [1, .03, .06], WHITE = [1, .93, .86], BLUE = [.05, .12, 1]
@@ -25,5 +26,5 @@ const FLAG_MOODS: LiveMood[] = [
 
 export const themes: Theme[] = [
   { name: 'Why Not', about: 'The stage as it is, with cats and bunnies between the people' },
-  { name: 'Thai', about: 'A small island with palm trees, the lights, the laser and the tent in the colours of the Thai flag, happy coconuts instead of cats and bunnies, and two dancers in the main pyramid. Light data from outside keeps its own colours', paint: flag, moods: FLAG_MOODS, laser: '#2a5aff', letters: THAI, place: ISLAND, dancers: DANCERS },
+  { name: 'Thai', about: 'A small island with palm trees, the lights, the laser and the tent in the colours of the Thai flag, happy coconuts instead of cats and bunnies, carpets, chairs, baskets and lanterns as from Isan and the north of Thailand, and two dancers in the main pyramid. Light data from outside keeps its own colours', paint: flag, moods: FLAG_MOODS, laser: '#2a5aff', letters: THAI, place: ISLAND, dancers: DANCERS, textiles: ISAN },
 ]
