@@ -1,5 +1,5 @@
 // Live and Autopilot: somebody plays the lights with the music. The buttons only pass on what is pressed; what the lights make of it is in packages/lights, which the Unreal app shares.
-import type { LivePlan, Program } from '@stage/core'
+import type { LivePlan, Program, Theme } from '@stage/core'
 import { createListener, createLivePlay, TEMPO } from '@stage/lights'
 import type { LaserNow, Press } from '@stage/lights'
 import { debugView, webColour } from './hears.ts'
@@ -47,7 +47,7 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   function chapters() {
     const all = listener.planned, long = all[all.length - 1].until; $('v-song').hidden = false
     $('v-song').replaceChildren(...all.map(c => {
-      const b = document.createElement('button'), m = plan.moods[0], name = listener.called(c); b.style.flexGrow = String((c.until - c.at) / long); b.style.setProperty('--c', webColour((c.chapter === 'Rest' || c.chapter === 'Break' ? m.rest : c.chapter === 'Peak' ? m.peak : m.play)[0])); b.dataset.at = String(c.at); b.dataset.until = String(c.until)
+      const b = document.createElement('button'), m = live.moods[0], name = listener.called(c); b.style.flexGrow = String((c.until - c.at) / long); b.style.setProperty('--c', webColour((c.chapter === 'Rest' || c.chapter === 'Break' ? m.rest : c.chapter === 'Peak' ? m.peak : m.play)[0])); b.dataset.at = String(c.at); b.dataset.until = String(c.until)
       b.textContent = name; b.title = `${name}, ${Math.floor(c.at / 60)}:${String(Math.floor(c.at % 60)).padStart(2, '0')}. Goes there, two bars earlier`; b.onclick = () => sound?.seek(c.at < 1 ? 0 : c.at - 480 / live.now.bpm); return b
     }))
   }
@@ -91,7 +91,9 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   act('v-moves', 'drop', 'Drop', 'Lets go: all lights at once', 'i', e => press('drop', 1, e))
   plan.accents.forEach((a, i) => act('v-accents', ACCENT_ICONS[a.name] ?? 'star', a.name, a.about, ACCENTS[i] ? SHIFT + ACCENTS[i] : '', e => press('accent', i, e)))
   const moments = plan.moments.map((m, i) => choice('v-moments', m.name, m.about, '', e => press('moment', i, e))), safe = choice('v-moments', 'Safe light', 'Steady light to walk and work by, and nothing else', SHIFT + '0', e => press('safe', +!live.now.safe, e))
-  const moods = plan.moods.map((m, i) => { const b = document.createElement('button'), dots = document.createElement('i'); dots.className = 'mood'; dots.style.background = `linear-gradient(90deg,${[m.rest[0], m.play[0], m.play[1], m.peak[0]].map((c, n) => `${webColour(c)} ${n * 25}% ${n * 25 + 25}%`).join(',')})`; b.title = m.about; b.append(m.name, dots); b.onclick = () => press('mood', i); $('v-moods').append(b); return b })
+  const moods = plan.moods.map((m, i) => { const b = document.createElement('button'), dots = document.createElement('i'); dots.className = 'mood'; b.append(m.name, dots); b.onclick = () => press('mood', i); $('v-moods').append(b); return b })
+  /** The buttons show the colours that they give, which are other ones with another theme. */
+  const colourMoods = () => { live.moods.forEach((m, i) => { moods[i].title = m.about; (moods[i].lastChild as HTMLElement).style.background = `linear-gradient(90deg,${[m.rest[0], m.play[0], m.play[1], m.peak[0]].map((c, n) => `${webColour(c)} ${n * 25}% ${n * 25 + 25}%`).join(',')})` }) }; colourMoods()
   quick($('v-tap'), e => press('tap', 1, e)); $('v-half').onclick = () => press('times', .5); $('v-double').onclick = () => press('times', 2)
   $('v-bpm').onchange = () => { const v = $('v-bpm').valueAsNumber; if (v > 0) press('bpm', v); $('v-bpm').value = live.now.bpm.toFixed(1).replace('.0', '') }
   $('v-bpm').onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); $('v-bpm').blur() } } // leaving the field takes the number. Enter would do so a second time
@@ -119,7 +121,9 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   }
   /** Draws the debug view, if it is open. */
   function show(now: number) { if (!$('hears').hidden) debug.draw(now, { ...lights(), live: live.now, on, linked: listener.linked, known: listener.planned.length > 0, heard: listener.heard, story, next: listener.next, mood: plan.moods[live.now.mood].name }) }
-  return { live, set, press, hear, toggleDebug() { $('v-debug').checked = !$('v-debug').checked; $('v-debug').onchange() }, get heard() { return listener.heard }, get on() { return on },
+  /** The stage wears another theme. */
+  function wear(theme: Theme | undefined) { live.wear(theme); colourMoods(); if (listener.planned.length) chapters() }
+  return { live, set, press, hear, wear, toggleDebug() { $('v-debug').checked = !$('v-debug').checked; $('v-debug').onchange() }, get heard() { return listener.heard }, get on() { return on },
     /** Where the music comes from, in words, or nothing. */
     get source() { return source || (listener.linked ? 'the beat from Ableton Link' : '') },
     /** raw: seconds since the last frame. sharp: pixels of the screen for each point. */

@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import assert from 'node:assert/strict'
+import type { crowdData } from '../crowd.ts'
 import type { readPng } from '../png.ts'
 import { ACROSS, HIGH, smaller, toByte, WIDE } from './sky-pictures.ts'
 
@@ -29,4 +30,9 @@ export function compare(pictures: { name: string; white: number }[], light: Floa
     const size = light.length / pictures.length, ours = smaller(light.subarray(n * size, (n + 1) * size), finer); let off = 0, sum = 0; for (let y = 0; y < HIGH; y++) for (let x = 0; x < WIDE; x++) for (let c = 0; c < 3; c++) { const theirs = page.pixels[(((n / ACROSS | 0) * HIGH + y) * page.wide + n % ACROSS * WIDE + x) * 3 + c]; off += Math.abs(toByte(ours[(y * WIDE + x) * 3 + c], p.white) - theirs); sum += theirs }
     assert.ok(sum > WIDE * HIGH * 3 * 3, `${p.name}: the page's picture is black`); assert.ok(off / sum < most, `${p.name}: ${(off / sum * 100).toFixed(1)}% off`); return `${p.name} ${(off / sum * 100).toFixed(1)}%`
   }).join(', ')
+}
+
+/** What Tests/crowd.cpp reads as "plan", from crowdData(). isle and podiums: where the people live and who dances when a frame says so. */
+export function crowdPlan(d: Awaited<ReturnType<typeof crowdData>>, isle: number[] = [], podiums: number[] = []) {
+  return Buffer.from(new Float64Array([...d.focus, d.most, d.seed, ...[d.busy, d.spots, d.skins, d.hairs, d.tops, d.trousers, d.coats, d.leds, d.stars, d.starsWear, d.show, isle, podiums].flatMap(v => [v.length, ...v])]).buffer)
 }

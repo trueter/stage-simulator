@@ -11,6 +11,7 @@
 
 class AStageCamera;
 class AStageFlight;
+class AStageShow;
 class AStageSky;
 class AStageSparkle;
 class UInstancedStaticMeshComponent;
@@ -26,7 +27,7 @@ class AStageWorms : public AActor
 public:
 	AStageWorms();
 	/** Empty if it worked, otherwise what went wrong. */
-	FString Begin(AStageCamera* InCamera, AStageSky* InSky, AStageSparkle* InSparkle, AStageFlight* InFlight);
+	FString Begin(AStageCamera* InCamera, AStageSky* InSky, AStageSparkle* InSparkle, AStageFlight* InFlight, AStageShow* InShow);
 	virtual void Tick(float Seconds) override;
 
 	bool IsThere() const { return Herd.IsValid(); }
@@ -38,7 +39,7 @@ public:
 	/** Where the camera begins. */
 	const FStageView& View() const { return First; }
 
-	/** They begin with a clean plain. */
+	/** They begin with a clean plain, in the desert: a theme ends, and they end when somebody chooses another one. */
 	void Play();
 	void Stop();
 	/** To a moment: the one beside the stage stands up between 5 and 11 seconds and leaps from 17 to 22, and after 26 it begins again. */
@@ -56,6 +57,7 @@ private:
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageSparkle> Sparkle;
 	TWeakObjectPtr<AStageFlight> Flight;
+	TWeakObjectPtr<AStageShow> Show;
 	bool bOn = false, bLeads = false;
 	double Drifted = 0; // seconds that the camera has been on its way
 	FLinearColor Moon = FLinearColor::Black;

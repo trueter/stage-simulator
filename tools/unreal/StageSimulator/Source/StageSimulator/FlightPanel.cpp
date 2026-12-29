@@ -1,7 +1,6 @@
 #include "FlightPanel.h"
 
 #include "StageStyle.h"
-#include "StageWorms.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -15,10 +14,9 @@ static FText MinutesText(double Seconds)
 	return FText::FromString(FString::Printf(TEXT("%d:%02d"), Whole / 60, Whole % 60));
 }
 
-void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight, AStageWorms* InWorms)
+void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight)
 {
 	Flight = InFlight;
-	Worms = InWorms;
 	Ui = Args._Ui;
 	const auto Does = [this](TFunction<void(AStageFlight&)> Press) { return [this, Press = MoveTemp(Press)] { if (Flight.IsValid()) Press(*Flight); }; };
 	const auto Is = [this](TFunction<bool(const Stage::FlightClock&)> Lit) { return [this, Lit = MoveTemp(Lit)] { return Flight.IsValid() && Lit(Flight->Clock()); }; };
@@ -60,12 +58,6 @@ void SFlightPanel::Construct(const FArguments& Args, AStageFlight* InFlight, ASt
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			Ui.Row({Ui.Act(LOCTEXT("Previous", "Back"), Does([](AStageFlight& F) { F.Previous(); })), Ui.Act(LOCTEXT("Next", "Next"), Does([](AStageFlight& F) { F.Next(); })), Hold, Along})
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[Ui.Act(LOCTEXT("Dune", "Play Dune"), [this] { if (Worms.IsValid()) Worms->IsOn() ? Worms->Stop() : Worms->Play(); }, TEXT("play"), [this] { return Worms.IsValid() && Worms->IsOn(); })]
-			+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 0, 0, 0)[FStageUi::Words(LOCTEXT("DuneWhat", "Sandworms on the plain"))]
 		]
 	];
 }

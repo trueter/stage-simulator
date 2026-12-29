@@ -1,4 +1,4 @@
-// What someone chose on this page, kept in their browser: the last camera and program they picked, their favourites, and the parts of the stage they have hidden. A demo never writes here.
+// What someone chose on this page, kept in their browser: the last camera and program they picked, the theme, their favourites, and the parts of the stage they have hidden. A demo never writes here.
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 export type Shelf = 'views' | 'programs'
 
@@ -9,17 +9,21 @@ export function write(store: Store | undefined, key: string, value: object) { tr
 
 /** known: the names there are now. A name that has gone since is left out. */
 export function createPrefs(store: Store | undefined, key: string, known: Record<Shelf, string[]>) {
-  const saved = read<{ last: Partial<Record<Shelf, string>>; stars: Partial<Record<Shelf, string[]>>; hidden: string[] }>(store, key), shelves = ['views', 'programs'] as const
+  const saved = read<{ last: Partial<Record<Shelf, string>>; stars: Partial<Record<Shelf, string[]>>; hidden: string[]; theme: string }>(store, key), shelves = ['views', 'programs'] as const
   const last: Partial<Record<Shelf, string>> = {}, stars = { views: new Set<string>(), programs: new Set<string>() }
   for (const s of shelves) { const name = saved.last?.[s], list = saved.stars?.[s]; if (typeof name === 'string' && known[s].includes(name)) last[s] = name; if (Array.isArray(list)) for (const n of list) if (known[s].includes(n)) stars[s].add(n) }
   const hidden = new Set<string>(Array.isArray(saved.hidden) ? saved.hidden.filter(n => typeof n === 'string') : []) // which parts there are depends on the sizes, so a name that is not there now stays
-  const keep = () => write(store, key, { last, stars: { views: [...stars.views], programs: [...stars.programs] }, hidden: [...hidden] })
+  let theme = typeof saved.theme === 'string' ? saved.theme : undefined
+  const keep = () => write(store, key, { last, theme, stars: { views: [...stars.views], programs: [...stars.programs] }, hidden: [...hidden] })
   return {
     last: (s: Shelf): string | undefined => last[s],
     picked(s: Shelf, name: string) { last[s] = name; keep() },
     starred: (s: Shelf, name: string) => stars[s].has(name),
     /** Adds a favourite or takes it away. Returns whether it is one now. */
     star(s: Shelf, name: string) { const on = !stars[s].delete(name); if (on) stars[s].add(name); keep(); return on },
+    /** What the stage wears. It may be a name that has gone since. */
+    theme: (): string | undefined => theme,
+    wear(name: string) { theme = name; keep() },
     hidden: (): string[] => [...hidden],
     hides: (part: string) => hidden.has(part),
     /** Keeps whether a part of the stage is hidden. */

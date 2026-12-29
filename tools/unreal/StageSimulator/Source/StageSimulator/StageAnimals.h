@@ -1,4 +1,4 @@
-// The animals between the people, such as cats and bunnies, which animal-shapes.ts draws. Animals.h makes them run, fly and dance, and Shaders/Animals.ush bends one shape for each kind into all of them.
+// The animals between the people, such as cats and bunnies, or coconuts with the Thai theme, which animal-shapes.ts draws. Animals.h makes them run, fly and dance, and Shaders/Animals.ush bends one shape for each kind into all of them.
 #pragma once
 
 #include "Animals.h"
@@ -35,11 +35,14 @@ public:
 	/** How many of those are out who would be at this hour, from 0 to 1. As with the people, they come and leave over the plain, and only with 0 all are gone at once. */
 	float Share() const { return Wanted; }
 	void SetShare(float Value) { Wanted = FMath::Clamp(Value, 0.f, 1.f); }
+	/** Those of the theme that the stage wears. */
 	TArray<FStageAnimals> Kinds() const;
 
 private:
 	TUniquePtr<Stage::Animals> Herd;
-	TArray<FString> Names; // of the kinds
+	TArray<FString> Names; // of the kinds, those of all themes
+	TArray<int32> Wears;   // for every theme of the lights, whose animals it has
+	int32 Each = 1;        // so many kinds belong to a theme
 	std::vector<float> Before; // the table of the last frame
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;

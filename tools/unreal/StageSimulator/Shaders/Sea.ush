@@ -1,0 +1,72 @@
+// The island of a theme and the sea round it, all of it painted on one flat plain: sand, the wet edge of the beach, foam, shallow and deep water, and what the water mirrors.
+// Places are as on the stage page: metres, x to the audience's right, y up, z towards the audience. Scripts/ground.py puts it into a material. The page has the same, made by glsl.ts.
+#pragma once
+
+float SeaStep(float From, float To, float V)
+{
+	const float K = saturate((V - From) / (To - From));
+	return K * K * (3 - 2 * K);
+}
+
+/** How many metres a spot lies inside the beach of an island, below 0 in the sea. Isle: x, z and radius. As landAt in packages/core/src/island.ts. */
+float SeaLand(float2 At, float3 Isle)
+{
+	const float2 Off = At - Isle.xy;
+	const float A = atan2(Off.y, Off.x + .00001f);
+	return Isle.z * (1 + .05f * sin(A * 3 + .7f) + .035f * sin(A * 5 + 2.1f) + .015f * sin(A * 11 + .4f)) - length(Off);
+}
+
+/** Which way the water faces. Away: metres to the eye. */
+float3 SeaWaves(Texture2D Noise, SamplerState NoiseSampler, float2 At, float Seconds, float Away)
+{
+	const float2 Swell = At * .021f + float2(Seconds * .006f, Seconds * -.004f), Wave = At * .083f + float2(Seconds * -.013f, Seconds * .01f), Ripple = At * .31f + float2(Seconds * .035f, Seconds * .027f);
+	const float X = (Texture2DSample(Noise, NoiseSampler, Swell).r - .5f) * .3f + (Texture2DSample(Noise, NoiseSampler, Wave).r - .5f) * .34f + (Texture2DSample(Noise, NoiseSampler, Ripple).r - .5f) * .26f;
+	const float Z = (Texture2DSample(Noise, NoiseSampler, Swell + .37f).r - .5f) * .3f + (Texture2DSample(Noise, NoiseSampler, Wave + .53f).r - .5f) * .34f + (Texture2DSample(Noise, NoiseSampler, Ripple + .71f).r - .5f) * .26f;
+	const float High = .85f / (1 + Away * .012f);
+	return normalize(float3(X * High, 1, Z * High));
+}
+
+/** The colour of the plain, without what it mirrors. Grain: the painted sand. Land: from SeaLand. The fourth number says how much of this spot is water. */
+float4 SeaPaint(Texture2D Noise, SamplerState NoiseSampler, float3 Grain, float Land, float2 At, float Seconds, float Away)
+{
+	const float N1 = Texture2DSample(Noise, NoiseSampler, At * .043f).r, N2 = Texture2DSample(Noise, NoiseSampler, At * .37f + float2(Seconds * .012f, Seconds * .009f)).r, N3 = Texture2DSample(Noise, NoiseSampler, At * .93f - float2(Seconds * .017f, Seconds * .006f)).r;
+	const float Edge = Land + .55f * sin(Seconds * .55f + N1 * 7) + (N2 - .5f) * .5f; // the water comes and goes
+	const float Water = 1 - SeaStep(-.12f, .12f, Edge);
+	const float3 Dry = lerp(Grain * float3(1.8f, 1.72f, 1.5f), float3(.6f, .45f, .27f), SeaStep(7, 34, Away)) * (.84f + .32f * N1);
+	const float3 Beach = Dry * lerp(.5f, 1.f, SeaStep(.3f, 2.2f, Edge));
+	const float Deep = max(-Edge, 0.f);
+	float3 Sea = lerp(float3(.3f, .43f, .34f), float3(.03f, .3f, .31f), SeaStep(0, 5, Deep + N1 * 2));
+	Sea = lerp(Sea, float3(.006f, .06f, .1f), SeaStep(4, 34, Deep + N1 * 8));
+	const float Lace = SeaStep(.42f, .7f, N2 * .55f + N3 * .5f);
+	const float Rolls = Edge + 4.2f + 1.6f * sin(Seconds * .32f + N1 * 9); // a low wave that breaks further out
+	const float Foam = saturate(exp(Edge * 1.5f) * (.35f + .9f * Lace) + exp(Rolls * Rolls * -2.4f) * Lace * .75f);
+	Sea = lerp(Sea, float3(.8f, .84f, .84f), Foam * Water);
+	return float4(lerp(Beach, Sea, Water), Water);
+}
+
+/** How much of what is above the water it mirrors. Way: from the eye to the spot. */
+float SeaMirrors(float3 Way, float3 Faces) { return .02f + .7f * pow(1 - saturate(-dot(Way, Faces)), 5.f); }
+
+/** Where the mirrored look goes, never below the horizon. */
+float3 SeaBounce(float3 Way, float3 Faces)
+{
+	const float3 Up = reflect(Way, Faces);
+	return normalize(float3(Up.x, abs(Up.y) + .004f, Up.z));
+}
+
+/** The sky in a direction, without clouds: SkyAir in Sky.ush. Then sun or moon, whichever shines: the way to it, and its light. */
+float3 SeaSky(float3 Way, float3 Zenith, float3 Near, float3 Far, float3 SunWay, float3 KeyWay, float3 Key)
+{
+	const float Towards = saturate(dot(normalize(Way.xz + .00001f), normalize(SunWay.xz + .00001f)) * .5f + .5f);
+	const float3 Air = lerp(lerp(Far, Near, pow(Towards, 2.2f)), Zenith, 1 - exp(max(Way.y, 0.f) * -4.2f));
+	const float Shines = max(dot(Way, KeyWay), 0.f);
+	return Air + Key * (pow(Shines, 380.f) * 5 + pow(Shines, 40.f) * .16f);
+}
+
+/** The lights of one part of the stage in the water. Way: from SeaBounce. */
+float3 SeaGlint(float3 At, float3 Way, float3 Lamp, float3 Light)
+{
+	const float3 To = Lamp - At;
+	const float Far2 = dot(To, To), Meets = max(dot(To, Way) / sqrt(Far2 + .01f), 0.f);
+	return Light * ((pow(Meets, 60.f) * .07f + pow(Meets, 700.f) * .4f) * 14 / (14 + sqrt(Far2)));
+}

@@ -81,8 +81,15 @@ void AStageCamera::GoTo(const FStageView& View, bool bAtOnce)
 	Fly(View, bAtOnce);
 }
 
-void AStageCamera::Fly(const FStageView& View, bool bAtOnce)
+void AStageCamera::Fly(const FStageView& Wanted, bool bAtOnce)
 {
+	FStageView View = Wanted;
+	if (const FStageTheme* Worn = Show.IsValid() ? Show->Look().Worn() : nullptr; View.bHigh && Worn && Worn->bHasHigh) // there is only the sea where the city was
+	{
+		View.At = Worn->High.At;
+		View.Look = Worn->High.Look;
+		View.Fov = Worn->High.Fov;
+	}
 	bAtOnce |= Stage::WantsLessMotion();
 	bLed = false;
 	const FVector Way = View.Look - View.At;

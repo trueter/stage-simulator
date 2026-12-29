@@ -12,11 +12,11 @@ import { clang, program } from './Tests/processor.ts'
 test('what people choose for the light demos shows as on the page', async () => {
   const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(built), { at, size } = channelMap(built, px), draw = await demoPlayer(size); lightPoints(px, built)
   const { programs } = show, buf = new Uint8Array(px.length * 4), spill = new Float32Array(24), sets: Partial<Choices>[] = [
-    {}, { level: .4 }, { spirals: 4, wireTime: 33.3 }, { poles: 9, turn: 0 }, { spirals: 13, poles: 13, turn: 1, wireTime: 71 }, { logo: 2, signTime: 5.5 }, { edge: 4, edgeWay: 1 }, { logo: 8, logoWay: -1, edge: 3, signTime: 44.4 },
+    {}, { level: .4 }, { spirals: 4, wireTime: 33.3 }, { poles: 9, turn: 0 }, { spirals: 13, poles: 13, turn: 1, wireTime: 71 }, { logo: 2, signTime: 5.5 }, { edge: 4, edgeWay: 1 }, { logo: 8, logoWay: -1, edge: 3, signTime: 44.4 }, { theme: 1 }, { theme: 1, spirals: 4, wireTime: 33.3 },
   ]
   const frames = programs.slice(0, 4).map((p, i) => sets.map((more, k) => {
     const t = 1000 * (i + 1) + k * 20, c = { level: 1, spirals: 0, poles: 0, wireTime: t + 5, turn: .5, logo: 0, logoWay: 1, edge: 0, edgeWay: -1, signTime: t + 5, ...more }; draw(i + 1, t); const got = draw(i + 1, t + 5, more).lights // the second frame shows it alone
-    run(px, p, p, 1, t + 5, c.level, buf, spill, { spirals: PATTERN_MODES[c.spirals], poles: PATTERN_MODES[c.poles], t: c.wireTime, spread: c.turn, sign: [{ mode: SIGN_MODES[c.logo], dir: c.logoWay }, { mode: SIGN_MODES[c.edge], dir: c.edgeWay }], signT: c.signTime })
+    run(px, p, p, 1, t + 5, c.level, buf, spill, { spirals: PATTERN_MODES[c.spirals], poles: PATTERN_MODES[c.poles], t: c.wireTime, spread: c.turn, sign: [{ mode: SIGN_MODES[c.logo], dir: c.logoWay }, { mode: SIGN_MODES[c.edge], dir: c.edgeWay }], signT: c.signTime, paint: show.themes![c.theme ?? 0].paint })
     let other = 0; for (let n = 0; n < px.length; n++) if (at[n] >= 0 && [0, 1, 2].some(j => Math.abs(got[at[n] + j] - buf[n * 4 + j]) > 2)) other++ // the places are rounded for the app, which now and then turns a dot on or off
     assert.ok(other < px.length * .01, `${p.name}, ${JSON.stringify(more)}: ${other} of ${px.length} pixels have another colour`); return got
   }))
@@ -29,6 +29,11 @@ test('the light demos run at the speed that people choose', { skip: !clang && 'n
   assert.ok(fast[3] > .15); same(fast[0], fast[3] * 2, 'the programs'); same(fast[1], fast[3] * .5, 'along the wire'); same(fast[2], fast[3] * 3, 'the sign')
   assert.ok(still[3] > .15, 'the next program still comes in turn'); assert.deepEqual(still.slice(0, 3), [0, 0, 0], 'speed 0 stops the patterns too'); assert.equal(still[5], .5)
   assert.deepEqual(held.slice(0, 5), [0, 0, 0, 0, 0], 'time stands still, and nothing is drawn'); assert.equal(dimmed[5], .25, 'but a new choice shows'); assert.equal(dimmed[3], 0); assert.equal(rest[4], 0, 'nothing is drawn during a rest')
+})
+
+test('the app can wear what the page can', async () => {
+  const { themes, live: { moods } } = await looksData(); assert.deepEqual(themes.map(t => t.name), show.themes!.map(t => t.name)); assert.deepEqual(themes[0].moods, moods.map(m => m.about), 'the first theme is the stage as it is')
+  for (const t of themes) { assert.match(t.about, /\w\.$/); assert.equal(t.moods.length, moods.length); assert.ok(t.laser >= 0, 'its laser has one of the colours') } assert.notEqual(themes[1].laser, themes[0].laser)
 })
 
 test('the app opens with the light settings of the page', async () => {

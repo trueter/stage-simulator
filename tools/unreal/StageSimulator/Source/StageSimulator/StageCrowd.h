@@ -30,6 +30,8 @@ public:
 	void SetShare(float Value) { Wanted = FMath::Clamp(Value, 0.f, 1.f); }
 	/** How many are around the stage now, also those on their way. */
 	int32 Number() const { return IsThere() && Wanted > 0 ? Folk->Number() : 0; }
+	/** How many dance on a podium, because the theme has them. */
+	int32 Dancers() const;
 	/** Where each of them is now: metres, as on the page. */
 	std::vector<Stage::CrowdPoint> Places() const;
 	/** Nothing without the people. */
@@ -45,6 +47,7 @@ private:
 	float Wanted = 1;
 	double Passed = 0; // seconds of the music, which goes as fast as the lights
 	int32 Frames = 0;
+	int32 Wears = 0;   // the theme that they know
 	int32 Shaded = -1; // what stage.CrowdShadow was in the last frame
 
 	UPROPERTY() TObjectPtr<UTexture2D> Table; // a row for each of them now, and below it a row for each as they were

@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "LessMotion.h"
+#include "LightLook.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
@@ -64,19 +65,31 @@ FString AStageFlight::Begin(const FStageData& Data, AStageCamera* InCamera, ASta
 		FCue& Cue = Cues.AddDefaulted_GetRef();
 		Cue.Demo = One->GetIntegerField(TEXT("program"));
 		const TSharedPtr<FJsonObject>* Beams = nullptr;
-		Cue.Laser.bOn = One->TryGetObjectField(TEXT("laser"), Beams);
-		if (!Cue.Laser.bOn) continue;
-		const TArray<TSharedPtr<FJsonValue>>& Light = (*Beams)->GetArrayField(TEXT("light"));
-		Cue.Laser.Pattern = Stage::LaserPattern((*Beams)->GetIntegerField(TEXT("pattern")));
-		Cue.Laser.bRainbow = Light.Num() < 3;
-		for (int32 I = 0; I < 3 && !Cue.Laser.bRainbow; I++) Cue.Laser.Colour[I] = float(Light[I]->AsNumber());
-		Cue.Laser.Beams = (*Beams)->GetNumberField(TEXT("beams"));
-		Cue.Laser.Spread = (*Beams)->GetNumberField(TEXT("spread"));
-		Cue.Laser.Tilt = (*Beams)->GetNumberField(TEXT("tilt"));
+		Stage::LaserSettings Cued;
+		Cued.bOn = One->TryGetObjectField(TEXT("laser"), Beams);
+		if (!Cued.bOn)
+		{
+			Cue.Lasers.Add(Cued);
+			continue;
+		}
+		Cued.Pattern = Stage::LaserPattern((*Beams)->GetIntegerField(TEXT("pattern")));
+		Cued.Beams = (*Beams)->GetNumberField(TEXT("beams"));
+		Cued.Spread = (*Beams)->GetNumberField(TEXT("spread"));
+		Cued.Tilt = (*Beams)->GetNumberField(TEXT("tilt"));
+		for (const TSharedPtr<FJsonValue>& L : (*Beams)->GetArrayField(TEXT("lights")))
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Light = L->AsArray();
+			Cued.bRainbow = Light.Num() < 3;
+			for (int32 I = 0; I < 3 && !Cued.bRainbow; I++) Cued.Colour[I] = float(Light[I]->AsNumber());
+			Cue.Lasers.Add(Cued);
+		}
+		if (Cue.Lasers.IsEmpty()) return TEXT("Data/flight.json does not belong to this app");
 	}
 	if (InCamera) InCamera->AddTickPrerequisiteActor(this); // so that it is where the flight wants it in the same frame
 	return FString();
 }
+
+const Stage::LaserSettings& AStageFlight::LaserOf(const FCue& Cue) const { return Cue.Lasers[FMath::Min(Show->Look().Theme(), Cue.Lasers.Num() - 1)]; }
 
 FText AStageFlight::Shows(int32 Number) const
 {
@@ -84,8 +97,8 @@ FText AStageFlight::Shows(int32 Number) const
 	const FCue& Cue = Cues[Number];
 	const TArray<FText>& Demos = Show->Demos();
 	const FText Name = Demos.IsValidIndex(Cue.Demo) ? Demos[Cue.Demo] : FText(); // the names come a moment after the start
-	const int32 Pattern = int32(Cue.Laser.Pattern);
-	return Cue.Laser.bOn && Laser->Patterns().IsValidIndex(Pattern) ? FText::Format(LOCTEXT("WithLaser", "{0}, laser: {1}"), Name, Laser->Patterns()[Pattern]) : Name;
+	const int32 Pattern = int32(LaserOf(Cue).Pattern);
+	return LaserOf(Cue).bOn && Laser->Patterns().IsValidIndex(Pattern) ? FText::Format(LOCTEXT("WithLaser", "{0}, laser: {1}"), Name, Laser->Patterns()[Pattern]) : Name;
 }
 
 // ---- Buttons ----
@@ -221,7 +234,7 @@ void AStageFlight::Tick(float Seconds)
 		Show->Pick(Cues[Told].Demo);
 		Picks = Show->Picks();
 	}
-	Laser->Cue(Cues[Now.Part].Laser, Now.Laser);
+	Laser->Cue(LaserOf(Cues[Now.Part]), Now.Laser);
 	if (Its.IsFollowing() && Stage::WantsLessMotion()) Camera->Put(LookFrom(Way.At((Begins(Now.Part) + (Now.Part + 1 < Parts() ? Begins(Now.Part + 1) : Way.Long())) / 2).Pose)); // one picture for each part instead of a flight
 	else if (Its.IsFollowing()) Camera->Put(LookFrom(Joining.Step(Now.Pose, Passed, Its.IsPaused())));
 }

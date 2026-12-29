@@ -61,14 +61,14 @@ namespace StageUiParts
 		return Its;
 	}
 	/** app.ts writes the pictures from the page's icons.ts. White, so that they take any colour. */
-	static const FSlateBrush* Picture(const TCHAR* Name, float Size)
+	static const FSlateBrush* Picture(const TCHAR* Name, const FVector2D& Size)
 	{
 		static TMap<FString, TSharedPtr<FSlateBrush>> All;
-		TSharedPtr<FSlateBrush>& Its = All.FindOrAdd(FString::Printf(TEXT("%s %.0f"), Name, Size));
+		TSharedPtr<FSlateBrush>& Its = All.FindOrAdd(FString::Printf(TEXT("%s %.0f"), Name, Size.Y));
 		if (!Its)
 		{
 			const FString File = FPaths::ProjectContentDir() / TEXT("Data/Icons") / (FString(Name) + TEXT(".svg"));
-			if (IFileManager::Get().FileExists(*File)) Its = MakeShared<FSlateVectorImageBrush>(File, FVector2D(Size, Size));
+			if (IFileManager::Get().FileExists(*File)) Its = MakeShared<FSlateVectorImageBrush>(File, Size);
 			else Its = MakeShared<FSlateBrush>();
 		}
 		return Its.Get();
@@ -115,9 +115,11 @@ TSharedRef<SWidget> FStageUi::Words(const TAttribute<FText>& Text) { return Word
 
 TSharedRef<SWidget> FStageUi::Icon(const TCHAR* Name, float Size) { return Icon(Name, Size, FSlateColor::UseForeground()); }
 
-TSharedRef<SWidget> FStageUi::Icon(const TCHAR* Name, float Size, const TAttribute<FSlateColor>& Colour)
+TSharedRef<SWidget> FStageUi::Icon(const TCHAR* Name, float Size, const TAttribute<FSlateColor>& Colour) { return Icon(Name, FVector2D(Size, Size), Colour); }
+
+TSharedRef<SWidget> FStageUi::Icon(const TCHAR* Name, const FVector2D& Size, const TAttribute<FSlateColor>& Colour)
 {
-	return SNew(SBox).WidthOverride(Size).HeightOverride(Size).Visibility(EVisibility::HitTestInvisible)[SNew(SImage).Image(StageUiParts::Picture(Name, Size)).ColorAndOpacity(Colour)];
+	return SNew(SBox).WidthOverride(Size.X).HeightOverride(Size.Y).Visibility(EVisibility::HitTestInvisible)[SNew(SImage).Image(StageUiParts::Picture(Name, Size)).ColorAndOpacity(Colour)];
 }
 
 TSharedRef<SWidget> FStageUi::When(TFunction<bool()> Is, const TSharedRef<SWidget>& Its)
@@ -130,9 +132,9 @@ FText FStageUi::WithCommand(int32 Digit)
 	return FText::Format(PLATFORM_MAC ? LOCTEXT("Command", "Command {0}") : LOCTEXT("Control", "Control {0}"), FText::AsNumber(Digit));
 }
 
-TSharedPtr<IToolTip> FStageUi::Hint(const FText& Text)
+TSharedPtr<IToolTip> FStageUi::Hint(const TAttribute<FText>& Text)
 {
-	if (Text.IsEmpty()) return nullptr;
+	if (!Text.IsBound() && Text.Get().IsEmpty()) return nullptr;
 	return SNew(SToolTip).BorderImage(&StageUiParts::List()).TextMargin(FMargin(9, 6))[SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Ink).Text(Text).WrapTextAt_Static(&SToolTip::GetToolTipWrapWidth)]; // its own text would be black on white
 }
 
@@ -150,7 +152,8 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 	const FLinearColor Edge = bPaper ? StageUiParts::PaperBlue() : Face == EFace::Framed ? StageStyle::On : StageStyle::Ink;
 	const TSharedRef<STextBlock> Name = SNew(STextBlock).Font(StageStyle::Font(bStacked ? 11 : 12)).Text(One.Name).ColorAndOpacity_Lambda(Colour);
 	TSharedRef<SWidget> Inside = Name;
-	if (One.Icon && bStacked)
+	if (One.Icon && One.Wide > 0) Inside = Icon(One.Icon, FVector2D(One.Wide, 24) * .85, TAttribute<FSlateColor>::CreateLambda(Colour));
+	else if (One.Icon && bStacked)
 		Inside = SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 0, 0, 3)[Icon(One.Icon, 18, TAttribute<FSlateColor>::CreateLambda(Colour))]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Name];
@@ -174,7 +177,7 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Fill).Edge(Edge).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(bPaper ? &StageUiParts::PaperQuiet() : &StageUiParts::Quiet()).ContentPadding(FMargin(Sides, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
+			SNew(SButton).ButtonStyle(bPaper ? &StageUiParts::PaperQuiet() : &StageUiParts::Quiet()).ContentPadding(FMargin(Sides, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? TAttribute<FText>(WithCommand(One.Digit)) : One.Tip))
 			.OnClicked_Lambda([Ui = *this, Press = One.Press] { Press(); return Ui.Done(); })
 			[
 				Inside
@@ -188,7 +191,7 @@ TSharedRef<SWidget> FStageUi::Group(const TArray<FChoice>& All, EFace Face, bool
 	for (const FChoice& One : All)
 	{
 		// A longer name gets more room, so that none is cut off
-		const float Share = 3 + float(One.Name.Get().ToString().Len()) + (One.Icon && !bStacked ? 3 : 0) + (!One.Digit ? 0 : PLATFORM_MAC ? 3 : 7);
+		const float Share = 3 + (One.Wide > 0 ? 8 : float(One.Name.Get().ToString().Len())) + (One.Icon && !bStacked ? 3 : 0) + (!One.Digit ? 0 : PLATFORM_MAC ? 3 : 7);
 		Inside->AddSlot().FillWidth(bStacked ? 1.f : Share).Padding(1, 0)[Choice(One, Face, bStacked)];
 	}
 	return SNew(SBorder).BorderImage(Face == EFace::Paper ? &StageUiParts::PaperHolder() : &StageUiParts::Holder()).Padding(FMargin(2, 3)).Visibility(EVisibility::SelfHitTestInvisible)[Inside];

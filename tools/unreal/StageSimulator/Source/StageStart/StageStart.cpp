@@ -6,6 +6,7 @@
 #include "ImageUtils.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/CoreDelegates.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -72,6 +73,10 @@ private:
 		FImage Image;
 		if (!FFileHelper::LoadFileToArray(File, *(FPaths::ProjectContentDir() / TEXT("Data/start.jpg"))) || !FImageUtils::DecompressImage(File.GetData(), File.Num(), Image)) return false;
 		Image.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB);
+		FString Wears; // as LastPicked in StageSimulator keeps it, which is not there yet
+		if (GConfig) GConfig->GetString(TEXT("LastPicked"), TEXT("Theme"), Wears, GGameUserSettingsIni);
+		if (!Wears.IsEmpty() && Wears != TEXT("Why Not")) // the picture shows the stage in the desert. With a theme it opens out of the dark instead
+			for (int64 I = 0; I < Image.RawData.Num(); I++) Image.RawData[I] = I % 4 == 3 ? 255 : 0;
 		UTexture2D* const New = UTexture2D::CreateTransient(Image.SizeX, Image.SizeY, PF_B8G8R8A8, TEXT("StartPicture"), Image.RawData);
 		if (!New) return false;
 		Texture.Reset(New);

@@ -1,5 +1,5 @@
 // Patterns for spirals, wound poles and round signs. An effect shapes the colour that the program gives, pixel by pixel.
-import type { Program } from '@stage/core'
+import type { Program, Theme } from '@stage/core'
 import { PI, abs, comet, cos, exp, floor, fract, hash, hue, max, min, sat, sin, smooth, wave } from './colour.ts'
 import type { Colour } from './colour.ts'
 import type { Pixel } from './pixels.ts'
@@ -7,7 +7,7 @@ import type { Pixel } from './pixels.ts'
 type Pattern = (p: Pixel, t: number) => number[]
 export interface SignLook { mode: string; dir: number }
 /** What someone chose for the patterns, with their own clocks. */
-export interface PatternLook { spirals: string; poles: string; t: number; spread: number; sign: SignLook[]; signT: number }
+export interface PatternLook { spirals: string; poles: string; t: number; spread: number; sign: SignLook[]; signT: number; /** The colours of a theme, see Theme. */ paint?: Theme['paint'] }
 
 // ---- Spirals: each one is a coil of pixels, as in the flowers of Why Not. An effect shapes the colour that the program gives, pixel by pixel. ----
 // f(p, t) returns brightness and how far to lean towards the flower's second colour; p.u runs along the wire from the centre (0) to the rim (1).

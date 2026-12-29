@@ -1,7 +1,8 @@
 // Everything round the stage: sky, stars, mountains, dry grass, dust and the view from high up.
 import * as T from 'three'
-import { GRASS, grass, GRASS_WIDE, starList } from '@stage/core'
-import type { Sky, Streets } from '@stage/core'
+import { GRASS, grass, GRASS_WIDE, growthOf, starList } from '@stage/core'
+import type { Sky, Streets, Theme } from '@stage/core'
+import type { Bake } from './bake.ts'
 import { HAZE, hazy } from './haze.ts'
 import type { Uniforms } from './materials.ts'
 import { HILL_FRAG, HILL_VERT, SKY_FRAG, SKY_VERT } from './sky-shaders.ts'
@@ -18,9 +19,10 @@ export function starField(scene: T.Scene, dot: T.Texture) { // they turn with th
     o.matrixAutoUpdate = false; scene.add(o); return o
 }
 
+/** The outline of the mountains. */
+export function hillShape(sky: Sky) { const { pos, inf, ix } = sky.mountains(), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('inf', new T.Float32BufferAttribute(inf, 4)); g.setIndex(ix); return g }
 export function hills(scene: T.Scene, skyU: Uniforms['skyU'], sky: Sky) { // the skyline, always far away
-    const { pos, inf, ix } = sky.mountains(), g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('inf', new T.Float32BufferAttribute(inf, 4)); g.setIndex(ix)
-    const o = new T.Mesh(g, new T.ShaderMaterial({ uniforms: skyU, vertexShader: HILL_VERT, fragmentShader: hazy(HILL_FRAG, 'cameraPosition+normalize(w)*60.'), side: T.DoubleSide })); o.frustumCulled = false; scene.add(o); return o
+    const o = new T.Mesh(hillShape(sky), new T.ShaderMaterial({ uniforms: skyU, vertexShader: HILL_VERT, fragmentShader: hazy(HILL_FRAG, 'cameraPosition+normalize(w)*60.'), side: T.DoubleSide })); o.frustumCulled = false; scene.add(o); return o
 }
 
 export function tufts(scene: T.Scene, F: Uniforms['F'], streets: Streets | null) { // dry grass on the plain
@@ -29,6 +31,19 @@ export function tufts(scene: T.Scene, F: Uniforms['F'], streets: Streets | null)
     tufts.forEach(([x, z, turn, k], i) => o.setMatrixAt(i, m.makeRotationY(turn).scale(q.set(k * GRASS_WIDE, k, k * GRASS_WIDE)).setPosition(x, 0, z)))
     o.material.onBeforeCompile = s => { Object.assign(s.uniforms, F); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWt=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWt;' + HAZE).replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb+=haze(cameraPosition,vWt);') }
     o.frustumCulled = false; scene.add(o); return o
+}
+
+/** Palm trees and podiums of a theme. Those that stand far from the lights get them from further away than the rest of the stage, or they would be black at night. */
+export function growth(theme: Theme, material: T.Material, bake: Bake) {
+  const { at, facing, colour, sway, piece } = growthOf(theme), n = sway.length, g = new T.BufferGeometry(), E0 = new Float32Array(n * 4), E1 = new Float32Array(n * 4), S = new Float32Array(n * 2), o = new Float32Array(10), sum = new Float32Array(10)
+  for (let i = 0; i < n;) { // corners of one piece follow each other
+    const c = [0, 0, 0]; let j = i; for (; j < n && piece[j] === piece[i]; j++) for (let k = 0; k < 3; k++) c[k] += at[j * 3 + k]; sum.fill(0)
+    for (const [x, y, z] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { bake(c[0] / (j - i), c[1] / (j - i), c[2] / (j - i), x, y, z, o, true, 900); for (let k = 0; k < 10; k++) sum[k] += o[k] / 3 }
+    for (let q = i; q < j; q++) { E0.set(sum.subarray(0, 4), q * 4); E1.set(sum.subarray(4, 8), q * 4); S[q * 2] = 1; S[q * 2 + 1] = sum[9] }
+    i = j
+  }
+  for (const [name, a, size] of [['position', at, 3], ['normal', facing, 3], ['color', colour, 3], ['aSway', sway, 1], ['aE0', E0, 4], ['aE1', E1, 4], ['aSky', S, 2], ['aPx', new Float32Array(n).fill(-1), 1]] as const) g.setAttribute(name, new T.BufferAttribute(new Float32Array(a), size))
+  const mesh = new T.Mesh(g, material); mesh.castShadow = mesh.receiveShadow = true; return mesh
 }
 
 export function airDust(scene: T.Scene, dot: T.Texture) {

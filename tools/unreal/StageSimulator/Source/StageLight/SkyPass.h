@@ -10,14 +10,20 @@
 
 class UTexture2D;
 
-/** What stays the same all day. sky.ts has worked it out, and Shaders/Sky.ush says what each number means. */
+/** The mountains round one place: their ranges in the stock, the highest of them, and how green they are. */
+struct FSkyPlace
+{
+	int32 First = 0, Count = 0;
+	float Highest = 0, Green = 0;
+};
+
+/** What stays the same all day. sky.ts has worked it out, and Shaders/Sky.ush says what each number means. Ranges and Outline: of all places, one after the other. */
 struct FSkyStock
 {
 	TArray<FVector4f> Stars, Ranges;
 	TArray<uint32> StarCells;
 	TArray<float> Outline;
 	int32 StarCellCount = 0;
-	float Highest = 0;
 	FVector3f Galaxy[3];
 	FVector2f North, East;
 };
@@ -28,6 +34,7 @@ struct FSkyNow
 	Stage::Hour Hour;
 	float Candela = 10;
 	float Clouds = 0, Drift = 0;
+	FSkyPlace Place;
 };
 
 class STAGELIGHT_API FSkyPass : public FWorldSceneViewExtension
