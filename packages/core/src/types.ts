@@ -112,8 +112,6 @@ export interface Mesh {
   fixture?: string;
   /** With a fixture: which of its pixels each corner of the shape glows with, such as the one above each flag on a line. */
   pixels?: ArrayLike<number>;
-  /** With a fixture that is a spiral: every corner glows with the outermost pixel next to it. */
-  rim?: boolean;
   /** A surface for projection mapping, by its name in the stage's atlas. */
   surface?: string;
   /** In the exported model only, not on the page. */

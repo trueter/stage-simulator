@@ -3,7 +3,7 @@
 import * as T from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { SPIRAL_START } from '@stage/core'
+import { octagon, SPIRAL_START } from '@stage/core'
 import type { Program } from '@stage/core'
 import type { Pixel } from '@stage/lights'
 
@@ -65,22 +65,21 @@ export async function scene() {
     made.set(name, m); return m
   }
   // For live light: every pixel of every light has a place in one small picture. The second texture coordinates point there.
-  const WIDE = 320, places: Record<string, [number, number, number]> = {}, byFirst = new Map<number, any>(); let column = 0, row = 0
+  const WIDE = 512, places: Record<string, [number, number, number]> = {}, byFirst = new Map<number, any>(); let column = 0, row = 0
   for (const f of st.fixtures as any[]) { const count = f.px; if (column + count > WIDE) { column = 0; row++ } places[f.id] = [column, row, count]; byFirst.set(f.first, f); column += count }
   const tallest = row + 1
   const pointTo = (g: T.BufferGeometry, id: string | ((i: number) => string), pixel: (i: number) => number) => { const out = new Float32Array(g.attributes.position.count * 2); for (let i = 0; i < out.length / 2; i++) { const [x, y, count] = places[typeof id === 'string' ? id : id(i)]; out[i * 2] = (x + Math.min(count - .5, Math.max(.5, pixel(i)))) / WIDE; out[i * 2 + 1] = (y + .5) / tallest } g.setAttribute('uv1', new T.BufferAttribute(out, 2)) }
   // How each kind of surface shines: on its own, through its paint, and only from below. The numbers are those of packages/renderer/src/materials.ts.
   const SHINE: Record<string, number[]> = { glow: [.04, 1, 0], soft: [0, .3, 0], fill: [.6, 0, 0], petal: [.17, .68, 0], cloud: [1, 0, 1] }, shines: Record<string, object> = {}
   const shine = (name: string, id: string, kind: string, page: T.MeshStandardMaterial) => { shines[name.toLowerCase()] = { light: id, shine: SHINE[kind], paint: page.color.toArray().map(v => +v.toFixed(4)), textured: !!page.map } }
-  // An LED spiral: how far along the strip a place is, in pixels, and which place on the outermost turn is next to a point of the rim
+  // An LED spiral: how far along the strip a place is, in pixels
   const along = (f: any, u: number) => (SPIRAL_START * u + (1 - SPIRAL_START) * u * u / 2) / (SPIRAL_START + (1 - SPIRAL_START) / 2) * f.px
-  const rim = (f: any, p: T.Vector3) => { const { turns, inv } = f.spiral, q = p.applyMatrix4(inv), a = (Math.atan2(q.y, q.x) / (2 * Math.PI) + 1) % 1; return along(f, (Math.floor(turns - a) + a) / turns) }
   /** The cloth of a flower as one long ribbon that follows the LED spiral behind it, so that every bit of cloth can show the LED next to it. */
   function cloth(f: any) {
     const { turns, r, inv } = f.spiral, steps = Math.round(turns * 24), half = (1 - SPIRAL_START) / turns * .97 / 2, at: number[] = [], normal: number[] = [], uv: number[] = [], pixel: number[] = [], index: number[] = []
     for (let k = 0; k <= steps; k++) {
       const u = k / steps, a = u * turns * 2 * Math.PI, middle = (SPIRAL_START + (1 - SPIRAL_START) * u) * .97
-      for (const q of [u * turns < 1 ? 0 : middle - half, (1 - u) * turns <= 1 ? 1 : middle + half]) { const x = Math.cos(a) * q, y = Math.sin(a) * q; at.push(x * r, y * r, r * .32 * (1 - q * q)); normal.push(...new T.Vector3(.64 * x, .64 * y, 1).normalize().toArray()); uv.push(.5 + x / 2, .5 + y / 2); pixel.push(along(f, u)) }
+      for (const q of [u * turns < 1 ? 0 : middle - half, (1 - u) * turns <= 1 ? 1 : middle + half]) { const k8 = octagon(a), x = Math.cos(a) * q * k8, y = Math.sin(a) * q * k8; at.push(x * r, y * r, r * .32 * (1 - x * x - y * y)); normal.push(...new T.Vector3(.64 * x, .64 * y, 1).normalize().toArray()); uv.push(.5 + x / 2, .5 + y / 2); pixel.push(along(f, u)) }
       if (k) { const i = k * 2; index.push(i - 2, i - 1, i + 1, i - 2, i + 1, i) }
     }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(normal, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.applyMatrix4(inv.clone().invert())
@@ -93,8 +92,8 @@ export async function scene() {
     if (LEFT_OUT.has(m.group)) continue
     const mat = m.draw?.material ?? m.mat, page = (root.children[keys.indexOf(m.group + '|' + mat)] as T.Mesh).material as T.MeshStandardMaterial, fills = m.fixture === 'why_not_fills' ? rgb(st.fixtures.find((f: any) => f.id === m.fixture).first) : undefined
     const f = (st.fixtures as any[]).find(f => f.id === m.fixture), kind = page.userData.kind as string, shining = f && kind in SHINE
-    const g = shining && kind === 'petal' ? cloth(f) : plain(m.draw?.shape ?? m.geo, page.map?.repeat, mat === 'wood'), p = g.attributes.position
-    if (shining && kind !== 'petal') pointTo(g, f.id, i => m.rim ? rim(f, new T.Vector3().fromBufferAttribute(p, i)) : m.pixels ? m.pixels[i] + .5 : 0)
+    const g = shining && kind === 'petal' ? cloth(f) : plain(m.draw?.shape ?? m.geo, page.map?.repeat, mat === 'wood')
+    if (shining && kind !== 'petal') pointTo(g, f.id, i => m.pixels ? m.pixels[i] + .5 : 0)
     const name = put(m.name, g, material(mat, page, fills)); if (shining) shine(name, f.id, kind, page)
   }
   for (const m of (st.meshes as any[]).filter(m => m.puffs)) { const page = new T.MeshStandardMaterial({ color: st.def.paint.cloud, roughness: 1 }), g = plain(m.geo, undefined, false); pointTo(g, m.fixture, () => 0); shine(put(m.name, g, material('cloud', page)), m.fixture, 'cloud', page) }
