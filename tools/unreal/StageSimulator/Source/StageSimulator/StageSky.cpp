@@ -54,7 +54,7 @@ FString AStageSky::Load()
 		FPlace& One = Places.AddDefaulted_GetRef();
 		One.Theme = Theme;
 		One.Day.assign(Hours.GetData(), Hours.GetData() + Hours.Num());
-		One.Rocks = {Stock.Ranges.Num() / 2, Ranges.Num() / 2, float(Its->GetNumberField(TEXT("highest"))), float(Its->GetNumberField(TEXT("green")))};
+		One.Rocks = {Stock.Ranges.Num() / 2, Ranges.Num() / 2, float(Its->GetNumberField(TEXT("highest"))), float(Its->GetNumberField(TEXT("green"))), float(Its->GetNumberField(TEXT("snow")))};
 		for (int32 I = 0; I < Ranges.Num(); I += 2) Ranges[I].W += Stock.Outline.Num(); // its outline comes after those of the others
 		Stock.Ranges.Append(Ranges);
 		Stock.Outline.Append(Outline);

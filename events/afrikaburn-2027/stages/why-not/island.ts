@@ -1,4 +1,4 @@
-// Where Why Not stands in the theme Thai: a small island in a warm sea, with rocks like those of Phang Nga on the horizon. All of it is made up. The site of the festival is in site/site.ts.
+// Where Why Not stands in the themes Thai and Japanese: a small island in a warm sea, with rocks like those of Phang Nga on the horizon, and one with cherry trees in a bay below Mount Fuji. All of it is made up. The site of the festival is in site/site.ts.
 import type { Crafts, Island, Point2, Point3, Range } from '@stage/core'
 
 const { sin } = Math
@@ -52,3 +52,33 @@ export const ISLAND: Island = {
 
 /** In the main pyramid behind the DJ, high enough to be seen over the booth: x, height of the podium, z. */
 export const DANCERS: Point3[] = [[-.62, .85, -2.2], [.62, .85, -2.2]]
+
+/** Mount Fuji by the compass: its middle, half its width and its height in degrees. Its slopes get flatter towards the plain, and its top is cut off. */
+const fuji = (haze: number, [middle, wide, high]: Point3): Range => {
+  const out: Point2[] = []; for (let d = -wide; d <= wide + 1e-6; d += .25) { const u = Math.max(0, (Math.abs(d) - .9) / (wide - .9)); out.push([middle + d, high * Math.pow(1 - u, 2.1) * (1 - .012 * Math.max(0, 1 - Math.abs(d)))]) } return [haze, out]
+}
+/** Wooded hills between two directions. */
+const hills = (haze: number, from: number, to: number, high: number): Range => {
+  const out: Point2[] = []; for (let d = from; d <= to + 1e-6; d += .5) { const u = (d - from) / (to - from); out.push([d, high * Math.pow(sin(Math.PI * u), .6) * (.7 + .2 * sin(d * .31 + from) + .1 * sin(d * .83 + from * 2))]) } return [haze, out]
+}
+/** In turn round the island, so many between two directions (radians), at a distance from its middle. */
+const round = (n: number, from: number, to: number, far: number): Point3[] => Array.from({ length: n }, (_, i) => { const a = from + (to - from) * i / (n - 1); return [Math.cos(a) * far, 6 + sin(a) * far, Math.PI / 2 - a] })
+
+export const BAY: Island = {
+  isles: ISLAND.isles,
+  cherries: [[-15.5, -3.5, 6.4, 3.3], [-11, -8.6, 5.6, 2.8], [6.5, -11, 6, 3], [14.6, -6.2, 6.8, 3.4], [-20.4, 8.5, 5.8, 3], [20.6, 6.5, 6.2, 3.1], [-16.5, 21, 5.2, 2.7], [18.2, 20, 5.6, 2.9]],
+  gates: [[-27, -21, 9.5, .35]], // in the water, so that it stands before the mountain
+  lanterns: {
+    stone: round(9, .35, Math.PI - .35, 22.2),
+    paper: [[-9.5, 14.5, .5], [13.8, 12, -.7], [-13.2, 5.5, 1.1], [13.2, 5.5, -1.1], [-12.5, 1, 1.4], [12.5, 1, -1.4]],
+    floating: Array.from({ length: 46 }, (_, i): Point3 => { const a = i * 2.39996, far = 33 + (i * 7.3) % 21; return [Math.cos(a) * far, 6 + sin(a) * far, a * 3] }),
+  },
+  site: {
+    skyline: () => [fuji(.4, [249, 31, 13.5]), hills(.62, 196, 236, 2.6), hills(.6, 262, 312, 2.4), hills(.7, 20, 70, 1.8), hills(.46, 214, 251, 1.7), hills(.5, 278, 330, 1.5), hills(.5, 118, 168, 2)], green: 1, snow: 7.4,
+    tones: [ // milky and soft: pale blue days, evenings in peach and rose
+      [-16, 0x0a1026, 0x262550, 0x181f40, 0xffffff, 0, .8, 1.15], [-9, 0x1c2658, 0x84507c, 0x3a3a6c, 0xffffff, 0, .66, 1.12], [-4, 0x343c74, 0xf08a86, 0x7a5684, 0xff7a58, 0, .55, 1.05],
+      [-.5, 0x5262a0, 0xffa47c, 0xb884a0, 0xff7440, .5, .9, 1], [3, 0x6284b8, 0xffc292, 0xd2a8b0, 0xff9656, 2.3, 1.35, 1.03], [7, 0x5c90c4, 0xffd2a2, 0xbcbcca, 0xffae66, 3.1, 1.5, .95], [10, 0x5298ce, 0xf8e2c2, 0xbcd0dc, 0xffcc92, 3.8, 1.7, .93], [25, 0x4692d2, 0xe2eaec, 0xc4dcea, 0xffecd6, 4.6, 2, .84], [60, 0x3a86ce, 0xd6e8f0, 0xbcd8ea, 0xfff4e6, 5, 2.1, .8],
+    ],
+  },
+  high: ISLAND.high,
+}

@@ -34,6 +34,7 @@ class FSkyPS : public FGlobalShader
 		SHADER_PARAMETER(int32, SkyRangeCount)
 		SHADER_PARAMETER(float, SkyHighest)
 		SHADER_PARAMETER(float, SkyGreen)
+		SHADER_PARAMETER(float, SkySnow)
 		SHADER_PARAMETER(FVector3f, SkyGalaxyX)
 		SHADER_PARAMETER(FVector3f, SkyGalaxyY)
 		SHADER_PARAMETER(FVector3f, SkyGalaxyZ)
@@ -118,6 +119,7 @@ void FSkyPass::PostRenderBasePassDeferred_RenderThread(FRDGBuilder& GraphBuilder
 	Parameters->SkyRangeCount = Now.Place.Count;
 	Parameters->SkyHighest = Now.Place.Highest;
 	Parameters->SkyGreen = Now.Place.Green;
+	Parameters->SkySnow = Now.Place.Snow;
 	Parameters->SkyGalaxyX = Stock.Galaxy[0];
 	Parameters->SkyGalaxyY = Stock.Galaxy[1];
 	Parameters->SkyGalaxyZ = Stock.Galaxy[2];

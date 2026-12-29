@@ -53,7 +53,7 @@ function skyOf(sky: Sky) {
     const n = Math.ceil((to - from) / STEP), away = RING - BEHIND * k; ranges.push(from, n / (to - from), n, outline.length, haze, away, 0, 0)
     for (let i = 0; i <= n; i++) { const h = Math.max(0, at(from + (to - from) * i / n)); highest = Math.max(highest, h); outline.push(h) }
   })
-  return { wide: hours.length / ROWS, hours: packed(hours), ranges: packed(ranges), outline: packed(outline), highest, green: sky.green }
+  return { wide: hours.length / ROWS, hours: packed(hours), ranges: packed(ranges), outline: packed(outline), highest, green: sky.green, snow: sky.snow }
 }
 
 /** places: the skies of the themes that stand somewhere else, by the name of the theme. */

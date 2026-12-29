@@ -11,7 +11,7 @@ const MOST = 16, ROW = 72, FLIES = 2, d = await animalsData(), long = (v: number
 const kinds = d.kinds.map(k => ({ ...k, at: floats(k.at), facing: floats(k.facing), part: floats(k.part) }))
 
 test('animals are well made', () => {
-  assert.deepEqual(kinds.map(k => k.name), ['cat', 'bunny', 'flying coconut', 'coconut']); assert.deepEqual(d.worn, [0, 1], 'every theme has its own'); kinds.forEach((k, i) => { assert.equal(k.step, kinds[i % d.each].step, `${k.name} can turn into the others at its place`) })
+  assert.deepEqual(kinds.map(k => k.name), ['cat', 'bunny', 'flying coconut', 'coconut', 'carp', 'lucky cat']); assert.deepEqual(d.worn, [0, 1, 2], 'every theme has its own'); kinds.forEach((k, i) => { assert.equal(k.step, kinds[i % d.each].step, `${k.name} can turn into the others at its place`) })
   for (const { name, at, facing, part, corners, coats } of kinds) {
     const n = at.length / 3, three = (v: Float32Array, i: number) => [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], minus = (a: number[], b: number[]) => a.map((v, i) => v - b[i]); assert.ok(at.every(Number.isFinite) && facing.every(Number.isFinite), name); assert.equal(facing.length, n * 3); assert.equal(part.length, n * 4); assert.ok(Math.max(...corners) < n && n < 10_000, `${name} has ${n} corners`)
     for (let i = 0; i < n; i++) { const [bone, stuff, light] = part.slice(i * 4); assert.ok(Number.isInteger(bone) && bone >= 0 && bone <= 9 && Number.isInteger(stuff) && stuff >= 0 && stuff <= 7, `${name}: bone ${bone}, stuff ${stuff}`); assert.ok(bone === 9 || (light >= 0 && light <= 1), `${name}: light ${light}`); if (bone === 9) assert.ok(at[i * 3 + 2] > -1e-6 && at[i * 3 + 2] < 1 + 1e-6, 'the rainbow is 1 long') }
@@ -24,7 +24,7 @@ test('animals are well made', () => {
 const isle = ISLAND.isles[0]
 
 test('bunnies run between the people without sliding, and cats fly', { skip: !clang && 'needs clang++', timeout: 120_000 }, async t => {
-  const c = await crowdData(), map = (await thePeople()).map(), crowd = program(t, 'crowd'), { write, run } = program(t, 'animals'), DT = 1 / 40, STEPS = 3200, TURNS = 2000, worn = (i: number) => Math.floor(i / 410) % 2, kindOf = (i: number, a: number) => kinds[a % d.each + worn(i) * d.each] // so many steps with all of them, then a third stays. Every now and then the theme changes
+  const c = await crowdData(), map = (await thePeople()).map(), crowd = program(t, 'crowd'), { write, run } = program(t, 'animals'), DT = 1 / 40, STEPS = 3200, TURNS = 2000, worn = (i: number) => Math.floor(i / 410) % 3, kindOf = (i: number, a: number) => kinds[a % d.each + worn(i) * d.each] // so many steps with all of them, then a third stays. Every now and then the theme changes
   crowd.write('solid', map.solid); crowd.write('plan', crowdPlan(c))
   const bits = Buffer.from(d.covered, 'base64'), covered = Uint8Array.from({ length: map.solid.length }, (_, i) => bits[i >> 3] >> (i & 7) & 1); write('covered', covered)
   write('solid', map.solid); write('plan', Buffer.from(new Float64Array([...d.focus, ...isle, ...long(d.spots), d.each, ...d.kinds.flatMap(k => [k.step, k.size, ...k.speed, ...long(k.dances), ...long(k.coats.flat())])]).buffer))

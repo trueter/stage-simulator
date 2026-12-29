@@ -179,7 +179,7 @@ export function createScene({ canvas, view, site, sky: atSite, placement, look =
   /** The stage stands somewhere else: another ground, another sky and others who dance. Its colours are not changed here. */
   function wear(theme: Theme | undefined) {
     if (theme === worn) return; const { place, dancers = [] } = theme ?? {}; worn = theme; gone.clear(); for (const g of theme?.without ?? []) gone.add(g); if (st) clear(); show(); if (plain) plain.material = ground(); for (const o of root?.children ?? []) if (o.userData.mat) (o as T.Mesh).material = skin(o.userData.mat)
-    sky = place ? createSky({ ...site, skyline: undefined, ...place.site }, placement.heading) : atSite; const old = mountains.geometry; mountains.geometry = hillShape(sky); old.dispose(); skyU.green.value = sky.green
+    sky = place ? createSky({ ...site, skyline: undefined, ...place.site }, placement.heading) : atSite; const old = mountains.geometry; mountains.geometry = hillShape(sky); old.dispose(); skyU.green.value = sky.green; skyU.snow.value = sky.snow
     sea.isles.value.forEach((v, i) => { v.set(...place?.isles[i] ?? [0, 0, -1e6]) }); folk?.people.settleOn(place?.isles[0] ?? null, dancers); desert(); grow(); lastKey.set(0, 0, 0); setHour(hour)
   }
 

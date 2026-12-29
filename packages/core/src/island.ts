@@ -14,6 +14,7 @@ export function landAt(isles: Island['isles'], x: number, z: number) {
 export interface Growth { at: number[]; facing: number[]; colour: number[]; sway: number[]; piece: number[] }
 
 const TRUNK = [[.21, .15, .1], [.3, .23, .16]], COCONUT = [.2, .13, .05], RED = [.42, .015, .03], GOLD = [.75, .45, .09]
+const BARK = [.075, .045, .035], PINK = [.86, .27, .4], PALE = [.92, .58, .66], VERMILION = [.72, .075, .02], INK = [.018, .016, .018], STONE = [.2, .2, .19], FLAME = [1, .56, .2], PAPER = [.9, .008, .012]
 const { sin, cos, hypot, max } = Math
 
 /** What grows and stands on an island, and the podiums of the dancers. */
@@ -46,6 +47,23 @@ export function growthOf({ place, dancers = [] }: Pick<Theme, 'place' | 'dancers
       }
     }
   }
+  for (const [x, z, high, reach] of place?.cherries ?? []) {
+    const lean = r() * 6, foot: Point3 = [x, 0, z], fork: Point3 = [x + cos(lean) * .35, high * .34, z + sin(lean) * .35], puffs: [Point3, number][] = [[[x + cos(lean) * .3, high * .84, z + sin(lean) * .3], reach * .42]]
+    const limb = (from: Point3, to: Point3, thick: number, thin: number, sways: number) => { const N = 5, bend = .1 * hypot(to[0] - from[0], to[2] - from[2]); tube(Array.from({ length: N + 1 }, (_, i) => { const t = i / N, up = bend * sin(t * Math.PI) * 1.4; return [[from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + up, from[2] + (to[2] - from[2]) * t], thick + (thin - thick) * t + (from === foot ? .12 * Math.exp(-t * 9) : 0), sways * t * t] as [Point3, number, number] }), 6, () => BARK) }
+    limb(foot, fork, .19, .15, .02)
+    for (let i = 0, a = r() * 6; i < 9; i++, a += 2.39996) { const far = reach * (i % 3 ? .74 : .4) * (.85 + .3 * r()), to: Point3 = [x + cos(a) * far, high * (i % 3 ? .58 + .12 * r() : .76), z + sin(a) * far]; limb(fork, to, .1, .03, .2); puffs.push([to, reach * (.3 + .1 * r())]) }
+    for (const [[px, py, pz], wide] of puffs) {
+      piece++; const n = Math.round(90 + 480 * wide * wide / reach)
+      for (let i = 0; i < n; i++) { // petals in bunches, as triangles that lie on a flat ball
+        const up = 1 - 2 * (i + .5) / n, a = i * 2.39996, flat = Math.sqrt(1 - up * up), k = wide * (.72 + .36 * r()), out = [cos(a) * flat, up, sin(a) * flat], p = [px + out[0] * k, py + out[1] * k * .62, pz + out[2] * k], half = .085 + .08 * r(), turn = r() * 6, tilt = r() * 2 - 1
+        const shade = (.72 + .28 * r()) * (.72 + .28 * (up * .5 + .5)), c = (r() < .22 ? PALE : PINK).map(v => v * shade), face = [out[0], out[1] + .5, out[2]]
+        // It lies the way it faces, a little tilted. Leaning another way, it would show its unlit back
+        const long = hypot(...face), f = face.map(v => v / long), l = hypot(f[1], f[2]) || 1, u = [0, f[2] / l, -f[1] / l], w = [f[1] * u[2] - f[2] * u[1], f[2] * u[0] - f[0] * u[2], f[0] * u[1] - f[1] * u[0]]
+        for (let j = 0; j < 3; j++) { const b = turn + j * 2.0944; corner(p.map((v, q) => v + (cos(b) * u[q] + sin(b) * w[q] + sin(b) * tilt * f[q]) * half), face, c, .22) }
+      }
+    }
+    piece++; for (let i = 0; i < 70; i++) { const a = r() * 6.2832, far = reach * 1.35 * Math.sqrt(r()), turn = r() * 6, c = (i % 3 ? PINK : PALE).map(v => v * .8), [px, pz] = [x + cos(a) * far, z + sin(a) * far]; for (let j = 0; j < 3; j++) { const b = turn - j * 2.0944, half = .05; corner([px + cos(b) * half, .015, pz + sin(b) * half], [0, 1, 0], c, 0) } } // petals on the ground
+  }
   /** A box that may be turned round the upright. at: its middle. to: from there to its sides. wide: how much wider it is at the top. */
   const box = ([x, y, z]: Point3, [w, h, d]: Point3, turned: number, c: readonly number[], shines = 0, wide = 1) => {
     piece++; const [co, si] = [cos(turned), sin(turned)], on = (u: number, v: number, t: number) => { const k = v > 0 ? wide : 1, px = u * w * k, pz = t * d * k; return [x + px * co + pz * si, y + v * h, z - px * si + pz * co] }
@@ -54,6 +72,33 @@ export function growthOf({ place, dancers = [] }: Pick<Theme, 'place' | 'dancers
     }
   }
   if (place?.crafts) craft(place.crafts, { corner, tube, box, r, next: () => { piece++ } })
+  for (const [x, z, high, turned] of place?.gates ?? []) {
+    const [co, si] = [cos(turned), sin(turned)], put = (u: number, y: number, d = 0): Point3 => [x + u * co + d * si, y * high, z - u * si + d * co], half = high * .36, thick = high * .042
+    for (const side of [-1, 1]) {
+      tube([0, .1, .1, .82].map((t, i) => { const [px, , pz] = put(side * half * (1.09 - .09 * t / .82), 0); return [[px, t * high - (i ? 0 : .5), pz], thick * (i < 2 ? 1.18 : 1 - .15 * t), 0] as [Point3, number, number] }), 12, i => i < 2 ? INK : VERMILION)
+      for (const d of [-1, 1]) { const [px, , pz] = put(side * half * 1.08, 0, d * high * .17); tube([[[px, -.5, pz], thick * .62, 0], [[px, high * .42, pz], thick * .55, 0]], 10, () => VERMILION); box(put(side * half * 1.08, .43, d * high * .17), [thick * .8, thick * .3, thick * .8], turned, INK) } // the small posts that hold it in the water
+      for (const y of [.14, .34]) box(put(side * half * 1.07, y), [thick * .35, thick * .4, high * .19], turned, VERMILION)
+    }
+    box(put(0, .63), [half * 1.34, thick * .75, thick * .5], turned, VERMILION); box(put(0, .73), [high * .045, high * .055, thick * .35], turned, INK); box(put(0, .73, thick * .3), [high * .032, high * .042, thick * .12], turned, GOLD, .25) // the lower beam and the plate over it
+    for (const [y, tall, deep, long, c] of [[.835, .75, .95, 1.42, VERMILION], [.885, .55, 1.25, 1.5, VERMILION], [.918, .3, 1.6, 1.56, INK]] as const) for (let i = 0, N = 14; i < N; i++) { // the upper beams rise at both ends
+      const u = (i + .5) / N * 2 - 1, w = half * long; box(put(u * w, y + .045 * u * u * u * u), [w / N * 1.03, thick * tall + high * .01 * u * u, thick * deep], turned, [...c])
+    }
+  }
+  for (const [x, z, turned] of place?.lanterns?.stone ?? []) {
+    const at = (y: number): Point3 => [x, y, z]
+    tube([[at(0), .34, 0], [at(.14), .3, 0], [at(.14), .13, 0], [at(.8), .11, 0], [at(.86), .27, 0], [at(.96), .29, 0]], 6, () => STONE)
+    for (const k of [-1, 1]) for (const l of [-1, 1]) box([x + cos(turned) * k * .15 + sin(turned) * l * .15, 1.11, z - sin(turned) * k * .15 + cos(turned) * l * .15], [.035, .15, .035], turned, STONE)
+    box(at(1.11), [.14, .145, .14], turned, FLAME, 1)
+    tube([[at(1.24), .43, 0], [at(1.31), .42, 0], [at(1.52), .1, 0], [at(1.56), .07, 0], [at(1.64), .1, 0], [at(1.76), .005, 0]], 6, () => STONE)
+  }
+  for (const [x, z, turned] of place?.lanterns?.paper ?? []) {
+    tube([[[x, 0, z], .05, 0], [[x, 3.1, z], .04, 0]], 8, () => BARK); box([x, 2.95, z], [.72, .03, .03], turned, BARK)
+    for (const k of [-1, 1]) {
+      const [px, pz] = [x + cos(turned) * k * .6, z - sin(turned) * k * .6], rings = [[.36, .1], [.32, .19], [.2, .26], [0, .285], [-.2, .26], [-.32, .19], [-.36, .1]]
+      tube(rings.map(([y, w]) => [[px, 2.42 - y, pz], w, -.3] as [Point3, number, number]), 14, () => PAPER); for (const y of [2.8, 2.03]) box([px, y, pz], [.085, .03, .085], turned, INK); box([px, 2.87, pz], [.008, .06, .008], turned, INK)
+    }
+  }
+  for (const [x, z, turned] of place?.lanterns?.floating ?? []) { box([x, .05, z], [.25, .04, .25], turned, BARK); box([x, .27, z], [.17, .19, .17], turned, FLAME, 1, 1.12) }
   for (const [x, high, z] of dancers) {
     const R = .46, ring = (y: number, w: number): [Point3, number, number] => [[x, y, z], w, 0], bands: [number, number, number[]][] = [[0, R + .03, GOLD], [.07, R + .03, GOLD], [.07, R, RED], [high - .06, R, RED], [high - .06, R + .03, GOLD], [high, R + .03, GOLD]]
     tube(bands.map(([y, w]) => ring(y, w)), 28, i => bands[i][2]); piece++
