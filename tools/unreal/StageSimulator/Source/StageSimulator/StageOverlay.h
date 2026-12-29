@@ -14,6 +14,7 @@
 
 class AStageCamera;
 class AStageFire;
+class AStageLyrics;
 class FStageUpdate;
 class AStageFlight;
 class AStageOpening;
@@ -29,7 +30,7 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Opening(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Lyrics(nullptr), _Opening(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 		SLATE_ARGUMENT(AStageTent*, Tent)
 		SLATE_ARGUMENT(AStageCrowd*, Crowd)
@@ -37,6 +38,7 @@ public:
 		SLATE_ARGUMENT(AStageFlight*, Flight)
 		SLATE_ARGUMENT(AStageWorms*, Worms)
 		SLATE_ARGUMENT(AStageFire*, Fire)
+		SLATE_ARGUMENT(AStageLyrics*, Lyrics)
 		SLATE_ARGUMENT(AStageOpening*, Opening)
 		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
 	SLATE_END_ARGS()
@@ -221,6 +223,7 @@ private:
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;
+	TWeakObjectPtr<AStageLyrics> Lyrics;
 	TWeakObjectPtr<AStageOpening> Opening;
 	EVisibility CornerWas, BarWas; // before the buttons faded
 	double SkippedAt = -1, There = -1, Waited = 0; // seconds

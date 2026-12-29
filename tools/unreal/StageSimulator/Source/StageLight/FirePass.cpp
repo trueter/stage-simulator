@@ -1,6 +1,7 @@
 #include "FirePass.h"
 
 #include "CommonRenderResources.h"
+#include "Containers/StaticArray.h"
 #include "Engine/Texture2D.h"
 #include "FXRenderingUtils.h"
 #include "GlobalShader.h"
@@ -15,7 +16,7 @@
 #include "TextureResource.h"
 
 static constexpr uint32 Sparks = 160;
-static constexpr uint32 Triangles = 2 * FFireStock::Symbols + 12 + 2 * Sparks; // as Fire.usf counts them
+static constexpr uint32 Triangles = 2 * (FFireStock::Symbols + FFireNow::Lines) + 12 + 2 * Sparks; // as Fire.usf counts them
 
 BEGIN_SHADER_PARAMETER_STRUCT(FFireParameters, )
 	SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
@@ -25,8 +26,14 @@ BEGIN_SHADER_PARAMETER_STRUCT(FFireParameters, )
 	SHADER_PARAMETER_TEXTURE(Texture2D, FireShapesTexture)
 	SHADER_PARAMETER_SAMPLER(SamplerState, FireShapesSampler)
 	SHADER_PARAMETER(FVector4f, FireShapesAbout)
-	SHADER_PARAMETER_ARRAY(FVector4f, FireSymbols, [FFireStock::Symbols])
+	SHADER_PARAMETER_TEXTURE(Texture2D, FireWordsTexture)
+	SHADER_PARAMETER_TEXTURE(Texture2D, FireWordsTexture2)
+	SHADER_PARAMETER(FVector4f, FireWordsAbout)
+	SHADER_PARAMETER_ARRAY(FVector4f, FireSymbols, [FFireStock::Symbols + FFireNow::Lines])
 	SHADER_PARAMETER(FVector4f, FireTalls)
+	SHADER_PARAMETER_ARRAY(FVector4f, FireWords, [FFireNow::Lines])
+	SHADER_PARAMETER(float, FireLatest)
+	SHADER_PARAMETER(float, FireLit)
 	SHADER_PARAMETER(FVector3f, FireEye)
 	SHADER_PARAMETER(FVector3f, FirePlace)
 	SHADER_PARAMETER(float, FireSize)
@@ -58,21 +65,30 @@ class FFirePS : public FGlobalShader
 };
 IMPLEMENT_GLOBAL_SHADER(FFirePS, "/Stage/Fire.usf", "MainPS", SF_Pixel);
 
-void FFirePass::Show(const FFireNow& InNow, const UTexture2D* InNoise, const UTexture2D* InShapes)
+void FFirePass::Show(const FFireNow& InNow, const UTexture2D* InNoise, const UTexture2D* InShapes, const UTexture2D* const* InWords)
 {
 	const FTexture *NewNoise = InNoise ? InNoise->GetResource() : nullptr, *NewShapes = InShapes ? InShapes->GetResource() : nullptr;
-	ENQUEUE_RENDER_COMMAND(StageFireNow)([Self = StaticCastSharedRef<FFirePass>(AsShared()), InNow, NewNoise, NewShapes](FRHICommandListImmediate&)
+	TStaticArray<const FTexture*, FFireNow::Lines> NewWords;
+	for (int32 I = 0; I < FFireNow::Lines; I++) NewWords[I] = InWords[I] ? InWords[I]->GetResource() : nullptr;
+	ENQUEUE_RENDER_COMMAND(StageFireNow)([Self = StaticCastSharedRef<FFirePass>(AsShared()), InNow, NewNoise, NewShapes, NewWords](FRHICommandListImmediate&)
 	{
 		Self->Now = InNow;
 		Self->Noise = NewNoise;
 		Self->Shapes = NewShapes;
+		for (int32 I = 0; I < FFireNow::Lines; I++) Self->Words[I] = NewWords[I];
 	});
 }
 
 /** At the same moment as the laser, see LaserPass.cpp. Flames hide some of what is behind them, so that they show by day too. */
 void FFirePass::PrePostProcessPass_RenderThread(FRDGBuilder& GraphBuilder, const FSceneView& View, const FPostProcessingInputs& Inputs)
 {
-	if ((!Now.bSky && !Now.bHeart) || !Inputs.SceneTextures || !Noise || !Shapes || !Noise->TextureRHI || !Shapes->TextureRHI) return;
+	bool bHasWords[FFireNow::Lines], bWords = false;
+	for (int32 I = 0; I < FFireNow::Lines; I++)
+	{
+		bHasWords[I] = Now.Words[I].Wide > 0 && Words[I] && Words[I]->TextureRHI;
+		bWords |= bHasWords[I];
+	}
+	if ((!Now.bSky && !Now.bHeart && !bWords) || !Inputs.SceneTextures || !Noise || !Shapes || !Noise->TextureRHI || !Shapes->TextureRHI) return;
 	const FRDGTextureRef Picture = (*Inputs.SceneTextures)->SceneColorTexture, Depth = (*Inputs.SceneTextures)->SceneDepthTexture;
 	if (!Picture || !Depth) return;
 
@@ -86,7 +102,18 @@ void FFirePass::PrePostProcessPass_RenderThread(FRDGBuilder& GraphBuilder, const
 	Parameters->FireShapesTexture = Shapes->TextureRHI;
 	Parameters->FireShapesSampler = TStaticSamplerState<SF_Bilinear, AM_Clamp, AM_Clamp>::GetRHI();
 	Parameters->FireShapesAbout = Stock.Shapes;
+	Parameters->FireWordsTexture = bHasWords[0] ? Words[0]->TextureRHI : Shapes->TextureRHI; // there has to be one
+	Parameters->FireWordsTexture2 = bHasWords[1] ? Words[1]->TextureRHI : Shapes->TextureRHI;
+	Parameters->FireWordsAbout = Now.WordsPicture;
 	for (int32 I = 0; I < FFireStock::Symbols; I++) Parameters->FireSymbols[I] = Stock.Symbol[I];
+	for (int32 I = 0; I < FFireNow::Lines; I++)
+	{
+		const FFireWords& Its = Now.Words[I];
+		Parameters->FireSymbols[FFireStock::Symbols + I] = Its.At;
+		Parameters->FireWords[I] = FVector4f(Its.Tall, bHasWords[I] ? Its.Wide : 0, Its.Sung, Its.Gone);
+	}
+	Parameters->FireLatest = Now.WordsLatest;
+	Parameters->FireLit = Now.SymbolsLit;
 	Parameters->FireTalls = FVector4f(Stock.Tall[0], Stock.Tall[1], Stock.Tall[2], Stock.Tall[3]);
 	Parameters->FireEye = FVector3f(float(Eye.X), float(Eye.Z), float(Eye.Y));
 	Parameters->FirePlace = Stock.Place;

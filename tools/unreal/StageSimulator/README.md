@@ -30,8 +30,9 @@ The app and the stage page work the same, except for [what this list says](../..
 | A click on a light | Names it, with a way to [its details](#checking-the-patch) in DMX: where its address begins and ends, what its channels do, only this one, a pixel that runs along it, and whether its light data arrives |
 | The eye at the bottom left | Show and hide: hides parts of the stage, such as the trees, the tent or the people, and [the fire](#the-fire), and shows them again. A low bar has a checkbox for each part, and one above them for the whole group. What is hidden stays hidden when the app opens again |
 | The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the next time it opens. They stay when the app opens again |
-| Control and D | Turns [developer mode](#developer-mode) on or off. The four keys below and X work only while it is on |
+| Control and D | Turns [developer mode](#developer-mode) on or off. The keys with Control below and X work only while it is on |
 | Control and L | Switches between Unreal's own lights and [one shader for all LEDs](#one-shader-for-all-leds) |
+| Control and comma, Control and full stop | [The lyrics in the sky](#lyrics-in-the-sky) come a quarter of a second earlier or later, for this song. Not in a released version |
 | Control and G | Starts and ends a [log of slow frames](#frame-drops) |
 | Control and K | Lets [agents](#agents) on this computer control the app, or stops that |
 | Control and R | Shows or hides frames a second, CPU (share of the whole processor that the app takes) and GPU (share of a frame's time that the graphics chip works on it) |
@@ -140,6 +141,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `play_opening` | Plays [the opening](#the-opening), or ends it |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
+| `burn_lyrics` | [Lyrics in the sky](#lyrics-in-the-sky): of the song that Spotify plays, or any words once |
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
@@ -403,7 +405,7 @@ It does not come in tests or after an agent has restarted the app, and it stays 
 
 ## Developer mode
 
-A switch at the bottom of the help, or Control and D. It is off at first and stays as you leave it. It adds a wrench at the bottom left with a low bar: debug view, speed, log of slow frames, agents, one shader for all LEDs, the opening to play again, and what this build and computer are, to copy into a report. While it is off, the keys of these tools only say where to turn it on. Control and K still sends agents away then, because everybody must be able to stop one.
+A switch at the bottom of the help, or Control and D. It is off at first and stays as you leave it. It adds a wrench at the bottom left with a low bar: debug view, speed, log of slow frames, agents, one shader for all LEDs, [lyrics in the sky](#lyrics-in-the-sky) unless this is a released version, the opening to play again, and what this build and computer are, to copy into a report. While it is off, the keys of these tools only say where to turn it on. Control and K still sends agents away then, because everybody must be able to stop one.
 
 "Like the first time" forgets what the app remembers: last view and light demo, favourites, what is hidden, the flash limit and developer mode itself. Then it plays the first opening. It asks before. The sizes and corrections of plan mode stay. The flash limit goes back at the next start.
 
@@ -486,6 +488,21 @@ Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and tw
 - Smoke, and heat that bends the picture, are missing. The symbols don't light the plain.
 
 `fire.test.ts` checks the shapes, the beams and the place, and runs the shader on the processor: the lines must be bright and the sky beside them dark.
+
+## Lyrics in the sky
+
+The words of the song that Spotify plays on this computer burn in the sky, word by word, while they are sung. **For testing at home, not for shows and not in a released version**: the words of songs belong to somebody, and the app has no license to show them. `AStageLyrics::IsHere()` looks at the version: one that is only a number, such as 0.2.0, has nothing of this.
+
+Turn it on with "Lyrics from Spotify in the sky" in [developer mode](#developer-mode), or with the tool `burn_lyrics`. The first time, macOS asks whether Stage Simulator may control Spotify. It only asks Spotify for the song and the second of the song, and never starts, stops or skips anything. The bar of developer mode says what it does just now. If a song's words come too early or too late, press Control and comma or Control and full stop: the app remembers that for this song. Loudspeakers over Bluetooth are a reason too, because their sound comes later.
+
+- **The song** comes from Spotify's app itself, about once a second, without an account. On a Mac, `Mac/NowPlaying.mm` asks it as a script would. On Windows, `Windows/NowPlaying.cpp` reads the media controls of the system, which know no number for a song and hear of a jump a little later. If Spotify plays on a phone or a loudspeaker, whether its app here still knows the place has not been tried.
+- **The words** come from [lrclib.net](https://lrclib.net), a free collection of lyrics with the time of each line and, for many well-known songs, of each word. Only while the switch is on, the app sends it the title and the artist of the song that plays. It takes the version that is as long as the song, within 10 seconds, and by the same artist if there is one, and rather one that knows the words. `Lyrics.h` reads both kinds of file, .lrc and [Lyricsfile](https://github.com/tranxuanthang/lyricsfile). The words stay in memory until the app closes, and nothing of them is written down. Many songs are missing, or have words without times.
+- **The letters** are drawn as from a hand, with the font [Sriracha](https://github.com/google/fonts/tree/main/ofl/sriracha), which knows Latin and Thai. If it lacks a letter of a line, as in Japanese, the bold font of the system draws that line. `WordPicture.h` makes a picture out of them that says how far each spot is from the next letter, as for the four symbols, so `Shaders/Fire.ush` can burn both. That takes about a tenth of a second, beside the picture, while other lines still burn.
+- **When a word burns:** the picture also says for each spot when it is written, as if a hand moved a burning pen through the word while it is sung. `Writing.h` finds the strokes in the picture of the letters: it thins them to a line and follows it. It knows no order of strokes from school, only habits, such as from the top and the left, and marks after their letter. Where only the lines have times, **the time of a word is a guess**: the words share the time until the next line, as fast as people usually sing. It is off where somebody holds a word or pauses. The bar of developer mode says which of the two it is, and `get_status` as `wordsHaveTimes`. In Thai, a "word" of these files is often a whole phrase, and the pen moves evenly through it.
+- Lines burn in two places in turn, one above the other. A line stays while its last words are sung and goes out once the next one has begun, so that both can be read. Each hangs where the camera looked when it began. The symbols go out while somebody sings and come back in long breaks.
+- Whatever stands in front of the sky hides the words. From under the tent they cannot be seen, as in the views Crowd, Logo and Under the star, and in DJ view only their ends. The view Burning sky shows them whole.
+
+`app.test.ts` checks how lyrics are read, when each line and each word burns, and how letters are drawn, and `fire.test.ts` how they catch fire one after another and go out. Real lyrics never belong into this repo, its tests or its pictures.
 
 ## One shader for all LEDs
 
