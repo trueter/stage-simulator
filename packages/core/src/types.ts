@@ -257,11 +257,17 @@ export interface Island {
   /** Islands and sandbanks as x, z and radius in metres, at most ISLES. The first one is that of the stage, and people come and go over its beach. */
   isles: [x: number, z: number, radius: number][];
   /** Palm trees: x, z, height, and which way they lean (radians). */
-  palms: [x: number, z: number, height: number, leans: number][];
+  palms?: [x: number, z: number, height: number, leans: number][];
+  /** Cherry trees in blossom: x, z, height, and how far their crown reaches from the trunk. */
+  cherries?: [x: number, z: number, height: number, reach: number][];
+  /** Red gates of a shrine: x, z, height, and how far they are turned (radians). They may stand in the water. */
+  gates?: [x: number, z: number, height: number, turned: number][];
+  /** Lanterns that shine by themselves: of stone, two of red paper on a pole, or small ones that float on the sea. x, z, and how far they are turned. */
+  lanterns?: Record<'stone' | 'paper' | 'floating', [x: number, z: number, turned: number][]>;
   /** Handmade things that stand and hang on it. */
   crafts?: Crafts;
   /** The sky and what stands on the horizon. */
-  site: Pick<Site, 'skyline' | 'tones' | 'green'>;
+  site: Pick<Site, 'skyline' | 'tones' | 'green' | 'snow'>;
   /** What a view from high above the whole site shows instead. */
   high: View;
 }
@@ -403,6 +409,8 @@ export interface Site {
   tones?: SkyTone[];
   /** Something green grows on the mountains, 0 to 1. */
   green?: number;
+  /** From this height on there is snow on them, in degrees above the horizon. Without it there is none. */
+  snow?: number;
   /** Clock time at which the page and the app open. Default: OPENS in sky.ts, dusk at Why Not. */
   opens?: number;
   /** Dry grass on the plain. */

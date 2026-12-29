@@ -29,12 +29,13 @@ c+=sunC*(pow(s,900.)*6.*on+smoothstep(.99985,.99995,s)*sunI*9.)*(1.-.88*k)*clear
 c+=sunC*rays(v)*on*low()*.4*(.4+.6*clear);
 gl_FragColor=vec4(clean(c),1.);}`
 export const HILL_VERT = 'attribute vec4 inf;varying vec4 f;varying vec3 w;void main(){f=inf;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+vec3(cameraPosition.x,0.,cameraPosition.z),1.);}'
-export const HILL_FRAG = `varying vec4 f;varying vec3 w;uniform float green;${AIR}
+export const HILL_FRAG = `varying vec4 f;varying vec3 w;uniform float green,snow;${AIR}
 void main(){vec3 v=normalize(w);float a=f.x,h=f.y,g=texture2D(noiseT,vec2(a*.085,h*.1+f.w)).r,g2=texture2D(noiseT,vec2(a*.31,h*.22+.4)).r;
 float cliff=smoothstep(.56,.68,h+(g-.5)*.3)*smoothstep(1.2,3.,f.z),strata=.5+.5*sin(h*f.z*9.+g*5.);
 vec3 rock=mix(vec3(.17,.125,.085),vec3(.115,.088,.072),cliff)*(.72+.6*g2);rock*=1.-.28*cliff*strata;rock=mix(rock,vec3(.34,.24,.13),smoothstep(.34,.12,h)*.5);
-rock=mix(rock,mix(vec3(.05,.17,.035),vec3(.34,.32,.27),smoothstep(.53,.66,g2*.6+g*.4)*smoothstep(.95,.7,h))*(.6+.8*g2),green); // rocks in a warm sea: bare walls, and woods on top
+rock=mix(rock,mix(vec3(.05,.17,.035),vec3(.34,.32,.27),smoothstep(.53,.66,g2*.6+g*.4)*smoothstep(.95,.7,h)*(snow>0.?.12:1.))*(.6+.8*g2),green); // rocks in a warm sea: bare walls, and woods on top
 float side=(texture2D(noiseT,vec2(a*.085+.012,h*.1+f.w)).r-g)*4.5+(texture2D(noiseT,vec2(a*.31+.014,h*.22+.4)).r-g2)*3.;
+if(snow>0.){float up=h*f.z,ice=smoothstep(snow-.7,snow+.9,up+(g2-.5)*3.+(g-.5)*2.);rock=mix(rock,vec3(.075,.08,.11)*(.7+.6*g2),smoothstep(snow*.25,snow*.6,up+(g-.5)*2.));rock=mix(rock,vec3(.8,.83,.9),ice);} // a high mountain: bare above its woods, and snow on top
 vec3 r=normalize(cross(v,vec3(0.,1.,0.))),n=normalize(-v*vec3(1.,0.,1.)+vec3(0.,mix(.75,.2,cliff),0.)+r*side);
 float nl=max(dot(n,sunD),0.);vec3 c=rock*(sunC*sunI*nl*smoothstep(0.,.07,sunD.y)*.62+mix(zen,farC,.5)*(1.1-.3*cliff)+vec3(.006,.008,.016)*night);
 vec3 hz=air(vec3(v.x,.02,v.z));float s=max(dot(v,sunD),0.),on=min(1.,sunI*.6+.05*step(-.09,sunD.y)),fz=clamp(f.w*.8+.16*(1.-h)*(1.-h)*(1.-night)-.1*(1.-f.w)*low(),0.,.93);

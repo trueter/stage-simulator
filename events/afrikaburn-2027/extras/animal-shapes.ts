@@ -5,7 +5,7 @@ import * as T from 'three'
 import type { Stage } from '@stage/core'
 
 type Rgb = [number, number, number]
-/** What a part is made of. Top to extra are colours of the coat. LED shines in the colour of the animal's light, rainbow in that of its stripe: 0 to 5 are those of a rainbow, and 6 to 8 the red, white and blue of the Thai flag. */
+/** What a part is made of. Top to extra are colours of the coat. LED shines in the colour of the animal's light, rainbow in that of its stripe: 0 to 5 are those of a rainbow, 6 to 8 the red, white and blue of the Thai flag, and 9 the pink of cherry blossom. */
 const PAINT = { fur: 0, top: 1, bottom: 2, detail: 3, extra: 4, led: 5, dark: 6, rainbow: 7 }
 type Paint = keyof typeof PAINT
 /** What a part moves with. The animal looks towards -z. On its left as seen from behind is -1, on the right 1. */
@@ -176,8 +176,42 @@ function coconut(): AnimalKind {
     { fur: 0x8a5a34, top: 0xd8243c, bottom: 0x5cb84a, detail: 0xff86a0, extra: 0xfff6e8, light: 0xff3040 }, { fur: 0x9c6a40, top: 0x2f4bb8, bottom: 0x4cae52, detail: 0xff90a8, extra: 0xfff6e8, light: 0x5078ff }, { fur: 0x7c5030, top: 0xf6f2ea, bottom: 0x6ac04c, detail: 0xff7a98, extra: 0xfff6e8, light: 0xfff0e0 }] }
 }
 
+/** A carp like the streamers that fly over Japanese houses in May. It flies on its own, and petals of cherry blossom come out behind it. */
+function carp(): AnimalKind {
+  const all = sheet(), { add, parts } = all, y = .37, SHAPE: [number, number][] = [[.001, -.34], [.07, -.325], [.125, -.28], [.158, -.2], [.168, -.1], [.16, .02], [.135, .14], [.095, .25], [.05, .33], [.001, .345]]
+  add(turned(SHAPE, y), 'body', 'fur')
+  const wide = (z: number) => { for (let i = 1; i < SHAPE.length; i++) if (z <= SHAPE[i][1]) { const [[r0, z0], [r1, z1]] = [SHAPE[i - 1], SHAPE[i]]; return r0 + (r1 - r0) * (z - z0) / (z1 - z0) } return 0 }
+  for (let row = 0; row < 6; row++) for (let i = 0; i < 9; i++) { const z = -.13 + row * .066, a = (i + row % 2 * .5) / 9 * Math.PI * 2, r = wide(z) + .001; add(ball(0, 0, 0, .034, .008, .036, 8).rotateX(.22).translate(0, r, 0).rotateZ(a).translate(0, y, z), 'body', (row * 5 + i * 3) % 7 < 3 ? 'top' : 'extra') } // its scales
+  add(new T.TorusGeometry(.16, .011, 6, 30).translate(0, y, -.185), 'body', 'led'); add(new T.TorusGeometry(.05, .018, 6, 18).scale(1, .7, 1).translate(0, y - .02, -.333), 'body', 'detail'); add(ball(0, y - .02, -.33, .045, .03, .012, 10), 'body', 'dark')
+  for (const side of SIDES) {
+    add(ball(side * .1, y + .052, -.262, .042, .046, .03), 'body', 'extra'); add(ball(side * .112, y + .056, -.284, .025, .029, .018), 'body', 'dark'); add(ball(side * .108, y + .068, -.3, .008, .009, .006, 6), 'body', 'extra')
+    add(ball(0, 0, 0, .085, .009, .05, 10).rotateY(side * .6).rotateZ(side * -.5).translate(side * .2, y - .06, -.06), 'front', 'top', { side }); add(ball(0, 0, 0, .05, .008, .032, 10).rotateY(side * .7).rotateZ(side * -.7).translate(side * .13, y - .09, .15), 'back', 'top', { side })
+    add(tube([[side * .045, y - .045, -.325], [side * .085, y - .085, -.35], [side * .1, y - .13, -.33]], .006, 8), 'body', 'detail'); add(ball(0, 0, 0, .012, .1, .06, 10).rotateX(side > 0 ? .75 : 2.4).translate(0, y + side * .075, .4), 'tail', 'top', { along: .6 })
+  }
+  add(ball(0, 0, 0, .011, .06, .12, 12).rotateX(-.12).translate(0, y + .175, .0), 'body', 'top')
+  for (let block = 0; block < 12; block++) for (let i = 0; i < 4; i++) { const a = block * 2.4 + i * 1.7; add(new T.OctahedronGeometry(.022).scale(1, .5, 1.5).rotateY(a).translate(Math.sin(a) * .1, .37 + Math.cos(a * 1.3) * .095, (block + .5) / 12), 'trail', 'rainbow', { along: i % 3 ? 9 : 7, block }) }
+  return { name: 'carp', size: .95, step: 'fly', dances: ['float', 'swing', 'circle'], speed: [1.6, 2.6], parts, coats: [
+    { fur: 0xf6f2ea, top: 0xd8202c, bottom: 0xd8202c, detail: 0xff9a8a, extra: 0xffffff, light: 0xff3040 }, { fur: 0xf8b4c4, top: 0xe85a84, bottom: 0xd84a70, detail: 0xc83050, extra: 0xffffff, light: 0xff6a98 }, { fur: 0xf4f0ea, top: 0x22242e, bottom: 0x22242e, detail: 0xe05048, extra: 0xffffff, light: 0xfff0e0 }] }
+}
+
+/** The lucky cat that beckons from many shop windows, with a bell and a gold coin. It hops, and one paw is always up. */
+function luckyCat(): AnimalKind {
+  const all = sheet(), { add, parts } = all, y = .3; feet(all)
+  add(ball(0, y, .02, .165, .17, .165, 22), 'body', 'fur'); face(all, .54, -.05, [.17, .14, .14], .024)
+  for (const side of SIDES) {
+    add(new T.ConeGeometry(.056, .1, 4, 1).rotateY(Math.PI / 4).scale(1, 1, .6).rotateZ(side * -.28).translate(side * .1, .68, -.04), 'head', 'fur'); add(new T.ConeGeometry(.034, .066, 4, 1).rotateY(Math.PI / 4).scale(1, 1, .5).rotateZ(side * -.28).translate(side * .1, .674, -.062), 'head', 'top')
+    for (const up of [-.012, .012]) add(tube([[side * .1, .52 + up, -.165], [side * .19, .525 + up * 2.4, -.15]], .0028, 4), 'head', 'dark')
+  }
+  add(tube([[.14, .36, -.05], [.21, .43, -.085], [.215, .54, -.1], [.2, .6, -.12]], .036, 12), 'body', 'fur'); add(ball(.198, .615, -.128, .05, .046, .046, 12), 'body', 'fur') // the paw that beckons
+  add(tube(Array.from({ length: 18 }, (_, i): Rgb => { const a = i / 18 * Math.PI * 2; return [Math.sin(a) * .125, .432, Math.cos(a) * .125 - .01] }), .016, 36, true), 'body', 'top'); add(ball(0, .405, -.142, .028, .028, .026, 12), 'body', 'led')
+  add(ball(-.01, .27, -.158, .07, .095, .018, 18), 'body', 'bottom'); add(new T.BoxGeometry(.012, .1, .01).translate(-.01, .27, -.176), 'body', 'dark'); for (const up of [.03, -.03]) add(new T.BoxGeometry(.05, .009, .01).translate(-.01, .27 + up, -.175), 'body', 'dark') // its coin
+  add(tube([[0, .28, .17], [0, .3, .25], [0, .38, .27]], .03, 10), 'tail', 'fur', { along: 1 })
+  return { name: 'lucky cat', size: .9, step: 'hop', dances: ['beckon', 'leap', 'twist', 'sit'], speed: [1.3, 2.1], parts, coats: [
+    { fur: 0xf8f5ee, top: 0xd8202c, bottom: 0xf0b428, detail: 0xff8a9a, extra: 0xffffff, light: 0xffc040 }, { fur: 0xf2b23c, top: 0xc81e2a, bottom: 0xfff0c0, detail: 0xff8a80, extra: 0xffffff, light: 0xff4040 }, { fur: 0xf8b8c8, top: 0xd83060, bottom: 0xf4c848, detail: 0xff7090, extra: 0xffffff, light: 0xff6a98 }] }
+}
+
 /** Who is about in each theme of themes.ts, by its name. The first theme is the stage as it is. All have the same number of kinds, and the step of the first, the second and so on is the same in all of them, so that each animal can change its looks where it is. */
-export const WEARS: Record<string, AnimalKind[]> = { 'Why Not': [cat(), bunny()], Thai: [youngCoconut(), coconut()] }
+export const WEARS: Record<string, AnimalKind[]> = { 'Why Not': [cat(), bunny()], Thai: [youngCoconut(), coconut()], Japanese: [carp(), luckyCat()] }
 /** All of them, one theme after the other, and how many belong to each. */
 export const ANIMALS = Object.values(WEARS).flat(), EACH = WEARS['Why Not'].length
 /** The place of a theme in WEARS. One without animals of its own has those of the first. */

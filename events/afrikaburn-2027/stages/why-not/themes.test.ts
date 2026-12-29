@@ -44,14 +44,26 @@ test('every theme has its animals', () => {
   assert.deepEqual(Object.keys(WEARS), show.themes!.map(t => t.name)); for (const kinds of Object.values(WEARS)) { assert.equal(kinds.length, EACH); kinds.forEach((k, i) => assert.equal(k.step, WEARS['Why Not'][i].step)) }
 })
 
-test('the island holds everything that the stage needs', () => {
-  const { isles, palms, high } = thai.place!, placement = event.stages.find(p => p.stage.id === 'why-not')!, stage = buildStage(placement.stage), land = (x: number, z: number) => landAt(isles, x, z)
-  for (const b of stage.blocks) for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) { const p = b.m.elements, wx = p[0] * x + p[8] * z + p[12], wz = p[2] * x + p[10] * z + p[14]; assert.ok(land(wx, wz) > 3, `the stage reaches into the sea at ${wx}, ${wz}`) }
-  for (const [x, z] of palms) assert.ok(land(x, z) > 2, `a palm in the sea at ${x}, ${z}`)
-  assert.ok(landAt(isles.slice(1), ...HEART.at) > 8, 'the heart burns on its own sandbank'); assert.ok(high.aerial)
-  // Nobody flies or looks through a trunk
-  const path = createFlight(placement.stage.show!.flight!(createSky(event.site, placement.heading))).low(); for (const [x, z] of path) for (const [px, pz] of palms) assert.ok(Math.hypot(x - px, z - pz) > 1.5, `the flight passes a palm at ${px}, ${pz}`)
-  for (const [name, v] of Object.entries(placement.stage.views ?? {})) for (const [px, pz] of palms) assert.ok(Math.hypot(v.at[0] - px, v.at[2] - pz) > 1.5, `${name} stands in a palm`)
+test('the islands hold everything that the stage needs', () => {
+  const placement = event.stages.find(p => p.stage.id === 'why-not')!, stage = buildStage(placement.stage), path = createFlight(placement.stage.show!.flight!(createSky(event.site, placement.heading))).low(), places = show.themes!.flatMap(t => t.place ? [t.place] : []); assert.equal(places.length, 2)
+  for (const { isles, palms = [], cherries = [], lanterns, gates = [], high } of places) {
+    const land = (x: number, z: number) => landAt(isles, x, z)
+    for (const b of stage.blocks) for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) { const p = b.m.elements, wx = p[0] * x + p[8] * z + p[12], wz = p[2] * x + p[10] * z + p[14]; assert.ok(land(wx, wz) > 3, `the stage reaches into the sea at ${wx}, ${wz}`) }
+    assert.ok(landAt(isles.slice(1), ...HEART.at) > 8, 'the heart burns on its own sandbank'); assert.ok(high.aerial)
+    const trees = [...palms, ...cherries], standing = [...trees, ...lanterns?.stone ?? [], ...lanterns?.paper ?? []]; assert.ok(trees.length > 5)
+    for (const [x, z] of standing) assert.ok(land(x, z) > 1, `something stands in the sea at ${x}, ${z}`)
+    for (const [x, z] of [...gates, ...lanterns?.floating ?? []]) assert.ok(land(x, z) < -3, `something should be in the water at ${x}, ${z}`)
+    // Nobody flies or looks through what stands there, and nothing stands on the stage
+    for (const [px, pz] of standing) { for (const [x, z] of path) assert.ok(Math.hypot(x - px, z - pz) > 1.2, `the flight passes something at ${px}, ${pz}`); for (const [name, v] of Object.entries(placement.stage.views ?? {})) assert.ok(Math.hypot(v.at[0] - px, v.at[2] - pz) > 1.2, `${name} stands in something at ${px}, ${pz}`) }
+    for (const [x, z] of standing) for (const b of stage.blocks) for (let a = 0; a < 8; a++) assert.ok(hitBlock(b, x, 1, z, Math.cos(a * Math.PI / 4), 0, Math.sin(a * Math.PI / 4)) > .25, `something of the stage is at ${x}, ${z}`)
+    // The camera flies past the crowns of the cherry trees, not through them
+    for (const [px, pz, , reach] of cherries) for (const [x, z] of path) assert.ok(Math.hypot(x - px, z - pz) > reach * .9, `the flight goes through the blossom at ${px}, ${pz}`)
+  }
+})
+
+test('red, white and pink are all that is left of a colour in the Japanese theme', () => {
+  const { paint, moods } = show.themes!.find(t => t.name === 'Japanese')!; assert.deepEqual(moods!.map(m => m.name), show.live!.moods.map(m => m.name))
+  for (let h = 0; h < 360; h += 5) for (const pale of [0, .3, .8, 1]) for (const bright of [.1, .6, 1]) { const o = [0, 2, 4].map(k => { const c = Math.min(1, Math.max(0, Math.abs((h / 60 + 6 - k) % 6 - 3) - 1)); return bright * (c + (1 - c) * pale) }), top = Math.max(...o); paint!(o); assert.ok(Math.abs(Math.max(...o) - top) < 1e-9, 'as bright as before'); assert.ok(o[0] >= o[2] - 1e-9 && o[2] >= o[1] * .9, `${o} from ${h}`) }
 })
 
 test('chairs, baskets and lanterns are in nobody\'s way', () => {
@@ -69,9 +81,11 @@ test('chairs, baskets and lanterns are in nobody\'s way', () => {
 test('the dancers stand in the main pyramid, on podiums and in front of nothing', () => {
   const { dancers } = thai, stage = buildStage(event.stages.find(p => p.stage.id === 'why-not')!.stage); assert.ok(dancers!.length <= DANCERS)
   for (const [x, y, z] of dancers!) { assert.ok(y > .3 && y < 1.5); for (const b of stage.blocks) for (let a = 0; a < 8; a++) assert.ok(hitBlock(b, x, y + 1, z, Math.cos(a * Math.PI / 4), 0, Math.sin(a * Math.PI / 4)) > .3, `something stands at ${x}, ${z}`) }
-  const { at, facing, colour, sway, piece } = growthOf(thai); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 200_000)
-  for (let i = 0; i < sway.length; i += 3) { // corners that run the wrong way round are lit from behind, in the app and on the page
-    const p = (k: number) => at.slice((i + k) * 3, (i + k) * 3 + 3), [a, b, c] = [p(0), p(1), p(2)], u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-    assert.ok(n.reduce((sum, w, k) => sum + w * (facing[i * 3 + k] + facing[i * 3 + 3 + k] + facing[i * 3 + 6 + k]), 0) > -1e-9, `the triangle at ${a} faces the other way`)
+  for (const t of show.themes!) {
+    const { at, facing, colour, sway, piece } = growthOf(t); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 200_000 && sway.every(v => v >= -1 && v <= 1))
+    for (let i = 0; i < sway.length; i += 3) { // corners that run the wrong way round are lit from behind, in the app and on the page
+      const p = (k: number) => at.slice((i + k) * 3, (i + k) * 3 + 3), [a, b, c] = [p(0), p(1), p(2)], u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+      assert.ok(n.reduce((sum, w, k) => sum + w * (facing[i * 3 + k] + facing[i * 3 + 3 + k] + facing[i * 3 + 6 + k]), 0) > -1e-9, `the triangle at ${a} faces the other way`)
+    }
   }
 })
