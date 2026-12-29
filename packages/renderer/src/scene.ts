@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { buildStage, createSky, daylight, GALAXY, OPENS, risen, streetsOf } from '@stage/core'
+import { buildStage, createSky, daylight, GALAXY, OPENS, risen, standsOf, streetsOf } from '@stage/core'
 import type { Daylight, Fixture, Opening, Placement, Point2, Program, Site, Sizes, Sky, Stage, Theme, View } from '@stage/core'
 import { applyCheck, applyOpening, channelMap, createLimiter, lightPoints, pixelMap, receive, run, TENT, tentStrength, tentVideo } from '@stage/lights'
 import type { ChannelMap, Check, PatternLook, Pixel, TentVideo } from '@stage/lights'
@@ -180,7 +180,7 @@ export function createScene({ canvas, view, site, sky: atSite, placement, look =
   function wear(theme: Theme | undefined) {
     if (theme === worn) return; const { place, dancers = [] } = theme ?? {}; worn = theme; gone.clear(); for (const g of theme?.without ?? []) gone.add(g); if (st) clear(); show(); if (plain) plain.material = ground(); for (const o of root?.children ?? []) if (o.userData.mat) (o as T.Mesh).material = skin(o.userData.mat)
     sky = place ? createSky({ ...site, skyline: undefined, ...place.site }, placement.heading) : atSite; const old = mountains.geometry; mountains.geometry = hillShape(sky); old.dispose(); skyU.green.value = sky.green; skyU.snow.value = sky.snow
-    sea.isles.value.forEach((v, i) => { v.set(...place?.isles[i] ?? [0, 0, -1e6]) }); folk?.people.settleOn(place?.isles[0] ?? null, dancers); desert(); grow(); lastKey.set(0, 0, 0); setHour(hour)
+    sea.isles.value.forEach((v, i) => { v.set(...place?.isles[i] ?? [0, 0, -1e6]) }); folk?.people.settleOn(place?.isles[0] ?? null, dancers, standsOf(place?.crafts ?? {})); desert(); grow(); lastKey.set(0, 0, 0); setHour(hour)
   }
 
   // ---- Camera ----
