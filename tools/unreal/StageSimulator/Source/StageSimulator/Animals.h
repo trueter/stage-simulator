@@ -162,8 +162,9 @@ class Animals
 {
 public:
 	/** Covered: one for every cell of the walking map, and not 0 where something hangs or stands above the heads of the people, such as the tent. */
-	Animals(std::vector<AnimalKind> InKinds, std::vector<CrowdSpot> InSpots, double InFocusX, double InFocusZ, const CrowdMap& InMap, const std::vector<uint8_t>& Covered)
-		: Kinds(std::move(InKinds)), Spots(std::move(InSpots)), FocusX(InFocusX), FocusZ(InFocusZ), Map(InMap), Above(size_t(CrowdMap::Side * CrowdMap::Side), 1e3f), Herd(size_t(AnimalsMost)), Table(size_t(AnimalsMost * AnimalCells * 4))
+	/** InKinds: one theme after the other, InEach for every theme, and the step of the first, the second and so on is the same in all of them. */
+	Animals(std::vector<AnimalKind> InKinds, int InEach, std::vector<CrowdSpot> InSpots, double InFocusX, double InFocusZ, const CrowdMap& InMap, const std::vector<uint8_t>& Covered)
+		: Kinds(std::move(InKinds)), Each(InEach), Spots(std::move(InSpots)), FocusX(InFocusX), FocusZ(InFocusZ), Map(InMap), Above(size_t(CrowdMap::Side * CrowdMap::Side), 1e3f), Herd(size_t(AnimalsMost)), Table(size_t(AnimalsMost * AnimalCells * 4))
 	{
 		// How far it is from each cell to the next one that is covered, in cells: once from the top left, once back
 		constexpr int Side = CrowdMap::Side;
@@ -206,11 +207,27 @@ public:
 
 	/** Four numbers a cell, then the next cell, then the next animal. */
 	const std::vector<float>& Cells() const { return Table; }
-	/** Whether one has come or gone since the last call. */
+	/** Another theme: each of them turns into its counterpart where it is, and goes on with what it does. */
+	void Wear(int Theme)
+	{
+		if (Theme == Worn || Theme < 0 || (Theme + 1) * Each > int(Kinds.size())) return;
+		const int Before = std::exchange(Worn, Theme);
+		for (int I = 0; I < AnimalsMost; I++)
+		{
+			if (!IsOn(I)) continue;
+			Herd[size_t(I)].Size *= KindOf(I).Size / Kinds[size_t(I % Each + Before * Each)].Size;
+			Dress(I);
+		}
+		bChanged = true;
+	}
+	/** The first of the kinds that are about in this theme. */
+	int First() const { return Worn * Each; }
+
+	/** Whether one has come or gone since the last call, or all look different. */
 	bool TakeChanged() { return std::exchange(bChanged, false); }
 	bool IsOn(int I) const { return Herd[size_t(I)].bOn; }
 	/** Which kind an animal is. */
-	int Kind(int I) const { return I % int(Kinds.size()); }
+	int Kind(int I) const { return I % Each + Worn * Each; }
 	CrowdPoint Place(int I) const { return {Herd[size_t(I)].X, Herd[size_t(I)].Z}; }
 	/** Metres above the ground. */
 	double High(int I) const { return Herd[size_t(I)].Y; }
@@ -292,6 +309,16 @@ private:
 		return {std::cos(Way) * Far, CrowdMap::MiddleZ + std::sin(Way) * Far};
 	}
 
+	/** Its colours. */
+	void Dress(int I)
+	{
+		const AnimalKind& Its = KindOf(I);
+		const std::array<CrowdColour, 6>& Coat = Its.Coats[size_t(I / Each) % Its.Coats.size()];
+		constexpr int Cells[] = {6, 7, 8, 9, 10, 4};
+		for (size_t C = 0; C < Coat.size(); C++)
+			for (size_t N = 0; N < 3; N++) CellsOf(I)[size_t(Cells[C]) * 4 + N] = float(Coat[C][N]);
+	}
+
 	void Come(int I, const std::vector<CrowdPoint>& People)
 	{
 		const AnimalKind& Its = KindOf(I);
@@ -330,10 +357,7 @@ private:
 			Arrive(Here, I);
 			Here.Stay *= Chance();
 		}
-		const std::array<CrowdColour, 6>& Coat = Its.Coats[size_t(I) / Kinds.size() % Its.Coats.size()];
-		constexpr int Cells[] = {6, 7, 8, 9, 10, 4};
-		for (size_t C = 0; C < Coat.size(); C++)
-			for (size_t N = 0; N < 4; N++) CellsOf(I)[size_t(Cells[C]) * 4 + N] = N < 3 ? float(Coat[C][N]) : 0;
+		Dress(I);
 		Wait = .4 + 1.6 * Chance();
 		bChanged = true;
 	}
@@ -559,6 +583,8 @@ private:
 	}
 
 	std::vector<AnimalKind> Kinds;
+	const int Each;
+	int Worn = 0; // the theme
 	std::vector<CrowdSpot> Spots;
 	double FocusX, FocusZ;
 	CrowdMap Map;

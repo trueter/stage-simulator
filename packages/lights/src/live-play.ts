@@ -1,7 +1,7 @@
 // Play live: somebody picks how strong the light is, and the looks move with the beat of the music. The page and the Unreal app share all of this, they only have the buttons.
 // What keeps it calm: a look only says how much of three colours each pixel gets. The mood says which colours those are, and they hold for a whole chapter. So the beat moves brightness and never the colour, and the laser wears the same colours.
 // What the lights follow is the show signal: beat, level, part of the song and accents. Buttons give it, and whatever hears or knows the music may give it too, all of it or a part.
-import type { Accent, Colours, Feel, LiveLook, LivePlan, Program, Sound } from '@stage/core'
+import type { Accent, Colours, Feel, LiveLook, LiveMood, LivePlan, Program, Sound, Theme } from '@stage/core'
 import { PI, exp, fract, max, min, smooth } from './colour.ts'
 import type { Pixel } from './pixels.ts'
 import { byName, painter, plainLook } from './run.ts'
@@ -54,14 +54,17 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
   let shown = new Float32Array(0), frozen: Float32Array | null = null, known: Pixel[] | null = null, tentWas: TentVideo | null = null, tentFrom: TentVideo | null = null
 
   /** The colours of each mood with the first two in each other's place: what was the main colour of the stage is that of the laser then. */
-  const other = new Map<Colours, Colours>(); for (const m of plan.moods) for (const c of [m.play, m.peak]) other.set(c, [c[1], c[0], c[2]])
+  const other = new Map<Colours, Colours>(), swap = (moods: LiveMood[]) => { for (const m of moods) for (const c of [m.play, m.peak]) if (!other.has(c)) other.set(c, [c[1], c[0], c[2]]) }; swap(plan.moods)
+  /** What the stage wears, and the colours that looks bring along, painted for it. */
+  let theme: Theme | null = null, moods = plan.moods; const painted = new Map<Colours, Colours>()
+  const own = (c: Colours): Colours => { const { paint } = theme ?? {}; if (!paint) return c; let its = painted.get(c); if (!its) painted.set(c, its = c.map(v => { const o = v.slice(); paint(o); return o }) as Colours); return its }
   /** Which look comes next when the music brings a level or a moment again: the one that was not there for the longest time. */
   const turns = { level: plan.levels.map(() => 0), moment: plan.moments.map(() => 0) }
   const nextLook = (of: 'level' | 'moment', which: number, s: Signal) => s.look ?? (s.again ? max(0, turns[of][which] - 1) : turns[of][which]++)
   const looksOf = () => moment >= 0 ? [plan.moments[moment].look, ...plan.moments[moment].more ?? []] : plan.levels[level].looks
   function scene(): Scene {
     if (safe) return { program: plan.safe, colours: null }
-    const its = looksOf()[look], m = plan.moods[mood], colours = level === 0 ? m.rest : level === top ? m.peak : m.play; return { look: its, colours: its.colours ?? (turned ? other.get(colours) ?? colours : colours) }
+    const its = looksOf()[look], m = moods[mood], colours = level === 0 ? m.rest : level === top ? m.peak : m.play; return { look: its, colours: its.colours ? own(its.colours) : (turned ? other.get(colours) ?? colours : colours) }
   }
   /** How far the change has come, 0 to 1. */
   const share = () => { const k = min(1, max(0, (beat - begun) / long)); return k * k * (3 - 2 * k) }
@@ -101,6 +104,8 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
 
   return {
     plan, press,
+    /** The stage wears another theme. It fades in like another look, or shows at once while time stands still. */
+    wear(next: Theme | undefined) { if ((next ?? null) === theme) return; theme = next ?? null; painted.clear(); moods = theme?.moods ?? plan.moods; swap(moods); if (to.colours === null && !safe) return /* the program from before still shows */; const was = since; change(BEATS.look); since = was },
     /** Begins with a program that shows already, so that the first change starts from there. */
     begin(name: string) { const program = programs[byName(programs, name)]; if (!program) return; from = to = beamFrom = { program, colours: null }; begun = -Infinity; frozen = tentFrom = null; safe = building = false; built = 0; moment = -1; began = moodAt = beat; playing = []; follows = true; held = false },
     /** Takes over what a source knows about the music at second `at`. The safe light stays until a person turns it off: meanwhile only the tempo and the level are noted, for afterwards. */
@@ -131,7 +136,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
       if (px !== known) { known = px; shown = new Float32Array(px.length * 3); if (frozen) { frozen = null; from = to } }
       spill.fill(0); const m = share(), secs = beat * .5, its = feel(), M = [0, 0, 0]
       const paint = (s: Scene): (p: Pixel, o: number[]) => void => {
-        if (s.colours === null) { const one = painter(s.program, plainLook(secs)); return (p, o) => { one(p, secs, o); for (let c = 0; c < 3; c++) o[c] = min(1, max(0, o[c])) } }
+        if (s.colours === null) { const one = painter(s.program, plainLook(secs, theme?.paint)); return (p, o) => { one(p, secs, o); for (let c = 0; c < 3; c++) o[c] = min(1, max(0, o[c])) } }
         const { look: { f }, colours: [a, b, d] } = s; return (p, o) => { M[0] = M[1] = M[2] = 0; f(p, beat, its, M); let most = 1; for (let c = 0; c < 3; c++) { o[c] = max(0, M[0] * a[c] + M[1] * b[c] + M[2] * d[c]); if (o[c] > most) most = o[c] } if (most > 1) for (let c = 0; c < 3; c++) o[c] /= most /* as bright as it gets, in the same colour */ }
       }
       const one = paint(from), two = paint(to), A = [0, 0, 0], B = [0, 0, 0], k = smooth(0, 1, built), mine = to.colours
@@ -145,7 +150,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
         if (mine) for (const a of playing) { M[0] = M[1] = M[2] = 0; a.accent.f(p, max(0, beat - a.at), M); for (let c = 0; c < 3; c++) B[c] += M[0] * mine[0][c] + M[1] * mine[1][c] + M[2] * mine[2][c] }
         for (let c = 0; c < 3; c++) { const v = min(1, max(0, B[c])) * master; buf[i * 4 + c] = v * 255 + .5 | 0; spill[p.z8 * 3 + c] += v * v * (p.weight || 0) }
       }
-      const video = (s: Scene): TentVideo => s.colours === null ? tentVideo(s.program, s.program, 0, secs) : { colours: ([] as number[]).concat(...[s.colours[0], s.colours[1], s.colours[0].map(v => v * .6)].map(c => c.map(asLight))), strength: s.look.tent * (.8 + .4 * its.swell), speed: .25 }
+      const video = (s: Scene): TentVideo => s.colours === null ? tentVideo(s.program, s.program, 0, secs, theme?.paint) : { colours: ([] as number[]).concat(...[s.colours[0], s.colours[1], s.colours[0].map(v => v * .6)].map(c => c.map(asLight))), strength: s.look.tent * (.8 + .4 * its.swell), speed: .25 }
       const b = video(to), start = tentFrom ?? video(from); tentWas = { colours: b.colours.map((v, i) => start.colours[i] + (v - start.colours[i]) * m), strength: start.strength + (b.strength - start.strength) * m, speed: b.speed }
       return { ...tentWas, strength: tentWas.strength * (1 - .8 * k) }
     },
@@ -155,6 +160,8 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
       const k = smooth(0, 1, built), often = tempo.bpm / 60 / (tempo.bpm > HASTY ? 2 : 1), pulse = often > flashes ? 0 : (L.pulse ?? 0) * (1 - k), was = beamFrom.colours && m < 1 ? beamFrom.colours[1] : s.colours[1]
       return { pattern: L.pattern, beams: L.beams, spread: max(3, L.spread * (1 - .95 * k)), tilt: L.tilt, turn: (L.turn ?? 0) * 2, moved, rate: L.rate * tempo.bpm / 60, bright: L.bright * left * (1 - pulse + pulse * feel().pulse), colour: s.colours[1].map((v, c) => was[c] + (v - was[c]) * m) }
     },
+    /** The sets of colours, those of the theme if it has some. */
+    get moods() { return moods },
     get now(): LiveNow { return { level, look, moment, mood, program: to.colours === null ? to.program.name : to.look.name, since: max(0, beat - began), colours: to.colours ?? NONE, build: built, building, safe, auto, bpm: tempo.bpm, known: tempo.known, taps: tempo.taps, beat: fract(beat / TEMPO.bar) * TEMPO.bar, follows, hears: listens > 0, turned } },
   }
 }

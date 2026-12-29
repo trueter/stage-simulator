@@ -1,4 +1,4 @@
-// What somebody picked last, kept until the app opens again, as the page keeps it in the browser: the view, the light demo, the most flashes in a second, the favourites and what is hidden.
+// What somebody picked last, kept until the app opens again, as the page keeps it in the browser: the view, the light demo, the most flashes in a second, the theme, the favourites and what is hidden.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -9,6 +9,7 @@ public:
 	static constexpr const TCHAR* View = TEXT("View");
 	static constexpr const TCHAR* Demo = TEXT("Demo");
 	static constexpr const TCHAR* Flashes = TEXT("Flashes");
+	static constexpr const TCHAR* Theme = TEXT("Theme");
 	/** Whether the camera has arrived from the plain once, see StageOpening.h. */
 	static constexpr const TCHAR* Arrived = TEXT("Arrived");
 	/** Names with a line between them. */

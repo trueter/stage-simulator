@@ -44,9 +44,9 @@ Each of the two has its own job.
 | Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
 | Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
-| Cats and bunnies: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
+| Cats, bunnies and coconuts: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
 | Fixtures: smaller points | The chosen light shines white itself | A white line over the picture marks it, and the panel says whether light data arrives for this light | In the app a light is made of materials that all lights share. Only the app sees each universe by itself |
-| What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
+| What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, the theme, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
 | Debug view in a small window | Leaves out the list of events | Shows everything | A phone has no room for it |
 
 ## It differs today, and will be the same

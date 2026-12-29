@@ -77,6 +77,8 @@ public:
 private:
 	/** Somebody has changed it here, so the demo flight and the live show leave it alone. */
 	void Take();
+	/** Gives it one of the colours, without taking it from anybody. */
+	void Dye(int32 Number);
 
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
@@ -89,7 +91,7 @@ private:
 	TArray<double> Usual; // how each pattern turns, unless somebody has set the rotation
 	TArray<FColour> Known;
 	FRange Ranges[Parts];
-	int32 Picked = 0;
+	int32 Picked = 0, Usually = 0; // colours: the one that it has, and the one that goes with the theme
 	double Passed = 0, Moved = 0, Turned = 0; // seconds, seconds times the speed, and radians. They add up, so that nothing jumps when a slider moves
 	Stage::LaserPattern Last = Stage::LaserPattern::Fan; // the one that has turned
 	TSharedPtr<FLaserPass, ESPMode::ThreadSafe> Pass;

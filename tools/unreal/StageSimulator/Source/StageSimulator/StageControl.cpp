@@ -270,6 +270,19 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		LooksStatus(Out);
 		return FString();
 	});
+	On(TEXT("theme"), TEXT("Changing the theme"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid() || Show->Look().Themes().IsEmpty()) return FString(TEXT("The app has no themes. Its window says why"));
+		FString Wanted;
+		if (!Ask.TryGetStringField(TEXT("name"), Wanted)) return FString(TEXT("Name a theme"));
+		const int32 Found = Show->Look().Themes().IndexOfByPredicate([&Wanted](const FStageTheme& One) { return One.Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
+		if (Found == INDEX_NONE) return FString::Printf(TEXT("There is no theme \"%s\". The status lists them"), *Wanted);
+		Show->Look().Wear(Found);
+		ToStage();
+		Overlay->GoOn();
+		ThemeStatus(Out);
+		return FString();
+	});
 	On(TEXT("live"), TEXT("Playing the lights live"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Show.IsValid() || !Show->Look().IsThere()) return FString(TEXT("The app cannot be played live. Its window says why"));
@@ -983,6 +996,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	LaserStatus(Out);
 	TentStatus(Out);
 	LooksStatus(Out);
+	ThemeStatus(Out);
 	LiveStatus(Out);
 	CrowdStatus(Out);
 	AnimalsStatus(Out);
@@ -1175,6 +1189,24 @@ void FStageControl::LooksStatus(FJsonObject& Out) const
 	Out.SetObjectField(TEXT("lightSettings"), Its);
 }
 
+void FStageControl::ThemeStatus(FJsonObject& Out) const
+{
+	if (!Show.IsValid() || Show->Look().Themes().IsEmpty()) return;
+	const FLightLook& Look = Show->Look();
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetStringField(TEXT("wears"), Look.Themes()[Look.Theme()].Name.ToString());
+	TArray<TSharedPtr<FJsonValue>> All;
+	for (const FStageTheme& One : Look.Themes())
+	{
+		const TSharedRef<FJsonObject> Entry = MakeShared<FJsonObject>();
+		Entry->SetStringField(TEXT("name"), One.Name.ToString());
+		Entry->SetStringField(TEXT("about"), One.About.ToString());
+		All.Add(MakeShared<FJsonValueObject>(Entry));
+	}
+	Its->SetArrayField(TEXT("all"), All);
+	Out.SetObjectField(TEXT("theme"), Its);
+}
+
 void FStageControl::LiveStatus(FJsonObject& Out) const
 {
 	if (!Show.IsValid() || !Show->Look().IsThere()) return;
@@ -1254,7 +1286,10 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 	List(TEXT("levels"), Buttons.Levels);
 	List(TEXT("moments"), Buttons.Moments);
 	List(TEXT("accents"), Buttons.Accents);
-	List(TEXT("setsOfColours"), Buttons.Moods);
+	TArray<FLivePlan::FEntry> Moods = Buttons.Moods;
+	const FStageTheme& Theme = Show->Look().Themes()[Show->Look().Theme()];
+	for (int32 I = 0; I < Moods.Num(); I++) Moods[I].About = Theme.Moods[I]; // the names are the same in all of them
+	List(TEXT("setsOfColours"), Moods);
 	Out.SetObjectField(TEXT("playLive"), Its);
 }
 
@@ -1683,6 +1718,7 @@ bool FStageControl::Remember() const
 			if (LookWays[I]) One->SetBoolField(LookWays[I], Look.IsClockwise(ELightPlace(I)));
 		}
 	}
+	if (Show.IsValid() && !Show->Look().Themes().IsEmpty()) Again(TEXT("theme"))->SetStringField(TEXT("name"), Show->Look().Themes()[Show->Look().Theme()].Name.ToString());
 	if (Crowd.IsValid() && Crowd->IsThere()) Again(TEXT("people"))->SetNumberField(TEXT("share"), Crowd->Share());
 	if (Animals.IsValid() && Animals->IsThere()) Again(TEXT("animals"))->SetNumberField(TEXT("share"), Animals->Share());
 	if (Fire.IsValid() && Fire->IsThere())

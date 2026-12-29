@@ -24,7 +24,7 @@ struct FStageUi
 		TFunction<void()> Press;
 		TFunction<bool()> Lit;
 		const TCHAR* Icon = nullptr; // a name from packages/viewer/src/icons.ts
-		FText Tip;
+		TAttribute<FText> Tip;
 		int32 Digit = 0; // with Command, or Control on Windows, it does the same, and it says so
 	};
 	enum class EFace : uint8
@@ -71,7 +71,7 @@ struct FStageUi
 	/** Shows something only while it is needed. */
 	static TSharedRef<SWidget> When(TFunction<bool()> Is, const TSharedRef<SWidget>& Its);
 	/** What a button says while the pointer rests on it, in our colours. */
-	static TSharedPtr<class IToolTip> Hint(const FText& Text);
+	static TSharedPtr<class IToolTip> Hint(const TAttribute<FText>& Text);
 	/** A key as people say it: Command on a Mac, Control elsewhere. */
 	static FText WithCommand(int32 Digit);
 
