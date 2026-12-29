@@ -54,4 +54,4 @@ jobs:
         run: pnpm check
       - name: Build every event
         if: ${{ !cancelled() }}
-        run: for event in events/*/; do pnpm build "$(basename "$event")" || exit 1; done
+        run: node tools/check/build.ts

@@ -6,6 +6,7 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "Input/Events.h"
@@ -35,6 +36,12 @@ public:
 	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& App, const FPointerEvent& Event) override { return !bOpen; }
 	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& App, const FPointerEvent& Wheel, const FPointerEvent* Gesture) override { return !bOpen; }
 };
+
+/** Slate also makes moves of its own, from the last place it knows to the real pointer, and they go past the guard. While the app is active, whoever has the mouse does not get them. Otherwise a drag does. */
+static void LetSlateMove(bool bMay)
+{
+	if (IConsoleVariable* const Its = IConsoleManager::Get().FindConsoleVariable(TEXT("Slate.EnableSyntheticCursorMoves"))) Its->Set(bMay, ECVF_SetByCode);
+}
 
 FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGuard>())
 {
@@ -110,7 +117,11 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		Tap(EKeys::One);
 		Say(FString::Printf(TEXT("Then the key 1 %s"), Mode.Board->On() == Sheet::Plan ? TEXT("works") : TEXT("does nothing")));
 	}});
-	Steps.Add({TEXT("back"), [this] { To(EKeys::One); }});
+	Steps.Add({TEXT("back"), [this]
+	{
+		To(EKeys::One);
+		Mode.Overlay->ClosePanel(); // it lies where plan mode has its list, and some drags begin there
+	}});
 	Steps.Add({TEXT("dragged"), [this]
 	{
 		Say(FString::Printf(TEXT("Back on the stage: the world is %s, the keys go %s"), GEngine->GameViewport->bDisableWorldRendering ? TEXT("not drawn") : TEXT("drawn"), Mode.Overlay->HasKeyboardFocus() ? TEXT("there") : TEXT("nowhere")));
@@ -170,6 +181,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	{
 		Say(TEXT("A drag from start to end on the stage ") + Turned(Faced, StageFaces(), 50));
 		FSlateApplication::Get().ProcessApplicationActivationEvent(false);
+		LetSlateMove(false); // the real pointer is elsewhere, and the button stays down until the next step
 		Faced = StageFaces();
 		const FSlateRect All = Window();
 		Reach(FVector2D(FMath::Lerp(All.Left, All.Right, .9f), FMath::Lerp(All.Top, All.Bottom, .5f)));
@@ -200,6 +212,7 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 	{
 		Say(TEXT("Not active, back on the stage it ") + Turned(Faced, StageFaces(), 100));
 		FSlateApplication::Get().ProcessApplicationActivationEvent(true);
+		LetSlateMove(true);
 		Size = FIntPoint(GSystemResolution.ResX, GSystemResolution.ResY);
 		Kind = GSystemResolution.WindowMode;
 		FSystemResolution::RequestResolutionChange(1000, 700, EWindowMode::Windowed);
