@@ -2,8 +2,8 @@
 // It is a proposal of 29 December 2026, to be tried. Pads count from 0 at the bottom left to 63 at the top right, eight in a row. Faders are 48 to 56, the last one is the master.
 import type { Desk, DeskKey } from '@stage/core'
 
-/** Pads from this one to the right. */
-const row = (first: number, keys: DeskKey[]) => Object.fromEntries(keys.map((k, i) => [first + i, k]))
+/** Pads from this one to the right. Not with Object.fromEntries: the app carries this file along, and its script engine on Windows does not know that yet. */
+const row = (first: number, keys: DeskKey[]) => { const out: Record<number, DeskKey> = {}; keys.forEach((k, i) => { out[first + i] = k }); return out }
 const looks = (level: number, many: number) => Array.from({ length: many }, (_, look): DeskKey => ({ does: 'look', level, look }))
 
 export const desk: Desk = {
@@ -20,7 +20,7 @@ export const desk: Desk = {
     48: { name: 'Main pyramid', does: 'lights', groups: ['Main pyramid'] },
     49: { name: 'Star', does: 'lights', groups: ['Star garland'] },
     50: { name: 'Flowers', does: 'lights', groups: ['Flowers', 'Umbrellas'] },
-    51: { name: 'Containers', does: 'lights', groups: ['Container left', 'Container right'] },
+    51: { name: 'Containers', does: 'lights', groups: ['Container left', 'Container right', 'Container lights'] },
     52: { name: 'Trees', does: 'lights', groups: ['Trees', 'Uplights'] },
     53: { name: 'Front, clouds', does: 'lights', groups: ['Front stage', 'Clouds', 'Stars'], roles: ['neon'] },
     54: { name: 'Sign', does: 'lights', groups: ['Why Not sign'] },
