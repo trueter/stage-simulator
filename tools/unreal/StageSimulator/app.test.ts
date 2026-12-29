@@ -53,10 +53,11 @@ test('the app knows every channel, light and view', { skip: !python && 'python3 
 
 test('every number that the app looks for in its data is there', { skip: !python && 'python3 is not installed' }, async () => {
   const { files } = await dataFiles(), source = path.join(import.meta.dirname, 'Source/StageSimulator'); let found = 0
-  for (const [name, its] of Object.entries(files)) {
-    const there = new Set<string>(); JSON.stringify(its, (key, value) => { there.add(key); return value })
-    const code = fs.readdirSync(source).filter(f => f.endsWith('.cpp')).map(f => fs.readFileSync(path.join(source, f), 'utf8')).filter(text => text.includes(`TEXT("Data/${name}.json")`)); assert.equal(code.length, 1, `${name}.json is read in one place`)
-    for (const [, field] of code[0].matchAll(/(?:->Get\w+Field\(|\bRead\(|\bUnpack\(\w+, )TEXT\("(\w+)"\)/g)) { found++; assert.ok(there.has(field), `${name}.json has no "${field}"`) }
+  const all = Object.entries(files).map(([name, its]) => { const keys: string[] = []; JSON.stringify(its, (key, value) => { keys.push(key); return value }); return { named: `TEXT("Data/${name}.json")`, name, keys } })
+  for (const { name, named } of all) {
+    const code = fs.readdirSync(source).filter(f => f.endsWith('.cpp')).map(f => fs.readFileSync(path.join(source, f), 'utf8')).filter(text => text.includes(named)); assert.equal(code.length, 1, `${name}.json is read in one place`)
+    const there = new Set(all.filter(one => code[0].includes(one.named)).flatMap(one => one.keys)) // StagePlain.cpp reads two files
+    for (const [, field] of code[0].matchAll(/(?:->Get\w+Field\(|\bRead\(|\bUnpack\(\w+, )TEXT\("(\w+)"\)/g)) { found++; assert.ok(there.has(field), `neither ${name}.json nor what is read beside it has "${field}"`) }
   }
   assert.ok(found > 25, `only ${found} found`)
 })
