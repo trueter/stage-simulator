@@ -14,6 +14,8 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "DayPictures.h"
+#include "DevBar.h"
+#include "LastPicked.h"
 #include "Plan/PlanMode.h"
 #include "StageCamera.h"
 #include "StageControl.h"
@@ -83,6 +85,7 @@ void AStageGame::BeginPlay()
 		if (Problem.IsEmpty()) Problem = Missing;
 	AStageLyrics* Lyrics = GetWorld()->SpawnActor<AStageLyrics>();
 	Lyrics->Begin(Camera, Fire);
+	if (Show && SDevBar::IsOn() && !FLastPicked::Read(FLastPicked::SavedChapters).IsEmpty()) Show->UseSaved(true);
 	Update = MakeShared<FStageUpdate>();
 	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Lyrics(Lyrics).Opening(Opening).Update(Update);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());

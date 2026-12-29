@@ -144,6 +144,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
 | `burn_lyrics` | [Lyrics in the sky](#lyrics-in-the-sky): of the song that Spotify plays, or any words once |
+| `use_saved_chapters` | [Chapters from rekordbox](#chapters-from-rekordbox) for songs that Spotify plays, on or off |
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
@@ -407,7 +408,7 @@ It does not come in tests or after an agent has restarted the app, and it stays 
 
 ## Developer mode
 
-A switch at the bottom of the help, or Control and D. It is off at first and stays as you leave it. It adds a wrench at the bottom left with a low bar: debug view, speed, log of slow frames, agents, one shader for all LEDs, [lyrics in the sky](#lyrics-in-the-sky) unless this is a released version, the opening to play again, and what this build and computer are, to copy into a report. While it is off, the keys of these tools only say where to turn it on. Control and K still sends agents away then, because everybody must be able to stop one.
+A switch at the bottom of the help, or Control and D. It is off at first and stays as you leave it. It adds a wrench at the bottom left with a low bar: debug view, speed, log of slow frames, agents, one shader for all LEDs, [lyrics in the sky](#lyrics-in-the-sky) and [chapters from rekordbox](#chapters-from-rekordbox) unless this is a released version, the opening to play again, and what this build and computer are, to copy into a report. While it is off, the keys of these tools only say where to turn it on. Control and K still sends agents away then, because everybody must be able to stop one.
 
 "Like the first time" forgets what the app remembers: last view and light demo, favourites, what is hidden, the flash limit and developer mode itself. Then it plays the first opening. It asks before. The sizes and corrections of plan mode stay. The flash limit goes back at the next start.
 
@@ -500,6 +501,20 @@ Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and tw
 - Smoke, and heat that bends the picture, are missing. The symbols don't light the plain.
 
 `fire.test.ts` checks the shapes, the beams and the place, and runs the shader on the processor: the lines must be bright and the sky beside them dark.
+
+## Chapters from rekordbox
+
+If rekordbox has analysed a song from Spotify, it keeps the beats and the parts of that song on the computer. While Spotify plays this song, they lead the lights instead of the ear: a chapter changes when the part changes, and the light gathers before a drop because the app knows that it comes. The colours, looks and laser are the same as [when the ear leads](#listening-to-music), which goes on for all other songs. **For testing at home, only on a Mac and not in a released version**, as with [the lyrics](#lyrics-in-the-sky).
+
+Turn on "Chapters from rekordbox for songs in Spotify" in [developer mode](#developer-mode), or use the tool `use_saved_chapters`, and let the autopilot listen to the computer or the microphone: bass, middle and treble still come from the sound. The bar of developer mode says what it does just now, and the debug view says "rekordbox" beside the tempo and names the next chapter. When the song pauses, the ear leads again.
+
+- **Which song, and where in it,** comes from Spotify's app, as for the lyrics. If both are on, it is asked only once. Windows knows no number for a song, so it cannot be found there.
+- **The files** are found by that number. `SavedSongs` looks through rekordbox's folder on a thread of its own, once at first and again when a song is missing. It only reads, and rekordbox may be open. Its database, which is encrypted, is not touched. `tools/rekordbox/song.ts` reads the files, the same code as for the page.
+- A song needs beats and phrases. In rekordbox, choose Phrase in the settings of the analysis, and analyse the song.
+- Spotify sometimes has the same song under several numbers. Then rekordbox may know another one than the one that plays, and the bar says that it has not analysed this song.
+- How much later the sound is heard than Spotify says has not been measured. Loudspeakers over Bluetooth are later in any case.
+
+`app.test.ts` and `live.test.ts` check it with files that are made up. The names of real songs never belong into this repo.
 
 ## Lyrics in the sky
 

@@ -7,6 +7,8 @@
 #include "LightLook.h"
 #include "LinkIn.h"
 #include "Modes.h"
+#include "NowPlaying.h"
+#include "SavedSongs.h"
 #include "SoundIn.h"
 #include "StageData.h"
 #include "StageShow.generated.h"
@@ -88,6 +90,16 @@ public:
 	bool IsLinked() const { return Link.IsValid() && Hears.Linked > 0; }
 	/** What people should know about Link, and whether something is wrong with it. */
 	FText LinkSays(bool& bWrong) const;
+	/** While Spotify plays a song that rekordbox has analysed, its saved beat and chapters lead the lights, as long as the autopilot listens to the computer or the microphone. For building and testing at home: not in a released version, see AStageLyrics::IsHere. In developer mode it stays as somebody left it.
+	 *  Only while it is on does the app ask Spotify for the song, and look into rekordbox's folder. It changes nothing in either. */
+	void UseSaved(bool bOn);
+	bool UsesSaved() const { return Ears != nullptr; }
+	/** They lead just now. */
+	bool IsSavedLeading() const { return bPlayed && UsesSaved() && Hears.Known > 0; }
+	/** What it does, for people. */
+	FString SavedState() const;
+	/** How many chapters the song that plays now has, or 0. */
+	int32 SavedCount() const { return Player && Asked > 0 ? FMath::Max(0, Player->ChaptersOf(Asked)) : 0; }
 	/** What people should know about the sound, and whether something is wrong with it. */
 	FText SoundSays(bool& bWrong) const;
 	const Stage::Heard& HeardNow() const { return Hears; }
@@ -164,6 +176,8 @@ private:
 	/** What the Player is to play now, or -1. */
 	int32 Plays() const { return bPaused || !DrawsPlayer() ? -1 : FMath::Max(0, Choice); }
 	void Remember();
+	/** Looks which song Spotify plays, and tells the Player where in it. */
+	void FollowSaved();
 
 	const FStageData* Data = nullptr;
 	TUniquePtr<Stage::Receiver> Receiver;
@@ -180,6 +194,11 @@ private:
 	Stage::Heard Hears;
 	Stage::SoundFrom Source = Stage::SoundFrom::Nothing, Kept = Stage::SoundFrom::Nothing; // Kept: what the autopilot goes on with after MadMapper
 	bool bKeptLink = false;
+	std::shared_ptr<Stage::NowPlaying> Ears; // knows the song, while the saved chapters are on
+	TUniquePtr<Stage::SavedSongs> Library;
+	Stage::SavedSong::State Has = Stage::SavedSong::State::Looking; // for that song
+	std::string SongId;
+	int32 Song = 0, Asked = 0; // a number for each song, and the one whose files the Player has, or 0
 	FText SoundTrouble;
 	TArray<FHappened> Happened;
 	TArray<FChapter> Story;

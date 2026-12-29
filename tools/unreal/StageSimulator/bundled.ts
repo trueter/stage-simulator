@@ -22,7 +22,7 @@ const PLACES = [
   `${unreal}/StageSimulator`,
   `${event}/event.ts`, `${event}/poster-app.jpg`, `${event}/extras`, `${event}/site`, `${event}/stages`,
   'packages/core/src', 'packages/lights/src', 'packages/renderer/src', 'packages/viewer/src/icons.ts', 'packages/viewer/src/icons-license.txt', 'packages/viewer/src/playback.ts', 'packages/viewer/src/snap.ts',
-  'tools/bridge/light-list.ts', 'tools/events/src',
+  'tools/bridge/light-list.ts', 'tools/events/src', 'tools/rekordbox/song.ts',
 ]
 /** In those places, but not in the app: tests, texts, pictures, the page's own files, and the scripts that build and start it. */
 const NOT = /\.test\.ts$|\/StageBuilder\/(?!Scene\/|Scripts\/(?:build|live|rig|tuning)\.py$)|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageSimulator\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|launch\.ts|icon\.svg)$/

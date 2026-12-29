@@ -18,6 +18,7 @@ namespace Stage
 {
 	DemoScript::DemoScript(const std::string&, size_t InSize) : Names{"All"}, Frame(InSize + sizeof(Tent) + sizeof(LiveNow) + sizeof(Heard) + sizeof(Choices) + sizeof(SoundLot)) {}
 	DemoScript::~DemoScript() = default;
+	int DemoScript::Know(int, const std::string& Dat, const std::string& Ext) { return int(Dat.size() + Ext.size()); }
 	int DemoScript::Draw(int, double, const Choices& With, const SoundLot* Sound)
 	{
 		std::lock_guard<std::mutex> Hold(Pen);

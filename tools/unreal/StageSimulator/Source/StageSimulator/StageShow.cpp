@@ -5,6 +5,10 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
+#include "DevBar.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformProcess.h"
+#include "LastPicked.h"
 #include "LedLight.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
@@ -12,6 +16,7 @@
 #include "Misc/Paths.h"
 #include "Misc/Parse.h"
 #include "RHITypes.h"
+#include "StageLyrics.h"
 
 #define LOCTEXT_NAMESPACE "StageShow"
 
@@ -107,6 +112,8 @@ void AStageShow::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Sound.Reset(); // before the Player, which both call
 	Link.Reset();
+	Ears.reset();
+	Library.Reset(); // waits for its thread too
 	Receiver.Reset(); // both wait for their threads
 	Player.Reset();
 	OneShader.Reset();
@@ -120,6 +127,7 @@ void AStageShow::Tick(float Seconds)
 	if (bPlayed && Looks.Picks() != PatternPicks) Run(Stage::Runner::Demo); // somebody picked a pattern, which only the demo has
 	Looks.Follow(bPlayed ? Playing.Bpm : 0);
 	Looks.Send(*Player);
+	FollowSaved();
 	bool bAgain = Checks.Tick(Seconds);
 	const bool bNews = Receiver->Newest(Arrived);
 	bHasData |= bNews;
@@ -278,6 +286,74 @@ void AStageShow::UseLink(bool bOn)
 	Player->UseLink(bOn);
 	if (!bOn) return;
 	Link = MakeUnique<Stage::LinkIn>([To = Player.Get()](const Stage::LinkNow& Says) { To->TellLink(Says); });
+}
+
+// ---- Songs from Spotify that rekordbox knows ----
+/** Whether rekordbox can have it under this number. Windows knows only names. */
+static bool IsFromSpotify(const std::string& Id) { return Id.compare(0, 14, "spotify:track:") == 0; }
+
+void AStageShow::UseSaved(bool bOn)
+{
+	bOn &= AStageLyrics::IsHere();
+	FLastPicked::Keep(FLastPicked::SavedChapters, bOn && SDevBar::IsOn() ? TEXT("yes") : FString()); // without developer mode, nobody would find the switch
+	if (bOn == UsesSaved()) return;
+	SongId.clear();
+	Asked = 0;
+	Library.Reset();
+	Ears.reset();
+	if (Player) Player->TellSong(0, 0, std::chrono::steady_clock::now());
+	if (!bOn) return;
+	Ears = Stage::NowPlaying::Same();
+#if PLATFORM_WINDOWS
+	const FString Folder = FPlatformMisc::GetEnvironmentVariable(TEXT("APPDATA")) / TEXT("Pioneer/rekordbox");
+#else
+	const FString Folder = FString(FPlatformProcess::UserHomeDir()) / TEXT("Library/Pioneer/rekordbox");
+#endif
+	Library = MakeUnique<Stage::SavedSongs>(TCHAR_TO_UTF8(*Folder));
+}
+
+void AStageShow::FollowSaved()
+{
+	if (!Ears || !Library || !Player) return;
+	const Stage::Song Now = Ears->Now();
+	if (Now.HasSong() && Now.Id != SongId)
+	{
+		SongId = Now.Id;
+		Song++;
+		Asked = 0;
+		Has = IsFromSpotify(SongId) ? Stage::SavedSong::State::Looking : Stage::SavedSong::State::Missing; // no other can be found, so nobody looks through all files for it
+		if (Has == Stage::SavedSong::State::Looking) Library->Want(SongId);
+	}
+	if (!SongId.empty() && Has == Stage::SavedSong::State::Looking)
+	{
+		Stage::SavedSong Its = Library->Now();
+		Has = Its.Is;
+		if (Has == Stage::SavedSong::State::Found)
+		{
+			Asked = Song;
+			Player->Know(Asked, MoveTemp(Its.Dat), MoveTemp(Its.Ext));
+		}
+	}
+	const bool bPlays = Now.Is == Stage::Song::State::Playing && Now.Id == SongId;
+	const double Second = Now.Where(Stage::SecondsNow());
+	Player->TellSong(bPlays && SavedCount() > 0 && Second < Now.Length + 1 ? Asked : 0, Second, std::chrono::steady_clock::now());
+}
+
+FString AStageShow::SavedState() const
+{
+	if (!UsesSaved()) return TEXT("off");
+	const Stage::Song Now = Ears->Now();
+	const FString Problem = UTF8_TO_TCHAR(Ears->Problem().c_str());
+	if (!Now.HasSong()) return !Problem.IsEmpty() ? Problem : FString(Now.Is == Stage::Song::State::Closed ? TEXT("Spotify is not open on this computer") : TEXT("Spotify plays no song"));
+	if (!IsFromSpotify(Now.Id)) return PLATFORM_WINDOWS ? TEXT("Windows does not say which number a song has, so it cannot be found in rekordbox") : TEXT("This is no song from Spotify's own library");
+	if (Has == Stage::SavedSong::State::Looking) return TEXT("looking for the song in rekordbox");
+	if (Has == Stage::SavedSong::State::NoRekordbox) return TEXT("rekordbox keeps no songs on this computer");
+	if (Has == Stage::SavedSong::State::Missing) return TEXT("rekordbox has not analysed this song, so the ear finds the chapters");
+	if (!bPlayed || (Source != Stage::SoundFrom::Computer && Source != Stage::SoundFrom::Microphone)) return TEXT("rekordbox knows this song. Turn on Autopilot and let it listen to the computer");
+	const int32 Chapters = Player ? Player->ChaptersOf(Asked) : 0;
+	if (Chapters < 0) return TEXT("reading the song");
+	if (Chapters == 0) return TEXT("rekordbox knows the beat of this song, but no parts. Let it analyse the phrases");
+	return FString::Printf(TEXT("%d chapters%s"), Chapters, Now.Is == Stage::Song::State::Paused ? TEXT(", paused") : IsSavedLeading() ? TEXT(", they lead the lights") : TEXT(""));
 }
 
 FText AStageShow::LinkSays(bool& bWrong) const

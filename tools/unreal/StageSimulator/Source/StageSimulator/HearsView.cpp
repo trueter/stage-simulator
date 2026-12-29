@@ -107,8 +107,9 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	// What it makes of it
 	Word(TEXT("What it understands"), Right, 0, Ink, 0, true);
 	const bool bLinked = Show->IsLinked();
-	Word(bLinked ? FString::Printf(TEXT("%.1f beats, from Link"), Live.Bpm) : Hears.Bpm > 0 ? FString::Printf(TEXT("%.1f beats a minute"), Hears.Bpm) : Live.Known > 0 ? FString::Printf(TEXT("%.1f beats, by hand"), Live.Bpm) : FString(TEXT("no beat yet")), Right, 16, bLinked || Hears.Bpm > 0 ? Good : Soft);
-	if (bHears && !bLinked) Word(FString::Printf(TEXT("%d %% sure"), Percent(Hears.Sure)), HearsWide, 16, Hears.Sure >= HearsSure ? Good : Soft, 1);
+	const bool bLed = Show->IsSavedLeading(); // rekordbox has taken this song apart
+	Word(bLed ? FString::Printf(TEXT("%.1f beats, rekordbox"), Live.Bpm) : bLinked ? FString::Printf(TEXT("%.1f beats, from Link"), Live.Bpm) : Hears.Bpm > 0 ? FString::Printf(TEXT("%.1f beats a minute"), Hears.Bpm) : Live.Known > 0 ? FString::Printf(TEXT("%.1f beats, by hand"), Live.Bpm) : FString(TEXT("no beat yet")), Right, 16, bLed || bLinked || Hears.Bpm > 0 ? Good : Soft);
+	if (bHears && !bLinked && !bLed) Word(FString::Printf(TEXT("%d %% sure"), Percent(Hears.Sure)), HearsWide, 16, Hears.Sure >= HearsSure ? Good : Soft, 1);
 	for (int32 I = 0; I < 4; I++) Box(Right + I * Rest / 4, 34, Rest / 4 - 3, 6, bOn && int32(Live.Beat) == I ? Low : Empty);
 	Word(FString::Printf(TEXT("Strength %d %%"), Percent(Hears.Strength)), Right, 43, Ink);
 	const TArray<AStageShow::FChapter>& Story = Show->Chapters();
@@ -151,7 +152,7 @@ int32 SHearsView::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, con
 	Word(TEXT("The song so far"), 0, 226, Ink, 0, true);
 	const double Clock = FPlatformTime::Seconds();
 	const int32 Bars = int32(Live.Since / 4);
-	if (bOn && !Story.IsEmpty()) Word(FString::Printf(TEXT("%s for %d bar%s%s"), *Story.Last().Name, Bars, Bars == 1 ? TEXT("") : TEXT("s"), Live.Building > 0 ? TEXT(", building up") : TEXT("")), HearsWide, 226, Soft, 1);
+	if (bOn && !Story.IsEmpty()) Word(FString::Printf(TEXT("%s for %d bar%s%s%s"), *Story.Last().Name, Bars, Bars == 1 ? TEXT("") : TEXT("s"), Live.Building > 0 ? TEXT(", building up") : TEXT(""), bLed && Hears.Next[0] ? *FString::Printf(TEXT(". %s in %d"), UTF8_TO_TCHAR(Hears.Next), int32(Hears.NextIn)) : TEXT("")), HearsWide, 226, Soft, 1);
 	for (int32 I = 0; I < Story.Num(); I++)
 	{
 		const double Until = I + 1 < Story.Num() ? Story[I + 1].At : Clock;

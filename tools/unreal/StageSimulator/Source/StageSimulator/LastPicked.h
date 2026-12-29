@@ -21,6 +21,8 @@ public:
 	/** Whether the words of songs burn in the sky, and for each song how much later they come than written, see StageLyrics.h. */
 	static constexpr const TCHAR* Lyrics = TEXT("Lyrics");
 	static constexpr const TCHAR* LyricsLater = TEXT("LyricsLater");
+	/** Whether rekordbox's saved chapters lead for songs from Spotify, see AStageShow::UseSaved. */
+	static constexpr const TCHAR* SavedChapters = TEXT("SavedChapters");
 	/** Whether somebody has seen the guide, see StageGuide.h. */
 	static constexpr const TCHAR* Guided = TEXT("Guided");
 
