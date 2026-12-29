@@ -41,6 +41,7 @@ public:
 private:
 	TUniquePtr<Stage::Animals> Herd;
 	TArray<FString> Names; // of the kinds, those of all themes
+	int32 Laid = -1;       // the theme whose things they run round
 	TArray<int32> Wears;   // for every theme of the lights, whose animals it has
 	int32 Each = 1;        // so many kinds belong to a theme
 	std::vector<float> Before; // the table of the last frame

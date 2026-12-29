@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { standsOf } from '@stage/core'
 import { PEOPLE, ROWS } from '@stage/renderer/crowd'
 import { ISLAND } from '../../../events/afrikaburn-2027/stages/why-not/island.ts'
 import { CELLS, herd } from '../../../events/afrikaburn-2027/extras/animal-moves.ts'
@@ -21,20 +22,20 @@ test('animals are well made', () => {
   }
 })
 
-const isle = ISLAND.isles[0]
+const isle = ISLAND.isles[0], stands = standsOf(ISLAND.crafts!)
 
 test('bunnies run between the people without sliding, and cats fly', { skip: !clang && 'needs clang++', timeout: 120_000 }, async t => {
   const c = await crowdData(), map = (await thePeople()).map(), crowd = program(t, 'crowd'), { write, run } = program(t, 'animals'), DT = 1 / 40, STEPS = 3200, TURNS = 2000, worn = (i: number) => Math.floor(i / 410) % 3, kindOf = (i: number, a: number) => kinds[a % d.each + worn(i) * d.each] // so many steps with all of them, then a third stays. Every now and then the theme changes
   crowd.write('solid', map.solid); crowd.write('plan', crowdPlan(c))
   const bits = Buffer.from(d.covered, 'base64'), covered = Uint8Array.from({ length: map.solid.length }, (_, i) => bits[i >> 3] >> (i & 7) & 1); write('covered', covered)
-  write('solid', map.solid); write('plan', Buffer.from(new Float64Array([...d.focus, ...isle, ...long(d.spots), d.each, ...d.kinds.flatMap(k => [k.step, k.size, ...k.speed, ...long(k.dances), ...long(k.coats.flat())])]).buffer))
+  write('solid', map.solid); write('plan', Buffer.from(new Float64Array([...d.focus, ...isle, ...long(d.spots), ...long(stands.flat()), d.each, ...d.kinds.flatMap(k => [k.step, k.size, ...k.speed, ...long(k.dances), ...long(k.coats.flat())])]).buffer))
   const wait = (i: number) => i % 500 < 4, beats: number[] = []; let beat = 0; for (let i = 0; i < STEPS; i++) beats.push(beat += wait(i) ? 0 : DT * 2.03) // sometimes time stands still
   const all = numbers(crowd.run([], beats.map((b, i) => `${wait(i) ? 0 : DT} ${b} 23 1 0 60 0 1 0`).join('\n'))), size = 1 + ROWS * 56
   const people = beats.map((_, i) => { const list: [number, number][] = []; for (let p = 0; p < PEOPLE; p++) { const at = i * size + 1 + p * 56; if (all[at + 55]) list.push([all[at + 52], all[at + 53]]) } return list })
   const out = numbers(run([], beats.map((b, i) => `${wait(i) ? 0 : DT} ${b} ${i < TURNS ? 1 : .33} 0 60 0 1 ${worn(i)} ${people[i].length} ${people[i].flat().join(' ')}`).join('\n'))); assert.equal(out.length, STEPS * MOST * ROW)
   // The page moves them in the same way
-  const page = herd(Array.from({ length: d.spots.length / 2 }, (_, i) => ({ x: d.spots[i * 2], z: d.spots[i * 2 + 1] })), d.focus, await thePeople(), covered); let off = 0
-  beats.forEach((b, i) => { page.wear(worn(i)); page.settle(worn(i) ? isle : null); page.update(wait(i) ? 0 : DT, b, i < TURNS ? 1 : .33, people[i], { x: 0, y: 60, z: 0 }); for (let a = 0; a < MOST; a++) if (out[(i * MOST + a) * ROW + 55]) for (let k = 0; k < ROW; k++) { const by = Math.abs(out[(i * MOST + a) * ROW + k] - page.table[a * CELLS * 4 + k]); off = Math.max(off, by); assert.ok(by < 1e-3, `picture ${i}, animal ${a}, number ${k}: ${page.table[a * CELLS * 4 + k]} on the page instead of ${out[(i * MOST + a) * ROW + k]}`) } })
+  const ways = await thePeople(), page = herd(Array.from({ length: d.spots.length / 2 }, (_, i) => ({ x: d.spots[i * 2], z: d.spots[i * 2 + 1] })), d.focus, ways, covered); let off = 0
+  beats.forEach((b, i) => { page.wear(worn(i)); if (worn(i) !== worn(i - 1)) ways.settleOn(worn(i) ? isle : null, [], worn(i) ? stands : []); page.settle(worn(i) ? isle : null); page.update(wait(i) ? 0 : DT, b, i < TURNS ? 1 : .33, people[i], { x: 0, y: 60, z: 0 }); for (let a = 0; a < MOST; a++) if (out[(i * MOST + a) * ROW + 55]) for (let k = 0; k < ROW; k++) { const by = Math.abs(out[(i * MOST + a) * ROW + k] - page.table[a * CELLS * 4 + k]); off = Math.max(off, by); assert.ok(by < 1e-3, `picture ${i}, animal ${a}, number ${k}: ${page.table[a * CELLS * 4 + k]} on the page instead of ${out[(i * MOST + a) * ROW + k]}`) } })
   const row = (i: number, a: number) => out.subarray((i * MOST + a) * ROW, (i * MOST + a + 1) * ROW), cell = (x: number, z: number) => Math.floor((z - 6 + 63) / .3) * 420 + Math.floor((x + 63) / .3)
   let touching = 0, seen = 0, runs = 0, still = 0, high = 0, low = 0; const slides: number[] = [], rainbows = { runs: [] as number[], stays: [] as number[] }
   for (let i = 1; i < STEPS; i++) for (let a = 0; a < MOST; a++) {

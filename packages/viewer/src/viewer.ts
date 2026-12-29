@@ -34,22 +34,35 @@ export interface MountOptions {
   /** How each stage looks, by its id. */
   looks?: Record<string, Look>;
   extras?: MakeExtra[];
+  /** Other events that this page can go to, under Fun. */
+  places?: Place[];
 }
+/** An event with all that its page needs. */
+export interface EventPage extends Omit<MountOptions, 'places'> { event: EventDefinition }
+/** Another event under Fun. It is loaded only when somebody goes there, with ?place= and its id. about: what is there, in a sentence without a full stop. */
+export interface Place { id: string; name: string; letters: Letters; about: string; load(): Promise<EventPage> }
+/** Where the page is, if it can go to other events. home: the title of the event it belongs to. here: the other event it shows. */
+interface Trip { home: string; places: Place[]; here?: Place }
 
-/** Fills the page with one stage of the event: the one named in ?stage=, or the first. */
-export function mount(event: EventDefinition, options?: MountOptions) {
-  open(event, options).catch((e: unknown) => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.' })
+/** Fills the page with one stage of the event: the one named in ?stage=, or the first. With ?place= it is a stage of one of the other events. */
+export function mount(event: EventDefinition, { places = [], ...options }: MountOptions = {}) {
+  const id = new URLSearchParams(location.search).get('place'), here = places.find(p => p.id === id), trip = { home: event.title, places, here }, opened = here ? here.load().then(its => open(its.event, its, trip)) : open(event, options, trip)
+  opened.catch((e: unknown) => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.' })
 }
 /** Lets the browser draw and react before the work goes on. */
 const pause = () => new Promise<void>(r => setTimeout(r))
 
-async function open(event: EventDefinition, { looks = {}, extras: makers = [] }: MountOptions = {}) {
+async function open(event: EventDefinition, { looks = {}, extras: makers = [] }: Omit<MountOptions, 'places'>, { home: from, places, here }: Trip) {
   const placement = event.stages.find(p => p.stage.id === new URLSearchParams(location.search).get('stage')) ?? event.stages[0], def = placement.stage
   const words = wordsOf(def), root = document.documentElement
+  root.classList.remove('away')
   if (def.drawing && /^#plan(-|$)/.test(location.hash)) root.classList.add('planning')
   document.title = event.title; if (document.body.dataset.stage !== `${event.id}/${def.id}`) { document.body.innerHTML = page(event, def); document.body.classList.add('loading') } // else index.html brought the page along
   const $ = (id: string) => document.getElementById(id) as any
   if (event.stages.length > 1) $('stages').innerHTML = event.stages.map(p => `<a href="?stage=${encodeURIComponent(p.stage.id)}"${p === placement ? ' aria-current="page"' : ''}>${esc(p.stage.title)}</a>`).join('')
+  /** The address of another event of this page, or without one of the event it belongs to. */
+  const wayTo = (place?: Place) => place ? `?place=${encodeURIComponent(place.id)}` : location.pathname
+  if (here) $('stages').insertAdjacentHTML('afterbegin', `<a href="${esc(wayTo())}">‹ Back to ${esc(from)}</a>`)
   const drawing = def.drawing && drawingPage(def, event.title, `${event.id}/${def.id}/corrections`)
 
   const planning = () => root.classList.contains('planning')
@@ -215,11 +228,11 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   allViews.textContent = 'All views'; allViews.onclick = () => tab('p-views'); $('strip').append(...strip, stripName, allViews); $('strip').hidden = !strip.length
   function markView(name: string) { shelves.views.mark(name); strip.forEach(b => { b.setAttribute('aria-pressed', String(b.title === name)) }); stripName.textContent = name || 'On your way' }
   let gliding: any; const glide = (to: number) => { if (calm) return setHour(to); clearInterval(gliding); let d = ((to - scene.hour) % 24 + 24) % 24; if (d > 12) d -= 24; const a = scene.hour, t0 = performance.now(); gliding = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1600); setHour(a + d * ease(k)); if (k === 1) clearInterval(gliding) }, 16) }
-  // Fun: jokes of the event and the themes other than the first, each written in its own letters. One at a time, and pressed again it ends.
+  // Fun: jokes of the event, the themes other than the first and other events, each written in its own letters. One at a time, and pressed again it ends.
   const jokes: { name: string; letters: Letters; about: string; press: () => void; on: boolean }[] = []
   const pickTheme = (n: string) => { prefs.wear(n); wear(n) }, endJokes = (but?: object) => { for (const j of jokes) if (j.on && j !== but) j.press() }
   function funUi() {
-    const its = [...jokes, ...themes.slice(1).map(t => ({ ...t, on: t === theme, press: () => pickTheme(t === theme ? themes[0].name : t.name) }))]; $('funbox').hidden = !its.length
+    const its = [...jokes, ...themes.slice(1).map(t => ({ ...t, on: t === theme, press: () => pickTheme(t === theme ? themes[0].name : t.name) })), ...places.map(p => ({ ...p, on: p === here, press: () => travel(p === here ? undefined : p) }))]; $('funbox').hidden = !its.length
     if ($('fun').children.length !== its.length) $('fun').replaceChildren(...its.map(({ name, letters }) => { const b = document.createElement('button'); if (letters) b.innerHTML = lettering(letters); else b.textContent = name; b.title = name; b.setAttribute('aria-label', name); return b }))
     its.forEach((one, i) => { const b = $('fun').children[i]; b.onclick = one.press; b.setAttribute('aria-pressed', String(one.on)) })
     const now = its.find(one => one.on); $('fun-is').textContent = now ? `${now.about}. Press it again to come back.` : 'For another place. The planned stage comes back when you press it again.'
@@ -228,6 +241,9 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     const its = { name, letters, about, press, on: false }; jokes.push(its); funUi()
     return (on: boolean) => { if (on === its.on) return; its.on = on; if (on) { endJokes(its); if (theme && theme !== themes[0]) pickTheme(themes[0].name) } funUi() }
   }
+  if (places.length) funUi()
+  /** Goes to another event, or back. The stage there is another one, so the page opens again. */
+  function travel(place?: Place) { if (themes.length) prefs.wear(themes[0].name); location.assign(wayTo(place)) }
   /** Dresses the lights and whoever is about. The laser keeps a colour that somebody has picked. */
   let dyed = laserDefaults().color
   /** Brings the boxes under Show and hide up to date. */
