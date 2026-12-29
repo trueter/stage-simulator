@@ -38,13 +38,13 @@ export function* addMeshes(root: T.Group, st: Stage, bake: Bake, M: (name: strin
         A.aE0.setXYZW(i, o[0], o[1], o[2], o[3]); A.aE1.setXYZW(i, o[4], o[5], o[6], o[7]); A.aSky.setXY(i, o[8], o[9]); A.aPx.setX(i, m.pixels && fx ? f + Math.min(m.pixels[j], fx.px - 1) : rim ? f + rimPixel(fx, v.set(x, y, z).applyMatrix4(rim.inv)) : f); if (A.aSp) A.aSp.setX(i, fx.px)
       }
     }
-    for (const a in A) g.setAttribute(a, A[a]); const mesh = new T.Mesh(g, material); mesh.castShadow = casts.has(mat); mesh.receiveShadow = true; mesh.userData.group = group; root.add(mesh); yield done / all
+    for (const a in A) g.setAttribute(a, A[a]); const mesh = new T.Mesh(g, material); mesh.userData.mat = mat; mesh.castShadow = casts.has(mat); mesh.receiveShadow = true; mesh.userData.group = group; root.add(mesh); yield done / all
   }
   // ground: fine near the stage, coarse out to the hills
   { const g = new T.PlaneGeometry(2, 2, N, N), p = g.attributes.position, u = g.attributes.uv, E0 = new Float32Array(p.count * 4), E1 = new Float32Array(p.count * 4), S = new Float32Array(p.count * 2), Q = new Float32Array(p.count).fill(-1), w = (t: number) => { const a = Math.abs(t); return Math.sign(t) * (a < .86 ? a / .86 * 15 : 15 + ((a - .86) / .14) ** 3 * 330) }
     for (let i = 0; i < p.count; i++) { if (++done % 256 === 0) yield done / all; const x = w(p.getX(i)), z = w(p.getY(i)) + 2, far = Math.hypot(x, z) > 24; p.setXYZ(i, x, 0, z); u.setXY(i, x / 5, z / 5); if (far) { o.fill(0); o[8] = 1 } else bake(x, 0, z, 0, 1, 0, o); E0.set(o.subarray(0, 4), i * 4); E1.set(o.subarray(4, 8), i * 4); S[i * 2] = o[8]; S[i * 2 + 1] = o[9] }
     { const ix = g.index!.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t } } g.computeVertexNormals(); g.setAttribute('aE0', new T.BufferAttribute(E0, 4)); g.setAttribute('aE1', new T.BufferAttribute(E1, 4)); g.setAttribute('aSky', new T.BufferAttribute(S, 2)); g.setAttribute('aPx', new T.BufferAttribute(Q, 1)); g.computeBoundingSphere()
-    const mesh = new T.Mesh(g, M('floor')); mesh.receiveShadow = true; mesh.userData.group = 'Floor'; root.add(mesh) }
+    const mesh = new T.Mesh(g, M('floor')); mesh.userData.mat = 'floor'; mesh.receiveShadow = true; mesh.userData.group = 'Floor'; root.add(mesh) }
   // clouds: soft puffs
   const cl = st.meshes.filter(m => m.puffs), n = cl.reduce((a, m) => a + m.puffs!.balls.length, 0); if (n) { const g = new T.IcosahedronGeometry(1, 1), c = new T.InstancedMesh(g, M('cloud'), n), E0: number[] = [], E1: number[] = [], S: number[] = [], Q: number[] = [], mm = new T.Matrix4(); let i = 0
     const p = g.attributes.position; for (let j = 0; j < p.count; j++) { v.fromBufferAttribute(p, j); const k = 1 + .09 * Math.sin(v.x * 5 + 1) * Math.sin(v.y * 6 + 2) + .06 * Math.sin(v.z * 9 + v.x * 7); p.setXYZ(j, v.x * k, v.y * k, v.z * k) }

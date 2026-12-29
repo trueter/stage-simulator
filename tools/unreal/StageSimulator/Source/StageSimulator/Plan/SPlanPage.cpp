@@ -98,14 +98,14 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 				+ SHorizontalBox::Slot().FillWidth(1)
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()[Head()]
-					+ SVerticalBox::Slot().AutoHeight()[Rule(Ink, 2)]
+					+ SVerticalBox::Slot().AutoHeight()[Round(Head())]
+					+ SVerticalBox::Slot().AutoHeight()[Round(Rule(Ink, 2))]
 					+ SVerticalBox::Slot().FillHeight(1)[Middle()]
 				]
-				+ SHorizontalBox::Slot().AutoWidth()[Rule(Ink, 2)]
+				+ SHorizontalBox::Slot().AutoWidth()[Round(Rule(Ink, 2))]
 				+ SHorizontalBox::Slot().AutoWidth()
 				[
-					SNew(SBox).WidthOverride(Of(370))
+					SNew(SBox).WidthOverride(Of(370)).Visibility(When([this] { return !bBare; }))
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0, Corner, Corner, FStageUi::Around)[Modes()]
@@ -114,10 +114,18 @@ void SPlanPage::Construct(const FArguments& Args, const TSharedRef<Stage::Plan::
 					]
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight()[Rule(Ink, 2)]
-			+ SVerticalBox::Slot().AutoHeight()[Foot()]
+			+ SVerticalBox::Slot().AutoHeight()[Round(Rule(Ink, 2))]
+			+ SVerticalBox::Slot().AutoHeight()[Round(Foot())]
 		]
 	];
+}
+
+TSharedRef<SWidget> SPlanPage::Round(const TSharedRef<SWidget>& Inside) { return SNew(SBox).Visibility(PlanPage::When([this] { return !bBare; }))[Inside]; }
+
+void SPlanPage::SetBare(bool bIt)
+{
+	bBare = Picture->bAlone = bIt;
+	if (bBare && IsTyping()) FSlateApplication::Get().SetKeyboardFocus(AsShared()); // nobody types into a field that does not show
 }
 
 TSharedRef<SWidget> SPlanPage::Rule(const FSlateBrush& Color, float Thick)
@@ -178,8 +186,7 @@ TSharedRef<SWidget> SPlanPage::Middle()
 	const auto Centre = [this] { const Look& L = Board->Seen(); return Spot{L.Wide / 2, L.High / 2}; };
 	const auto Square = [](const FText& Text, float Size) { return SNew(SBox).WidthOverride(Of(44)).HeightOverride(Of(44)).HAlign(HAlign_Center).VAlign(VAlign_Center)[Words(Text, Size, true)]; };
 	TSharedPtr<SWidget> Hint, Scale, Zoom, Panel, Correct;
-	const TSharedRef<SWidget> Out = SNew(SOverlay)
-		+ SOverlay::Slot()[SAssignNew(Picture, SPlanPicture, *Board)]
+	const TSharedRef<SWidget> Around = SNew(SOverlay).Visibility(When([this] { return !bBare; }))
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(Pad(16, 9, 0, 0))
 		[
 			SAssignNew(Hint, SVerticalBox).Visibility(EVisibility::HitTestInvisible)
@@ -217,9 +224,12 @@ TSharedRef<SWidget> SPlanPage::Middle()
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(Pad(0, 10, 10, 0))[SAssignNew(Panel, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Explanation()]]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[SAssignNew(Correct, SBox).Visibility(When([this] { return Board->Picked() != nullptr; }))[Card()]];
+	SAssignNew(Picture, SPlanPicture, *Board);
 	for (const TSharedPtr<SWidget>& Over : {Hint, Scale, Zoom, Panel, Correct}) Picture->KeepClearOf(Over.ToSharedRef());
 	Picture->BelongTo(AsShared());
-	return Out;
+	return SNew(SOverlay)
+		+ SOverlay::Slot()[Picture.ToSharedRef()]
+		+ SOverlay::Slot()[Around];
 }
 
 void SPlanPage::Ignore(bool bMouse) { Picture->bDeaf = bMouse; }
@@ -593,6 +603,11 @@ FReply SPlanPage::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 			ToMode.ExecuteIfBound(Key == EKeys::One ? Stage::Mode::Stage : Stage::Mode::Dmx);
 			return FReply::Handled();
 		}
+		if (Key == EKeys::Two) // the mode that is on already
+		{
+			SetBare(false);
+			return FReply::Handled();
+		}
 		if (Key != EKeys::Z || Event.IsShiftDown()) return FReply::Unhandled(); // Command-Q and the like
 		Board->Undo();
 		return FReply::Handled();
@@ -608,10 +623,16 @@ FReply SPlanPage::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 		if (Key == Numbers[I]) Board->Go(Sheet(I));
 	if (Key == EKeys::Zero || Key == EKeys::Home) Board->Fit();
 	if (Key == EKeys::M) Board->TurnOn(!Board->Tool().IsOn());
-	if (Key == EKeys::H) Board->bHelp = !Board->bHelp;
+	if (Key == EKeys::Z) SetBare(!bBare);
+	if (Key == EKeys::H)
+	{
+		Board->bHelp = bBare || !Board->bHelp;
+		SetBare(false);
+	}
 	if (Key == EKeys::F) ToggleFullScreen();
 	if (Key == EKeys::BackSpace || Key == EKeys::Delete) Board->Undo();
-	if (Key == EKeys::Escape && !Board->Restart())
+	if (Key == EKeys::Escape && bBare) SetBare(false);
+	else if (Key == EKeys::Escape && !Board->Restart())
 	{
 		if (Board->Picked()) Pick("");
 		else ToMode.ExecuteIfBound(Stage::Mode::Stage);

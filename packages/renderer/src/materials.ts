@@ -1,6 +1,7 @@
 // Materials: standard surfaces that also receive the LED light worked out in bake.ts.
 import * as T from 'three'
 import { SPIRAL_START } from '@stage/core'
+import type { Carpet } from '@stage/core'
 import { FLAME } from './candles.ts'
 import { BODY_GLSL } from './crowd.ts'
 import { HAZE, hazeUniforms } from './haze.ts'
@@ -124,6 +125,12 @@ export function createMaterials({ skyU, U, sea }: Uniforms, streets: { uniforms:
   }
   /** For others who move like the people, many from one shape. glsl: what BODY_GLSL has, a function person() that says where a corner is and which way it faces, and that fills aE0, aE1, aSky, aPx, vCol and vLamp. */
   const moved = (name: string, glsl: string, uniforms: Record<string, T.IUniform>) => lit({ roughness: .9, side: T.DoubleSide }, 'crowd', { name, glsl, uniforms })
-  return { lit, moved, get: (name: string) => made[name] ??= create(name) }
+  const carpets = new Map<Carpet, T.Material>()
+  /** The carpet of a theme. */
+  function carpet(its: Carpet): T.Material {
+    const known = carpets.get(its); if (known) return known
+    const from = its.pixels(), map = brushes.canvas(its.wide, its.high, (g, w, h) => brushes.pixels(g, w, h, (x, y) => { const i = (y * w + x) * 3; return [from[i], from[i + 1], from[i + 2]] })), made = lit({ map, roughness: 1 }); carpets.set(its, made); return made
+  }
+  return { lit, moved, carpet, get: (name: string) => made[name] ??= create(name) }
 }
 export type Materials = ReturnType<typeof createMaterials>

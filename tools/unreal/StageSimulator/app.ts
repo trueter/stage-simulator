@@ -18,7 +18,7 @@ import { flightData } from './flight.ts'
 import { openingData } from './opening.ts'
 import { planText } from './plan.ts'
 import type { PackedLight } from './demos.ts'
-import { growthData, plainData } from './plain.ts'
+import { carpetsData, growthData, plainData } from './plain.ts'
 import { png } from './png.ts'
 import { laserData } from './laser.ts'
 import { VIEW_KEYS } from '../../../events/afrikaburn-2027/stages/why-not/stage.ts'
@@ -114,17 +114,18 @@ export function iconFiles(): Record<string, string> {
 
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
-  const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData()
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: { ...plain.grass, lamps: plain.lamps }, growth: growthData(), sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), opening: openingData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, string, flame }
+  const stage = await appData(), plain = await plainData(), carpets = await carpetsData(), { string, flame, ...sparkle } = await sparkleData()
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: { ...plain.grass, lamps: plain.lamps }, growth: growthData(), carpets: carpets.list, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), opening: openingData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, carpets: carpets.pictures, string, flame }
 }
 
 if (import.meta.main) {
-  const { files, plain, string, flame } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky')
+  const { files, plain, carpets, string, flame } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky')
   fs.mkdirSync(folder, { recursive: true }); for (const [name, its] of Object.entries(files)) fs.writeFileSync(path.join(folder, name + '.json'), JSON.stringify(its))
   fs.mkdirSync(paints, { recursive: true }); fs.writeFileSync(path.join(paints, 'plain.json'), JSON.stringify({ ...plain.streets, grass: plain.grass.colour })) // Scripts/ground.py makes textures and materials of all this
+  fs.writeFileSync(path.join(paints, 'carpets.json'), JSON.stringify(Object.keys(carpets)))
   fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string, flame }))
   fs.writeFileSync(path.join(paints, 'tent.json'), JSON.stringify(tentCloth()))
-  for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures, Symbols: shapesPicture() })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels))
+  for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures, ...carpets, Symbols: shapesPicture() })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels))
   fs.copyFileSync(path.join(here, '../../../events/afrikaburn-2027/poster-app.jpg'), path.join(folder, 'start.jpg')) // fills the window while the engine loads
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script)
   for (const font of fs.readdirSync(path.join(here, 'Fonts'))) fs.copyFileSync(path.join(here, 'Fonts', font), path.join(folder, font)) // their license goes with them

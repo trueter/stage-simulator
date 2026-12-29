@@ -41,6 +41,8 @@ public:
 	FKey LetGo();
 	/** Set in a test, so that the real mouse does not disturb it. */
 	bool bDeaf = false;
+	/** Nothing lies over the drawing, so it has all the room. */
+	bool bAlone = false;
 
 	virtual void Tick(const FGeometry& Geometry, const double Now, const float Seconds) override;
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;

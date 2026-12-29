@@ -75,11 +75,12 @@ The mode Planning. It opens in 3D, from the place where the camera is, and every
 | Hold Option (Alt on Windows) | Takes any point |
 | Hold Shift | Keeps the line straight. In 3D it goes straight up from a spot |
 | Delete, or Command and Z | Removes the last measurement |
-| Escape | Starts again, then closes the card, then goes back to the stage |
+| Escape | Brings back what Z has hidden, starts again, then closes the card, then goes back to the stage |
 | Drag, and two fingers, pinch or mouse wheel | Moves the drawing, or turns it in 3D, and zooms |
 | 1 to 4 | Plan, Front, Side, 3D |
 | M, H | Measuring on and off, its explanation |
 | 0, + and − | Shows all, closer, further away |
+| Z | Leaves only the drawing with its numbers. Z or Escape brings the rest back. The keys go on working meanwhile |
 
 A click on a number or on a line of the list opens its card. The real size, typed there, becomes part of a text for a message: Copy corrections. Measurements and corrections stay in `Saved/Plan.txt` on this computer. The stage is not drawn meanwhile and its light stands still.
 
@@ -147,7 +148,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, as Z does. In DMX it shows or hides the incoming data |
+| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
@@ -453,10 +454,11 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 ## The themes
 
-The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, and the cats and bunnies turn into coconuts where they are. The light demos, playing live, the laser and the video on the tent are red, white and blue. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
+The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, the cats and bunnies turn into coconuts where they are, and other carpets lie under the tent. The light demos, playing live, the laser and the video on the tent are red, white and blue. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
 
 - `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app, `island.ts` the place and the dancers of Thai, and `letters.ts` its name. `looks.ts` writes them into `Content/Data/looks.json`, `flight.ts` the colour of the laser into `flight.json`, `sky.ts` the light and the horizon of the place into `sky.json`, and `plain.ts` the palms into `growth.json`. `LightLook` knows which theme is worn and hands it to `demos.ts`, which paints the lights.
 - `Shaders/Sea.ush` draws beach and sea for the app and the page. `StagePlain` puts them where the plain was, and hands the sea the lamps that it mirrors. `sea.test.ts` runs the shader and compares the beach with the page.
+- `isan.ts` beside `themes.ts` draws the carpets of Thai. `plain.ts` writes which mesh gets which into `Content/Data/carpets.json`, `Scripts/ground.py` makes textures of them, and `StageCarpets` puts those into the material that a carpet already has.
 - The two dancers are people of the crowd in rows of their own, with the same joints. `Crowd.h` moves them, and `crowd.test.ts` compares them.
 - Agents change it with `set_theme`.
 

@@ -41,8 +41,28 @@ def fresh(name):
     return path
 
 
+def picture(name, **how):
+    """Makes a texture of a picture that app.ts has painted into Saved/Sky."""
+    fresh(name)
+    task = unreal.AssetImportTask()
+    put(task, filename=os.path.join(PROJECT, 'Saved', 'Sky', name + '.png'), destination_path=HERE, destination_name=name, automated=True, replace_existing=True, save=False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = unreal.load_asset(f'{HERE}/{name}')
+    if not texture:
+        raise RuntimeError(f'Saved/Sky/{name}.png could not be imported')
+    put(texture, never_stream=True, **how)
+    unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    return texture
+
+
+def carpets():
+    """The carpets of the themes. StageCarpets.cpp loads them by name and gives them to the carpets on the stage."""
+    for name in json.load(open(os.path.join(PROJECT, 'Saved', 'Sky', 'carpets.json'))):
+        picture(name, srgb=True, compression_settings=unreal.TextureCompressionSettings.TC_DEFAULT, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE, lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD)
+
+
 def pictures():
-    """Makes textures of what app.ts has painted into Saved/Sky. StageSky.cpp loads those of the sky by name."""
+    """The pictures that sky and plain are made of. StageSky.cpp loads those of the sky by name."""
     packing, sizes = unreal.TextureCompressionSettings, unreal.TextureMipGenSettings
     out = {}
     for name, how in {
@@ -52,16 +72,7 @@ def pictures():
         'Symbols': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_NO_MIPMAPS, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
         'StreetsWide': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_SIMPLE_AVERAGE, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
     }.items():
-        fresh(name)
-        task = unreal.AssetImportTask()
-        put(task, filename=os.path.join(PROJECT, 'Saved', 'Sky', name + '.png'), destination_path=HERE, destination_name=name, automated=True, replace_existing=True, save=False)
-        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-        texture = unreal.load_asset(f'{HERE}/{name}')
-        if not texture:
-            raise RuntimeError(f'Saved/Sky/{name}.png could not be imported')
-        put(texture, srgb=False, never_stream=True, **how)  # numbers, not colours
-        unreal.EditorAssetLibrary.save_loaded_asset(texture)
-        out[name] = texture
+        out[name] = picture(name, srgb=False, **how)  # numbers, not colours
     return out
 
 

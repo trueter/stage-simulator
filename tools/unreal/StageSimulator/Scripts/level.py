@@ -15,7 +15,7 @@ from rig import PROBLEMS, bounced_light, put
 from tuning import choose
 
 sys.path.insert(0, os.path.join(PROJECT, 'Scripts'))
-from ground import REPAIRED, animals, crowd, paint_of, pictures, plain, sparkle, tent, wood, worms
+from ground import REPAIRED, animals, carpets, crowd, paint_of, pictures, plain, sparkle, tent, wood, worms
 
 SCENE = json.load(open(os.path.join(PROJECT, 'StageBuilder', 'Scene', 'scene.json')))
 REPORT = {'problems': PROBLEMS}
@@ -42,6 +42,7 @@ def main():
     levels, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     levels.new_level_from_template('/Game/Show', '/Game/StageBuilder')
     painted = pictures()
+    carpets()
     sparkle()
     crowd()
     animals()
