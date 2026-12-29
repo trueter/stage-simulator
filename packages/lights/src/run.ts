@@ -10,14 +10,16 @@ import type { Pixel } from './pixels.ts'
 export const byName = (programs: Program[], name: string) => programs.findIndex(p => p.name === name)
 
 /** Patterns as the program wants them, all on one clock. */
-export const plainLook = (t: number): PatternLook => ({ spirals: PATTERN_MODES[0], poles: PATTERN_MODES[0], t, spread: .5, sign: SIGN_AUTO, signT: t })
+export const plainLook = (t: number, paint?: PatternLook['paint']): PatternLook => ({ paint, spirals: PATTERN_MODES[0], poles: PATTERN_MODES[0], t, spread: .5, sign: SIGN_AUTO, signT: t })
 
 /** A program with the patterns that go on top of it. */
 export function painter(P: Program, look: PatternLook) {
   const auto = PATTERN_MODES[0], spirals = look.spirals === auto ? P.spirals : look.spirals, poles = P.plain ? undefined : look.poles === auto ? P.poles : look.poles // without a pattern the poles follow the program itself
+  const paint = P.plain ? undefined : look.paint
   /** The colour of one pixel at second t of the program. */
   return (p: Pixel, t: number, o: number[]) => {
     P.f(p, t, o); if (p.spiral >= 0 && !P.plain) pattern(p, look.t, o, spirals, look.spread); else if (poles && p.pole >= 0) pattern(p, look.t, o, poles, look.spread); else if (p.sign >= 0 || p.role === 'fill') signs(p, P, o, look)
+    if (paint) paint(o)
   }
 }
 

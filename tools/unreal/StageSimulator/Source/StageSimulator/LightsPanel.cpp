@@ -45,7 +45,7 @@ TSharedRef<SWidget> SLightsPanel::Demo(const FArguments& Args)
 {
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Flight", "Demo flight"))]
-		+ SVerticalBox::Slot().AutoHeight()[SNew(SFlightPanel, Args._Flight, Args._Worms).Ui(Ui)]
+		+ SVerticalBox::Slot().AutoHeight()[SNew(SFlightPanel, Args._Flight).Ui(Ui)]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Programs", "Programs"))]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return Show.IsValid() ? Show->LookNote() : FText(); }), FSlateColor(StageStyle::Wait))]
 		+ SVerticalBox::Slot().AutoHeight()[Args._Programs ? Args._Programs.ToSharedRef() : SNullWidget::NullWidget]

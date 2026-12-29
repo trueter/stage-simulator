@@ -3,6 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "DemoPlayer.h"
+#include "StageData.h"
 
 /** What a slider changes. 1 is the full brightness and the usual speed. Turn: how far one flower or pole is behind the one before. */
 enum class ELightPart : uint8 { Bright, Speed, WireSpeed, Turn, SignSpeed };
@@ -23,6 +24,20 @@ struct FLivePlan
 	TArray<FString> Zones; // the parts of the stage that light up together
 };
 
+/** What the stage can wear. The first one is the stage as it is. */
+struct FStageTheme
+{
+	FText Name, About;
+	TArray<FText> Moods; // what each set of colours of playing live is in it
+	int32 Laser = 0;     // the colour that its laser has until somebody picks another
+	FString Picture;     // the word on its button, an icon that is 24 high, or nothing
+	float Wide = 0;      // of that picture
+	TArray<FVector> Isles;   // it stands on an island in the sea: x, z and radius of each, in metres as on the page. Empty: at the festival
+	TArray<FVector> Dancers; // x, height and z of their podiums
+	bool bHasHigh = false;
+	FStageView High; // in place of the views from far above the city
+};
+
 class FLightLook
 {
 public:
@@ -34,7 +49,7 @@ public:
 
 	/** Empty if it worked, otherwise what went wrong. */
 	FString Begin();
-	bool IsThere() const { return !WirePatterns.IsEmpty(); }
+	bool IsThere() const { return !AllThemes.IsEmpty(); }
 
 	/** The demo flight runs the lights, as the page does: every program with its own patterns and at the usual speed. Only the brightness counts. */
 	void Lead(bool bIt) { bLed = bIt; }
@@ -73,6 +88,17 @@ public:
 	int32 FewestFlashes() const { return FewestAllowed; }
 	int32 HighestFlashes() const { return MostAllowed; }
 
+	/** Never empty once it has begun. */
+	const TArray<FStageTheme>& Themes() const { return AllThemes; }
+	/** What it wears now, or nothing. */
+	const FStageTheme* Worn() const { return AllThemes.IsValidIndex(WornNumber) ? &AllThemes[WornNumber] : nullptr; }
+	/** The joke beside them. Only its name, what it is about and its picture. */
+	const FStageTheme& Dune() const { return Joke; }
+	/** What the lights, the laser and the animals wear. */
+	int32 Theme() const { return WornNumber; }
+	/** Also the next time the app opens. */
+	void Wear(int32 Number);
+
 	/** How fast everything moves that goes with the lights: also the laser, the mirror balls, the video on the tent and the dancers. Programs are made for 120 beats a minute. */
 	double Pace() const { return Beats > 0 ? Beats / 120 : bLed ? 1 : Get(ELightPart::Speed); }
 	/** Tells the light demos what counts now. */
@@ -88,6 +114,9 @@ private:
 	uint32 Picking = 0;
 	bool bLed = false;
 	FLivePlan Plan;
+	TArray<FStageTheme> AllThemes;
+	FStageTheme Joke;
+	int32 WornNumber = 0;
 	double Beats = 0, Opens = -1;
 	int32 FewestAllowed = 1, MostAllowed = 3, MostFlashes = 3;
 };

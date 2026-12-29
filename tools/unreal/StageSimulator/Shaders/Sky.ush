@@ -37,8 +37,10 @@ StructuredBuffer<uint> SkyStarCells;  // from sky.ts: which stars are near which
 int SkyStarCellCount;                 // along one side
 StructuredBuffer<float4> SkyRanges;   // for every range of mountains, far to near: from which compass direction, points per degree, how many, the first point; haze, distance
 StructuredBuffer<float> SkyOutline;   // how high they stand, in degrees
+int SkyRangeFirst;                    // a theme has ranges of its own
 int SkyRangeCount;
 float SkyHighest;                     // of them all
+float SkyGreen;                       // how green the mountains are, 0 to 1
 
 /** How blurred the noise has to be so that a pixel does not skip over its grain. Wide: how far across the noise a pixel reaches. */
 float SkyBlur(float Wide) { return log2(max(Wide * 512, .0001f)); }
@@ -93,7 +95,7 @@ FSkyRock SkyFindRock(float3 V)
 	const float Flat = max(length(V.xz), .0001f), Rise = V.y / Flat;
 	if (Rise > tan(SkyHighest * .01745329f)) return Rock;
 	const float Compass = atan2(dot(V.xz, SkyEast), dot(V.xz, SkyNorth)) * 57.2957795f;
-	for (int K = SkyRangeCount - 1; K >= 0; K--) // the nearest one hides the others
+	for (int K = SkyRangeFirst + SkyRangeCount - 1; K >= SkyRangeFirst; K--) // the nearest one hides the others
 	{
 		const float4 Range = SkyRanges[K * 2], More = SkyRanges[K * 2 + 1];
 		const float Turn = Compass - Range.x, Along = Turn - floor(Turn / 360) * 360, At = Along * Range.y;
@@ -120,6 +122,8 @@ float3 SkyRockColour(float3 V, FSkyRock Rock)
 	float3 Stone = lerp(float3(.17f, .125f, .085f), float3(.115f, .088f, .072f), Cliff) * (.72f + .6f * G2);
 	Stone *= 1 - .28f * Cliff * Strata;
 	Stone = lerp(Stone, float3(.34f, .24f, .13f), (1 - SkyStep(.12f, .34f, H)) * .5f);
+	const float3 Wooded = lerp(float3(.05f, .17f, .035f), float3(.34f, .32f, .27f), SkyStep(.53f, .66f, G2 * .6f + G * .4f) * (1 - SkyStep(.7f, .95f, H))); // rocks in a warm sea: bare walls, and woods on top
+	Stone = lerp(Stone, Wooded * (.6f + .8f * G2), SkyGreen);
 	const float Side = (SkyNoise(float2(A * .085f + .012f, H * .1f + Rock.Haze), Blur) - G) * 4.5f + (SkyNoise(float2(A * .31f + .014f, H * .22f + .4f), Blur2) - G2) * 3;
 	const float3 Right = normalize(cross(V, float3(0, 1, 0))), N = normalize(float3(-V.x, lerp(.75f, .2f, Cliff), -V.z) + Right * Side);
 	float3 C = Stone * (SkySun * (SkySunStrength * max(dot(N, SkySunDir), 0.f) * SkyStep(0, .07f, SkySunDir.y) * .62f) + lerp(SkyZenith, SkyFar, .5f) * (1.1f - .3f * Cliff) + float3(.006f, .008f, .016f) * SkyNight);
@@ -127,6 +131,7 @@ float3 SkyRockColour(float3 V, FSkyRock Rock)
 	const float3 Air = SkyAir(float3(V.x, .02f, V.z));
 	const float Low = SkyLow(), Before = 1 - H, Thick = clamp(Rock.Haze * .8f + .16f * Before * Before * (1 - SkyNight) - .1f * (1 - Rock.Haze) * Low, 0.f, .93f);
 	C = lerp(C, Air * (lerp(.6f, .8f, Rock.Haze) * (1 - .35f * Low * (1 - Rock.Haze))), Thick * lerp(1.f, .8f, SkyNight));
+	C = lerp(C, Air, SkyGreen * .95f * (1 - SkyStep(0, .016f, V.y / max(length(V.xz), .0001f)))); // the lowest degree above the horizon stands in the mist over the sea, from however high one looks
 	return C + SkySun * (SkyGlow() * Low * (SkyPower(dot(V, SkySunDir), 30) * .05f + SkyRays(V) * .2f * (.3f + .7f * SkyClear)));
 }
 

@@ -1,11 +1,12 @@
-// Cats that fly with a rainbow behind them, and bunnies that hop, between the people. The Unreal app has the same ones: how they look is in animal-shapes.ts, how they move in animal-moves.ts, and animal-shader.ts is made from its shader.
+// Cats that fly with a rainbow behind them, and bunnies that hop, between the people, or happy coconuts with the Thai theme. The Unreal app has the same ones: how they look is in animal-shapes.ts, how they move in animal-moves.ts, and animal-shader.ts is made from its shader.
 import * as T from 'three'
 import { busy } from '@stage/renderer/crowd'
 import type { MakeExtra } from '@stage/viewer'
 import { herd as makeHerd, CELLS, LIT, MOST } from './animal-moves.ts'
-import type { Herd } from './animal-moves.ts'
-import { ANIMALS, covered, joined } from './animal-shapes.ts'
+import type { Beach, Herd } from './animal-moves.ts'
+import { ANIMALS, covered, joined, wornBy } from './animal-shapes.ts'
 import { ANIMALS_GLSL } from './animal-shader.ts'
+import { themes } from '../stages/why-not/themes.ts'
 
 const BODY = `attribute vec4 part;attribute float me;uniform sampler2D herdT;varying vec3 vCol,vLamp;vec4 aE0,aE1;vec2 aSky;float aPx=-1.;
 ${ANIMALS_GLSL.replaceAll('saturate(', 'clamp01(').replace(/^/, 'float clamp01(float v){return clamp(v,0.,1.);}\n')}
@@ -27,10 +28,10 @@ export const animals: MakeExtra = scene => {
   return ({ scene: s, $, calm }) => {
     const skin = s.moved('animals', BODY, U); for (const g of shapes) { const o = new T.Mesh(g, skin); o.frustumCulled = false; o.receiveShadow = true; group.add(o) }
     const label = document.createElement('label'); label.className = 'sl'; label.innerHTML = 'Animals <input type="range" id="animals" min="0" max="1" step=".05" value="1" data-unit="%"><output for="animals"></output>'; $('l-folk').after(label)
-    const input = label.querySelector('input')!; let herd: Herd | undefined, fewer = 1, beat = 0
+    const input = label.querySelector('input')!; let herd: Herd | undefined, fewer = 1, beat = 0, worn = 0, isle: Beach | null = null
     return {
       animals: { group, get herd() { return herd } },
-      built(stage) { const people = s.people; if (!people) return; const { spots, focus } = people.map(); herd = makeHerd(spots, focus, people, covered(stage.meshes)); table.image.data = herd.table },
+      built(stage) { const people = s.people; if (!people) return; const { spots, focus } = people.map(); herd = makeHerd(spots, focus, people, covered(stage.meshes)); herd.wear(worn); herd.settle(isle); table.image.data = herd.table },
       update(dt) {
         const wanted = +input.value * fewer, { people, cam } = s; group.visible = !!herd && !!people && wanted > 0 && !s.high; if (!herd || !people || !group.visible) return
         const crowd: [number, number][] = s.hidden.has('Crowd') || +$('folk').value === 0 ? [] : people.folk.filter(p => p?.on).map(p => [p.x, p.z]); beat = calm ? beat : s.beat
@@ -39,6 +40,7 @@ export const animals: MakeExtra = scene => {
         if (herd.takeChanged()) for (const [k, g] of [...shapes, feet].entries()) { const me = g.attributes.me; let n = 0; for (let i = 0; i < MOST; i++) if (herd.all[i].on && (g === feet || herd.kind(i) === k)) me.array[n++] = i; g.instanceCount = n; me.needsUpdate = true }
         U.glow.value = 1.7 * s.night; table.needsUpdate = true
       },
+      theme(name) { worn = wornBy(name); isle = themes.find(t => t.name === name)?.place?.isles[0] ?? null; herd?.wear(worn); herd?.settle(isle) },
       quality(q) { fewer = q.crowd },
     }
   }

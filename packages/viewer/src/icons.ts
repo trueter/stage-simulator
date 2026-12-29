@@ -36,4 +36,6 @@ export const ICONS = {
 } as const
 export type Icon = keyof typeof ICONS
 /** The picture alone. What it stands beside or on has the words for it. */
+/** A word drawn as a shape, 24 high. */
+export const lettering = ({ wide, svg }: { wide: number; svg: string }) => `<svg class="i letters" style="--wide:${wide}" viewBox="0 0 ${wide} 24" aria-hidden="true">${svg}</svg>`
 export const icon = (name: Icon) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`

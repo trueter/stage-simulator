@@ -5,6 +5,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "LaserPass.h"
+#include "LightLook.h"
 #include "Misc/Base64.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -75,7 +76,8 @@ FString AStageLaser::Begin(AStageShow* InShow, AStageSky* InSky)
 	}
 	bOwnRotation = false;
 	Its.bOn = Opens->GetBoolField(TEXT("on"));
-	SetColour(Opens->GetIntegerField(TEXT("color")));
+	Usually = Opens->GetIntegerField(TEXT("color"));
+	SetColour(Usually);
 	Pass = FSceneViewExtensions::NewExtension<FLaserPass>(GetWorld());
 	return FString();
 }
@@ -126,6 +128,11 @@ void AStageLaser::SetPattern(int32 Number)
 void AStageLaser::SetColour(int32 Number)
 {
 	Take();
+	Dye(Number);
+}
+
+void AStageLaser::Dye(int32 Number)
+{
 	if (!Known.IsValidIndex(Number)) return;
 	Picked = Number;
 	const FColour& Wanted = Known[Number];
@@ -154,6 +161,12 @@ void AStageLaser::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Pass || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
+	if (Show.IsValid() && Show->Look().IsThere())
+	{
+		const int32 Next = Show->Look().Themes()[Show->Look().Theme()].Laser;
+		if (Next != Usually && Picked == Usually) Dye(Next); // somebody who has picked a colour keeps it
+		Usually = Next;
+	}
 	const double Step = Seconds * (Show.IsValid() ? Show->Look().Pace() : 1);
 	Passed += Step;
 	FLaserNow Now;

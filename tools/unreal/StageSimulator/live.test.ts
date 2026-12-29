@@ -15,8 +15,8 @@ const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(b
 const press = (what: Press, value = 1, ago = 0) => ({ pressed: PRESSES.indexOf(what) + 1, value, ago })
 
 test('playing live in the app shows what it shows on the page, also in the old engine of Windows', async () => {
-  for (const windows of [false, true]) {
-    const draw = await demoPlayer(size, windows, windows ? OLD : ''), page = createLivePlay(show.live!, show.programs), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24); let t = 10
+  for (const [windows, theme] of [[false, 0], [true, 1]] as const) {
+    const drawn = await demoPlayer(size, windows, windows ? OLD : ''), draw: typeof drawn = (choice, t, more = {}, sound) => drawn(choice, t, { theme, ...more }, sound), page = createLivePlay(show.live!, show.programs); page.wear(show.themes![theme]); const buf = new Uint8Array(px.length * 4), spill = new Float32Array(24); let t = 10
     draw(1, t); page.begin(show.programs[0].name); const presses: [Press, number, number][] = [['level', 1, 0], ['bpm', 128, 0], ['look', 1, 0], ['mood', 2, 0], ['level', 2, 0], ['accent', 1, 0], ['build', 1, 0], ['drop', 1, 0], ['tap', 1, .01], ['tap', 1, .01], ['tap', 1, .01], ['moment', 0, 0], ['safe', 1, 0], ['safe', 0, 0]]
     presses.forEach(([what, value, ago], i) => {
       t += .025; const first = draw(1, t, { live: 1, ...press(what, value, ago) }); page.press(what, value, t - ago); page.step(t); page.draw(px, 1, buf, spill); assert.equal(first.live.on, 1)

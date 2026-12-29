@@ -15,13 +15,13 @@
 namespace Stage
 {
 /** So many can be there at once, and so many cells of four numbers describe one of them: 0 to 3 joints, 4 colour and pattern of their LEDs, 5 the second colour and its pace, 6 top, 7 trousers, 8 skin, 9 hair, 10 second cloth, 11 what they wear (a bit for each CrowdWear, only here and not on the page) and what is bare, 12 build, 13 place, turn and size. */
-static constexpr int CrowdPeople = 110, CrowdCells = 14;
+static constexpr int CrowdPeople = 110, CrowdDancers = 2, CrowdRows = CrowdPeople + CrowdDancers, CrowdCells = 14; // the dancers of a theme come after the people
 static constexpr double CrowdBeats = 2.03, CrowdLongestStep = .1; // a second, and seconds: after a hitch nobody leaps
 
 /** Things that somebody can wear, each a mesh of its own. */
 enum class CrowdWear
 {
-	Brim, Beanie, Hair, Afro, Mohawk, Ears, Skirt, Coat, Scarf, Beard, Shades, Pack, Neck, Belt, Wrists, Ankles, Band, Hems, Halo, Specs, Staff, Spine, Tutu, Bun
+	Brim, Beanie, Hair, Afro, Mohawk, Ears, Skirt, Coat, Scarf, Beard, Shades, Pack, Neck, Belt, Wrists, Ankles, Band, Hems, Halo, Specs, Staff, Spine, Tutu, Bun, Bikini // as a number of 32 bits in the table, those from here on fit only without the Brim
 };
 
 enum class CrowdKind { Floor, Far, Chat };
@@ -37,6 +37,12 @@ struct CrowdSpot
 
 using CrowdColour = std::array<double, 3>;
 
+/** What a dancer of a theme looks like. */
+struct CrowdStar
+{
+	CrowdColour Skin, Hair, Cloth, Glow;
+};
+
 /** What the page has worked out for this stage. */
 struct CrowdPlan
 {
@@ -47,6 +53,9 @@ struct CrowdPlan
 	int64_t Seed = 1;
 	std::vector<std::pair<double, double>> Busy; // hours, and how many of them are out then
 	std::vector<CrowdColour> Skins, Hairs, Tops, Trousers, Coats, Leds;
+	std::vector<CrowdStar> Stars; // one for each dancer
+	uint32_t StarsWear = 0;       // a bit for each CrowdWear
+	std::vector<int> Show;        // their dances, one after the other, by the numbers of CrowdMoves
 };
 
 // ---- Ways of moving ----
@@ -296,10 +305,16 @@ private:
 };
 
 // ---- The people ----
+/** An island: its middle and its size in metres. */
+struct CrowdBeach
+{
+	double X = 0, Z = 0, Radius = 0;
+};
+
 class Crowd
 {
 public:
-	explicit Crowd(CrowdPlan InPlan) : Plan(std::move(InPlan)), Map(Plan.Solid), Seed(Plan.Seed), Folk(size_t(CrowdPeople)), Table(size_t(CrowdPeople * CrowdCells * 4)) {}
+	explicit Crowd(CrowdPlan InPlan) : Plan(std::move(InPlan)), Map(Plan.Solid), Seed(Plan.Seed), Folk(size_t(CrowdPeople)), Table(size_t(CrowdRows * CrowdCells * 4)) {}
 
 	/** Dt: seconds, 0 while time stands still. Beat: how many beats they have danced. Amount: from 0 to 1. EyeX, EyeY and EyeZ: the camera, which they make way for. */
 	void Update(double Dt, double Beat, double Hour, double Amount, double EyeX, double EyeY, double EyeZ)
@@ -317,6 +332,45 @@ public:
 			if (Folk[size_t(I)].bOn) Move(I, Dt, Beat, EyeX, EyeY, EyeZ);
 			else std::fill_n(CellsOf(I) + 13 * 4, 4, 0.f);
 		}
+		for (size_t I = 0; I < Podiums.size(); I++) Perform(int(I), Beat);
+	}
+
+	/** Where the people come from and go to: the beach of an island, or nothing for the edge of the plain. Dancers: x, the height and z of their podiums. Nobody is left standing in the sea. */
+	void SettleOn(const CrowdBeach* InBeach, const std::vector<std::array<double, 3>>& InPodiums)
+	{
+		bBeach = InBeach != nullptr;
+		if (InBeach) Beach = *InBeach;
+		Podiums = InPodiums;
+		Podiums.resize(std::min({Podiums.size(), size_t(CrowdDancers), Plan.Show.empty() ? size_t(0) : Plan.Stars.size()}));
+		bChanged = true;
+		std::fill(Table.begin() + CrowdPeople * CrowdCells * 4, Table.end(), 0.f);
+		for (size_t I = 0; I < Podiums.size(); I++)
+		{
+			const CrowdStar& Star = Plan.Stars[I];
+			float* Cell = CellsOf(CrowdPeople + int(I));
+			const auto Put = [Cell](int Which, const CrowdColour& C, double Last) { for (int N = 0; N < 4; N++) Cell[Which * 4 + N] = float(N < 3 ? C[size_t(N)] : Last); };
+			Put(4, Star.Glow, 0);
+			Put(5, Star.Glow, 1);
+			for (const int Which : {6, 7, 8}) Put(Which, Star.Skin, 0);
+			Put(9, Star.Hair, 0);
+			Put(10, Star.Cloth, 0);
+			Put(11, {double(Plan.StarsWear), 0, 1}, 1);
+			Put(12, {.88, 1.02, .84}, .92);
+		}
+		for (Person& P : Folk)
+		{
+			if (!P.bOn) continue;
+			const CrowdPoint Here = Ashore({P.X, P.Z});
+			P.X = Here.X;
+			P.Z = Here.Z;
+			if (P.bLeaves)
+			{
+				const CrowdPoint To = Ashore({P.GoesX, P.GoesZ});
+				P.GoesX = To.X;
+				P.GoesZ = To.Z;
+			}
+			P.Path.clear();
+		}
 	}
 
 	/** Four numbers a cell, then the next cell, then the next person. */
@@ -325,7 +379,9 @@ public:
 	int Number() const { return Out; }
 	/** Whether somebody has come or gone since the last call, so that it has to be asked again who wears what. */
 	bool TakeChanged() { return std::exchange(bChanged, false); }
-	bool IsOn(int I) const { return Folk[size_t(I)].bOn; }
+	bool IsOn(int I) const { return I < CrowdPeople ? Folk[size_t(I)].bOn : size_t(I - CrowdPeople) < Podiums.size(); }
+	/** How many dance on a podium. */
+	int Dancers() const { return int(Podiums.size()); }
 	/** Where somebody is. */
 	CrowdPoint Place(int I) const { return {Folk[size_t(I)].X, Folk[size_t(I)].Z}; }
 	/** Where nobody can walk. */
@@ -338,7 +394,7 @@ public:
 		const auto &A = Plan.Busy[I - 1], &B = Plan.Busy[I];
 		return A.second + (B.second - A.second) * (Hour - A.first) / (B.first - A.first);
 	}
-	bool Wears(int I, int What) const { return Folk[size_t(I)].Wearing >> What & 1; }
+	bool Wears(int I, int What) const { return (I < CrowdPeople ? Folk[size_t(I)].Wearing : Plan.StarsWear) >> What & 1; }
 
 private:
 	struct Person
@@ -436,12 +492,46 @@ private:
 		Folk[size_t(I)] = std::move(P);
 	}
 
-	/** A place at the edge of the plain, where they come from. */
+	/** On an island: not further out than its beach. */
+	CrowdPoint Ashore(CrowdPoint P) const
+	{
+		if (!bBeach) return P;
+		const double DX = P.X - Beach.X, DZ = P.Z - Beach.Z, K = std::min(1., (Beach.Radius * .9 - 1) / std::max(std::hypot(DX, DZ), 1e-6));
+		return {Beach.X + DX * K, Beach.Z + DZ * K};
+	}
+
+	/** One of the dancers of a theme, on a podium. All do the same at the same time, every second one as in a mirror. */
+	void Perform(int I, double Beat)
+	{
+		const std::array<double, 3>& At = Podiums[size_t(I)];
+		const int Many = int(Plan.Show.size()), N = int(std::floor(Beat / 16));
+		const double K = std::min(1., (Beat - N * 16) / 2), F = K * K * (3 - 2 * K);
+		const auto Dance = [&](int Which) { return Plan.Show[size_t((Which % Many + Many) % Many)]; };
+		CrowdJoints A{}, B{};
+		CrowdMoves::Do(Dance(N), A, Beat, .3, .7, .9);
+		CrowdMoves::Do(Dance(N - 1), B, Beat, .3, .7, .9);
+		for (size_t J = 0; J < A.size(); J++) CrowdMoves::Set(A, J, double(B[J]) + (double(A[J]) - double(B[J])) * F);
+		if (I % 2)
+		{
+			for (const auto& [Left, Right] : {std::pair<size_t, size_t>{4, 8}, {5, 9}, {6, 10}, {12, 14}, {13, 15}}) std::swap(A[Left], A[Right]);
+			for (const size_t J : {0, 3, 11}) A[J] = -A[J];
+		}
+		const auto Leg = [](float Hip, float Knee) { return .42 * std::cos(double(Hip)) + .48 * std::cos(double(Hip) - double(Knee)); };
+		float* Cell = CellsOf(CrowdPeople + I);
+		std::copy(A.begin(), A.end(), Cell);
+		Cell[2] = float(double(A[2]) + std::max(Leg(A[12], A[13]), Leg(A[14], A[15])) - .9 + At[1] - .015);
+		Cell[13 * 4] = float(At[0]);
+		Cell[13 * 4 + 1] = float(At[2]);
+		Cell[13 * 4 + 2] = float((I % 2 ? -1 : 1) * .3 * std::sin(Beat * CrowdMoves::Pi / 16) + CrowdMoves::Pi);
+		Cell[13 * 4 + 3] = 1;
+	}
+
+	/** A place at the edge of the plain, where they come from, or on the beach. */
 	CrowdPoint Gate()
 	{
 		constexpr double Ways[] = {.15, .5, .9, 1.35, 1.8, 2.25, 2.65, 3.0, -2.2, -.9};
 		const double A = Ways[OneOf(std::size(Ways))] + (Chance() - .5) * .25, D = 48 + 8 * Chance();
-		return {std::cos(A) * D, CrowdMap::MiddleZ + std::sin(A) * D};
+		return Ashore({std::cos(A) * D, CrowdMap::MiddleZ + std::sin(A) * D});
 	}
 
 	/** A free spot of these kinds, or -1. Near: the closest one to that spot. */
@@ -780,6 +870,9 @@ private:
 	int64_t Seed;
 	std::vector<Person> Folk;
 	std::vector<float> Table;
+	CrowdBeach Beach;
+	bool bBeach = false;
+	std::vector<std::array<double, 3>> Podiums;
 	double Wait = 0;
 	int Plans = 0, Out = 0; // Plans: ways looked for in this frame
 	bool bBegan = false, bChanged = true;

@@ -26,6 +26,8 @@ public:
 	FString Begin(AStageShow* InShow, AStageSky* InSky, AStageTent* InTent);
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	/** The light of one zone, in the page's light. */
+	const FLinearColor& Zone(int32 Number) const { return Lit[Number]; }
 	/** The light of the first zones together, as it reaches the stage, in the page's light. */
 	FLinearColor LightOf(int32 First) const;
 

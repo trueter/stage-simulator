@@ -14,12 +14,14 @@ export async function thePeople() {
 }
 
 export async function crowdData() {
-  const { solid, spots, focus, most, seed } = (await thePeople()).map(), packed = (v: ArrayLike<number>) => Buffer.from(new Float32Array(v).buffer).toString('base64')
+  const { solid, spots, focus, most, seed, stars, starsWear, show } = (await thePeople()).map(), packed = (v: ArrayLike<number>) => Buffer.from(new Float32Array(v).buffer).toString('base64')
   const bits = new Uint8Array(Math.ceil(solid.length / 8)); solid.forEach((v, i) => { if (v) bits[i >> 3] |= 1 << (i & 7) })
   return {
     solid: Buffer.from(bits).toString('base64'), focus, most, seed, busy: BUSY.flat(),
     spots: spots.flatMap(s => [s.x, s.z, KINDS.indexOf(s.kind), s.cx ?? 0, s.cz ?? 0]),
     skins: SKINS.flat(), hairs: HAIRS.flat(), tops: TOPS.flat(), trousers: PANTS.flat(), coats: COATS.flat(), leds: LEDS.flat(),
+    /** The dancers of a theme: skin, hair, cloth and LEDs of each, the numbers of what they wear, and their dances in the order of CrowdMoves. */
+    stars, starsWear, show,
     /** The body, then one for every number of CrowdWear. part: the bone, what it is made of, what is worn, and how far along it a pattern is. */
     shapes: (bodyShapes() as [number, BufferGeometry][]).map(([, g]) => ({ at: packed(g.attributes.position.array), facing: packed(g.attributes.normal.array), part: packed(g.attributes.part.array), corners: Array.from(g.index!.array) })),
   }

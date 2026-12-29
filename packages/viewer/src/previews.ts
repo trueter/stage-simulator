@@ -1,7 +1,7 @@
 // The small pictures on the cards, made one at a time between two frames, so that the stage keeps moving. A camera's picture is the stage as it is lit now; a program's picture is only its LEDs, seen from the front, which takes no 3D at all.
 import { PerspectiveCamera, Vector3 } from 'three'
-import type { Program, View } from '@stage/core'
-import { run } from '@stage/lights'
+import type { Program, Theme, View } from '@stage/core'
+import { plainLook, run } from '@stage/lights'
 import type { Pixel } from '@stage/lights'
 import type { StageScene } from '@stage/renderer'
 import type { Card } from './shelf.ts'
@@ -9,7 +9,8 @@ import type { Card } from './shelf.ts'
 const MOMENT = 21 // seconds into the show at which a program has its picture taken
 const EVERY = 4 // frames between two pictures
 
-export function previews(scene: StageScene) {
+/** theme: what the stage wears now. */
+export function previews(scene: StageScene, theme: () => Theme | undefined) {
   const queue = new Map<HTMLCanvasElement, () => unknown>(); let frame = 0, idle = 0, dots: { x: number; y: number; z: number; size: number }[] | undefined, order: number[] = []
   /** Where each LED lies on the picture: seen from the audience, and as large as fits. */
   function places(pixels: Pixel[], w: number, h: number) {
@@ -20,7 +21,7 @@ export function previews(scene: StageScene) {
   }
   function drawProgram(canvas: HTMLCanvasElement, program: Program) {
     const { width: w, height: h } = canvas, g = canvas.getContext('2d')!, { pixels } = scene, buf = new Uint8Array(pixels.length * 4); if (!dots) { dots = places(pixels, w, h); order = dots.map((_, i) => i).sort((a, b) => dots![a].z - dots![b].z) }
-    run(pixels, program, program, 1, MOMENT, 1, buf, new Float32Array(24)); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#12060d'; g.fillRect(0, 0, w, h)
+    run(pixels, program, program, 1, MOMENT, 1, buf, new Float32Array(24), plainLook(MOMENT, theme()?.paint)); g.globalCompositeOperation = 'source-over'; g.fillStyle = '#12060d'; g.fillRect(0, 0, w, h)
     const paint = (size: number, alpha: number) => { for (const i of order) { const r = buf[i * 4], green = buf[i * 4 + 1], b = buf[i * 4 + 2]; if (r + green + b < 9) continue; const d = dots![i], s = d.size * size; g.fillStyle = `rgba(${r},${green},${b},${alpha})`; g.fillRect(d.x - s / 2, d.y - s / 2, s, s) } }
     g.globalCompositeOperation = 'lighter'; paint(5, .035); g.globalCompositeOperation = 'source-over'; paint(1, .9) // a glow round everything, then the LEDs, the nearest last
   }

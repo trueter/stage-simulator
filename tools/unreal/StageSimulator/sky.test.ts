@@ -29,8 +29,12 @@ test('every star is listed wherever it can be seen', () => {
 test('the sky of the app looks like the one of the stage page', { skip: !clang && 'needs clang++', timeout: 60_000 }, async t => {
   const page = readPng(fs.readFileSync(FILE)); assert.equal(page.note, shaders(), 'The sky of the stage page has changed. Change Shaders/Sky.ush too, and then run Tests/sky-pictures.ts')
   const { write, run } = program(t, 'sky'), sky = await skyData(), { Noise, Galaxy } = skyPictures()
-  for (const k of ['hours', 'stars', 'starCells', 'ranges', 'outline'] as const) write(k, Buffer.from(sky[k], 'base64')); write('noise', Noise.pixels); write('galaxy', Galaxy.pixels); write('more', Buffer.from(new Float32Array([...sky.galaxy, ...sky.compass, sky.highest, sky.cells]).buffer))
-  t.diagnostic(compare(PICTURES, numbers(run(PICTURES.flatMap(p => [p.hour, p.clouds, p.eye, ...p.ahead, p.fov, WIDE * FINER, HIGH * FINER]))), FINER, page, .05))
+  for (const k of ['stars', 'starCells'] as const) write(k, Buffer.from(sky[k], 'base64')); write('noise', Noise.pixels); write('galaxy', Galaxy.pixels)
+  const under = (theme?: string) => { // the festival or a theme
+    const its = theme ? sky.places.find(p => p.theme === theme)! : sky; for (const k of ['hours', 'ranges', 'outline'] as const) write(k, Buffer.from(its[k], 'base64')); write('more', Buffer.from(new Float32Array([...sky.galaxy, ...sky.compass, its.highest, sky.cells, its.green]).buffer))
+    return run(PICTURES.flatMap(p => p.theme === theme ? [p.hour, p.clouds, p.eye, ...p.ahead, p.fov, WIDE * FINER, HIGH * FINER] : []))
+  }
+  t.diagnostic(compare(PICTURES, numbers(Buffer.concat([...new Set(PICTURES.map(p => p.theme))].map(under))), FINER, page, .05))
 })
 
 test('the plain of the app and its streets look like those of the stage page', { skip: !clang && 'needs clang++', timeout: 60_000 }, async t => {
