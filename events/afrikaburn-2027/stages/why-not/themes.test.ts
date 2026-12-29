@@ -75,6 +75,7 @@ function thaiStage() {
 test('what the theme does without is on the stage, and what comes instead is in nobody\'s way', () => {
   const { isles, crafts } = thai.place!, { chairs, baskets, posts, fair, shop } = crafts!, { stage, path, people, views } = thaiStage(), beside = (x: number, z: number, turned: number, u: number, v: number, r: number) => [x + Math.cos(turned) * u + Math.sin(turned) * v, z - Math.sin(turned) * u + Math.cos(turned) * v, r]
   const groups = new Set([...stage.meshes.map(m => m.group), ...stage.fixtures.map(f => f.group)]); for (const g of thai.without!) assert.ok(groups.has(g), `there is no ${g}`); assert.equal(stage.blocks.filter(b => thai.without!.includes(b.group ?? '')).length, 2)
+  assert.ok(!stage.fixtures.some(f => /_uplight_/.test(f.id) && !thai.without!.includes(f.group)), 'a lamp of a container stands on its own')
   const things = [
     ...chairs!.map(([x, , z]) => [x, z, .4]), ...posts!.map(([x, , z]) => [x, z, .07]), ...baskets!.flatMap(({ at: [x, z], turned, size: [w, d] }) => [-1, 1].flatMap(i => [-1, 1].map(k => beside(x, z, turned, i * w / 2, k * d / 2, .1)))),
     ...fair!.flatMap(({ kind, at: [x, , z], size, turned }) => [-1, -.5, 0, .5, 1].map(u => beside(x, z, turned, u * size * (kind === 'wheel' || kind === 'flower' ? .55 : 1), 0, .6))), ...[-1.5, 0, 1.5].map(u => beside(shop![0], shop![1], shop![2], u, 0, 1.9)),

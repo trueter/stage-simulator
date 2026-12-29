@@ -44,7 +44,7 @@ const ZONES: Zone[] = [ // light that spills on the stage
   { id: 'star', ambient: 1, mirror: 1, haze: 'split' }, { id: 'front', ambient: .5, mirror: 1, haze: true }, { id: 'centre', mirror: 1, dust: true, haze: true },
   { id: 'left', fine: true, haze: true }, { id: 'right', fine: true, haze: true }, { id: 'trees', ambient: 1 }, { id: 'clouds', ambient: 1, mirror: .5, haze: true }, { id: 'uplights' }]
 const ZONE: Record<string, string> = { // the zone of every group of lights
-  'Star garland': 'star', 'Front stage': 'front', Umbrellas: 'front', 'Main pyramid': 'centre', 'Why Not sign': 'centre', Laser: 'centre', 'Container left': 'left', 'Container right': 'right', Trees: 'trees', Flowers: 'trees', Clouds: 'clouds', Stars: 'clouds', Uplights: 'uplights' }
+  'Star garland': 'star', 'Front stage': 'front', Umbrellas: 'front', 'Main pyramid': 'centre', 'Why Not sign': 'centre', Laser: 'centre', 'Container left': 'left', 'Container right': 'right', Trees: 'trees', Flowers: 'trees', Clouds: 'clouds', Stars: 'clouds', Uplights: 'uplights', 'Container lights': 'uplights' }
 const LAMP = { tube: { stub: true, radius: .045 } } // small round lamps, drawn on the page
 
 /** The strip on each leg of the main pyramid, in metres: 4 of 5 m in the notes. */
@@ -376,7 +376,7 @@ function build(kit: Kit, s: Sizes): Built {
     tri('triangle_2', 'Small triangle down, front', 3, .63, .42, 1.17, .69, 0xff6a5a)
     tri('triangle_3', 'Small triangle up, rear', 3, 5, .42, 1.48, 1.94, 0xe03cff)
     tri('triangle_4', 'Small triangle down, rear', 3, 5, .42, 1.14, .66, 0xff6a5a)
-    for (let i = 0; i < 6; i++) { const t = .55 + i; point(`${side}_uplight_${i + 1}`, `Wall uplight ${i + 1}, ${side}`, 'Uplights', 'uplight', P(t, .12, .22), F(t, .12), i % 4 === 0 ? 0xc040ff : 0xff7a20, .05, LAMP) }
+    for (let i = 0; i < 6; i++) { const t = .55 + i; point(`${side}_uplight_${i + 1}`, `Wall uplight ${i + 1}, ${side}`, 'Container lights', 'uplight', P(t, .12, .22), F(t, .12), i % 4 === 0 ? 0xc040ff : 0xff7a20, .05, LAMP) }
 
     for (const tree of ['front', 'rear']) for (const [id, pts, c2] of TREES[tree]) {
       const curve = new T.CatmullRomCurve3(pts.map(p => V(p[0], p[1] * TY, .16))).getSpacedPoints(pts.length * 6).map(p => [p.x, p.y, p.z])
@@ -531,7 +531,7 @@ export default defineStage<WhyNotPlan>({
   partGroups: {
     Stage: ['Main pyramid', 'Booth', 'Speakers', 'Front stage', 'Why Not sign', 'Laser'],
     Overhead: ['Tent', 'Clouds', 'Stars', 'Star garland', 'Disco balls', 'Umbrellas'],
-    'Round the stage': ['Container left', 'Container right', 'Uplights', 'Trees', 'Flowers'],
+    'Round the stage': ['Container left', 'Container right', 'Container lights', 'Uplights', 'Trees', 'Flowers'],
     'On the ground': ['Crowd', 'Lounge', 'Couches', 'Candles', 'Floor'],
   },
   atlas: {
