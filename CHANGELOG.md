@@ -29,6 +29,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - While playing live, Shift and 1 to 4 pick the level, Shift and 0 is the safe light, and Shift and Q W E R are the accents.
 - Themes, at the top of Scene (T): "Thai" turns the light demos, playing live, the laser and the picture on the tent red, white and blue, like the Thai flag, and happy coconuts take the place of the cats and bunnies. "Why Not" is the stage as it was. The web page has them too. Light data from MadMapper keeps its own colours.
 - The web page has the same keys and mouse as the app, and the same help (H).
+- Z hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back. On the web page too.
 - The app opens at dusk, 18:33, as the web page does, instead of at 23:00.
 - It begins with one light program instead of all in turn, and remembers the last view, the last light demo and the flash limit until the next time. All in turn is still the first choice under Lights > Demo, and now on the web page too.
 - A meter under Autopilot shows how loud the sound is that arrives.

@@ -3,7 +3,7 @@ import { MODES } from './modes.ts'
 
 /** Pressed once. */
 export const KEYS = {
-  0: 'home', home: 'home', f: 'full', n: 'next', b: 'previous', p: 'pause', ' ': 'demo', t: 'time', l: 'laser', m: 'live', h: 'help', ',': 'earlier', '.': 'later',
+  0: 'home', home: 'home', f: 'full', n: 'next', b: 'previous', p: 'pause', ' ': 'demo', t: 'time', l: 'laser', m: 'live', h: 'help', z: 'bare', ',': 'earlier', '.': 'later',
 } as const
 /** Only in Live and Autopilot. */
 export const LIVE_KEYS = { j: 'tap', u: 'build', i: 'drop', x: 'debug' } as const
@@ -64,7 +64,7 @@ export function helpRows({ views, flight, live, laser, plan, more }: Has, mac: b
     live && [`Shift and 1 to ${live.levels}, 0, ${ACCENTS.slice(0, live.accents).join(' ').toUpperCase()}`, 'In Live and Autopilot: levels, safe light, accents'],
     flight && ['Space', 'The demo flight through a whole day. Again: it stands still, or goes on'], laser && ['L', 'The laser, in Demo: patterns, colours, on and off'],
     ['T, comma and full stop', 'Time of day, a little earlier, a little later'], [`${mac ? 'Option' : 'Alt'} and 1, 2 or 3`, `The three modes: Stage, ${plan ? 'Planning with the measured drawing' : 'Planning with its sizes'}, and DMX`], ...more,
-    ['P', 'Pause the scene to save resources, and go on'], ['H', 'Show or hide this help'],
+    ['P', 'Pause the scene to save resources, and go on'], ['Z', 'Hide everything but the picture. Z or Escape brings it back'], ['H', 'Show or hide this help'],
   ]
   return rows.filter(r => !!r)
 }

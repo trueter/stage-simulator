@@ -81,7 +81,10 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function pickProgram(n: string) { goOn(); prefs.picked('programs', n); play(false); if (runner.now !== 'demo') runner.pick('demo'); inOrder = n === ALL_IN_TURN; if (inOrder) begin(); else setProgram(byName(programs, n)); markProgram() }
 
   // ---- The frame round the picture ----
-  const full = fullScreen($('view'), $('full'))
+  const full = fullScreen($('view'), $('full'), () => setBare(false))
+  /** Nothing but the picture: no buttons, no panels, no words. */
+  let bare = false
+  function setBare(on: boolean) { if (on === bare) return; if (on) help(false); bare = on; document.body.classList.toggle('bare', on); scene.mark(on ? null : fixtures.selected) }
   /** A button that plays something, at the bottom right. Gives back a function that says whether it is playing. */
   function playButton(id: string, label: string, press: () => void) {
     const b = document.createElement('button'), text = document.createElement('span'), show = (on: boolean) => { text.textContent = on ? 'Stop' : label; b.setAttribute('aria-pressed', String(on)) }
@@ -180,16 +183,16 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   const panelOf = (m: Mode) => m === 'stage' ? last : `p-${m}`
   /** Opens a panel, or closes it if it is open already. Without a panel the picture has all the room. */
   function panel(id: string | null) {
-    if (id && full.on) void full.set(false) // which shows the picture alone
+    if (id) { setBare(false); if (full.on) void full.set(false) } // which show the picture alone
     open = id === open ? null : id; if (open) { if (mode === 'stage') last = open; help(false) } else tall(false); for (const x of document.querySelectorAll<HTMLElement>('section')) x.hidden = x.id !== open; for (const b of tabs) b.setAttribute('aria-expanded', String(b.getAttribute('aria-controls') === open))
     document.body.classList.toggle('folded', !open); $('fold').setAttribute('aria-expanded', String(!!open)); $('fold').setAttribute('aria-label', open ? 'Hide the panel' : 'Show the panel'); if (open === 'p-views' || open === 'p-lights') { const s = shelves[open === 'p-views' ? 'views' : 'programs']; s.sort(); s.reveal() }
   }
   /** Opens a panel of Stage, whatever the mode was. */
-  function tab(id: string) { if (mode !== 'stage' || planning()) { last = id; setMode('stage') } else if (open !== id) panel(id) }
+  function tab(id: string) { setBare(false); if (mode !== 'stage' || planning()) { last = id; setMode('stage') } else if (open !== id) panel(id) }
   const markMode = (m: Mode) => { mode = m; document.body.dataset.mode = m; for (const b of document.querySelectorAll<HTMLElement>('.modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m)); if (m !== 'dmx') $('hears').hidden = !$('v-debug').checked; else $('hears').hidden = true; inputUi() }
   /** Stage, Planning or DMX. Planning is the drawing, if the stage has one, and otherwise the sizes. */
   function setMode(m: Mode, sizes = false) {
-    goOn(); help(false); if (m === 'plan' && drawing && !sizes) { if (!planning()) void toPlan(); return } const drawn = planning(); markMode(m); if (drawn) location.hash = m === 'plan' ? 'sizes' : m; else if (location.hash) history.replaceState(null, '', `#${m === 'plan' ? 'sizes' : m}`); if (open !== panelOf(m)) panel(panelOf(m))
+    goOn(); setBare(false); help(false); if (m === 'plan' && drawing && !sizes) { if (!planning()) void toPlan(); return } const drawn = planning(); markMode(m); if (drawn) location.hash = m === 'plan' ? 'sizes' : m; else if (location.hash) history.replaceState(null, '', `#${m === 'plan' ? 'sizes' : m}`); if (open !== panelOf(m)) panel(panelOf(m))
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>('.modes button')) b.onclick = () => { const m = b.dataset.mode as Mode; if (m === mode && !planning() && !roomy.matches && open === panelOf(m)) panel(null); else setMode(m) }
   /** On an upright screen a panel is a sheet at the bottom that can be pulled up, which turns the row of cards into a grid. */
@@ -287,7 +290,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   let down: number[] | undefined
   gl.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] })
   gl.domElement.addEventListener('pointerup', e => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > TAP) return
+    if (bare || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > TAP) return
     const r = full.box(), v = new Vector3(); let best = 26, f0: Fixture | null = null
     const scr = (p: Vector3) => { v.copy(p).project(cam); return v.z > 1 ? null : [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top] }
     for (const f of scene.stage.fixtures) { if (scene.hidden.has(f.group)) continue; const p = outline(f)
@@ -312,7 +315,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   // ---- The guide ----
   const GUIDE = `${event.id}/${def.id}/guide`, guide = createGuide({
     $, storage, key: GUIDE, seen: () => ({ eye: cam.position.toArray(), look: ctl.target.toArray(), mode: planning() ? 'plan' : mode, runner: runner.now }),
-    hidden: at => (at !== 2 && received() !== null) || document.body.classList.contains('loading') || planning() || still || !!opening?.on || !!playback?.on || !$('help').hidden || full.on,
+    hidden: at => (at !== 2 && received() !== null) || document.body.classList.contains('loading') || planning() || still || !!opening?.on || !!playback?.on || !$('help').hidden || full.on || bare,
     prepare: at => { if (mode !== 'stage' || planning()) setMode('stage'); if (at === 2) tab('p-lights') },
   }), showGuide = () => { goOn(); play(false); help(false); guide.start() }
   $('h-guide').onclick = $('d-guide').onclick = showGuide
@@ -324,7 +327,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   }); if (!live) $('v-debug').closest('label').hidden = true
 
   // ---- Keys, as in the Unreal app ----
-  function help(on: boolean) { $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }
+  function help(on: boolean) { if (on) setBare(false); $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }
   const viewKeys = def.viewKeys ?? [], home = viewKeys[0] ?? first, step = (by: number) => { const all = names.programs; pickProgram(all[((inOrder ? 0 : progB + 1) + by + all.length) % all.length]) }
   const later = (hours: number) => { goOn(); play(false); clearInterval(gliding); setHour((scene.hour + hours + 24) % 24) }
   /** The demo flight begins, stands still or goes on. */
@@ -335,9 +338,9 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); document.querySelectorAll('.modes kbd').forEach((k, i) => { k.textContent = `${mac ? '⌥' : 'Alt '}${i % MODES.length + 1}` }); $('help').onclick = () => help(false)
     for (const type of ['pointerdown', 'wheel']) gl.domElement.addEventListener(type, () => help(false), { passive: true })
     let mouse = false; $('view').addEventListener('pointerdown', (e: PointerEvent) => { mouse = e.pointerType === 'mouse' }, true); $('view').addEventListener('dblclick', (e: MouseEvent) => { if (mouse && e.target === gl.domElement) { fixtures.select(null); pickView(home) } })
-    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (!$('help').hidden) { help(false); e.stopPropagation() } else if (guide.on && !planning() && !full.on) guide.end(); else if (mode !== 'stage' && !planning() && !full.on) setMode('stage') }) // before the page leaves full screen
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (bare && !planning()) { setBare(false); e.stopPropagation() } else if (!$('help').hidden) { help(false); e.stopPropagation() } else if (guide.on && !planning() && !full.on) guide.end(); else if (mode !== 'stage' && !planning() && !full.on) setMode('stage') }) // before the page leaves full screen
     addEventListener('keydown', e => {
-      const a = e.defaultPrevented ? null : actionOf(e, playing()); if (a?.do === 'mode') { e.preventDefault(); if (!e.repeat && (MODES[a.n].id !== mode || planning() !== (mode === 'plan'))) setMode(MODES[a.n].id); return }
+      const a = e.defaultPrevented ? null : actionOf(e, playing()); if (a?.do === 'mode') { e.preventDefault(); setBare(false); if (!e.repeat && (MODES[a.n].id !== mode || planning() !== (mode === 'plan'))) setMode(MODES[a.n].id); return }
       if (!a || planning() || isTyping(e) || own(e)) return
       if (a.do === 'view' && !viewKeys[a.n]) return // an extra may use these
       e.preventDefault(); if (a.do === 'earlier') return later(-.1); if (a.do === 'later') return later(.1); if (e.repeat) return // the time runs on while its key is held
@@ -354,6 +357,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
         case 'laser': tab('p-lights'); $('laser').scrollIntoView({ block: 'nearest' }); break
         case 'live': tab('p-lights'); $('p-lights').scrollTop = 0; break
         case 'help': help($('help').hidden); break
+        case 'bare': setBare(!bare); break
         case 'debug': if (runner.now === 'auto' && dev.on) live!.toggleDebug(); if ($('v-debug').checked) help(false); break
         case 'tap': goOn(); live!.press('tap', 1, e); break
         case 'build': goOn(); live!.press('build', +!live!.live.now.building, e); break

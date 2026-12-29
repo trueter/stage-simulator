@@ -23,7 +23,8 @@ The app and the stage page work the same, except for [what this list says](../..
 | T | The tab Scene: [theme](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
-| Escape | Closes the help or the guide, leaves full screen, or goes back to Stage, one after the other |
+| Z | Hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back, and so does a key that opens a panel or the help. Views, light programs and playing live go on working meanwhile, but a click no longer chooses a light. Only the box about an agent at work and the question for a restart still show |
+| Escape | Brings back what Z has hidden, closes the help or the guide, leaves full screen, or goes back to Stage, one after the other |
 | F, H | Full screen, help |
 | Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. Its parts are in the tab Lights, under Demo, with Play Dune for [the sandworms](#the-sandworms) |
 | L | [The laser](#the-laser), in the tab Lights under Demo: on or off, pattern, colour and how it moves |
@@ -145,7 +146,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. In DMX it shows or hides the incoming data |
+| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, as Z does. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |

@@ -30,7 +30,7 @@ TSharedRef<SWidget> SControlBox::Box(bool bForPlan)
 		return SNew(STextBlock).Font(StageStyle::Font(Size, bBold)).WrapTextAt(420).ColorAndOpacity(Colour).Text_Lambda([this, Which] { return Words.*Which; })
 			.Visibility_Lambda([this, Which] { return (Words.*Which).IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; });
 	};
-	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 10)).Visibility_Lambda([this, bForPlan] { return bInPlan == bForPlan ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(14, 10)).Visibility_Lambda([this, bForPlan] { return bInPlan == bForPlan && (bForPlan || !bQuiet) ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)

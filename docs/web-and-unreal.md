@@ -24,6 +24,7 @@ The browser or Unreal does not allow it.
 | Tools in developer mode | Debug view, playing the opening, like the first time, this build | The same, and speed, log of slow frames, agents, one shader for all LEDs, lyrics | A browser has its own tools for speed, and the page has no agents and only one shader |
 | Lyrics from Spotify in the sky | No | Yes, for testing at home: a switch in developer mode, with the keys Control and comma or full stop. Not in a released version | A page cannot ask Spotify's app which song it plays |
 | Full screen | Some phones refuse it. The picture then fills the page | Always | The browser decides |
+| Escape in full screen, after Z has hidden everything | Leaves full screen too | Only brings it all back. The next Escape leaves full screen | The browser keeps Escape for itself |
 | Sky, light and shadow | Drawn with three.js. LEDs get dimmer by day | Drawn with Unreal, with light that bounces. LEDs stay the same, sun and sky are stronger instead | Two engines. Tests compare the parts that both draw from the same rules |
 
 ## It is meant to be different
