@@ -186,9 +186,9 @@ namespace Stage
 				else if (Parts.size() > 1 && double(P.Along.size()) < Broad * .7 && (P.To < 0 || Meets(P.From) == 1 || Meets(P.To) == 1)) P.bDone = true;
 			}
 
-			const auto Early = [](Spot S) { return double(S.Y) + .35 * double(S.X); }; // the least of it is where a pen begins
+			const auto Begins = [](Spot S) { return double(S.Y) + .35 * double(S.X); }; // the least of it is where a pen begins
 			const size_t Far = size_t(std::max(2., Broad)); // to see where a line goes
-			const auto Turn = [&](const Part& P, bool bBack, double DX, double DY) // from -1, back, to 1, straight on
+			const auto Straight = [&](const Part& P, bool bBack, double DX, double DY) // from -1, back, to 1, straight on
 			{
 				const std::vector<Spot>& A = P.Along;
 				const size_t K = std::min(Far, A.size() - 1);
@@ -213,7 +213,7 @@ namespace Stage
 						const int N = B ? P.To : P.From;
 						const bool bLoose = N < 0 || Meets(N) == 1, bLoop = P.To >= 0 && Root(P.From) == Root(P.To);
 						// a letter such as e or b in Thai begins with its loop, unless its loose end is further up
-						const double Score = Early(B ? P.Along.back() : P.Along.front()) + (bFirst && !bLoose && !bLoop ? 2 * Broad : 0);
+						const double Score = Begins(B ? P.Along.back() : P.Along.front()) + (bFirst && !bLoose && !bLoop ? 2 * Broad : 0);
 						if (Score < Least)
 						{
 							Least = Score;
@@ -248,7 +248,7 @@ namespace Stage
 						for (int B = 0; B < 2; B++)
 						{
 							if (Root(B ? Parts[I].To : Parts[I].From) != Here) continue;
-							const double T = Turn(Parts[I], B == 1, double(Last.X - Before.X), double(Last.Y - Before.Y));
+							const double T = Straight(Parts[I], B == 1, double(Last.X - Before.X), double(Last.Y - Before.Y));
 							if (T <= Most) continue;
 							Most = T;
 							Best = int(I);

@@ -12,13 +12,13 @@ namespace Stage
 	/** Longer than so many times the height of its letters, and the words get two rows. */
 	static constexpr double OneRow = 11;
 
-	/** The font of the hand, if its file is there and has all these letters. */
-	static CTFontDescriptorRef HandFor(NSString* Words, const std::string& File)
+	/** The font of the hand, if it is there and has all these letters. */
+	static CTFontDescriptorRef HandFor(NSString* Words, const std::string& Bytes)
 	{
-		static const CTFontDescriptorRef Its = [&File]() -> CTFontDescriptorRef
+		static const CTFontDescriptorRef Its = [&Bytes]() -> CTFontDescriptorRef
 		{
-			NSData* const Data = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:File.c_str()]];
-			return Data ? CTFontManagerCreateFontDescriptorFromData((CFDataRef)Data) : nullptr; // stays until the app closes
+			NSData* const Data = [NSData dataWithBytes:Bytes.data() length:Bytes.size()];
+			return Data.length ? CTFontManagerCreateFontDescriptorFromData((CFDataRef)Data) : nullptr; // stays until the app closes
 		}();
 		if (!Its) return nullptr;
 		const CTFontRef Font = CTFontCreateWithFontDescriptor(Its, 100, nullptr);
