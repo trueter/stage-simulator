@@ -218,6 +218,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			double Value = 0;
 			if (Ask.TryGetNumberField(LaserWords[I], Value)) Laser->Set(ELaserPart(I), Value);
 		}
+		if (bool bFollows = false; Ask.TryGetBoolField(TEXT("follow"), bFollows)) Laser->Follow(bFollows);
 		bool bOn = Laser->IsOn();
 		Ask.TryGetBoolField(TEXT("on"), bOn);
 		Laser->TurnOn(bOn);
@@ -339,6 +340,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("build"), bIt)) Show->Press(Press::Build, bIt);
 		if (Ask.TryGetBoolField(TEXT("drop"), bIt) && bIt) Show->Press(Press::Drop);
 		if (Accent != INDEX_NONE) Show->Press(Press::Accent, Accent);
+		if (Ask.TryGetBoolField(TEXT("blackout"), bIt)) Show->Press(Press::Blackout, bIt); // it stays until it is asked for again, or until Live ends
 		if (Ask.TryGetBoolField(TEXT("follow"), bIt)) Show->Press(Press::Follow, bIt);
 		if (Ask.TryGetBoolField(TEXT("play"), bIt))
 		{
@@ -371,7 +373,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		int32 Mode = INDEX_NONE, Tab = INDEX_NONE;
 		bool bPanel = true, bIncoming = true, bAll = true;
 		if (Ask.TryGetStringField(TEXT("mode"), Wanted) && !NumberOf(Wanted, Stage::ModeNames, Mode)) return FString(TEXT("The modes are Stage, Planning and DMX"));
-		if (Ask.TryGetStringField(TEXT("tab"), Wanted) && !NumberOf(Wanted, Stage::TabNames, Tab)) return FString(TEXT("The tabs of the stage are Lights, Scene and Views"));
+		if (Ask.TryGetStringField(TEXT("tab"), Wanted) && !NumberOf(Wanted, Stage::TabNames, Tab)) return FString(TEXT("The tabs of the stage are Lights and Scene. The list of views opens with \"views\""));
 		if (Tab != INDEX_NONE && Mode > 0) return FString(TEXT("Only the mode Stage has tabs"));
 		if (Ask.TryGetBoolField(TEXT("incoming"), bIncoming)) Overlay->ShowIncoming(bIncoming);
 		if (Mode == int32(Stage::Mode::Planning))
@@ -390,6 +392,12 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 				if (!bPanel) Overlay->ClosePanel();
 				else if (Tab == INDEX_NONE && Overlay->ModeNow() == Stage::Mode::Stage) Overlay->ShowTab(Overlay->TabNow());
 			}
+		}
+		if (bool bViews = false, bHelp = false; Ask.TryGetBoolField(TEXT("views"), bViews) || Ask.HasField(TEXT("help")))
+		{
+			if (Plan && Plan->IsWanted()) return FString(TEXT("Planning has neither the list of views nor this help. Go to Stage or DMX first"));
+			if (Ask.HasField(TEXT("views"))) Overlay->ShowViews(bViews);
+			if (Ask.TryGetBoolField(TEXT("help"), bHelp)) Overlay->ShowHelp(bHelp);
 		}
 		if (Ask.TryGetBoolField(TEXT("interface"), bAll)) // last, because a tab brings it back
 		{
@@ -1076,6 +1084,11 @@ void FStageControl::ModeStatus(FJsonObject& Out) const
 		Its->SetBoolField(TEXT("panel"), Overlay->HasPanel());
 	}
 	else if (Mode == Stage::Mode::Dmx) Its->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
+	if (Mode != Stage::Mode::Planning)
+	{
+		Its->SetBoolField(TEXT("views"), Overlay->HasViews());
+		Its->SetBoolField(TEXT("help"), Overlay->HasHelp());
+	}
 	Its->SetBoolField(TEXT("interface"), !(Mode == Stage::Mode::Planning ? Plan->IsBare() : Overlay->IsBare()));
 	Out.SetObjectField(TEXT("windowMode"), Its);
 }
@@ -1112,8 +1125,9 @@ void FStageControl::LaserStatus(FJsonObject& Out) const
 	if (!Laser.IsValid() || !Laser->IsThere()) return;
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetBoolField(TEXT("on"), Laser->IsOn());
+	Its->SetBoolField(TEXT("followsTheShow"), Laser->Follows());
 	if (Laser->IsAway()) Its->SetStringField(TEXT("note"), TEXT("Hidden, see show_parts"));
-	else if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->Check().HidesLaser() ? TEXT("Dark while other lights show alone, see check_light") : Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
+	else if (Laser->IsHeldBack()) Its->SetStringField(TEXT("note"), Show->Check().HidesLaser() ? TEXT("Dark while other lights show alone, see check_light") : Show->IsBlackout() ? TEXT("Dark during the blackout, see play_live") : Show->IsSafeLight() ? TEXT("Dark while the safe light shows") : TEXT("Dark while live light data arrives, which has nothing for the laser"));
 	else if (Laser->IsPlayed()) Its->SetStringField(TEXT("note"), TEXT("The live show picks pattern, colour, beams, spread, tilt, speed and rotation now, and the laser is dark in calm parts. Those here come back when it ends, or when somebody changes one"));
 	else if (Laser->IsLed()) Its->SetStringField(TEXT("note"), TEXT("The demo flight picks pattern, colour, beams, spread, tilt and rotation now. Those here come back when it ends, or when somebody changes one"));
 	const int32 Shown = Laser->PatternNow();
@@ -1263,6 +1277,7 @@ void FStageControl::LiveStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	const bool bPlayed = Show->IsPlayedLive() && Now.On > 0;
 	Its->SetBoolField(TEXT("playing"), Show->IsPlayedLive());
+	Its->SetBoolField(TEXT("blackout"), Show->IsBlackout());
 	Its->SetNumberField(TEXT("tempo"), FMath::RoundToDouble(Now.Bpm * 10) / 10);
 	Its->SetBoolField(TEXT("tempoIsKnown"), Now.Known > 0);
 	Its->SetBoolField(TEXT("changesLooks"), Now.Auto > 0);
@@ -1860,6 +1875,7 @@ bool FStageControl::Remember() const
 		One->SetStringField(TEXT("runner"), Stage::RunnerNames[int32(Show->Runs().Now())]);
 		One->SetBoolField(TEXT("letDataTake"), Show->Runs().MayTake());
 	}
+	if (Laser.IsValid() && Laser->CanFollow() && !Laser->Follows()) Again(TEXT("laser"))->SetBoolField(TEXT("follow"), false); // somebody has taken it from the flight or the live show
 	{
 		const auto One = Again(TEXT("mode"));
 		if (Overlay->ModeNow() == Stage::Mode::Stage) One->SetStringField(TEXT("tab"), Stage::TabNames[int32(Overlay->TabNow())]);

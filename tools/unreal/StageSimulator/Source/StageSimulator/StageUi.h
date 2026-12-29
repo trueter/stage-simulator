@@ -51,16 +51,18 @@ struct FStageUi
 	TSharedRef<SWidget> Drop(const FText& Name, TFunction<TArray<FText>()> Names, TFunction<int32()> Now, TFunction<void(int32)> Choose) const;
 	/** On or off. */
 	TSharedRef<SWidget> Switch(const FText& Name, TFunction<bool()> Is, TFunction<void(bool)> Turn, const TCHAR* Icon = nullptr, const FText& Key = FText()) const;
-	/** Does something. Lit: it is on just now. */
+	/** Does something, once for every press. Lit: it is on just now. */
 	TSharedRef<SWidget> Act(const TAttribute<FText>& Name, TFunction<void()> Press, const TCHAR* Icon = nullptr, TFunction<bool()> Lit = nullptr, const FText& Tip = FText()) const;
-	/** The same without words. */
+	/** Counts for as long as it is held: Press(true) when it goes down, Press(false) when it comes up, wherever the pointer is then. Whoever makes one lets go by itself when nobody can hold it any more. */
+	TSharedRef<SWidget> Hold(const FText& Name, TFunction<void(bool)> Press, const TCHAR* Icon, TFunction<bool()> Lit, const FText& Tip) const;
+	/** Act without words. */
 	TSharedRef<SWidget> Sign(const TCHAR* Icon, const FText& Tip, TFunction<void()> Press, TFunction<bool()> Lit = nullptr) const;
 	/** Some of them side by side, equally wide. */
 	TSharedRef<SWidget> Row(const TArray<TSharedRef<SWidget>>& All) const;
 	/** Get and Set go from 0 to 1. */
 	TSharedRef<SWidget> Slide(const FText& Name, TFunction<float()> Get, TFunction<void(float)> Set, TFunction<FText()> Says) const;
-	/** Opens and closes with a press on its name. Now: what is chosen in it, for when it is closed. */
-	TSharedRef<SWidget> Fold(const FText& Name, TFunction<FText()> Now, const TSharedRef<SWidget>& Inside) const;
+	/** Opens and closes with a press on its name. Now: what is chosen in it, for when it is closed. Open: whoever keeps it can open it too. */
+	TSharedRef<SWidget> Fold(const FText& Name, TFunction<FText()> Now, const TSharedRef<SWidget>& Inside, TSharedPtr<bool> Open = nullptr) const;
 
 	static TSharedRef<SWidget> Heading(const FText& Name);
 	/** What explains. */
