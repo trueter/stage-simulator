@@ -368,7 +368,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function demoKey() { if (!playback) return; const only = still; goOn(); help(false); if (!playback.on) play(true); else if (!only) $('d-pause').onclick() }
   function keys() {
     const mac = /Mac|iP(hone|ad)/.test(navigator.platform), own = watchTabs(), playing = () => mode === 'stage' && (runner.now === 'live' || runner.now === 'auto')
-    const rows = helpRows({ views: viewKeys.length, flight: !!flight, live: plays ? { levels: plays.levels.length, accents: plays.accents.length } : null, laser: !$('laser').hidden, plan: !!def.drawing, wiring: !!def.wiring, more: extras.flatMap(x => x.keys ?? []) }, mac)
+    const rows = helpRows({ views: viewKeys.length, flight: !!flight, live: plays ? { levels: plays.levels.length, accents: plays.accents.length } : null, laser: !$('laser').hidden, wiring: !!def.wiring, more: extras.flatMap(x => x.keys ?? []) }, mac)
     $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); document.querySelectorAll<HTMLElement>('.modes button').forEach(b => { const n = MODES.findIndex(m => m.id === b.dataset.mode); b.title = `${MODES[n].name} (${mac ? 'Option' : 'Alt'} ${n + 1})` }); $('help').onclick = () => help(false)
     for (const type of ['pointerdown', 'wheel']) gl.domElement.addEventListener(type, () => help(false), { passive: true })
     let mouse = false; $('view').addEventListener('pointerdown', (e: PointerEvent) => { mouse = e.pointerType === 'mouse' }, true); $('view').addEventListener('dblclick', (e: MouseEvent) => { if (mouse && e.target === gl.domElement) { fixtures.select(null); pickView(home) } })

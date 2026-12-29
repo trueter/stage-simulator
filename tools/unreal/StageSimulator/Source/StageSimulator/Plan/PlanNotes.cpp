@@ -29,10 +29,8 @@ namespace Stage::Plan
 
 	std::string Small(std::string Name)
 	{
-		for (char& C : Name)
-			if (C >= 'A' && C <= 'Z') C = char(C - 'A' + 'a');
-		for (size_t At = Name.find("dj "); At != std::string::npos; At = Name.find("dj ", At + 1))
-			if (At == 0 || Name[At - 1] == ' ') Name.replace(At, 2, "DJ");
+		const auto Big = [&Name](size_t At) { return At < Name.size() && Name[At] >= 'A' && Name[At] <= 'Z'; };
+		if (Big(0) && !Big(1)) Name[0] = char(Name[0] - 'A' + 'a'); // DJ stays, and so does line A
 		return Name;
 	}
 

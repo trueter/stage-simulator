@@ -1605,7 +1605,13 @@ void FStageControl::AddPlan()
 		int32 Its = INDEX_NONE;
 		if (Ask.TryGetStringField(TEXT("drawing"), Which) && (!NumberOf(Which, Stage::ModeNames, Its) || !Stage::IsDrawing(Stage::Mode(Its)))) return FString(TEXT("The drawings are Planning and Wiring"));
 		if (Its == int32(Stage::Mode::Wiring) && !Board->HasWiring()) return FString(TEXT("The app has no wiring plan. Its window says why"));
+		const bool bWas = Board->IsWiring();
 		if (Its != INDEX_NONE) Board->Show(Its == int32(Stage::Mode::Wiring));
+		if (Its != INDEX_NONE && bCode && !Code.IsEmpty() && !Board->Get().Find(TCHAR_TO_UTF8(*Code)))
+		{
+			Board->Show(bWas);
+			return FString::Printf(TEXT("%s has no size with the code \"%s\""), *Which, *Code);
+		}
 		if (bCode && !Code.IsEmpty() && !Board->Reach(TCHAR_TO_UTF8(*Code))) return FString::Printf(TEXT("There is no size with the code \"%s\""), *Code);
 		bool bWhole = false;
 		Ask.TryGetBoolField(TEXT("whole"), bWhole);

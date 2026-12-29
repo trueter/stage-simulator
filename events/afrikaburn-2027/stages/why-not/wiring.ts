@@ -9,7 +9,7 @@ import { drawing } from './drawing.ts'
 
 /** How many pixels one output of the controller takes, says the stage lead, 30 December 2026. The Falcon's spec sheet says the same, at 20 pictures a second. A pixel can be many LEDs: 36 on the pyramids. */
 export const PORT = 1024
-const LINE_A = 0xe07a00, LINE_B = 0xc2187a, DATA = 0x16202a, NETWORK = 0x1463d6, MAINS = 0xc62828
+const LINE_A = 0xe07a00, LINE_B = 0xc2187a, DATA = 0x0b7a6b, NETWORK = 0x1463d6, MAINS = 0xc62828
 /** The strips of the two lines in the order in which the data runs through them. A pyramid stands for its four legs: down one, along the base, up the next, and the same again. */
 const LEGS = { main: ['front_left', 'front_right', 'rear_right', 'rear_left'].map(l => `pyramid_${l}`), left: small('left'), right: small('right') }
 function small(side: string) { return ['crowd_left', 'crowd_right', 'dj_right', 'dj_left'].map(l => `small_pyramid_${side}_${l}`) }

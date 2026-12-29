@@ -24,6 +24,6 @@ test('the same keys on the page and in the app', () => {
 })
 test('the same keys in both helps', () => {
   const app = [...between('Rows[] = {', '\n\t};').matchAll(/LOCTEXT\("(\w+)", "([^"]+)"\), LOCTEXT/g)].map(m => m[2]).filter(k => !k.startsWith('Control and') || k === APP_MODES).map(k => k === APP_MODES ? 'Alt and 1, 2, 3 or 4' : k) // the others are about the app itself
-  const page = helpRows({ views: VIEW_KEYS.length, flight: true, live: { levels: 4, accents: 4 }, laser: true, plan: true, wiring: true, more: [] }, false).map(([key]) => key)
+  const page = helpRows({ views: VIEW_KEYS.length, flight: true, live: { levels: 4, accents: 4 }, laser: true, wiring: true, more: [] }, false).map(([key]) => key)
   assert.deepEqual(page.toSorted(), app.toSorted())
 })

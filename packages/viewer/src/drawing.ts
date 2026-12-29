@@ -5,7 +5,7 @@ import type { Vector3 } from 'three'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { buildStage, defaults, drawnParts, namesOf, readings, taskText, SHEETS as VIEWS, V } from '@stage/core'
+import { buildStage, defaults, drawnParts, namesOf, readings, taskText, midSentence, SHEETS as VIEWS, V } from '@stage/core'
 import type { DrawingNames, DrawingSheet, Reading, StageDefinition } from '@stage/core'
 import { measuring } from './measure.ts'
 import type { SnapPoint } from './measure.ts'
@@ -137,13 +137,13 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(fixes)) } catch {} }
   function show(code: string | null) {
     open = dims.find(d => d.code === code) ?? null; $('pcard').hidden = !open; for (const b of $('plist').querySelectorAll('button[data-c]')) b.setAttribute('aria-pressed', b.dataset.c === code); if (shifted) { shifted[0].y = shifted[1]; shifted = null } draw(); if (!open) return
-    $('pc-t').textContent = `${open.code} · ${open.part}: ${open.name.toLowerCase().replace('dj', 'DJ')}`; $('pc-v').textContent = open.text + ' m'; $('pc-k').textContent = KIND[open.kind as keyof typeof KIND]; $('pc-k').className = 'tagk ' + open.kind; $('pc-w').textContent = open.why; $('pc-i').value = fixes[open.code] ?? ''
+    $('pc-t').textContent = `${open.code} · ${open.part}: ${midSentence(open.name)}`; $('pc-v').textContent = open.text + ' m'; $('pc-k').textContent = KIND[open.kind as keyof typeof KIND]; $('pc-k').className = 'tagk ' + open.kind; $('pc-w').textContent = open.why; $('pc-i').value = fixes[open.code] ?? ''
     const at = open.at[sheet]; if (!at || innerWidth >= 900 || stands()) return // the card covers the bottom of a phone screen, so slide the drawing up to keep this line in sight
     const v = place(), U = axes()[1], y = Math.min(...[at[0], at[1]].map(p => p.clone().add(at[2]).dot(U))), H = $('ps').getBoundingClientRect().height, lift = H / 2 - (y - v.y) * v.k + 24 - (H - $('pcard').offsetHeight); if (lift > 0) { shifted = [v, v.y]; v.y -= lift / v.k; draw() }
   }
   function fixed() { const n = dims.filter(d => fixes[d.code]).length; $('pcopy').hidden = !n; $('pcopy').textContent = n === 1 ? 'Copy 1 correction' : `Copy ${n} corrections`; for (const e of $('plist').querySelectorAll('[data-f]')) { const v = fixes[e.dataset.f]; e.textContent = v ? '→ ' + (+v).toFixed(2) : '' } draw() }
   function list() {
-    const row = (d: Dim, first?: unknown) => `<li><button data-c="${d.code}"><b>${d.code}</b><span>${esc(first === true ? `${d.part}: ${d.name.toLowerCase()}` : d.name)}</span><span class="v ${d.kind}"><span>${d.text}</span><i data-f="${d.code}"></i></span></button></li>`, parts = [...new Set(dims.map(d => d.part))], questions = plan.questions ?? []
+    const row = (d: Dim, first?: unknown) => `<li><button data-c="${d.code}"><b>${d.code}</b><span>${esc(first === true ? `${d.part}: ${midSentence(d.name)}` : d.name)}</span><span class="v ${d.kind}"><span>${d.text}</span><i data-f="${d.code}"></i></span></button></li>`, parts = [...new Set(dims.map(d => d.part))], questions = plan.questions ?? []
     const asks = questions.length ? `<h2>Nobody knows yet</h2><p>If you can answer one of these, you help the most.</p><ul class="asks">${questions.map(q => `<li><details><summary><b>${q.code}</b><span>${esc(q.ask)}</span></summary><p>Assumed until then: ${esc(q.assumed)}</p><p>How to find out: ${esc(q.how)}</p></details></li>`).join('')}</ul><button id="ptask">Copy as a task for your agent</button>` : ''
     $('plist').innerHTML = asks + `<h2>Please check these first</h2><p>They are estimates that decide the most, or sources that differ.</p><ul>${plan.first.map(c => row(dims.find(d => d.code === c)!, true)).join('')}</ul>` + parts.map(p => `<h2>${esc(p)}</h2><ul>${dims.filter(d => d.part === p).map(row).join('')}</ul>`).join('')
     $('plist').onclick = (e: any) => { const b = e.target.closest('button'); if (b?.id === 'ptask') return void copyTask(b); if (!b) return; const d = dims.find(q => q.code === b.dataset.c)!, other = Object.keys(d.at)[0] as Sheet | undefined; if (innerWidth >= 900 && !d.at[sheet] && other) location.hash = name(other); show(b.dataset.c) }
@@ -152,7 +152,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   $('pc-x').onclick = () => show(null)
   $('pc-i').oninput = (e: any) => { const v = parseFloat(e.target.value.replace(',', '.')); if (v > 0 && v < 100) fixes[open!.code] = v; else delete fixes[open!.code]; save(); fixed() }
   $('pc-i').onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter') show(null) }
-  $('pcopy').onclick = async () => { const text = `Corrections to the ${title} ${plan.called ?? 'stage drawing'} of ${plan.date}\n` + dims.filter(d => fixes[d.code]).map(d => `${d.code} (${d.part}: ${d.name.toLowerCase().replace('dj', 'DJ')}) is ${(+fixes[d.code]).toFixed(2)} m. The drawing says ${d.text} m.`).join('\n'); let ok = true; try { await navigator.clipboard.writeText(text) } catch { ok = false } $('ptext').hidden = ok; $('ptext').value = text; if (!ok) $('ptext').select(); $('pcopy').textContent = ok ? 'Copied, paste it in a message' : 'Select the text above and copy it'; setTimeout(fixed, 3000) }
+  $('pcopy').onclick = async () => { const text = `Corrections to the ${title} ${plan.called ?? 'stage drawing'} of ${plan.date}\n` + dims.filter(d => fixes[d.code]).map(d => `${d.code} (${d.part}: ${midSentence(d.name)}) is ${(+fixes[d.code]).toFixed(2)} m. The drawing says ${d.text} m.`).join('\n'); let ok = true; try { await navigator.clipboard.writeText(text) } catch { ok = false } $('ptext').hidden = ok; $('ptext').value = text; if (!ok) $('ptext').select(); $('pcopy').textContent = ok ? 'Copied, paste it in a message' : 'Select the text above and copy it'; setTimeout(fixed, 3000) }
 
   // ---- Opening and closing ----
   const name = (s: string, of = which) => s === 'plan' ? of : `${of}-${s}`

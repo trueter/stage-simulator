@@ -47,3 +47,6 @@ export function drawnParts(def: StageDefinition, st: Stage, S = defaults(def), p
   for (const l of plan.lines?.(st, S) ?? []) lines.push({ ...l, snaps: true })
   return { solids, lines }
 }
+
+/** A name in the middle of a sentence: small at the beginning, but DJ stays, and so does line A. */
+export const midSentence = (name: string) => /^[A-Z](?![A-Z])/.test(name) ? name[0].toLowerCase() + name.slice(1) : name

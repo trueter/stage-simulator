@@ -28,6 +28,6 @@ test('Alt and a digit is a mode, also where the key then writes another sign. Wi
   assert.equal(actionOf(press('5', 'Digit5', { altKey: true }), false), null); assert.equal(actionOf(press('2', 'Digit2', { altKey: true, ctrlKey: true }), false), null); assert.equal(actionOf(press('1', 'Digit1', { metaKey: true }), false), null)
 })
 test('the help names only what the stage has', () => {
-  const keys = helpRows({ views: 0, flight: false, live: null, laser: false, plan: false, wiring: false, more: [['1 to 6', 'Play the drums']] }, false).map(([key]) => key)
+  const keys = helpRows({ views: 0, flight: false, live: null, laser: false, wiring: false, more: [['1 to 6', 'Play the drums']] }, false).map(([key]) => key)
   assert.ok(keys.includes('H') && keys.includes('1 to 6') && keys.includes('Alt and drag')); assert.ok(!keys.some(k => ['L', 'Space'].includes(k) || k.startsWith('J')))
 })

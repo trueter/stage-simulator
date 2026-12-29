@@ -968,7 +968,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
 		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser, in Demo: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
-		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2, 3 or 4") : LOCTEXT("ModeKeys", "Control and 1, 2, 3 or 4"), LOCTEXT("ModeWhat", "The modes: Stage, Planning with the measured drawing, Wiring with the cables, and DMX")},
+		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2, 3 or 4") : LOCTEXT("ModeKeys", "Control and 1, 2, 3 or 4"), LOCTEXT("ModeWhat", "The modes: Stage, Planning, Wiring and DMX")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("DevKeys", "Control and D"), LOCTEXT("DevWhat", "Developer mode, for the keys with Control below, X and more tools")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},

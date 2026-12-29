@@ -453,7 +453,7 @@ TSharedRef<SWidget> SPlanPage::Side()
 	const TSharedRef<SScrollBox> Out = SNew(SScrollBox).Style(&Long).ScrollBarStyle(&Bar).ScrollBarThickness(FVector2D(Of(6), Of(6)));
 	const auto Title = [&Out](const FText& Name, float Below)
 	{
-		Out->AddSlot().Padding(Pad(16, 18, 16, Below))[Words(Name, 19, true)];
+		Out->AddSlot().Padding(Pad(16, 18, 16, Below))[SNew(STextBlock).Font(FontOf(19, true)).ColorAndOpacity(FSlateColor(ColorOf(InkColor))).WrapTextAt(Of(330)).Text(Name)];
 	};
 	if (!About.Questions.empty()) Out->AddSlot()[Questions()];
 	Title(LOCTEXT("First", "Please check these first"), 2);
