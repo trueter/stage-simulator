@@ -45,16 +45,16 @@ FString AStageSky::Load()
 
 	FSkyStock Stock;
 	if (All->GetIntegerField(TEXT("wide")) != int32(Stage::HourSize) || !Unpack(All, TEXT("stars"), Stock.Stars) || !Unpack(All, TEXT("starCells"), Stock.StarCells)) return TEXT("Data/sky.json does not belong to this app");
-	const auto Add = [this, &Stock](const FString& Theme, const TSharedPtr<FJsonObject>& From)
+	const auto Add = [this, &Stock](const FString& Theme, const TSharedPtr<FJsonObject>& Its)
 	{
 		TArray<Stage::Hour> Hours;
 		TArray<FVector4f> Ranges;
 		TArray<float> Outline;
-		if (!Unpack(From, TEXT("hours"), Hours) || !Unpack(From, TEXT("ranges"), Ranges) || !Unpack(From, TEXT("outline"), Outline)) return false;
+		if (!Unpack(Its, TEXT("hours"), Hours) || !Unpack(Its, TEXT("ranges"), Ranges) || !Unpack(Its, TEXT("outline"), Outline)) return false;
 		FPlace& One = Places.AddDefaulted_GetRef();
 		One.Theme = Theme;
 		One.Day.assign(Hours.GetData(), Hours.GetData() + Hours.Num());
-		One.Rocks = {Stock.Ranges.Num() / 2, Ranges.Num() / 2, float(From->GetNumberField(TEXT("highest"))), float(From->GetNumberField(TEXT("green")))};
+		One.Rocks = {Stock.Ranges.Num() / 2, Ranges.Num() / 2, float(Its->GetNumberField(TEXT("highest"))), float(Its->GetNumberField(TEXT("green")))};
 		for (int32 I = 0; I < Ranges.Num(); I += 2) Ranges[I].W += Stock.Outline.Num(); // its outline comes after those of the others
 		Stock.Ranges.Append(Ranges);
 		Stock.Outline.Append(Outline);
