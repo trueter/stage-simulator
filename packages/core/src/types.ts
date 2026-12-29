@@ -243,9 +243,14 @@ export interface Theme {
   place?: Island;
   /** Show dancers on small round podiums: x, the height of the podium and z. At most DANCERS. */
   dancers?: Point3[];
+  /** Other carpets, by the material that they have without a theme. */
+  carpets?: Record<string, Carpet>;
   /** How its button is written. Without it, by its name. */
   letters?: Letters;
 }
+
+/** The picture of a carpet from above. pixels: red, green and blue, each 0 to 255, in rows from the back to the front as the audience sees it. The Unreal app needs both sides to be powers of two. */
+export interface Carpet { wide: number; high: number; pixels(): Uint8Array }
 
 /** An island in the sea. Sun, moon and clock stay those of the site, so every hour and the demo mean the same. */
 export interface Island {

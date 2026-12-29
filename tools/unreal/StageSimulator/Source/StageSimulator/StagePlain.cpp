@@ -86,6 +86,7 @@ FString AStagePlain::Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* 
 	Grass->SetStaticMesh(Blades);
 	Grass->SetMaterial(0, Straw);
 	Grass->SetCullDistance(GrassShows);
+	if (const FString Problem = Carpets.Begin(GetWorld()); !Problem.IsEmpty()) return Problem;
 	if (Show.IsValid() && Show->Look().Theme() != Wears) Move(); // before the first picture
 	return FString();
 }
@@ -97,6 +98,7 @@ void AStagePlain::Move()
 	bSea = Its && !Its->Isles.IsEmpty();
 	const FString Name = Its ? Its->Name.ToString() : FString();
 	if (Sky.IsValid()) Sky->StandIn(Name);
+	Carpets.Lay(Name);
 	UMaterialInterface* Skin = Sand;
 	if (bSea) Skin = Sea;
 	for (UStaticMeshComponent* Part : Grounds)
