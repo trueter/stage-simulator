@@ -81,7 +81,7 @@ public:
 	bool IsPlayedLive() const { return bPlayed; }
 	/** Passes on what is pressed. What changes the light begins Live if nobody plays yet, what is about the tempo does not. The light answers a few frames later. */
 	void Press(Stage::Press What, double Value = 1);
-	/** Somebody hits a drum, counted from 0. The programs of such a stage answer it with light, whoever runs them. */
+	/** Somebody hits a drum, counted from 0. The light demos of such a stage answer it with light, all but "Lights off". Without a demo it only sounds. */
 	void Hit(int32 Drum);
 	const Stage::LiveNow& PlayNow() const { return Playing; }
 	/** Lets the lights follow the music that comes from there: that is the autopilot. Nothing: they go on with the beat as it was. */

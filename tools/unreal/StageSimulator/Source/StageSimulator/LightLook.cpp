@@ -16,9 +16,14 @@ FString FLightLook::Begin()
 	TSharedPtr<FJsonObject> All;
 	if (!FFileHelper::LoadFileToString(Text, *FStagePlace::File(TEXT("looks.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/looks.json is missing or cannot be read");
 	const TArray<TSharedPtr<FJsonValue>>& Named = All->GetArrayField(TEXT("places"));
+	const TArray<TSharedPtr<FJsonValue>>& Has = All->GetArrayField(TEXT("has"));
 	const TArray<TSharedPtr<FJsonValue>>& Ways = All->GetArrayField(TEXT("ways"));
-	if (Named.Num() != Places || Ways.Num() != 2) return TEXT("Data/looks.json does not belong to this app");
-	for (int32 I = 0; I < Places; I++) PlaceNames[I] = FText::FromString(Named[I]->AsString());
+	if (Named.Num() != Places || Has.Num() != Places || Ways.Num() != 2) return TEXT("Data/looks.json does not belong to this app");
+	for (int32 I = 0; I < Places; I++)
+	{
+		PlaceNames[I] = FText::FromString(Named[I]->AsString());
+		bHasPlace[I] = Has[I]->AsBool();
+	}
 	for (int32 I = 0; I < 2; I++) bClockwise[int32(ELightPlace::Logo) + I] = Ways[I]->AsNumber() > 0;
 	WireName = FText::FromString(All->GetStringField(TEXT("both")));
 	SignName = FText::FromString(All->GetStringField(TEXT("sign")));

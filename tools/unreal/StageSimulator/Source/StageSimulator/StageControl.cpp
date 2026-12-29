@@ -270,6 +270,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			FString Wanted;
 			Next[I] = INDEX_NONE;
 			if (!Ask.TryGetStringField(LookPlaces[I], Wanted)) continue;
+			if (!Look.Has(ELightPlace(I))) return FString::Printf(TEXT("This stage has no lights that \"%s\" is about. The status names those that it has"), LookPlaces[I]);
 			const TArray<FText>& Patterns = Look.Patterns(ELightPlace(I));
 			Next[I] = Patterns.IndexOfByPredicate([&Wanted](const FText& Name) { return Name.ToString().Equals(Wanted, ESearchCase::IgnoreCase); });
 			if (Next[I] == INDEX_NONE) return FString::Printf(TEXT("There is no pattern \"%s\" for that. The status lists them"), *Wanted);
@@ -1112,7 +1113,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	LiveStatus(Out);
 	CrowdStatus(Out);
 	AnimalsStatus(Out);
-	if (Overlay->ThereAfter() >= 0) Out.SetNumberField(TEXT("secondsToStart"), FMath::RoundToDouble(Overlay->ThereAfter() * 100) / 100);
+	if (FStagePlace::IsFirstLevel() && Overlay->ThereAfter() >= 0) Out.SetNumberField(TEXT("secondsToStart"), FMath::RoundToDouble(Overlay->ThereAfter() * 100) / 100);
 	GuideStatus(Out);
 	Out.SetBoolField(TEXT("opening"), Opening.IsValid() && Opening->IsOn());
 	FlightStatus(Out);
@@ -1312,6 +1313,7 @@ void FStageControl::LooksStatus(FJsonObject& Out) const
 	for (int32 I = 0; I < FLightLook::Parts; I++) Its->SetNumberField(LookWords[I], FMath::RoundToDouble(Look.Get(ELightPart(I)) * 100) / 100);
 	for (int32 I = 0; I < FLightLook::Places; I++)
 	{
+		if (!Look.Has(ELightPlace(I))) continue;
 		Its->SetStringField(LookPlaces[I], Look.Patterns(ELightPlace(I))[Look.Pattern(ELightPlace(I))].ToString());
 		if (LookWays[I]) Its->SetBoolField(LookWays[I], Look.IsClockwise(ELightPlace(I)));
 	}
@@ -1323,8 +1325,8 @@ void FStageControl::LooksStatus(FJsonObject& Out) const
 	};
 	Its->SetNumberField(TEXT("flashesASecondAtMost"), Look.Flashes());
 	Its->SetNumberField(TEXT("flashLimitHoldsBackPercent"), FMath::RoundToInt(Show->PlayNow().Held * 100));
-	List(TEXT("wirePatterns"), ELightPlace::Spirals);
-	List(TEXT("signPatterns"), ELightPlace::Logo);
+	if (Look.Has(ELightPlace::Spirals) || Look.Has(ELightPlace::Poles)) List(TEXT("wirePatterns"), ELightPlace::Spirals);
+	if (Look.Has(ELightPlace::Logo)) List(TEXT("signPatterns"), ELightPlace::Logo);
 	Out.SetObjectField(TEXT("lightSettings"), Its);
 }
 
@@ -1895,6 +1897,7 @@ bool FStageControl::Remember() const
 		One->SetNumberField(TEXT("flashes"), Look.Flashes());
 		for (int32 I = 0; I < FLightLook::Places; I++)
 		{
+			if (!Look.Has(ELightPlace(I))) continue;
 			One->SetStringField(LookPlaces[I], Look.Patterns(ELightPlace(I))[Look.Pattern(ELightPlace(I))].ToString());
 			if (LookWays[I]) One->SetBoolField(LookWays[I], Look.IsClockwise(ELightPlace(I)));
 		}

@@ -108,9 +108,9 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 		+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("Haze", "Haze"), [this] { return Sky.IsValid() ? Sky->Haze() : 0; }, [this](float V) { if (Sky.IsValid()) Sky->SetHaze(V); })]
 		+ SVerticalBox::Slot().AutoHeight()[Share(LOCTEXT("People", "People"), [this] { return Crowd.IsValid() ? Crowd->Share() : 0; }, [this](float V) { if (Crowd.IsValid()) Crowd->SetShare(V); })]
 		+ SVerticalBox::Slot().AutoHeight()[!InAnimals || !InAnimals->IsThere() ? SNullWidget::NullWidget : Share(LOCTEXT("Animals", "Animals"), [this] { return Animals.IsValid() ? Animals->Share() : 0; }, [this](float V) { if (Animals.IsValid()) Animals->SetShare(V); })]
-		+ SVerticalBox::Slot().AutoHeight() // moop, from 0 to 10, but it goes back to 0 whatever anybody does
+		+ SVerticalBox::Slot().AutoHeight() // moop, from 0 to 10, but it goes back to 0 whatever anybody does. A word from AfrikaBurn, so only there
 		[
-			Ui.Slide(LOCTEXT("Moop", "Moop level"), [this] { return IsRefusing() ? Moop : 0.f; }, [this](float Value)
+			!FStagePlace::IsHome() ? SNullWidget::NullWidget : Ui.Slide(LOCTEXT("Moop", "Moop level"), [this] { return IsRefusing() ? Moop : 0.f; }, [this](float Value)
 			{
 				Moop = FMath::RoundToFloat(Value * 10) / 10;
 				RefusedAt = Moop > 0 ? FPlatformTime::Seconds() : -100;

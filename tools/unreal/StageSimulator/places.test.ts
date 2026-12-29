@@ -25,6 +25,7 @@ test('the data of another stage has the same parts as that of Why Not', { skip: 
   for (const place of PLACES) {
     const { exposure: _, trees, ...files } = await placeFiles(place); assert.ok(trees.many.length > 0)
     for (const [name, its] of Object.entries(files)) assert.deepEqual(Object.keys(its).toSorted(), Object.keys(home[name]).toSorted(), `${place.name}: ${name}.json`)
+    assert.deepEqual(files.looks.has, [false, place.drums, false, false], 'only the trees of the prayer grove have patterns along the wire')
     const { views, pads, digits, size, lights } = files.stage
     assert.ok(views.length > 0 && lights.length > 0); assert.equal(pads.length, place.drums ? 6 : 0); assert.ok(!(digits && pads.length), 'the digits do one thing only')
     for (const l of lights) for (const [a, b] of l.parts) assert.ok(a >= 0 && b <= size && (b - a) % 3 === 0 && b > a, l.name)

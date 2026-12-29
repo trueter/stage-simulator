@@ -65,6 +65,8 @@ public:
 	/** How often a pattern or a direction was picked, which ends the demo flight. */
 	uint32 Picks() const { return Picking; }
 
+	/** Whether this stage has such lights. The Playground has none of them, the prayer grove only strips round its trees. */
+	bool Has(ELightPlace Place) const { return bHasPlace[int32(Place)]; }
 	const FText& Name(ELightPlace Place) const { return PlaceNames[int32(Place)]; }
 	/** Of spirals and poles together, and of the whole sign. */
 	const FText& Wires() const { return WireName; }
@@ -108,6 +110,7 @@ public:
 
 private:
 	FText PlaceNames[Places], WireName, SignName;
+	bool bHasPlace[Places] = {};
 	TArray<FText> WirePatterns, SignPatterns;
 	FRange Ranges[Parts];
 	double Values[Parts] = {1, 1, 1, .5, 1};
