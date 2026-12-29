@@ -33,10 +33,10 @@ export function growthData() {
 }
 
 /** The carpets of the themes. list: which picture the meshes get with a theme. pictures: the first row is the front of a carpet, because glTF counts from there. */
-export async function carpetsData() {
+export async function textilesData() {
   const { built } = await lightList('afrikaburn-2027', 'why-not'), pictures: Record<string, { wide: number; high: number; channels: 3; pixels: Uint8Array }> = {}, list: { theme: string; picture: string; meshes: string[] }[] = []
-  for (const { name, carpets = {} } of themes) for (const [material, carpet] of Object.entries(carpets)) {
-    const { wide, high } = carpet, from = carpet.pixels(), pixels = new Uint8Array(from.length), row = wide * 3, picture = `Carpet_${name.replace(/\W+/g, '')}_${material}`; for (let y = 0; y < high; y++) pixels.set(from.subarray(y * row, (y + 1) * row), (high - 1 - y) * row)
+  for (const { name, textiles = {} } of themes) for (const [material, carpet] of Object.entries(textiles)) {
+    const { wide, high } = carpet, from = carpet.pixels(), pixels = new Uint8Array(from.length), row = wide * 3, picture = `Textile_${name.replace(/\W+/g, '')}_${material}`; for (let y = 0; y < high; y++) pixels.set(from.subarray(y * row, (y + 1) * row), (high - 1 - y) * row)
     pictures[picture] = { wide, high, channels: 3, pixels }; list.push({ theme: name, picture, meshes: [...new Set(built.meshes.filter(m => !m.exportOnly && (m.draw?.material ?? m.mat) === material).map(m => m.name))] })
   }
   return { pictures, list }

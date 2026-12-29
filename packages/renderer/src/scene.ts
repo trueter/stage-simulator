@@ -142,7 +142,7 @@ export function createScene({ canvas, view, site, sky: atSite, placement, look =
   /** Prepares the programs of an object as the picture needs them, which is not how the screen needs them. */
   function compile(o: T.Object3D, among: T.Scene | null = scene) { gl.setRenderTarget(comp.renderTarget1); try { return gl.compileAsync(o, cam, among) } finally { gl.setRenderTarget(null) } }
   /** The material of a part of the stage, which can be another one with a theme. */
-  const skin = (name: string) => { const carpet = worn?.carpets?.[name]; return carpet ? materials.carpet(carpet) : materials.get(name === 'floor' && worn?.place ? 'sea' : name) }
+  const skin = (name: string) => { const carpet = worn?.textiles?.[name]; return carpet ? materials.textile(carpet) : materials.get(name === 'floor' && worn?.place ? 'sea' : name) }
   function* build(sizes: Sizes) {
     if (root) { scene.remove(root); root.traverse(o => (o as T.Mesh).geometry?.dispose()) }
     st = buildStage(def, sizes); root = new T.Group(); scene.add(root); px = pixelMap(st); channels = channelMap(st, px); mark(null); pixelRoom(px.length); U.uTurns.value = st.fixtures.find(f => f.spiral)?.spiral!.turns ?? 5; const points = lightPoints(px, st), bake = baked = baker(st, points)
