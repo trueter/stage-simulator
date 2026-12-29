@@ -1,0 +1,29 @@
+# What is counted
+
+The published web page and the released app can count how they are used, so that we know what is worth working on. This page says all of it. The code: [the page](../packages/viewer/src/usage.ts), [the app](../tools/unreal/StageSimulator/Source/StageSimulator/StageUsage.cpp).
+
+| When | What is sent |
+| --- | --- |
+| The stage has opened | How many seconds that took, and which mode, theme and kind of light it opened with |
+| You open a mode for the first time since the start | Its name: Stage, Planning or DMX |
+| Something else runs the lights for the first time | Live, Autopilot, Demo or MadMapper |
+| You choose a theme for the first time | Its name, such as Thai |
+| You start the demo flight for the first time | Only that |
+| Once, after the picture has moved for a while | Frames a second. The page adds its graphics setting, the app the name of the graphics chip |
+
+Each of these says also whether it comes from the page or the app, which stage it is, and the time. The app adds its version and whether it runs on a Mac or on Windows.
+
+**Never sent:** names, songs, what you type, light data, sizes and corrections, your files, pictures or recordings of the screen, where you click, and the page you came from.
+
+## Who gets it
+
+[PostHog](https://posthog.com/privacy), on its servers in the EU. We use its [cookieless mode](https://posthog.com/docs/privacy/cookieless-tracking): to count people and not visits, PostHog makes a number out of the internet address, the kind of browser or app, and the day. By its description it does not keep the address, and the number cannot be made again the next day. So nobody is known again tomorrow. Nothing is stored on your device for it, except your answer to the switch.
+
+## Turn it off
+
+- **Web page**: help (H, or the question mark), "Count how this page is used". It is on at first. If your browser sends Do Not Track or Global Privacy Control, it is off at first.
+- **App**: it asks once, and sends nothing until you say yes. "Send usage numbers" at the bottom of the help (H) changes it.
+
+A page or an app that you build yourself from this code counts nothing.
+
+Questions: [open an issue](https://github.com/trueter/stage-simulator/issues).

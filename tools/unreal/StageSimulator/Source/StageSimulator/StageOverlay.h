@@ -16,6 +16,7 @@ class AStageCamera;
 class AStageFire;
 class AStageLyrics;
 class FStageUpdate;
+class FStageUsage;
 class AStageFlight;
 class AStageOpening;
 class AStageWorms;
@@ -41,6 +42,7 @@ public:
 		SLATE_ARGUMENT(AStageLyrics*, Lyrics)
 		SLATE_ARGUMENT(AStageOpening*, Opening)
 		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
+		SLATE_ARGUMENT(TSharedPtr<FStageUsage>, Usage)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
@@ -104,6 +106,10 @@ public:
 	void Star(EShelf Shelf, const FString& Name, bool bIt);
 	/** Turns the camera towards the light that is chosen. */
 	void LookAtLight();
+	/** The question about usage numbers is there. */
+	bool AsksUsage() const;
+	/** The demo flight is on. */
+	bool IsFlying() const { return Flies(); }
 	/** The app begins with the opening, and the guide waits until that is over. */
 	void WaitForOpening();
 	/** At the start of the app: the guide comes once, after the opening if that plays. */
@@ -201,6 +207,8 @@ private:
 	void PlayOpening(bool bArrive);
 	/** Says that there is a newer version, with a way to get it. */
 	TSharedRef<SWidget> News();
+	/** Asks once whether the app may send usage numbers. */
+	TSharedRef<SWidget> UsageQuestion();
 	/** The light that is chosen, while its panel is closed, and what is dark because of it. */
 	TSharedRef<SWidget> Tag();
 	/** The light that shows at a place of the window, or -1. */
@@ -238,6 +246,7 @@ private:
 	TSharedPtr<SWidget> HelpBox;
 	TSharedPtr<SWidget> ModesRow, HelpSign, ViewsRow; // where the guide points
 	TSharedPtr<FStageUpdate> Update;
+	TSharedPtr<FStageUsage> Usage;
 	FString Problem;
 	AStageShow::FState StateNow;
 	FStageUi Ui, Frame; // Frame: for what only changes the window, so that a pause goes on
@@ -245,7 +254,7 @@ private:
 	Stage::Tab Tab = Stage::Tab::Lights;
 	FButtonStyle Look, Plain; // of a name in a list, and of one with a box to tick
 	FSlateBrush Panel, Asks, Dot;
-	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, NewsBox;
+	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, NewsBox, UsageBox;
 	TSharedPtr<class SVerticalBox> DemoList, ViewList;
 	TSharedPtr<class SScrollBox> Content;
 	TArray<FString> Stars[2]; // in the order of EShelf

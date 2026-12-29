@@ -39,6 +39,7 @@
 #include "StageStar.h"
 #include "StageStyle.h"
 #include "StageUpdate.h"
+#include "StageUsage.h"
 #include "StageWorms.h"
 #include "WindowSight.h"
 #include "TimePanel.h"
@@ -85,6 +86,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Lyrics = Args._Lyrics;
 	Opening = Args._Opening;
 	Update = Args._Update;
+	Usage = Args._Usage;
 	Problem = InProblem;
 	Cover = Stage::StartPicture() ? 1 : 0;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
@@ -213,7 +215,12 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		}))
 		[SAssignNew(HelpBox, SBox).Visibility(EVisibility::SelfHitTestInvisible)[Help()]]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(6, 0, 0, 2)[Version] // at the very edge, in the strip below the views, where nothing else is
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { const float Agents = AgentsHigh ? AgentsHigh() : 0; return FMargin(96, 20, 20, 84 + Lifts() + (Agents > 0 ? Agents + 8 : 0)); }))[News()] // beside the compass, above the box about agents
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(TAttribute<FMargin>::CreateLambda([this] { const float Agents = AgentsHigh ? AgentsHigh() : 0; return FMargin(96, 20, 20, 84 + Lifts() + (Agents > 0 ? Agents + 8 : 0)); }))
+		[
+			SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[News()]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[UsageQuestion()]
+		] // beside the compass, above the box about agents
 		+ SOverlay::Slot().HAlign(HAlign_Fill).VAlign(VAlign_Bottom).Padding(20)
 		[
 			SAssignNew(Bar, SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
@@ -859,6 +866,33 @@ TSharedRef<SWidget> SStageOverlay::News()
 		];
 }
 
+bool SStageOverlay::AsksUsage() const
+{
+	return Usage && Usage->IsToAsk() && Clear > 0 && !bHelp && !bPaused && !bOpens && !Flies() && !Guide->IsOn() && !IsShowRunning() && !(Update && Update->IsToSay());
+}
+
+TSharedRef<SWidget> SStageOverlay::UsageQuestion()
+{
+	return SAssignNew(UsageBox, SBorder).BorderImage(&Panel).Padding(FMargin(14, 11))
+		.Visibility_Lambda([this] { return AsksUsage() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(LOCTEXT("UsageAsk", "May the app send usage numbers?"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 10)
+			[
+				SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(400)
+				.Text(LOCTEXT("UsageWhat", "Which modes, themes and kinds of light are used, how fast the app runs, and on which graphics chip. No names, songs or files. The help (H) has a switch for it."))
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Frame.Act(LOCTEXT("UsageYes", "Yes"), [this] { if (Usage) Usage->Say(true); })]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[Frame.Act(LOCTEXT("UsageNo", "No"), [this] { if (Usage) Usage->Say(false); })]
+				+ SHorizontalBox::Slot().AutoWidth()[Frame.Act(LOCTEXT("UsageMore", "What is sent"), [] { FStageUpdate::Open(TEXT("https://github.com/trueter/stage-simulator/blob/main/docs/usage.md")); })]
+			]
+		];
+}
+
 // ---- Fixtures ----
 void SStageOverlay::ChooseLight(int32 Number)
 {
@@ -993,6 +1027,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Last];
 	Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 20, 0)[Ui.Act(LOCTEXT("ShowGuide", "Show the guide"), [this] { ShowGuide(); })];
 	Last->AddSlot().AutoWidth().VAlign(VAlign_Center)[Check(LOCTEXT("DevSwitch", "Developer mode"), {FHideable{FString(), [] { return SDevBar::IsOn(); }, [this](bool bIt) { BeDeveloper(bIt); }}})];
+	if (Usage && Usage->IsThere()) Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(14, 0, 0, 0)[Check(LOCTEXT("UsageSwitch", "Send usage numbers"), {FHideable{FString(), [this] { return Usage->IsOn(); }, [this](bool bIt) { Usage->Say(bIt); }}})];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(StageStyle::Ink)
 		.Visibility_Lambda([this] { return bHelp ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage, except for the switch
 }
@@ -1011,6 +1046,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Corner->SetRenderOpacity(Clear);
 	Bar->SetRenderOpacity(Clear);
 	NewsBox->SetRenderOpacity(Clear);
+	UsageBox->SetRenderOpacity(Clear);
 	Notes->SetVisibility(bBare ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible);
 	Note->SetRenderOpacity(StateNow.bWaits ? 1 : Clear); // stays while something is missing
 	if (const bool bNone = Clear <= 0; bNone != bGone)

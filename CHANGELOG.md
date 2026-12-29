@@ -8,6 +8,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **New**
 
+- The app asks once whether it may send usage numbers: which modes, themes and kinds of light are used, how fast it runs and on which graphics chip. Nothing is sent before a yes, and never names, songs or files. A switch in the help (H) changes it. [What is counted](docs/usage.md).
 - The app is now called Stage Simulator instead of Why Not Stage. At its first start it takes over your settings, favourites and measurements from the old one. The old app can be deleted afterwards. macOS or Windows may ask once more whether it may use the network, and macOS whether it may listen to the music.
 - An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
 - While the app starts, its window shows a picture of the dark stage instead of black.

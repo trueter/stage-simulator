@@ -150,6 +150,12 @@ MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through t
 - **Every pull request** that touches the lights or the page gets this on GitHub (`.github/workflows/compare.yml`), against `main`. The summary of the check "Before and after" lists what differs, and its file `before-and-after` has the pictures for 14 days. It does not fail because something looks different. Nothing of it goes into the repo.
 - What it cannot tell: how the Unreal app looks, its buttons, flicker on a real screen, and frames a second. That still needs the app.
 
+### Publish the page
+
+GitHub can host the Why Not page: [Actions > Publish the page](https://github.com/trueter/stage-simulator/actions/workflows/pages.yml) > Run workflow. It only runs when somebody starts it, and puts what is on `main` on the web for everyone. Before the first time, choose "GitHub Actions" as the source under Settings > Pages.
+
+Only this page counts [how it is used](docs/usage.md), because it is built with `VITE_STAGE_USAGE=yes`. `pnpm dev` and every other build count nothing. To try it: `node tools/usage/listen.ts` in one window, and in another `VITE_STAGE_USAGE=http://127.0.0.1:8099 pnpm dev afrikaburn-2027`.
+
 ### Make a release
 
 1. In the [change log](CHANGELOG.md), move the lines under "Not released yet" under the new version and its date, and merge that.

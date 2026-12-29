@@ -34,6 +34,7 @@ Each of the two has its own job.
 | What | Web page | Unreal app | Why |
 | --- | --- | --- | --- |
 | Agents (MCP) | No | [Yes](../tools/unreal/StageSimulator/README.md#agents), for every feature | The app is where agents test and prepare shows |
+| [Usage numbers](usage.md) | On, with a switch in the help. Only on the published page. Says how sharp the picture is set | Off until somebody says yes to a question, then the same switch. Only in a release. Says the version, the system and the graphics chip | The page keeps nothing on the device for it. An app that sends something by itself has to ask |
 | New versions | Always the newest that was published | Asks GitHub and can replace itself | A page needs no update |
 | Phones and fingers | Yes | No | The app runs on Mac and Windows |
 | Saving the light list, 3D model and mapping files | Planning > Files | No | Anyone with the link can get them from the page |

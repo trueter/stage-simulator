@@ -33,6 +33,7 @@
 #include "StageSparkle.h"
 #include "StageTent.h"
 #include "StageUpdate.h"
+#include "StageUsage.h"
 #include "StageWorms.h"
 #include "UnrealClient.h"
 #include "WindowSight.h"
@@ -71,6 +72,7 @@ void AStageGame::BeginPlay()
 			Camera->GoTo(Data.Views[0], true);
 		}
 	}
+	Lights = Show;
 	AStageSky* Sky = GetWorld()->SpawnActor<AStageSky>();
 	AStageLaser* Laser = GetWorld()->SpawnActor<AStageLaser>();
 	AStageTent* Tent = GetWorld()->SpawnActor<AStageTent>();
@@ -87,7 +89,8 @@ void AStageGame::BeginPlay()
 	Lyrics->Begin(Camera, Fire);
 	if (Show && SDevBar::IsOn() && !FLastPicked::Read(FLastPicked::SavedChapters).IsEmpty()) Show->UseSaved(true);
 	Update = MakeShared<FStageUpdate>();
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Lyrics(Lyrics).Opening(Opening).Update(Update);
+	Usage = MakeShared<FStageUsage>();
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Lyrics(Lyrics).Opening(Opening).Update(Update).Usage(Usage);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
@@ -99,7 +102,7 @@ void AStageGame::BeginPlay()
 	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
 	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser, Show, Flight, Worms);
 	Began = FPlatformTime::Seconds();
-	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Lyrics, Opening, Overlay.ToSharedRef(), Plan, Update.ToSharedRef());
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Lyrics, Opening, Overlay.ToSharedRef(), Plan, Update.ToSharedRef(), Usage.ToSharedRef());
 	if (AStageOpening::ComesAtStart()) Opening->Play(AStageOpening::IsFirst());
 	Overlay->Greet();
 }
@@ -121,6 +124,23 @@ void AStageGame::Tick(float Seconds)
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
 	if (Control) Control->Tick();
 	if (Update && Overlay) Update->Tick(Overlay->IsShowRunning());
+	if (Usage && Overlay) Usage->Tick([this, bInSight]
+	{
+		FStageUsage::FNow Now;
+		const bool bPlans = Plan && Plan->IsOpen();
+		Now.Using.Mode = Stage::ModeNames[int32(bPlans ? Stage::Mode::Planning : Overlay->ModeNow())];
+		Now.Using.bDemo = Overlay->IsFlying();
+		if (Lights.IsValid())
+		{
+			Now.Using.Who = Stage::RunnerNames[int32(Lights->Runs().Now())];
+			const FLightLook& Look = Lights->Look();
+			if (Look.Themes().IsValidIndex(Look.Theme())) Now.Using.Theme = TCHAR_TO_UTF8(*Look.Themes()[Look.Theme()].Name.ToString());
+		}
+		Now.ThereAfter = Overlay->ThereAfter();
+		Now.bAgents = Overlay->HasAgents && Overlay->HasAgents();
+		Now.bRuns = bInSight && !bPlans && !Overlay->IsPaused();
+		return Now;
+	});
 	if (Pictures >= 0) Test();
 	float At = 0; // -StagePauseAt=8 pauses after 8 seconds, to try that without a hand on the keys. Goes on after 8 more, and leaves a picture of the pause
 	if (!FParse::Value(FCommandLine::Get(), TEXT("StagePauseAt="), At) || !Overlay) return;
