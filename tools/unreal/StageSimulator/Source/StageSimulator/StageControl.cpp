@@ -378,6 +378,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		{
 			if (!Plan || !Plan->Drawing()) return FString(TEXT("The app has no measured drawing. Its window says why"));
 			Plan->SetOpen(true);
+			Plan->SetBare(false); // also when it was open: a mode that is asked for shows everything
 		}
 		else if (Mode != INDEX_NONE || Tab != INDEX_NONE || Ask.HasField(TEXT("panel"))) // the rest leaves the window in its mode
 		{
