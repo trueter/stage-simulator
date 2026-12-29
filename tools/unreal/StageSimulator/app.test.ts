@@ -21,7 +21,7 @@ const mingw = 'x86_64-w64-mingw32-g++-posix', has = (...names: string[]) => name
 /** Parts of the app have a Windows side of their own. Wine runs that on Linux, where the packages g++-mingw-w64-x86-64-posix, wine64 and xvfb bring all it needs but the JavaScript engine. */
 const SYSTEMS = [
   { on: 'this computer', skip: (process.platform === 'win32' || !anyClang) && 'needs clang++, not on Windows', compiler: 'clang++', more: [] as string[], wine: false },
-  { on: 'Windows', skip: !windows && 'needs mingw and Wine on Linux', compiler: mingw, more: ['-static', '-lws2_32', '-liphlpapi', '-ldwmapi', '-lgdi32'], wine: true },
+  { on: 'Windows', skip: !windows && 'needs mingw and Wine on Linux', compiler: mingw, more: ['-static', '-lws2_32', '-liphlpapi', '-ldwmapi', '-lgdi32', '-lusp10'], wine: true },
 ]
 /** Microsoft's ChakraCore.dll, which is nearly the chakra.dll of Windows: lib/native/v140/x64/release in the NuGet package microsoft.chakracore.vc140. */
 const chakra = process.env.CHAKRA
@@ -211,10 +211,10 @@ for (const system of READERS) {
     assert.equal(status, 0, stdout + stderr); assert.match(stdout, /^(closed|empty|paused|playing) /); t.diagnostic(stdout.trim().split(/ /)[0]) // not the song, which is nobody's business
   })
   test(`the app draws words, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, t => {
-    const { file, first, env } = compile(system, 'words', system.words), draw = (text: string) => { const { stdout } = spawnSync(file, [...first, text], { encoding: 'utf8', env }), [half, bytes, inside, took] = stdout.trim().split(' ').map(Number); return { half, bytes, inside, took } }
+    const { file, first, env } = compile(system, 'words', system.words), draw = (text: string) => { const { stdout } = spawnSync(file, [...first, text], { encoding: 'utf8', env }), [half, bytes, inside, took, ordered] = stdout.trim().split(' ').map(Number); return { half, bytes, inside, took, ordered } }
     const short = draw('Ho'), long = draw('Sand and stars'), two = draw('The fire writes these words into the sky over the desert tonight'), none = draw('')
-    assert.equal(none.bytes, 0); assert.equal(short.bytes, 3072 * 512); assert.ok(short.half > .5 && short.half < 2, `${short.half}`); assert.ok(long.half > short.half * 2 && two.inside > long.inside / 2, `${long.half}, ${two.inside}`)
-    assert.ok(two.half < 8.4, 'it reaches over the edge of its picture'); t.diagnostic(`${two.took} ms for a line in two rows`)
+    assert.equal(none.bytes, 0); assert.equal(short.bytes, 3072 * 512 * 2); assert.ok(short.half > .5 && short.half < 2, `${short.half}`); assert.ok(long.half > short.half * 2 && two.inside > long.inside / 2, `${long.half}, ${two.inside}`)
+    assert.ok(two.half < 8.4, 'it reaches over the edge of its picture'); for (const its of [short, long, two]) assert.equal(its.ordered, 1, 'its letters are not where they are drawn'); t.diagnostic(`${two.took} ms for a line in two rows`)
   })
 }
 

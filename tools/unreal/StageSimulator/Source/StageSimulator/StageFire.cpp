@@ -176,14 +176,11 @@ void AStageFire::Tick(float Seconds)
 	FFireNow Now;
 	Now.bSky = bSymbols && Lit > 0 && Lit < 2;
 	Now.SymbolsLit = Lit;
-	Now.bWords = Said.Picture != nullptr;
-	Now.WordsAt = Said.At;
+	for (int32 I = 0; I < FFireNow::Lines; I++) Now.Words[I] = Said.Lines[I];
 	Now.WordsPicture = Said.About;
-	Now.WordsWide = Said.Wide;
-	Now.WordsTall = Said.Tall;
-	Now.WordsLit = Said.Lit;
+	Now.WordsLatest = Said.Latest;
 	Now.bHeart = bHeart;
 	Now.Time = float(Passed);
 	Now.Unit = Unit;
-	Pass->Show(Now, Noise, Shapes, Said.Picture);
+	Pass->Show(Now, Noise, Shapes, Said.Pictures);
 }

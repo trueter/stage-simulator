@@ -27,26 +27,52 @@ int main()
 
 	Want(LineAt(Lines, 11.9) == -1 && LineAt(Lines, 12) == 0 && LineAt(Lines, 500) == 6, "which line it is");
 	Want(NextWords(Lines, -1) == 0 && NextWords(Lines, 1) == 4 && NextWords(Lines, 6) == -1, "the next line with words");
-	Want(BurnAt(Lines, 11).Which == -1, "nothing before the first line");
-	Want(BurnAt(Lines, 11.8).Which == 0 && BurnAt(Lines, 11.8).Lit < 1, "it catches fire a little before");
-	Want(BurnAt(Lines, 15).Which == 0 && Near(BurnAt(Lines, 15).Lit, 1), "it burns");
-	Want(BurnAt(Lines, 19.5).Lit > 1 && BurnAt(Lines, 19.7).Which == 1, "it goes out before the next one");
-	Want(BurnAt(Lines, 26).Which == -1 && BurnAt(Lines, 33).Which == -1, "an empty sky in a break");
-	Want(BurnAt(Lines, 52).Which == 5 && BurnAt(Lines, 53).Which == -1, "no line burns for minutes");
-	double Before = 0;
-	for (double T = 0; T < 80; T += .01) // never two lines at once, and never out of nothing
+	// Two places in turn: 0 and 5 burn in the first one, 1 and 6 in the second one, 4 in the first one
+	Want(PlaceOf(Lines, 0) == 0 && PlaceOf(Lines, 1) == 1 && PlaceOf(Lines, 4) == 0 && PlaceOf(Lines, 5) == 1 && PlaceOf(Lines, 6) == 0, "the places");
+	Want(BurnAt(Lines, 11)[0].Which == -1 && BurnAt(Lines, 11)[1].Which == -1, "nothing before the first line");
+	Want(BurnAt(Lines, 11.9)[0].Which == 0 && Near(BurnAt(Lines, 11.9)[0].Sung, .02), "it catches fire a little before");
+	Want(BurnAt(Lines, 26)[0].Which == -1 && BurnAt(Lines, 26)[1].Which == -1 && BurnAt(Lines, 33)[0].Which == -1, "an empty sky in a break");
+	const std::vector<Line> Quick = ReadLyrics("[00:10]one two\n[00:12]three four\n[00:14]five six\n[00:14.6]seven\n[00:15.1]eight");
+	Want(BurnAt(Quick, 12.1)[1].Which == 1 && BurnAt(Quick, 12.1)[0].Which == 0 && BurnAt(Quick, 12.1)[0].Out > 0, "one goes out while the next one begins");
+	for (const std::vector<Line>* All : {&Lines, &Quick})
 	{
-		const Burning Now = BurnAt(Lines, T);
-		const double Lit = Now.Which < 0 ? 0 : Now.Lit;
-		Want(Lit >= 0 && Lit <= 2, "between 0 and 2");
-		Want(Lit >= Before || Lit < .1, "it only goes forward");
-		Before = Lit;
+		std::array<Burning, 2> Before;
+		for (double T = 0; T < 80; T += .01)
+		{
+			const std::array<Burning, 2> Now = BurnAt(*All, T);
+			for (size_t P = 0; P < 2; P++)
+			{
+				Want(Now[P].Out >= 0 && Now[P].Out <= 1, "between 0 and 1");
+				if (Now[P].Which == Before[P].Which) Want(Now[P].Out >= Before[P].Out, "it only goes forward");
+				else if (Now[P].Which >= 0) Want(Before[P].Which == -1 && Now[P].Sung < .05, "a place is empty before the next line comes, and nothing burns out of nothing");
+				if (Before[P].Which >= 0 && Now[P].Which == -1) Want(Before[P].Out > .9, "no line is cut off");
+			}
+			Before = Now;
+		}
 	}
 
+	// The words of a line: a guess without times, by their letters and in time for the next line
+	const Line& Guess = Lines[1];
+	Want(!Guess.bKnown && Near(SungAt(Guess, 0, true), 0) && SungAt(Guess, 4, true) > .4 && SungAt(Guess, 4, true) < .8 && SungAt(Guess, 15, false) < 3.5, "a guess");
+	Want(SungAt(Lines[5], 3, false) < 3 && Lines[4].Sung.back().At <= .88 && Quick[2].Sung.back().At <= .6 * .88 + 1e-9, "not longer than there is room");
+	const std::vector<Line> Exact = ReadLyrics("[00:10.00]<00:10.20>Sand <00:11.00>and <00:11.40>stars<00:12.00>\n[00:14.00]");
+	Want(Exact.size() == 2 && Exact[0].bKnown && Exact[0].Words == "Sand and stars", "words with times");
+	Want(Near(SungAt(Exact[0], 0, true), .2) && Near(SungAt(Exact[0], 5, true), 1) && Near(SungAt(Exact[0], 9, true), 1.4) && Near(SungAt(Exact[0], 14, false), 2), "their times");
+	const std::vector<Line> File = ReadLyricsfile("version: '1.0'\nmetadata:\n  title: Sand\n  duration_ms: 60000\nlines:\n- text: Don't wait here\n  start_ms: 9850\n  end_ms: 20000\n  words:\n  - text: 'Don''t '\n    start_ms: 10023\n  - text: 'wait '\n    start_ms: 10500\n  - text: here\n    start_ms: 16000\n- text: 'It''s dust: all of it'\n  start_ms: 20000\n  end_ms: 22000\n- text: \"\\u0e44\\u0e1f\" # fire\n  start_ms: 25000\n  words: []\nplain: |-\n  Don't wait here\n\n  - text: no\n");
+	Want(File.size() == 5 && File[0].Words == "Don't wait here" && File[0].bKnown && Near(File[0].At, 9.85), "the first line of a file");
+	Want(Near(SungAt(File[0], 6, true), .65) && Near(SungAt(File[0], 11, true), 6.15) && SungAt(File[0], 11, false) < 3.5, "a word begins when it says, and ends before a rest");
+	Want(File[2].Words == "It's dust: all of it" && !File[2].bKnown && File[3].Words.empty() && File[4].Words == "\xe0\xb9\x84\xe0\xb8\x9f", "lines without words of their own");
+	Want(ReadLyricsfile("").empty() && ReadLyricsfile("lines:\n  - text: x\n").empty() && ReadLyricsfile("lines: []\nplain: x").empty(), "no times, no lines");
+	for (const std::vector<Line>* All : {&Lines, &Quick, &Exact, &File})
+		for (const Line& L : *All)
+			for (size_t I = 1; I < L.Sung.size(); I++) Want(L.Sung[I].At >= L.Sung[I - 1].At && L.Sung[I].Byte >= L.Sung[I - 1].Byte && L.Sung.back().Byte == L.Words.size(), "the voice only goes forward, to the end");
+
 	Want(PlainTitle("Sand (feat. Somebody) - Remastered 2011") == "Sand" && PlainTitle("Sand - Live") == "Sand" && PlainTitle("(Sand)") == "(Sand)" && PlainTitle("Sand-Storm") == "Sand-Storm", "plain names");
-	Want(BestVersion({{"A", 200, false}, {"A", 207, true}, {"A", 203, true}, {"B", 200, true}}, "A", 200) == 2, "the closest one of the artist that has times");
-	Want(BestVersion({{"B", 201, true}, {"A", 240, true}}, "A", 200) == 0, "another artist, if only that one is as long");
-	Want(BestVersion({{"A", 240, true}, {"A", 200, false}}, "A", 200) == -1, "none that fits");
+	Want(BestVersion({{"A", 200, false, false}, {"A", 207, true, false}, {"A", 203, true, false}, {"B", 200, true, false}}, "A", 200) == 2, "the closest one of the artist that has times");
+	Want(BestVersion({{"B", 201, true, false}, {"A", 240, true, false}}, "A", 200) == 0, "another artist, if only that one is as long");
+	Want(BestVersion({{"A", 240, true, false}, {"A", 200, false, false}}, "A", 200) == -1, "none that fits");
+
+	Want(BestVersion({{"A", 200, true, false}, {"A", 202, true, true}, {"A", 206, true, true}}, "A", 200) == 1, "rather one that knows the words, if it is about as long");
 
 	Song Its;
 	Its.Is = Song::State::Playing;

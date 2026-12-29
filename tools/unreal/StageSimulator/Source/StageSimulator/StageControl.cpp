@@ -1360,6 +1360,7 @@ void FStageControl::LyricsStatus(FJsonObject& Out) const
 		Its->SetNumberField(TEXT("second"), FMath::RoundToDouble(Song.Where(Stage::SecondsNow()) * 100) / 100);
 		Its->SetNumberField(TEXT("length"), Song.Length);
 		Its->SetNumberField(TEXT("lines"), Lyrics->Lines());
+		Its->SetBoolField(TEXT("wordsHaveTimes"), Lyrics->KnowsWords());
 		Its->SetNumberField(TEXT("later"), Lyrics->Later());
 	}
 	Out.SetObjectField(TEXT("lyrics"), Its);

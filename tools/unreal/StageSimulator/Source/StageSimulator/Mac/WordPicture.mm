@@ -65,6 +65,28 @@ namespace Stage
 				const CGPathRef Place = CGPathCreateWithRect(CGRectMake((Out.Wide - Width * Scale * 1.01) / 2, (Out.High - High) / 2, Width * Scale * 1.01, High), nullptr);
 				const CTFrameRef Frame = CTFramesetterCreateFrame(Its, CFRangeMake(0, 0), Place, nullptr);
 				CTFrameDraw(Frame, Paper);
+				const CFArrayRef Lines = CTFrameGetLines(Frame);
+				std::vector<CGPoint> Origins(size_t(CFArrayGetCount(Lines)));
+				CTFrameGetLineOrigins(Frame, CFRangeMake(0, 0), Origins.data());
+				std::vector<unichar> Units(Text.length);
+				[Text getCharacters:Units.data() range:NSMakeRange(0, Units.size())];
+				const std::vector<size_t> Bytes = BytesBefore(Units.data(), Units.size());
+				Out.Letters.clear();
+				for (size_t I = 0; I < Origins.size(); I++)
+				{
+					const CTLineRef One = static_cast<CTLineRef>(CFArrayGetValueAtIndex(Lines, CFIndex(I)));
+					const CFRange Span = CTLineGetStringRange(One);
+					CGFloat Above = 0, Below = 0;
+					CTLineGetTypographicBounds(One, &Above, &Below, nullptr);
+					const double Left = (Out.Wide - Width * Scale * 1.01) / 2 + Origins[I].x, Base = Out.High - (Out.High - High) / 2 - Origins[I].y; // Core Text counts from the bottom
+					for (NSUInteger At = NSUInteger(Span.location), End = At + NSUInteger(Span.length); At < End;)
+					{
+						const NSUInteger Next = std::max(At + 1, NSMaxRange([Text rangeOfComposedCharacterSequenceAtIndex:At]));
+						const double A = CTLineGetOffsetForStringIndex(One, CFIndex(At), nullptr), B = CTLineGetOffsetForStringIndex(One, CFIndex(std::min(Next, End)), nullptr);
+						Out.Letters.push_back({Bytes[At], Bytes[std::min(Next, End)], float(Left + std::min(A, B)), float(Left + std::max(A, B)), float(Base - Above), float(Base + Below)});
+						At = Next;
+					}
+				}
 				CFRelease(Frame);
 				CGPathRelease(Place);
 				CGContextRelease(Paper);

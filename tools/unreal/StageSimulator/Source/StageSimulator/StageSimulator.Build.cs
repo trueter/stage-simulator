@@ -10,7 +10,7 @@ public class StageSimulator : ModuleRules
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{
 			bUseUnity = false; // so that the Windows headers in LightSockets.cpp and others stay in there
-			PublicSystemLibraries.AddRange(new string[] { "ws2_32.lib", "iphlpapi.lib", "dwmapi.lib", "gdi32.lib", "ole32.lib", "runtimeobject.lib" });
+			PublicSystemLibraries.AddRange(new string[] { "ws2_32.lib", "iphlpapi.lib", "dwmapi.lib", "gdi32.lib", "ole32.lib", "runtimeobject.lib", "usp10.lib" });
 		}
 		if (Target.Platform == UnrealTargetPlatform.Mac) PublicFrameworks.AddRange(new string[] { "AppKit", "ApplicationServices", "AVFoundation", "CoreAudio", "CoreGraphics", "CoreText", "JavaScriptCore" });
 		// velopack.ts fetches it. Without it the app is the same, but cannot replace itself. Updater.cpp loads the library when the app runs

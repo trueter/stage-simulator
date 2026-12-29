@@ -27,11 +27,11 @@ float3 FireColour(float Heat)
 }
 
 // ---- The symbols in the sky ----
-/** At: from the middle of the symbol or the words, in half heights, y up. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Lit: from 0 to 1 it catches fire from left to right, from 1 to 2 it goes out. The last number says how much of the sky behind it is hidden. */
-float4 FireSymbol(float2 At, int Which, float Tall, float Wide, float Lit, float Time)
+/** At: from the middle of the symbol or the words, in half heights, y up. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Since: how long this spot has been burning, in seconds. Less than 0: not yet. Out: from 0 to 1 all of it goes out. The last number says how much of the sky behind it is hidden. */
+float4 FireSymbol(float2 At, int Which, float Tall, float Wide, float Since, float Out, float Time)
 {
-	const float Own = float(Which) * .37f, Rough = FireNoise(At * .31f + float2(Own, .43f)) * .6f + FireNoise(At * .073f + float2(.71f, Own)) * .4f, Front = lerp(-Wide - 1.4f, Wide + 1.4f, saturate(Lit));
-	const float Burns = (1 - FireStep(-.3f, .3f, At.x + (Rough - .5f) * 1.2f - Front)) * (1 - FireStep(0, .4f, saturate(Lit - 1) * 1.4f - Rough));
+	const float Own = float(Which) * .37f, Rough = FireNoise(At * .31f + float2(Own, .43f)) * .6f + FireNoise(At * .073f + float2(.71f, Own)) * .4f;
+	const float Burns = FireStep(-.06f, .16f, Since + (Rough - .5f) * .24f) * (1 - FireStep(0, .4f, Out * 1.4f - Rough));
 	if (Burns <= 0) return float4(0, 0, 0, 0);
 	const float Near = FireShape(At, Which);
 	const float Tongue = FireStep(.3f, .72f, FireNoise(float2(At.x * .9f / (Tall + .2f) + Own, At.y * .5f - Time * .31f)));

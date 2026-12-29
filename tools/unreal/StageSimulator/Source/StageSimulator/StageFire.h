@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "FirePass.h"
 #include "GameFramework/Actor.h"
 #include "StageFire.generated.h"
 
@@ -15,9 +16,10 @@ class UTexture2D;
 /** Words that burn in the sky, for one frame. */
 struct FWordsInSky
 {
-	UTexture2D* Picture = nullptr; // none: no words
-	FVector4f At = FVector4f(0, 1, 0, 0), About = FVector4f(1, 1, 0, 1); // WordsAt and WordsPicture in FirePass.h
-	float Wide = 1, Tall = 0, Lit = 1;
+	FFireWords Lines[FFireNow::Lines];
+	const UTexture2D* Pictures[FFireNow::Lines] = {};
+	FVector4f About = FVector4f(1, 1, 0, 1); // WordsPicture and WordsLatest in FirePass.h
+	float Latest = 1;
 	bool bRoom = false; // the symbols go out meanwhile
 };
 
@@ -54,7 +56,7 @@ private:
 	double Passed = 0; // seconds that it has burnt
 	bool bSymbols = true, bHeart = true;
 	FWordsInSky Said;
-	float Lit = 1; // of the symbols, from 0 to 2, see FireSymbol in Shaders/Fire.ush
+	float Lit = 1; // of the symbols, from 0 to 2, see FireLit in Shaders/Fire.usf
 
 	UPROPERTY() TObjectPtr<UTexture2D> Noise;
 	UPROPERTY() TObjectPtr<UTexture2D> Shapes;

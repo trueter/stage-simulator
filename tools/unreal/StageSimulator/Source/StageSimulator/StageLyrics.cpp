@@ -16,10 +16,12 @@
 #include "StageData.h"
 #include "StageFire.h"
 
+#include <algorithm>
+
 static const Stage::WordSizes Sizes;
 static constexpr double Settles = 1, Retry = 30, LongestShift = 15; // seconds. Settles: whoever only looks for a song asks for no words
 static constexpr double RoomFor = 6; // seconds before a line in which the symbols go out
-static constexpr float Tallest = 9, Lowest = 17, Highest = 62; // degrees: half the height of the words, and how high their middle hangs
+static constexpr float Tallest = 5.2f, Lowest = 15, Highest = 62; // degrees: half the height of a line, and how high the middle of both hangs
 static constexpr float Flames = .15f; // low ones, or the small marks above Thai letters cannot be read
 static constexpr int32 MostShifts = 300;
 
@@ -94,9 +96,22 @@ void AStageLyrics::MakeLater(double Seconds)
 
 void AStageLyrics::Say(const FString& What, double Seconds)
 {
-	Said = {{0, std::string(TCHAR_TO_UTF8(*What.TrimStartAndEnd()))}, {FMath::Clamp(Seconds, 1., Stage::LongestLine), std::string()}};
+	Stage::Line One;
+	One.Words = TCHAR_TO_UTF8(*What.TrimStartAndEnd());
+	One.Until = FMath::Clamp(Seconds, 1., Stage::LongestLine);
+	Said = {One};
+	Stage::Read::Finish(Said);
 	SaidAt = 0;
-	Hung.clear();
+	SaidCount++;
+}
+
+bool AStageLyrics::KnowsWords() const
+{
+	const FKnown* const Its = Known.Find(LyricsText(Song().Id));
+	if (Its)
+		for (const Stage::Line& One : Its->Lines)
+			if (One.bKnown) return true;
+	return false;
 }
 
 int32 AStageLyrics::Lines() const
@@ -120,7 +135,7 @@ FString AStageLyrics::State() const
 	if (Its2->Lines.empty()) return Name + TEXT(": ") + Its2->Problem;
 	const double Shift = Later();
 	const FString Moved = Shift == 0 ? FString() : FString::Printf(TEXT(", %.2f s %s"), FMath::Abs(Shift), Shift < 0 ? TEXT("earlier") : TEXT("later"));
-	return FString::Printf(TEXT("%s: %d lines%s%s%s"), *Name, Lines(), *Moved, Its.Is == Stage::Song::State::Paused ? TEXT(", paused") : TEXT(""), Problem.IsEmpty() ? TEXT("") : *(TEXT(". ") + Problem));
+	return FString::Printf(TEXT("%s: %d lines, %s%s%s%s"), *Name, Lines(), KnowsWords() ? TEXT("each word has its time") : TEXT("only the lines have times, so the words are a guess"), *Moved, Its.Is == Stage::Song::State::Paused ? TEXT(", paused") : TEXT(""), Problem.IsEmpty() ? TEXT("") : *(TEXT(". ") + Problem));
 }
 
 /** Only the names of the song are sent. bByArtist: first the songs of this artist, then all of that name, because an artist may be written in other letters there. */
@@ -149,49 +164,47 @@ void AStageLyrics::Answered(FHttpRequestPtr Request, FHttpResponsePtr Response, 
 		return;
 	}
 	std::vector<Stage::Version> Versions;
-	TArray<FString> Texts;
+	std::vector<std::vector<Stage::Line>> Texts;
 	for (const TSharedPtr<FJsonValue>& One : All)
 	{
 		const TSharedPtr<FJsonObject>* About = nullptr;
 		if (!One || !One->TryGetObject(About)) continue;
 		Stage::Version Its2;
-		FString Text, Artist;
+		FString Text, File, Artist;
 		(*About)->TryGetStringField(TEXT("syncedLyrics"), Text);
+		(*About)->TryGetStringField(TEXT("lyricsfile"), File);
 		(*About)->TryGetStringField(TEXT("artistName"), Artist);
 		(*About)->TryGetNumberField(TEXT("duration"), Its2.Length);
 		Its2.Artist = TCHAR_TO_UTF8(*Artist);
-		Its2.bTimes = !Text.IsEmpty();
+		std::vector<Stage::Line> Mine = Stage::ReadLyricsfile(TCHAR_TO_UTF8(*File)), Others = Stage::ReadLyrics(TCHAR_TO_UTF8(*Text));
+		const auto HasWords = [](const std::vector<Stage::Line>& In) { return std::any_of(In.begin(), In.end(), [](const Stage::Line& L) { return L.bKnown; }); };
+		if (Mine.empty() || (!HasWords(Mine) && HasWords(Others))) Mine = MoveTemp(Others);
+		Its2.bTimes = std::any_of(Mine.begin(), Mine.end(), [](const Stage::Line& L) { return !L.Words.empty(); });
+		Its2.bWords = HasWords(Mine);
 		Versions.push_back(MoveTemp(Its2));
-		Texts.Add(MoveTemp(Text));
+		Texts.push_back(MoveTemp(Mine));
 	}
 	const int32 Best = Stage::BestVersion(Versions, Its.Artist, Its.Length);
-	if (Best >= 0) Out.Lines = Stage::ReadLyrics(TCHAR_TO_UTF8(*Texts[Best]));
+	if (Best >= 0) Out.Lines = MoveTemp(Texts[size_t(Best)]);
 	if (Out.Lines.empty() && bByArtist) return Ask(Its, false);
 	if (Out.Lines.empty()) Out.Problem = TEXT("lrclib.net has no words with times for it");
 	Known.Add(LyricsText(Its.Id), MoveTemp(Out));
 }
 
-int32 AStageLyrics::Draw(const std::string& What, const std::string& Keep)
+void AStageLyrics::Draw(FSheet& On, const FString& Which, const Stage::Line& Its)
 {
-	for (int32 I = 0; I < 2; I++)
-		if (Sheets[I].Words == What) return I;
-	for (int32 I = 0; I < 2; I++)
-	{
-		FSheet& Its = Sheets[I];
-		if (Its.Drawing.IsValid() || (!Its.Words.empty() && Its.Words == Keep)) continue;
-		Its.Words = What;
-		Its.Half = 0;
-		Its.Drawing = Async(EAsyncExecution::ThreadPool, [What] { return Stage::PictureOf(What, Sizes); });
-		return I;
-	}
-	return INDEX_NONE;
+	if (On.Which == Which || On.Drawing.IsValid()) return;
+	On.Which = Which;
+	On.Half = 0;
+	On.bHangs = false;
+	On.Drawing = Async(EAsyncExecution::ThreadPool, [Its] { return Stage::PictureOf(Its, Sizes); });
 }
 
-void AStageLyrics::Send(UTexture2D* To, std::vector<uint8>&& Pixels)
+void AStageLyrics::Send(UTexture2D* To, std::vector<uint16>&& Pixels)
 {
-	std::vector<uint8>* const Bytes = new std::vector<uint8>(MoveTemp(Pixels));
+	std::vector<uint16>* const Bytes = new std::vector<uint16>(MoveTemp(Pixels));
 	FUpdateTextureRegion2D* const Region = new FUpdateTextureRegion2D(0, 0, 0, 0, uint32(Sizes.Wide), uint32(Sizes.High));
-	To->UpdateTextureRegions(0, 1, Region, uint32(Sizes.Wide), 1, Bytes->data(), [Bytes](uint8*, const FUpdateTextureRegion2D* R)
+	To->UpdateTextureRegions(0, 1, Region, uint32(Sizes.Wide) * 4, 4, reinterpret_cast<uint8*>(Bytes->data()), [Bytes](uint8*, const FUpdateTextureRegion2D* R)
 	{
 		delete Bytes;
 		delete R;
@@ -206,10 +219,10 @@ void AStageLyrics::Collect()
 		if (!Its.Drawing.IsValid() || !Its.Drawing.IsReady()) continue;
 		Stage::WordPicture Picture = Its.Drawing.Get();
 		Its.Drawing.Reset();
-		if (Picture.Pixels.size() != size_t(Sizes.Wide) * size_t(Sizes.High)) continue; // the system has no letters for it
+		if (Picture.Pixels.size() != size_t(Sizes.Wide) * size_t(Sizes.High) * 2) continue; // the system has no letters for it
 		if (!Papers[I])
 		{
-			Papers[I] = UTexture2D::CreateTransient(Sizes.Wide, Sizes.High, PF_G8);
+			Papers[I] = UTexture2D::CreateTransient(Sizes.Wide, Sizes.High, PF_G16R16);
 			Papers[I]->SRGB = false;
 			Papers[I]->UpdateResource();
 		}
@@ -218,17 +231,19 @@ void AStageLyrics::Collect()
 	}
 }
 
-void AStageLyrics::Hang(float Half)
+void AStageLyrics::Hang(int32 Which)
 {
+	FSheet& Its = Sheets[Which];
+	Its.bHangs = true;
 	if (!Camera.IsValid()) return;
 	FVector2D Window(16, 9);
 	if (GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Window);
-	const double Up = FMath::DegreesToRadians(Camera->Now().Fov / 2), Side = FMath::Tan(Up) * Window.X / FMath::Max(1., Window.Y); // from the middle of the picture to its edges
 	const FRotator Looks = Camera->GetActorRotation();
-	const double Fov = Camera->Now().Fov, Least = FMath::Min(double(Lowest), FMath::Max(8., Looks.Pitch + Fov * .35)); // through a long lens, 17 degrees could be outside of the picture
-	const double High = FMath::Clamp(Looks.Pitch + Fov * .25, Least, double(Highest)); // in the upper half of the picture, where the stage does not hide them
+	const double Fov = Camera->Now().Fov, Side = FMath::Tan(FMath::DegreesToRadians(Fov / 2)) * Window.X / FMath::Max(1., Window.Y); // from the middle of the picture to its edges
+	const double Tall = FMath::Min(double(Tallest), Fov * .104), Least = FMath::Min(double(Lowest), FMath::Max(8., Looks.Pitch + Fov * .3)); // through a long lens, 15 degrees could be outside of the picture
+	const double High = FMath::Clamp(Looks.Pitch + Fov * .22, Least, double(Highest)) + (Which == 0 ? 1.15 : -1.15) * Tall; // in the upper half of the picture, where the stage does not hide them
 	const FVector Way = FRotator(High, Looks.Yaw, 0).Vector();
-	Place = FVector4f(float(Way.X), float(Way.Z), float(Way.Y), float(FMath::Min(FMath::Tan(FMath::DegreesToRadians(FMath::Min(double(Tallest), Fov * .18))), Side * .84 / FMath::Max(Half, .1f))));
+	Its.Place = FVector4f(float(Way.X), float(Way.Z), float(Way.Y), float(FMath::Min(FMath::Tan(FMath::DegreesToRadians(Tall)), Side * .84 / FMath::Max(Its.Half, .1f))));
 }
 
 void AStageLyrics::Tick(float Seconds)
@@ -241,6 +256,7 @@ void AStageLyrics::Tick(float Seconds)
 	const Stage::Song Its = Song();
 	const std::vector<Stage::Line>* Text = nullptr;
 	double Second = 0;
+	FString Whose;
 	if (Its.HasSong())
 	{
 		const FString Id = LyricsText(Its.Id);
@@ -254,45 +270,52 @@ void AStageLyrics::Tick(float Seconds)
 		else if (!About && !Asking && Now > SinceAt + Settles && !Its.Title.empty() && !Id.StartsWith(TEXT("spotify:ad")) && !Id.StartsWith(TEXT("spotify:episode"))) Ask(Its, true);
 		else if (About && !About->Lines.empty()) Text = &About->Lines;
 		Second = Its.Where(Stage::SecondsNow()) - Later();
+		Whose = Id;
 	}
 	if (!Said.empty()) // goes before the song
 	{
-		const int32 Sheet = Draw(Said[0].Words, std::string());
-		if (SaidAt == 0 && Sheet != INDEX_NONE && Sheets[Sheet].Half > 0) SaidAt = Now + 1.6; // the symbols go out first
-		else if (SaidAt == 0 && Sheet != INDEX_NONE && !Sheets[Sheet].Drawing.IsValid()) Said.clear(); // there is nothing to see
+		Whose = FString::Printf(TEXT("said %d"), SaidCount);
+		const FSheet& Sheet = Sheets[0];
+		if (SaidAt == 0 && Sheet.Which.StartsWith(Whose) && !Sheet.Drawing.IsValid())
+		{
+			if (Sheet.Half > 0) SaidAt = Now + 1.6; // the symbols go out first
+			else Said.clear(); // the system has no letters for it
+		}
 		Text = Said.empty() ? nullptr : &Said;
-		Second = SaidAt > 0 ? Now - SaidAt : -1;
+		Second = SaidAt > 0 ? Now - SaidAt : -2;
 	}
 
 	FWordsInSky Sky;
+	Sky.About = FVector4f(Sizes.Across(), Sizes.Reach, Sizes.Nearest, Sizes.Far);
+	Sky.Latest = Stage::LatestLetter;
 	Shown.Reset();
 	if (Text)
 	{
-		const Stage::Burning Burns = Stage::BurnAt(*Text, Second);
-		const int32 Next = Stage::NextWords(*Text, FMath::Max(Burns.Which, Stage::LineAt(*Text, Second)));
-		if (Burns.Which >= 0)
+		const std::array<Stage::Burning, 2> Burns = Stage::BurnAt(*Text, Second);
+		const int32 Next = Stage::NextWords(*Text, Stage::LineAt(*Text, Second + Stage::Early)), After = Next < 0 ? -1 : Stage::NextWords(*Text, Next);
+		for (int32 I = 0; I < 2; I++)
 		{
-			const std::string& What = (*Text)[size_t(Burns.Which)].Words;
-			const int32 Sheet = Draw(What, std::string());
-			if (Sheet != INDEX_NONE && Sheets[Sheet].Half > 0)
-			{
-				if (Hung != What || !bHangs) Hang(Sheets[Sheet].Half);
-				Hung = What;
-				Shown = LyricsText(What);
-				Sky.Picture = Papers[Sheet];
-				Sky.At = Place;
-				Sky.About = FVector4f(Sizes.Across(), Sizes.Reach, Sizes.Nearest, Sizes.Far);
-				Sky.Wide = Sheets[Sheet].Half;
-				Sky.Tall = Flames;
-				Sky.Lit = float(Burns.Lit);
-			}
-			if (Next >= 0) Draw((*Text)[size_t(Next)].Words, What);
+			const Stage::Burning& One = Burns[size_t(I)];
+			const int32 Which = One.Which >= 0 ? One.Which : Next >= 0 && Stage::PlaceOf(*Text, Next) == I ? Next : After;
+			if (Which < 0) continue;
+			FSheet& Sheet = Sheets[I];
+			const FString Name = FString::Printf(TEXT("%s %d"), *Whose, Which);
+			Draw(Sheet, Name, (*Text)[size_t(Which)]);
+			if (One.Which < 0 || Sheet.Which != Name || Sheet.Half <= 0) continue;
+			if (!Sheet.bHangs) Hang(I);
+			FFireWords& Out = Sky.Lines[I];
+			Out.At = Sheet.Place;
+			Out.Wide = Sheet.Half;
+			Out.Tall = Flames;
+			Out.Sung = float(One.Sung);
+			Out.Gone = float(One.Out);
+			Sky.Pictures[I] = Papers[I];
+			Sky.bRoom = true;
+			if (One.Out <= 0 && (Shown.IsEmpty() || One.Sung < Burns[size_t(1 - I)].Sung)) Shown = LyricsText((*Text)[size_t(Which)].Words);
 		}
-		else if (Next >= 0) Draw((*Text)[size_t(Next)].Words, std::string());
-		Sky.bRoom = Burns.Which >= 0 || (Next >= 0 && (*Text)[size_t(Next)].At - Second < RoomFor);
+		Sky.bRoom |= Next >= 0 && (*Text)[size_t(Next)].At - Second < RoomFor;
 	}
-	bHangs = !Shown.IsEmpty();
 	Fire->Say(Sky);
-	bTold = Sky.Picture || Sky.bRoom;
-	if (!Said.empty() && SaidAt > 0 && Second > Said.back().At + 1) Said.clear();
+	bTold = Sky.bRoom;
+	if (!Said.empty() && SaidAt > 0 && Second > Said[0].Until + 1) Said.clear();
 }

@@ -42,7 +42,9 @@ public:
 	/** The song as Spotify says, and how many of its lines are known. */
 	Stage::Song Song() const { return Ear ? Ear->Now() : Stage::Song(); }
 	int32 Lines() const;
-	/** The line that burns now, or empty. */
+	/** Whether the times of their words are written. Otherwise they are a guess from the times of the lines. */
+	bool KnowsWords() const;
+	/** The line that is sung now, or empty. */
 	const FString& Burns() const { return Shown; }
 
 private:
@@ -53,22 +55,23 @@ private:
 		FString Problem;    // why there are none
 		double AskAgain = 0; // seconds, if it makes sense to ask again
 	};
-	/** A line on its way to the sky. */
+	/** One of the two places in the sky, with the line that burns there or comes there next. */
 	struct FSheet
 	{
-		std::string Words;
+		FString Which; // the song and the number of the line
 		TFuture<Stage::WordPicture> Drawing;
 		float Half = 0; // 0 until it is there
+		bool bHangs = false;
+		FVector4f Place = FVector4f(0, 1, 0, 0);
 	};
 
 	void Ask(const Stage::Song& Its, bool bByArtist);
 	void Answered(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bWorked, Stage::Song Its, bool bByArtist);
-	/** The sheet with these words, which it begins to draw if there is none. */
-	int32 Draw(const std::string& Words, const std::string& Keep);
+	void Draw(FSheet& On, const FString& Which, const Stage::Line& Its);
 	void Collect();
 	/** Puts the words where the camera looks, above the ground. */
-	void Hang(float Half);
-	static void Send(UTexture2D* To, std::vector<uint8>&& Pixels);
+	void Hang(int32 Which);
+	static void Send(UTexture2D* To, std::vector<uint16>&& Pixels);
 
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageFire> Fire;
@@ -85,7 +88,6 @@ private:
 	FSheet Sheets[2];
 	UPROPERTY() TObjectPtr<UTexture2D> Papers[2];
 	FString Shown;
-	std::string Hung; // the words that hang in the sky, and where
-	bool bHangs = false, bTold = false; // bTold: the fire has something from here that has to be taken back
-	FVector4f Place = FVector4f(0, 1, 0, 0);
+	int32 SaidCount = 0;
+	bool bTold = false; // the fire has something from here that has to be taken back
 };

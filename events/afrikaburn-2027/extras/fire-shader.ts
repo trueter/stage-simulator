@@ -21,11 +21,11 @@ vec3 FireColour(float Heat)
 }
 
 // ---- The symbols in the sky ----
-/** At: from the middle of the symbol or the words, in half heights, y up. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Lit: from 0 to 1 it catches fire from left to right, from 1 to 2 it goes out. The last number says how much of the sky behind it is hidden. */
-vec4 FireSymbol(vec2 At, int Which, float Tall, float Wide, float Lit, float Time)
+/** At: from the middle of the symbol or the words, in half heights, y up. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Since: how long this spot has been burning, in seconds. Less than 0: not yet. Out: from 0 to 1 all of it goes out. The last number says how much of the sky behind it is hidden. */
+vec4 FireSymbol(vec2 At, int Which, float Tall, float Wide, float Since, float Out, float Time)
 {
-	float Own = float(Which) * .37, Rough = FireNoise(At * .31 + vec2(Own, .43)) * .6 + FireNoise(At * .073 + vec2(.71, Own)) * .4, Front = mix(-Wide - 1.4, Wide + 1.4, saturate(Lit));
-	float Burns = (1. - FireStep(-.3, .3, At.x + (Rough - .5) * 1.2 - Front)) * (1. - FireStep(0., .4, saturate(Lit - 1.) * 1.4 - Rough));
+	float Own = float(Which) * .37, Rough = FireNoise(At * .31 + vec2(Own, .43)) * .6 + FireNoise(At * .073 + vec2(.71, Own)) * .4;
+	float Burns = FireStep(-.06, .16, Since + (Rough - .5) * .24) * (1. - FireStep(0., .4, Out * 1.4 - Rough));
 	if (Burns <= 0.) return vec4(0., 0., 0., 0.);
 	float Near = FireShape(At, Which);
 	float Tongue = FireStep(.3, .72, FireNoise(vec2(At.x * .9 / (Tall + .2) + Own, At.y * .5 - Time * .31)));

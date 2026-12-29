@@ -1,4 +1,4 @@
-// Draws words with GDI, which knows how to put together the letters of every language and takes those that a font lacks from another one.
+// Draws words with Uniscribe, which knows how to put together the letters of every language, where a row may end, and takes letters that a font lacks from another one.
 #include "../WordPicture.h"
 
 #if __has_include("Windows/AllowWindowsPlatformTypes.h") // as in LightSockets.cpp
@@ -11,9 +11,13 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <usp10.h>
 #if __has_include("Windows/HideWindowsPlatformTypes.h")
 #include "Windows/HideWindowsPlatformTypes.h"
 #endif
+
+#include <cstdlib>
+#include <utility>
 
 namespace Stage
 {
@@ -21,6 +25,36 @@ namespace Stage
 	static constexpr double OneRow = 11;
 
 	static HFONT Letters(int Size) { return CreateFontW(-Size, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI"); }
+
+	/** Some letters of the words in a row, ready to be measured and drawn. */
+	class Row
+	{
+	public:
+		Row(HDC InPaper, const std::wstring& Text, size_t InFrom, size_t InTo) : From(InFrom), To(InTo)
+		{
+			if (FAILED(ScriptStringAnalyse(InPaper, Text.data() + From, int(To - From), int(To - From) * 3 / 2 + 16, -1, SSA_BREAK | SSA_GLYPHS | SSA_FALLBACK | SSA_LINK, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &Its))) Its = nullptr;
+		}
+		~Row() { if (Its) ScriptStringFree(&Its); }
+		Row(const Row&) = delete;
+		Row& operator=(const Row&) = delete;
+
+		explicit operator bool() const { return Its != nullptr; }
+		SIZE Size() const { return *ScriptString_pSize(Its); }
+		const SCRIPT_LOGATTR& About(size_t Letter) const { return ScriptString_pLogAttr(Its)[Letter - From]; }
+		/** Where a letter begins, or with bEnd where it ends, from the left end of the row. */
+		int Place(size_t Letter, bool bEnd) const
+		{
+			int Out = 0;
+			ScriptStringCPtoX(Its, int(Letter - From), bEnd, &Out);
+			return Out;
+		}
+		void Draw(int X, int Y) const { ScriptStringOut(Its, X, Y, 0, nullptr, 0, 0, 0); }
+
+		const size_t From, To;
+
+	private:
+		SCRIPT_STRING_ANALYSIS Its = nullptr;
+	};
 
 	bool DrawInk(const std::string& Words, int Room, int Rows, Ink& Out)
 	{
@@ -43,46 +77,66 @@ namespace Stage
 		if (Sheet && Bits)
 		{
 			const HGDIOBJ OldSheet = SelectObject(Paper, Sheet);
-			constexpr UINT How = DT_CENTER | DT_NOPREFIX | DT_WORDBREAK;
-			const auto SizeOf = [&](LONG Width)
-			{
-				RECT Box = {0, 0, Width, 0};
-				DrawTextW(Paper, Text.data(), int(Text.size()), &Box, How | DT_CALCRECT);
-				return SIZE{Box.right - Box.left, Box.bottom - Box.top};
-			};
 			constexpr int Trial = 100;
-			HFONT Font = Letters(Trial);
-			HGDIOBJ OldFont = SelectObject(Paper, Font);
-			const SIZE Whole = SizeOf(1 << 20);
-			SIZE Needs = Whole;
-			if (Whole.cx > OneRow * Trial) // the narrowest that still gives two rows, so that both are about as long
-				for (int Share = 20; Share <= 30; Share++)
+			const HFONT Small = Letters(Trial);
+			const HGDIOBJ OldFont = SelectObject(Paper, Small);
+			std::vector<std::pair<size_t, size_t>> Spans = {{0, Text.size()}};
+			SIZE Needs = {0, 0};
+			if (const Row Whole(Paper, Text, 0, Text.size()); Whole)
+			{
+				Needs = Whole.Size();
+				if (Needs.cx > OneRow * Trial) // two rows, both about as long
 				{
-					const SIZE Try = SizeOf(LONG(double(Whole.cx) * Share / 40));
-					if (Try.cy > Whole.cy * 2 && Share < 30) continue;
-					Needs = Try;
-					break;
+					size_t Best = 0;
+					const auto Off = [&](size_t I) { return std::abs(Whole.Place(I, false) * 2 - Needs.cx); };
+					for (size_t I = 1; I < Text.size(); I++)
+						if (Whole.About(I).fSoftBreak && (!Best || Off(I) < Off(Best))) Best = I;
+					size_t First = Best;
+					while (First > 1 && Text[First - 1] == L' ') First--;
+					if (Best) Spans = {{0, First}, {Best, Text.size()}};
+				}
+			}
+			LONG Widest = 1, High = 1;
+			for (const auto& [From, To] : Spans)
+				if (const Row One(Paper, Text, From, To); One)
+				{
+					Widest = std::max(Widest, One.Size().cx);
+					High = std::max(High, One.Size().cy);
 				}
 			SelectObject(Paper, OldFont);
-			DeleteObject(Font);
+			DeleteObject(Small);
 
-			const double Scale = std::min(double(Room) / std::max(1L, long(Needs.cx)), double(Rows) / std::max(1L, long(Needs.cy)));
-			Font = Letters(std::max(1, int(Trial * Scale)));
-			OldFont = SelectObject(Paper, Font);
-			const LONG Width = LONG(double(Needs.cx) * Scale * 1.02) + 2;
-			const SIZE Real = SizeOf(Width);
-			RECT Box = {(Out.Wide - Width) / 2, (Out.High - Real.cy) / 2, (Out.Wide + Width) / 2, (Out.High + Real.cy) / 2 + 1};
+			const HFONT Large = Letters(std::max(1, int(Trial * std::min(double(Room) / double(Widest), double(Rows) / double(High * LONG(Spans.size()))))));
+			SelectObject(Paper, Large);
 			SetBkMode(Paper, TRANSPARENT);
 			SetTextColor(Paper, RGB(255, 255, 255));
-			DrawTextW(Paper, Text.data(), int(Text.size()), &Box, How | DT_NOCLIP);
+			std::vector<size_t> Bytes = BytesBefore(Text.data(), Text.size());
+			Out.Letters.clear();
+			bDone = Needs.cx > 0;
+			for (size_t I = 0; I < Spans.size() && bDone; I++)
+			{
+				const Row One(Paper, Text, Spans[I].first, Spans[I].second);
+				bDone = bool(One);
+				if (!bDone) break;
+				const SIZE Its = One.Size();
+				const int X = (Out.Wide - Its.cx) / 2, Y = (Out.High - Its.cy * int(Spans.size())) / 2 + Its.cy * int(I);
+				One.Draw(X, Y);
+				for (size_t At = One.From; At < One.To;)
+				{
+					size_t Next = At + 1;
+					while (Next < One.To && !One.About(Next).fCharStop) Next++; // a letter and its marks
+					const int A = One.Place(At, false), B = One.Place(Next - 1, true);
+					Out.Letters.push_back({Bytes[At], Bytes[Next], float(X + std::min(A, B)), float(X + std::max(A, B)), float(Y), float(Y + Its.cy)});
+					At = Next;
+				}
+			}
 			GdiFlush();
 			SelectObject(Paper, OldFont);
-			DeleteObject(Font);
+			DeleteObject(Large);
 
 			const uint8_t* const From = static_cast<const uint8_t*>(Bits);
 			Out.Pixels.resize(size_t(Out.Wide) * size_t(Out.High));
 			for (size_t I = 0; I < Out.Pixels.size(); I++) Out.Pixels[I] = From[I * 4 + 1];
-			bDone = true;
 			SelectObject(Paper, OldSheet);
 		}
 		if (Sheet) DeleteObject(Sheet);
