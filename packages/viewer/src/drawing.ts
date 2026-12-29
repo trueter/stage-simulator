@@ -30,6 +30,9 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   const view: Partial<Record<Sheet, Place>> = {}, turn = { az: -.62, el: .5 }; let shifted: [Place, number] | null = null, stand: Standing | null = null, fits = [1, 1], gl: T.WebGLRenderer, scene: T.Scene, cam: T.OrthographicCamera, eye: T.PerspectiveCamera, dims: Dim[], parts: { o: T.Object3D; x?: number; only?: Sheet[]; points?: SnapPoint[] }[], size = [1, 1], drawn = 0, open: Dim | null = null, fixes: Record<string, number> = {}, tool: ReturnType<typeof measuring>
   try { fixes = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch {}
   const axes = (): [Vector3, Vector3] => { const flat = DIRS[sheet]; if (flat) return flat; const [r, u] = facing(turn.az, turn.el); return [r, u] }
+  /** Only the drawing with its numbers: no sheets, no list, no buttons. A card that is open comes back with the rest. */
+  let bare = false, leaving = false; const setBare = (on: boolean) => { if (on === bare) return; bare = on; $('plan').classList.toggle('alone', on); draw() }
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; if (!leaving) setBare(false); leaving = false }) // Escape, which the browser keeps for itself
   /** What the 3D drawing is seen from, if someone came from the stage. */
   const stands = () => sheet === '3d' ? stand : null
   function make() {
@@ -69,7 +72,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   const f1 = (v: number) => v.toFixed(1)
   function notes(L: Sight) { // dimension lines and their labels, always the same size on the screen
     const { at, W, H, k } = L, P = (p: Vector3) => L.toScreen(p)
-    const z = $('pzoom').getBoundingClientRect(), c0 = $('ps').getBoundingClientRect(), zx = z.left - c0.left - 8, zy = z.top - c0.top - 8, m0 = $('pm').getBoundingClientRect(), mx = m0.left - c0.left - 8, my = m0.bottom - c0.top + 8, inside = (c: Spot[]) => c.every(([x, y]) => x > 9 && x < W - 9 && y > (x < 260 ? 48 : 9) && y < H - 9 && !(x > zx && y > zy) && !(x > mx && y < my) && !(x < 110 && y > H - 40))
+    const z = $('pzoom').getBoundingClientRect(), c0 = $('ps').getBoundingClientRect(), zx = bare ? W : z.left - c0.left - 8, zy = z.top - c0.top - 8, m0 = $('pm').getBoundingClientRect(), mx = bare ? W : m0.left - c0.left - 8, my = m0.bottom - c0.top + 8, inside = (c: Spot[]) => c.every(([x, y]) => x > 9 && x < W - 9 && y > (x < 260 && !bare ? 48 : 9) && y < H - 9 && !(x > zx && y > zy) && !(x > mx && y < my) && !(x < 110 && y > H - 40 && !bare))
     const taken: Spot[] = [], out: string[] = [], tags: string[] = [], hits = (x: number, y: number, ux: number, uy: number, w: number) => { const c: Spot[] = []; for (let t = -w / 2 + 7; t <= w / 2 - 7 + .1; t += Math.max(6, (w - 14) / 5)) c.push([x + ux * t, y + uy * t]); return c }, free = (c: Spot[]) => c.every(([x, y]) => taken.every(q => Math.hypot(q[0] - x, q[1] - y) > 15))
     const own = tool.made.map(({ id, at: sheet, a, b }): Dim => ({ id, code: '', name: '', part: '', why: '', kind: 'own', at: { [sheet]: [a, b, V(0, 0, 0)] }, v: 0, text: a.distanceTo(b).toFixed(2) }))
     const list = [...own, ...dims].filter(d => d.at[at]).flatMap(d => { // in perspective an end may be behind the eye
@@ -113,10 +116,12 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     const middle = (f: number) => { const r = el.getBoundingClientRect(); zoom(f, r.left + r.width / 2, r.top + r.height / 2) }, back = () => { location.hash = 'stage' }
     addEventListener('keydown', e => {
       if (!root.classList.contains('planning')) return; if (isTyping(e)) { if (e.key === 'Escape') show(null); return }
-      if (e.ctrlKey || e.metaKey || e.altKey) return; const key = e.key.toLowerCase(), n = /^Digit(\d)$/.exec(e.code)?.[1] ?? key
+      const key = e.key.toLowerCase(), n = /^Digit(\d)$/.exec(e.code)?.[1] ?? key; if (e.altKey && n === '2') setBare(false) // the mode that is on already
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       if (key === '+' || key === '=') return middle(1.25); if (key === '-') return middle(1 / 1.25); if (e.repeat) return
       const at = (Object.keys(VIEWS) as Sheet[])[+n - 1]
-      if (at) location.hash = name(at); else if (n === '0' || key === 'home') $('pfit').onclick(); else if (key === 'h') tool.toggleHelp(); else if (key === 'f') void (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => { /* the browser may refuse */ })
+      if (at) location.hash = name(at); else if (n === '0' || key === 'home') $('pfit').onclick(); else if (key === 'z') setBare(!bare); else if (key === 'h') { if (bare) { setBare(false); tool.showHelp() } else tool.toggleHelp() } else if (key === 'f') void (document.fullscreenElement ? (leaving = true, document.exitFullscreen()) : root.requestFullscreen()).catch(() => { /* the browser may refuse */ })
+      else if (key === 'escape' && bare) setBare(false)
       else if (key === 'escape' && !tool.restart()) { if (open) show(null); else back() }
     })
     new ResizeObserver(draw).observe(el)
@@ -145,7 +150,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   const name = (s: string) => s === 'plan' ? 'plan' : 'plan-' + s
   function route() {
     const h = location.hash.slice(1), s = (h === 'plan' ? 'plan' : h.startsWith('plan-') && h.slice(5) in SHEETS ? h.slice(5) : null) as Sheet | null, was = root.classList.contains('planning'); root.classList.toggle('planning', !!s)
-    if (!s) { if (was) dispatchEvent(new Event('stage-shown')); return }
+    if (!s) { setBare(false); if (was) dispatchEvent(new Event('stage-shown')); return }
     sheet = s; root.dataset.sheet = s; for (const a of $('psheets').children) a.setAttribute('aria-current', a.dataset.s === s ? 'page' : 'false')
     $('phint').textContent = SHEETS[s].hint
     if (!ready) { try { make(); list(); fixed() } catch (e) { console.error(e); $('phint').textContent = 'The drawing could not start on this device.'; return } } if (open && !open.at[s] && s !== 'list') show(null); draw()

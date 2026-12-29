@@ -85,7 +85,15 @@ void FPlanMode::SetOpen(bool bIt)
 	}
 	// Now and not in Close, because an agent may close this and send the camera elsewhere at once. While the stage is paused, its last picture stays, so the camera does too
 	if (!bIt && bOpen && bWanted && Camera.IsValid() && Board->HasGone() && !Overlay->IsPaused()) Camera->Join(ViewOf(*Board->Standing()));
+	if (bIt && !bWanted) SetBare(false);
 	bWanted = bIt;
+}
+
+bool FPlanMode::IsBare() const { return Page && Page->IsBare(); }
+
+void FPlanMode::SetBare(bool bIt)
+{
+	if (Page) Page->SetBare(bIt);
 }
 
 void FPlanMode::Tick()

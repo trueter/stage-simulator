@@ -149,7 +149,7 @@ export function measuring({ el, key, solids, points, redraw }: Options) {
 
   const follow = (e: PointerEvent) => { const r = el.getBoundingClientRect(); pointer = [e.clientX - r.left, e.clientY - r.top]; if (on) { hold('free', e.altKey); hold('line', e.shiftKey) } }
   return {
-    made, show, toggleHelp,
+    made, show, toggleHelp, showHelp: () => { if (!helping) toggleHelp() },
     /** Forgets a measurement that has only begun. False: there was none. */
     restart() { if (!on || !restart()) return false; show(); return true },
     /** The drawing was painted, maybe from another side. */
