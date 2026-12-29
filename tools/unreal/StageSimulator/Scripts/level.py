@@ -4,6 +4,7 @@ The app adds the lights by itself (Source/StageSimulator/StageShow.cpp). Here ev
 """
 import json
 import os
+import re
 import sys
 import traceback
 
@@ -80,7 +81,7 @@ def place(about, painted, many):
             continue
         part = actor.static_mesh_component
         name = part.static_mesh.get_name().lower()
-        if name.startswith('ground'):
+        if re.fullmatch(r'ground_\d+', name):  # and not ground_plant_857, which grows on it
             place_ground(part, painted, about)
             grounds += 1
         elif name.startswith('many_'):  # StageTrees.cpp puts it wherever it belongs

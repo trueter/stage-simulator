@@ -46,3 +46,11 @@ for (const place of PLACES) test(`${place.name}: the app plays the light program
   draw(quiet, 1005.02, { pressed: HIT, value: 2 }); still(quiet, 1005.02); const without = still(quiet, 1006.5).lights, other = draw(quiet, 1006.5).lights.filter((v, i) => Math.abs(v - without[i]) > 20).length
   if (place.drums) assert.ok(other > 500, `a beat brings light: ${other} channels`); else assert.equal(other, 0)
 })
+
+test('each stage has one ground, and what grows on it is not taken for it', () => {
+  const one = /if re\.fullmatch\(r'(.*?)', name\)/.exec(fs.readFileSync(path.join(here, 'Scripts/level.py'), 'utf8'))![1]
+  for (const place of PLACES) {
+    const model = fs.readFileSync(path.join(here, 'StageBuilder/Places', place.id, 'stage.glb')), { nodes } = JSON.parse(model.subarray(20, 20 + model.readUInt32LE(12)).toString()) as { nodes: { name?: string }[] }
+    assert.equal(nodes.filter(n => new RegExp(`^${one}$`).test(n.name ?? '')).length, 1, place.name)
+  }
+})
