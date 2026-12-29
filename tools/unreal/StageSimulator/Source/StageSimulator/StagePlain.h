@@ -1,6 +1,7 @@
 // The plain out to the horizon, with its streets, and the dry grass on it. With a theme that stands somewhere else: the sea with an island, palm trees, and the podiums of its dancers.
 #pragma once
 
+#include "Async/Future.h"
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "StageTextiles.h"
@@ -13,6 +14,7 @@ class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
+struct FMeshDescription;
 
 UCLASS()
 class AStagePlain : public AActor
@@ -30,6 +32,10 @@ public:
 private:
 	/** One mesh with every blade, or nothing. */
 	UStaticMesh* Grow();
+	/** What stands on the islands, by the name of the theme. */
+	using FSeeds = TMap<FString, TSharedPtr<FMeshDescription>>;
+	/** Reads all of it from Data/growth.json. That takes longer than a picture may, so it runs beside them. */
+	static FSeeds Sow(const FString& File);
 	/** What stands on the island of a theme, or nothing. */
 	UStaticMesh* Plant(const FString& Theme);
 	/** Another ground, another sky, and what stands on it. */
@@ -52,6 +58,8 @@ private:
 	int32 Wears = 0; // the theme
 	bool bSea = false;
 	double Passed = 0; // seconds that the waves have moved
+	TFuture<FSeeds> Sown; // until the first theme needs it
+	FSeeds Seeds;         // what no theme has needed yet
 
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Grass;
