@@ -27,6 +27,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - Ableton Link, under Autopilot: the lights take the exact tempo and beat from rekordbox, Ableton Live and other music programs that share them. The app only reads them and never changes the tempo there. It goes together with listening to the sound.
 - A debug view for the autopilot (X, in developer mode): what sound arrives, what the app makes of it, the chapters of the song so far with their colours, and what the lights do and why. Marks over the bass show each hard low note, bright on the beat and dim between two beats.
 - While playing live, Shift and 1 to 4 pick the level, Shift and 0 is the safe light, and Shift and Q W E R are the accents.
+- Themes, at the top of Scene (T): "Thai" turns the light demos, playing live, the laser and the picture on the tent red, white and blue, like the Thai flag, and happy coconuts take the place of the cats and bunnies. "Why Not" is the stage as it was. The web page has them too. Light data from MadMapper keeps its own colours.
 - The web page has the same keys and mouse as the app, and the same help (H).
 - The app opens at dusk, 18:33, as the web page does, instead of at 23:00.
 - It begins with one light program instead of all in turn, and remembers the last view, the last light demo and the flash limit until the next time. All in turn is still the first choice under Lights > Demo, and now on the web page too.

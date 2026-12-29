@@ -199,8 +199,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function light(f: Frame) {
     const { dt, time, from: A, to: B, m: e } = f, night = colours.night, C = U.uC.value
     let tent: TentVideo
-    if (f.received?.length === channels.size) { receive(px, channels, f.received, pixBuf, spill); tent = tentVideo(A, B, e, time) } else {
-      if (f.played) tent = f.played(px, pixBuf, spill); else { run(px, A, B, e, time, f.level, pixBuf, spill, f.patterns); tent = tentVideo(A, B, e, time) }
+    if (f.received?.length === channels.size) { receive(px, channels, f.received, pixBuf, spill); tent = tentVideo(A, B, e, time, f.patterns.paint) } else {
+      if (f.played) tent = f.played(px, pixBuf, spill); else { run(px, A, B, e, time, f.level, pixBuf, spill, f.patterns); tent = tentVideo(A, B, e, time, f.patterns.paint) }
       if (f.opening) { const { plan, t } = f.opening; applyOpening(px, plan, t, pixBuf, spill); tent.strength *= risen(plan.tent, t) }
       tent.strength *= limiter.apply(px, pixBuf, spill, f.now, f.flashes)
     }

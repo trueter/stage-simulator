@@ -14,6 +14,9 @@ test('names that have gone are left out', () => {
   const p = createPrefs(memory({ k: JSON.stringify({ last: { views: 'Attic', programs: 'Rainbow' }, stars: { views: ['Attic', 'Logo'], programs: 'Rainbow' } }) }), 'k', NAMES)
   assert.equal(p.last('views'), undefined); assert.equal(p.last('programs'), 'Rainbow'); assert.deepEqual(p.order('views'), ['Logo', 'Crowd', 'Sunset']); assert.deepEqual(p.order('programs'), NAMES.programs)
 })
+test('the theme comes back, and hiding a part does not lose it', () => {
+  const store = memory(), a = createPrefs(store, 'k', NAMES); assert.equal(a.theme(), undefined); a.wear('Thai'); a.hide('Tent', true); assert.equal(createPrefs(store, 'k', NAMES).theme(), 'Thai'); assert.equal(createPrefs(memory({ k: '{"theme":3}' }), 'k', NAMES).theme(), undefined)
+})
 test('broken or missing storage does no harm', () => {
   for (const text of ['', 'x', 'null', '[]', '3', '{"last":3,"stars":[1]}']) assert.deepEqual(createPrefs(memory({ k: text }), 'k', NAMES).order('views'), NAMES.views)
   const no = () => { throw new Error('denied') }; for (const store of [undefined, { getItem: no, setItem: no }]) { const p = createPrefs(store, 'k', NAMES); p.picked('views', 'Logo'); p.star('views', 'Logo'); assert.equal(p.last('views'), 'Logo'); assert.ok(p.starred('views', 'Logo')) }

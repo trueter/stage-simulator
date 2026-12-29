@@ -1,6 +1,6 @@
 // Lets the animals of the app run without Unreal, and bends them, for animals.test.ts. Needs clang, for its vectors.
-// animals <folder> reads "solid" and "covered", one byte for every cell of the walking map, and "plan", numbers of 64 bits: focus x and z, the spots with their length first, then for each kind its step, size, slowest and fastest speed, its dances and its coats, both with their length first.
-// On its input a line for each frame: seconds, beats, share, x, y and z of the camera, 1 to write all cells as 32-bit numbers, and how many people there are, with x and z for each.
+// animals <folder> reads "solid" and "covered", one byte for every cell of the walking map, and "plan", numbers of 64 bits: focus x and z, the spots with their length first, how many kinds belong to a theme, then for each kind its step, size, slowest and fastest speed, its dances and its coats, both with their length first.
+// On its input a line for each frame: seconds, beats, share, x, y and z of the camera, 1 to write all cells as 32-bit numbers, the theme, and how many people there are, with x and z for each.
 // animals <folder> <row> reads "table", and "corners": place, direction, and the four numbers of a part. It writes 32-bit numbers for each corner of the animal in this row: place, direction, paint and light.
 #include "../Source/StageSimulator/Animals.h"
 #include "shader.h"
@@ -57,6 +57,7 @@ int main(int Count, char** Words)
 	std::vector<Stage::CrowdSpot> Spots;
 	const std::vector<double> Places = Several();
 	for (size_t I = 0; I + 1 < Places.size(); I += 2) Spots.push_back({Places[I], Places[I + 1], Stage::CrowdKind::Floor});
+	const int Each = int(Next());
 	std::vector<Stage::AnimalKind> Kinds;
 	while (At < Numbers.size())
 	{
@@ -70,14 +71,15 @@ int main(int Count, char** Words)
 		for (size_t I = 0; I < V.size(); I++) (I % 18 ? It.Coats.back() : It.Coats.emplace_back())[I % 18 / 3][I % 3] = V[I];
 	}
 
-	Stage::Animals Herd(std::move(Kinds), std::move(Spots), FocusX, FocusZ, Stage::CrowdMap(Read<uint8_t>("solid")), Read<uint8_t>("covered"));
+	Stage::Animals Herd(std::move(Kinds), Each, std::move(Spots), FocusX, FocusZ, Stage::CrowdMap(Read<uint8_t>("solid")), Read<uint8_t>("covered"));
 	double Dt, Beat, Share, X, Y, Z;
-	int Wanted, Many;
-	while (std::scanf("%lf %lf %lf %lf %lf %lf %d %d", &Dt, &Beat, &Share, &X, &Y, &Z, &Wanted, &Many) == 8)
+	int Wanted, Theme, Many;
+	while (std::scanf("%lf %lf %lf %lf %lf %lf %d %d %d", &Dt, &Beat, &Share, &X, &Y, &Z, &Wanted, &Theme, &Many) == 9)
 	{
 		std::vector<Stage::CrowdPoint> People(static_cast<size_t>(Many));
 		for (Stage::CrowdPoint& P : People)
 			if (std::scanf("%lf %lf", &P.X, &P.Z) != 2) return 1;
+		Herd.Wear(Theme);
 		Herd.Update(Dt, Beat, Share, People, X, Y, Z);
 		if (Wanted) std::fwrite(Herd.Cells().data(), sizeof(float), Herd.Cells().size(), stdout);
 	}

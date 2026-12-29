@@ -48,6 +48,8 @@ export interface Extra {
   cameraTaken?(): void;
   /** Live light data has taken over the LEDs, or has ended. Only what the data describes should shine meanwhile. */
   live?(on: boolean): void;
+  /** The stage wears another theme, by its name in the `themes` of show.ts. Called once at the start if the stage has any. */
+  theme?(name: string): void;
   /** Another setting under Setup, Graphics: how much there may be to draw. */
   quality?(quality: Quality): void;
 }

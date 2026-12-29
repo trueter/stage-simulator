@@ -62,6 +62,21 @@ FString FLightLook::Begin()
 	Read(TEXT("moods"), Plan.Moods);
 	for (const TSharedPtr<FJsonValue>& V : Buttons->GetArrayField(TEXT("steps"))) Plan.Steps.Add(float(V->AsNumber()));
 	for (const TSharedPtr<FJsonValue>& V : Buttons->GetArrayField(TEXT("zones"))) Plan.Zones.Add(V->AsString());
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("themes")))
+	{
+		const TSharedPtr<FJsonObject> One = V->AsObject();
+		FStageTheme& Its = AllThemes.AddDefaulted_GetRef();
+		Its.Name = FText::FromString(One->GetStringField(TEXT("name")));
+		Its.Laser = One->GetIntegerField(TEXT("laser"));
+		Its.About = FText::FromString(One->GetStringField(TEXT("about")));
+		for (const TSharedPtr<FJsonValue>& Mood : One->GetArrayField(TEXT("moods"))) Its.Moods.Add(FText::FromString(Mood->AsString()));
+		if (Its.Moods.Num() == Plan.Moods.Num()) continue;
+		AllThemes.Reset();
+		break;
+	}
+	if (AllThemes.IsEmpty()) return TEXT("Data/looks.json does not belong to this app");
+	const FString Wore = FLastPicked::Read(FLastPicked::Theme);
+	Worn = FMath::Max(0, AllThemes.IndexOfByPredicate([&Wore](const FStageTheme& One) { return One.Name.ToString() == Wore; }));
 	return FString();
 }
 
@@ -91,6 +106,13 @@ void FLightLook::PickFlashes(int32 Number)
 	FLastPicked::Keep(FLastPicked::Flashes, FString::FromInt(MostFlashes));
 }
 
+void FLightLook::Wear(int32 Number)
+{
+	if (!AllThemes.IsValidIndex(Number)) return;
+	Worn = Number;
+	FLastPicked::Keep(FLastPicked::Theme, AllThemes[Number].Name.ToString());
+}
+
 void FLightLook::Send(Stage::DemoPlayer& To) const
 {
 	Stage::Choices Now;
@@ -98,6 +120,7 @@ void FLightLook::Send(Stage::DemoPlayer& To) const
 	Now.Level = Get(ELightPart::Bright);
 	Now.Flashes = MostFlashes;
 	Now.Opens = Opens;
+	Now.Theme = Worn;
 	if (!IsLed())
 	{
 		Now.Spirals = Pattern(ELightPlace::Spirals);

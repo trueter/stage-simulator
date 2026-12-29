@@ -130,9 +130,9 @@ FText FStageUi::WithCommand(int32 Digit)
 	return FText::Format(PLATFORM_MAC ? LOCTEXT("Command", "Command {0}") : LOCTEXT("Control", "Control {0}"), FText::AsNumber(Digit));
 }
 
-TSharedPtr<IToolTip> FStageUi::Hint(const FText& Text)
+TSharedPtr<IToolTip> FStageUi::Hint(const TAttribute<FText>& Text)
 {
-	if (Text.IsEmpty()) return nullptr;
+	if (!Text.IsBound() && Text.Get().IsEmpty()) return nullptr;
 	return SNew(SToolTip).BorderImage(&StageUiParts::List()).TextMargin(FMargin(9, 6))[SNew(STextBlock).Font(StageStyle::Font(11)).ColorAndOpacity(StageStyle::Ink).Text(Text).WrapTextAt_Static(&SToolTip::GetToolTipWrapWidth)]; // its own text would be black on white
 }
 
@@ -174,7 +174,7 @@ TSharedRef<SWidget> FStageUi::Choice(const FChoice& One, EFace Face, bool bStack
 		+ SOverlay::Slot()[SNew(SStageLitFrame).Fill(Fill).Edge(Edge).Visibility_Lambda([Lit] { return StageUiParts::Is(Lit) ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]
 		+ SOverlay::Slot()
 		[
-			SNew(SButton).ButtonStyle(bPaper ? &StageUiParts::PaperQuiet() : &StageUiParts::Quiet()).ContentPadding(FMargin(Sides, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? WithCommand(One.Digit) : One.Tip))
+			SNew(SButton).ButtonStyle(bPaper ? &StageUiParts::PaperQuiet() : &StageUiParts::Quiet()).ContentPadding(FMargin(Sides, bStacked ? 6 : 5)).HAlign(HAlign_Center).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand).ToolTip(Hint(One.Digit ? TAttribute<FText>(WithCommand(One.Digit)) : One.Tip))
 			.OnClicked_Lambda([Ui = *this, Press = One.Press] { Press(); return Ui.Done(); })
 			[
 				Inside

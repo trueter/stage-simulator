@@ -2,7 +2,9 @@
 
 #include "HAL/PlatformTime.h"
 #include "StageAnimals.h"
+#include "LightLook.h"
 #include "StageCrowd.h"
+#include "StageShow.h"
 #include "StageSky.h"
 #include "StageStyle.h"
 #include "Widgets/Input/SSlider.h"
@@ -15,16 +17,28 @@
 static constexpr double Refuses = 1.8; // seconds until it is clean again
 static constexpr double SliderBegins = 12; // the slider goes from noon to noon, so that the night is in one piece
 
-void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals)
+void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageShow* InShow)
 {
 	Sky = InSky;
 	Crowd = InCrowd;
 	Animals = InAnimals;
+	Show = InShow;
 	Ui = Args._Ui;
 
 	TArray<FStageUi::FChoice> Moments;
 	if (InSky)
 		for (const AStageSky::FMoment& Moment : InSky->Moments()) Moments.Add({Moment.Name, [this, Hour = Moment.Hour] { if (Sky.IsValid()) Sky->GlideTo(Hour); }, nullptr, nullptr, FText()});
+
+	TArray<FStageUi::FChoice> Themes;
+	if (InShow)
+		for (int32 I = 0; I < InShow->Look().Themes().Num(); I++) Themes.Add({InShow->Look().Themes()[I].Name, [this, I] { if (Show.IsValid()) Show->Look().Wear(I); }, [this, I] { return Show.IsValid() && Show->Look().Theme() == I; }, nullptr, FText()});
+	const TSharedRef<SVerticalBox> Wears = SNew(SVerticalBox);
+	if (!Themes.IsEmpty())
+	{
+		Wears->AddSlot().AutoHeight()[FStageUi::Heading(LOCTEXT("Theme", "Theme"))];
+		Wears->AddSlot().AutoHeight()[Ui.Group(Themes)];
+		Wears->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return Show.IsValid() ? Show->Look().Themes()[Show->Look().Theme()].About : FText(); }))];
+	}
 
 	const TSharedRef<SHorizontalBox> Scale = SNew(SHorizontalBox);
 	const TCHAR* Hours[] = {TEXT("12:00"), TEXT("18:00"), TEXT("0:00"), TEXT("6:00"), TEXT("12:00")};
@@ -42,6 +56,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 	ChildSlot
 	[
 		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Wears]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Time", "Time of day"))]
 		+ SVerticalBox::Slot().AutoHeight()
 		[

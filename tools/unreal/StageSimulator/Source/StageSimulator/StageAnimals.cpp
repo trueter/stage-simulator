@@ -12,6 +12,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "LessMotion.h"
+#include "LightLook.h"
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
@@ -102,23 +103,26 @@ FString AStageAnimals::Begin(AStageShow* InShow, AStageSky* InSky, AStageCrowd* 
 		Shapes.Add(MakeMoved(this, Shape, Body, Below, Above));
 		Shades.Add(MakeShade(this, Shape, Body));
 	}
-	if (Types.empty()) return Wrong;
+	Each = All->GetIntegerField(TEXT("each"));
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("worn"))) Wears.Add(int32(V->AsNumber()));
+	if (Types.empty() || Each < 1 || int32(Types.size()) % Each) return Wrong;
 	TArray<FMadeCorner> Square;
 	for (const FVector2f& Corner : {FVector2f(-1, -1), FVector2f(-1, 1), FVector2f(1, 1), FVector2f(1, -1)}) Square.Add(FMadeCorner{FVector3f(Corner.X, Corner.Y, 0) * 100, FVector3f(0, 0, 1), {Corner, FVector2f(0, 0)}});
 	UStaticMesh* Ground = MakeMesh(this, Dark, Square, {0, 1, 2, 0, 2, 3});
 	if (!Ground) return TEXT("The animals could not be made");
 	Shadows = MakeMoved(this, Ground, Feet, Below, Above);
 
-	Herd = MakeUnique<Stage::Animals>(MoveTemp(Types), MoveTemp(Spots), Focus[0], Focus[1], InCrowd->Folks()->Ways(), Covered);
+	Herd = MakeUnique<Stage::Animals>(MoveTemp(Types), Each, MoveTemp(Spots), Focus[0], Focus[1], InCrowd->Folks()->Ways(), Covered);
 	return FString();
 }
 
 TArray<FStageAnimals> AStageAnimals::Kinds() const
 {
 	TArray<FStageAnimals> Out;
-	for (const FString& Name : Names) Out.Add(FStageAnimals{Name, {}});
-	for (int32 I = 0; I < Stage::AnimalsMost && Herd && Wanted > 0; I++)
-		if (Herd->IsOn(I)) Out[Herd->Kind(I)].Places.Add(FVector(Herd->Place(I).X, Herd->Place(I).Z, Herd->High(I)));
+	if (!Herd) return Out;
+	for (int32 I = 0; I < Each; I++) Out.Add(FStageAnimals{Names[Herd->First() + I], {}});
+	for (int32 I = 0; I < Stage::AnimalsMost && Wanted > 0; I++)
+		if (Herd->IsOn(I)) Out[Herd->Kind(I) - Herd->First()].Places.Add(FVector(Herd->Place(I).X, Herd->Place(I).Z, Herd->High(I)));
 	return Out;
 }
 
@@ -131,6 +135,7 @@ void AStageAnimals::Tick(float Seconds)
 	if (RootComponent->IsVisible() != bShown) RootComponent->SetVisibility(bShown, true);
 	if (!bShown) return;
 
+	if (Show.IsValid() && Wears.IsValidIndex(Show->Look().Theme())) Herd->Wear(Wears[Show->Look().Theme()]);
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);
 	const double Step = Stage::WantsLessMotion() ? 0 : FMath::Min(double(Seconds), Stage::CrowdLongestStep);

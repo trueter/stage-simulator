@@ -4,6 +4,7 @@ import { channelMap, LASER_PATTERNS, pixelMap } from '@stage/lights'
 import { createPlayback } from '@stage/viewer/playback'
 import { lightList } from '../../bridge/light-list.ts'
 import { names } from './demos.ts'
+import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 import { flightData, theFlight } from './flight.ts'
 import { demoPlayer } from './Tests/demo-frame.ts'
 import { clang, program } from './Tests/processor.ts'
@@ -23,6 +24,7 @@ test('the demo flight of the app is the one of the stage page', { skip: !clang &
 
 test('every part of the flight has its light demo and its laser', async () => {
   const flight = await theFlight(), { parts } = await flightData(); assert.equal(parts.length, flight.parts.length)
+  const { themes } = show; for (const { laser } of parts) if (laser) { assert.equal(laser.lights.length, themes!.length); const [r, g, b] = laser.lights[1]; assert.ok(g < Math.max(r, b), 'the laser has a colour of the flag') }
   flight.parts.forEach((p, i) => { assert.equal(names[parts[i].program], p.program); assert.equal(parts[i].laser && LASER_PATTERNS[parts[i].laser.pattern], p.cue.laser?.pattern) })
 })
 

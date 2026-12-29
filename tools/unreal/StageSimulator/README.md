@@ -20,7 +20,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo, with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Command and 1, 2 or 3, on Windows Control | [The three modes](#the-three-modes): Stage, Planning and DMX. Control works on a Mac too |
 | M | The tab Lights: [who runs the lights](#who-runs-the-lights). In Live and Autopilot, J taps the beat, U builds, I drops. With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents. X shows the [debug view](#listening-to-music) in Autopilot and developer mode |
-| T | The tab Scene: clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
+| T | The tab Scene: [theme](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | Escape | Closes the help or the guide, leaves full screen, or goes back to Stage, one after the other |
@@ -449,12 +449,19 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 `crowd.test.ts` lets the crowd of the app and that of the page dance for almost six minutes with the same dice, and nobody may be a millimetre away from where the page has them. It also bends all 3,000 corners for all 110 people with both shaders.
 
+## The themes
+
+The tab Scene (T) begins with what the stage wears. "Why Not" is the stage as it is. With "Thai" the light demos, playing live, the laser and the video on the tent are red, white and blue, and the cats and bunnies turn into coconuts where they are. The app remembers it. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
+
+- `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app. `looks.ts` writes their names into `Content/Data/looks.json`, and `flight.ts` the colour of the laser in each of them into `flight.json`. `LightLook` knows which one is worn and hands it to `demos.ts`, which paints the lights.
+- Agents change it with `set_theme`.
+
 ## The animals
 
-Up to eight cats and eight bunnies are about between the people, stop, dance on the beat and go on. The page has the same ones. The cats fly: half a metre to a metre above the ground between the people, or over their heads. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come, up and down too. Where a cat hovers in one place, it streams out behind it, as far as nobody stands there. The bunnies stay on the ground. They wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
+Up to eight cats and eight bunnies are about between the people, stop, dance on the beat and go on. The page has the same ones. The cats fly: half a metre to a metre above the ground between the people, or over their heads. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come, up and down too. Where a cat hovers in one place, it streams out behind it, as far as nobody stands there. The bunnies stay on the ground. They wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. With the Thai theme they are happy coconuts instead: young white ones with a straw fly, and the flag comes out behind them, and brown ones with leaves for hair and a garland of lights hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
 
 - The slider Animals in the tab Scene (T) and the tool `set_animals` for agents say how many of those are out who would be at that hour: all at night, about half at midday. Only at 0 all are gone at once.
-- `events/afrikaburn-2027/extras/animal-shapes.ts` draws them from simple shapes, for the page and the app. `animals.ts` here writes them into `Content/Data/animals.json`. **To add another one,** write a function like `cat()` in the first of them and put it into `ANIMALS`. All have their joints in the same places, so every step and every dance works at once. Whoever flies needs the dances for the air, `float`, `swing` and `circle`.
+- `events/afrikaburn-2027/extras/animal-shapes.ts` draws them from simple shapes, for the page and the app. `animals.ts` here writes them into `Content/Data/animals.json`. **To add another one,** write a function like `cat()` in the first of them and put it into `WEARS`, once for every theme. Each theme needs as many, and the first, the second and so on of each must have the same step, because they turn into each other. All have their joints in the same places, so every step and every dance works at once. Whoever flies needs the dances for the air, `float`, `swing` and `circle`.
 - `Source/StageSimulator/Animals.h` makes them go round the people, each other, the camera and everything that is in the way, on the walking map of the people. It knows nothing about Unreal. The people take no notice of them. `animal-moves.ts` beside the shapes is the same for the page. Change both together, a test compares every number.
 - `covered()` in `animal-shapes.ts` finds where the tent or anything else is above the heads. There the cats fly at most a metre high, and the further away from it, the higher they may be, up to about three metres.
 - `Shaders/Animals.ush` bends one shape for each kind into all of them, as for the people. Run `node tools/unreal/StageSimulator/glsl.ts` after a change: it translates the shader for the page. A foot on the ground stays where it is, whatever the body does, and the rainbow lies along eight places where the cat has just been. The feet of a cat in the air go along with its body.
