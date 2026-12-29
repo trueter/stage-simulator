@@ -9,11 +9,14 @@ The published web page and the released app can count how they are used, so that
 | Something else runs the lights for the first time | Live, Autopilot, Demo or MadMapper |
 | You choose a theme for the first time | Its name, such as Thai |
 | You start the demo flight for the first time | Only that |
-| Once, after the picture has moved for a while | Frames a second. The page adds its graphics setting, the app the name of the graphics chip |
+| Once, after the picture has moved for a while | Frames a second, and how many in a hundred were slow. The page adds its graphics setting, the app the size of the picture in megapixels |
 
-Each of these says also whether it comes from the page or the app, which stage it is, and the time. The app adds its version and whether it runs on a Mac or on Windows.
+Each of these says also whether it comes from the page or the app, its version, which stage it is, and the time. With that goes the kind of computer, so that we know what has to work and why something is slow:
 
-**Never sent:** names, songs, what you type, light data, sizes and corrections, your files, pictures or recordings of the screen, where you click, and the page you came from.
+- **Web page**: system and browser with its main number, such as "Mac" and "Safari 26". Your browser tells this to every website. The page does not look up your screen, graphics chip or memory.
+- **App**: Mac or Windows with its main number, such as "Windows" and "11". When the stage has opened, and with the frames, also the graphics chip and what draws with it, such as "Apple M4 Pro" and "Metal", and the memory as the nearest usual size, such as 16 GB.
+
+**Never sent:** names, a number for you or your computer, language, time zone, songs, what you type, light data, sizes and corrections, your files, pictures or recordings of the screen, where you click, and the page you came from.
 
 ## Who gets it
 

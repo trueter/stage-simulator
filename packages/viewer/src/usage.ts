@@ -6,7 +6,8 @@ import { read, write } from './prefs.ts'
 export const USAGE = { token: '', address: 'https://eu.i.posthog.com/batch/' }
 export const EVENTS = { opened: 'stage opened', mode: 'mode opened', who: 'lights run by', theme: 'theme chosen', demo: 'demo started', speed: 'picture speed' } as const
 /** After how many seconds the frames are counted, and for how long. The first ones are slow everywhere. */
-export const FRAMES = { after: 20, long: 30 }
+/** slow: a frame that takes longer than this many milliseconds is felt as a jerk. */
+export const FRAMES = { after: 20, long: 30, slow: 34 }
 
 /** How things are now, in the words that people see. */
 export interface Using { mode: string; who: string; theme: string; demo: boolean }
@@ -29,6 +30,13 @@ export const letter = (token: string, event: string, about: object, from: { host
   api_key: token, batch: [{ event, distinct_id: '$posthog_cookieless', timestamp: at.toISOString(), properties: { ...about, $cookieless_mode: true, $process_person_profile: false, $geoip_disable: true, $host: from.host, $raw_user_agent: from.agent } }],
 })
 
+/** The kind of computer and the browser with its main number, read only from what the browser tells every website anyway. Screen, graphics chip and memory would have to be asked for on the device, and make a browser easy to recognise, so the page leaves them out. An iPad calls itself a Mac. */
+export function machine(agent: string) {
+  const system = ([['iPhone or iPad', /iPhone|iPad/], ['Android', /Android/], ['Windows', /Windows/], ['Mac', /Macintosh/], ['Linux', /Linux|CrOS/]] as const).find(([, sign]) => sign.test(agent))?.[0] ?? 'other'
+  for (const [name, sign] of [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Samsung', /SamsungBrowser\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]] as const) { const its = sign.exec(agent); if (its) return { system, browser: `${name} ${its[1]}` } }
+  return { system, browser: 'other' }
+}
+
 export interface UsageHost {
   $: (id: string) => any
   storage: Parameters<typeof write>[0]
@@ -40,6 +48,8 @@ export interface UsageHost {
 }
 /** What the build says: yes, or an address of one's own to try it. */
 const built: string = import.meta.env?.VITE_STAGE_USAGE ?? ''
+/** Which state of the code the page was built from. */
+const version: string = import.meta.env?.VITE_STAGE_VERSION || 'own build'
 const KEY = 'stage/usage'
 
 export function usage({ $, storage, stage, using, rests, quality }: UsageHost) {
@@ -48,12 +58,12 @@ export function usage({ $, storage, stage, using, rests, quality }: UsageHost) {
   let on = read<{ on: boolean }>(storage, KEY).on ?? !asksNot, watch: ReturnType<typeof createWatch> | undefined
   if (!token || (navigator.webdriver && !test)) return { start() {} }
   $('usage').hidden = false; $('v-usage').checked = on
-  const send = (event: string, about: object) => { if (on) void fetch(address, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(letter(token, event, { from: 'page', stage, ...about }, { host: location.host, agent: navigator.userAgent })) }).catch(() => { /* no internet, or a blocker: the page is the same without it */ }) }
+  const send = (event: string, about: object) => { if (on) void fetch(address, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(letter(token, event, { from: 'page', stage, version, ...machine(navigator.userAgent), ...about }, { host: location.host, agent: navigator.userAgent })) }).catch(() => { /* no internet, or a blocker: the page is the same without it */ }) }
   $('v-usage').onchange = () => { on = $('v-usage').checked; write(storage, KEY, { on }) }
   function frames() {
-    let count = 0, began = 0; const step = (now: number) => {
+    let count = 0, slow = 0, began = 0, last = 0; const step = (now: number) => {
       if (document.hidden || rests()) return // then this visit has no number
-      began ||= now; const long = (now - began) / 1000; if (long < FRAMES.long) { count++; requestAnimationFrame(step); return } send(EVENTS.speed, { frames: Math.round(count / long), quality: quality() })
+      began ||= now; const long = (now - began) / 1000; if (long < FRAMES.long) { if (last) { count++; if (now - last > FRAMES.slow) slow++ } last = now; requestAnimationFrame(step); return } send(EVENTS.speed, { frames: Math.round(count / long), slow: Math.round(100 * slow / Math.max(count, 1)), quality: quality() })
     }; requestAnimationFrame(step)
   }
   return {

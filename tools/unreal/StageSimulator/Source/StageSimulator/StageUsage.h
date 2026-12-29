@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Usage.h"
 
+class FJsonObject;
+
 class FStageUsage
 {
 public:
@@ -36,12 +38,14 @@ public:
 	const TArray<FString>& Sent() const { return Its; }
 
 private:
-	void Send(const char* Event, const TSharedRef<class FJsonObject>& About);
+	/** What the computer is, for the events that say how fast something was. */
+	static void AddComputer(FJsonObject& About);
+	void Send(const char* Event, const TSharedRef<FJsonObject>& About);
 
 	FString Address, Token;
 	TArray<FString> Its;
 	TUniquePtr<Stage::UsageWatch> Watch;
-	double Began = 0, Looked = 0, Since = 0; // seconds
-	uint64 FramesUntil = 0;
+	double Began = 0, Looked = 0, Since = 0, LastFrame = 0; // seconds
+	int32 Frames = 0, SlowFrames = 0;
 	bool bTest = false, bAgents = false, bAgentsHand = false, bMeasured = false;
 };

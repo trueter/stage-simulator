@@ -2,6 +2,11 @@
 
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "DynamicRHI.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/PlatformMemory.h"
+#include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
@@ -51,6 +56,12 @@ FString FStageUsage::State() const
 void FStageUsage::Tick(TFunctionRef<FNow()> Look)
 {
 	const double Time = FPlatformTime::Seconds();
+	if (Since > 0 && !bMeasured) // every frame counts here, not only one in a second
+	{
+		Frames++;
+		SlowFrames += (Time - LastFrame) * 1000 > Stage::SlowFrame;
+		LastFrame = Time;
+	}
 	if (!IsThere() || Time - Looked < 1) return;
 	Looked = Time;
 	const FNow Now = Look();
@@ -64,6 +75,7 @@ void FStageUsage::Tick(TFunctionRef<FNow()> Look)
 		About->SetStringField(TEXT("mode"), UTF8_TO_TCHAR(Now.Using.Mode.c_str()));
 		About->SetStringField(TEXT("who"), UTF8_TO_TCHAR(Now.Using.Who.c_str()));
 		About->SetStringField(TEXT("theme"), UTF8_TO_TCHAR(Now.Using.Theme.c_str()));
+		AddComputer(*About);
 		Send(Stage::UsageOpened, About);
 	}
 	for (const auto& [Event, Value] : Watch->Look(Now.Using))
@@ -77,17 +89,28 @@ void FStageUsage::Tick(TFunctionRef<FNow()> Look)
 	if (!Now.bRuns) Since = 0; // from the beginning, once the picture moves again
 	else if (Since == 0)
 	{
-		Since = Time;
-		FramesUntil = GFrameCounter;
+		Since = LastFrame = Time;
+		Frames = SlowFrames = 0;
 	}
 	else if (Time - Since >= Stage::FramesLong)
 	{
 		bMeasured = true;
 		const TSharedRef<FJsonObject> About = MakeShared<FJsonObject>();
-		About->SetNumberField(TEXT("frames"), FMath::RoundToDouble(double(GFrameCounter - FramesUntil) / (Time - Since)));
-		About->SetStringField(TEXT("graphics"), GRHIAdapterName);
+		About->SetNumberField(TEXT("frames"), FMath::RoundToDouble(Frames / (Time - Since)));
+		About->SetNumberField(TEXT("slow"), FMath::RoundToDouble(100. * SlowFrames / FMath::Max(Frames, 1)));
+		FVector2D Size(0, 0);
+		if (GEngine && GEngine->GameViewport) GEngine->GameViewport->GetViewportSize(Size);
+		About->SetNumberField(TEXT("megapixels"), FMath::RoundToDouble(Size.X * Size.Y / 1e5) / 10);
+		AddComputer(*About);
 		Send(Stage::UsageSpeed, About);
 	}
+}
+
+void FStageUsage::AddComputer(FJsonObject& About)
+{
+	About.SetStringField(TEXT("graphics"), GRHIAdapterName);
+	About.SetStringField(TEXT("graphicsBy"), GDynamicRHI ? GDynamicRHI->GetName() : TEXT("unknown"));
+	About.SetNumberField(TEXT("memory"), Stage::UsageMemory(double(FPlatformMemory::GetConstants().TotalPhysical)));
 }
 
 void FStageUsage::Send(const char* Event, const TSharedRef<FJsonObject>& About)
@@ -96,6 +119,7 @@ void FStageUsage::Send(const char* Event, const TSharedRef<FJsonObject>& About)
 	About->SetStringField(TEXT("stage"), TEXT("Why Not"));
 	About->SetStringField(TEXT("version"), FStageData::Version());
 	About->SetStringField(TEXT("system"), System);
+	About->SetStringField(TEXT("systemVersion"), UTF8_TO_TCHAR(Stage::UsageSystemVersion(PLATFORM_WINDOWS, TCHAR_TO_UTF8(*FPlatformMisc::GetOSVersion())).c_str()));
 	// As on the page: PostHog makes a number for the day out of the internet address and these two, and keeps none of them
 	About->SetBoolField(TEXT("$cookieless_mode"), true);
 	About->SetBoolField(TEXT("$process_person_profile"), false);

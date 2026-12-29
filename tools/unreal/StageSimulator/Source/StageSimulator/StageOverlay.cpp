@@ -881,7 +881,7 @@ TSharedRef<SWidget> SStageOverlay::UsageQuestion()
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 5, 0, 10)
 			[
 				SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(400)
-				.Text(LOCTEXT("UsageWhat", "Which modes, themes and kinds of light are used, how fast the app runs, and on which graphics chip. No names, songs or files. The help (H) has a switch for it."))
+				.Text(LOCTEXT("UsageWhat", "Which modes, themes and kinds of light are used, how fast the app runs, and on what kind of computer: system, memory and graphics chip. No names, songs or files. The help (H) has a switch for it."))
 			]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
