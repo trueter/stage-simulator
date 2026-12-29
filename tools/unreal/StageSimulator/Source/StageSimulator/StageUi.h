@@ -26,6 +26,7 @@ struct FStageUi
 		const TCHAR* Icon = nullptr; // a name from packages/viewer/src/icons.ts
 		TAttribute<FText> Tip;
 		int32 Digit = 0; // with Command, or Control on Windows, it does the same, and it says so
+		float Wide = 0;  // more than 0: Icon is the name itself as a picture, 24 high and so wide, and stands in its place
 	};
 	enum class EFace : uint8
 	{
@@ -68,6 +69,7 @@ struct FStageUi
 	/** In the colour of the words beside it, unless it has its own. */
 	static TSharedRef<SWidget> Icon(const TCHAR* Name, float Size = 16);
 	static TSharedRef<SWidget> Icon(const TCHAR* Name, float Size, const TAttribute<FSlateColor>& Colour);
+	static TSharedRef<SWidget> Icon(const TCHAR* Name, const FVector2D& Size, const TAttribute<FSlateColor>& Colour);
 	/** Shows something only while it is needed. */
 	static TSharedRef<SWidget> When(TFunction<bool()> Is, const TSharedRef<SWidget>& Its);
 	/** What a button says while the pointer rests on it, in our colours. */

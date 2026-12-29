@@ -1,0 +1,32 @@
+// Where Why Not stands in the theme Thai: a small island in a warm sea, with rocks like those of Phang Nga on the horizon. All of it is made up. The site of the festival is in site/site.ts.
+import type { Island, Point2, Point3, Range } from '@stage/core'
+
+const { sin } = Math
+/** Rocks that rise steeply out of the sea and stand close together. Each: its middle on the compass, half its width, its height, all in degrees. */
+const rocks = (haze: number, all: [number, number, number][]): Range => {
+  const from = Math.min(...all.map(([a, w]) => a - w)), to = Math.max(...all.map(([a, w]) => a + w)), out: Point2[] = [], STEP = .16
+  const high = (d: number) => Math.max(0, ...all.map(([a, w, h]) => { const u = Math.abs(d - a) / w; return u >= 1 ? 0 : h * Math.pow(1 - u ** 5, .55) * (.86 + .1 * sin(d * 2.3 + a) + .06 * sin(d * 5.1 + a * 3)) }))
+  for (let d = from; d <= to + 1e-6; d += STEP) out.push([d, high(d)]); return [haze, out]
+}
+/** Far to near. The stage stands in the west of its crowd, at 270 degrees. The sun comes up in the north-east and sets in the north-west, over open water. */
+const skyline = (): Range[] => [
+  rocks(.84, [[12, 3.4, 1], [17, 2.4, 1.7], [21.5, 2.6, .8]]), rocks(.82, [[118, 5, .9], [126, 3, 1.6], [131, 4, .7]]), rocks(.8, [[196, 4, 1.3], [203, 3.4, 2.1], [209, 3, 1.1]]), rocks(.84, [[312, 5, .8], [318, 2.6, 1.5]]),
+  rocks(.62, [[150, 2, 3.1], [154, 2.4, 2.2]]), rocks(.6, [[236, 2.6, 3.9], [240.5, 2, 2.6], [245, 1.6, 1.4]]), rocks(.62, [[331, 2.2, 2.8], [335, 1.5, 3.6], [338.4, 2, 1.5]]), rocks(.58, [[44, 2, 3], [47.4, 1.7, 1.8]]),
+  rocks(.34, [[222, 1.9, 6.8], [225.6, 1.6, 4.1]]), rocks(.32, [[304, 2.6, 5.4], [308.4, 1.5, 7.6], [311, 1.2, 3.2]]), rocks(.36, [[99, 2.4, 4.6], [103, 1.4, 6.2]]), rocks(.36, [[172, 1.4, 5.2]]),
+]
+
+export const ISLAND: Island = {
+  isles: [[0, 6, 27], [-391, -233, 15]], // the second one is a sandbank under the burning heart, HEART in extras/fire-shapes.ts
+  palms: [[-14.5, -3.5, 8.6, 2.7], [-12.4, -6.6, 7.1, 3.6], [-6.5, -9.2, 9.6, 4.4], [5.2, -9.6, 8.2, 5], [12.8, -5.6, 9.2, 5.8], [15, -2.4, 6.9, .2], [-19.5, 9.5, 7.6, 3.2], [19.4, 7, 8.4, -.2], [-15.8, 21, 6.8, 2.2], [17.6, 20.4, 7.4, .7]],
+  site: {
+    skyline, green: 1,
+    tones: [ // clearer and more colourful than over the Karoo: a turquoise day, and an evening in pink and violet
+      [-16, 0x061029, 0x1d2350, 0x122043, 0xffffff, 0, .8, 1.15], [-9, 0x122058, 0x8a3a72, 0x2c2f66, 0xffffff, 0, .66, 1.12], [-4, 0x24296a, 0xff5f6a, 0x5a3a78, 0xff6a48, 0, .55, 1.05],
+      [-.5, 0x3a4c98, 0xff7f5a, 0xa8608c, 0xff6638, .5, .9, 1], [3, 0x4676b8, 0xffab6a, 0xc894a4, 0xff8a4a, 2.4, 1.35, 1.03], [7, 0x3f86c4, 0xffc27a, 0xa8b0be, 0xffa658, 3.2, 1.5, .95], [10, 0x3490d0, 0xf8dcaa, 0xaccad2, 0xffc684, 3.9, 1.7, .93], [25, 0x1f88d4, 0xd4ece6, 0xaee0e6, 0xffead0, 4.8, 2, .84], [60, 0x1479d0, 0xc4ecec, 0xa8e2ec, 0xfff5e4, 5.2, 2.1, .8],
+    ],
+  },
+  high: { at: [0, 105, 135], look: [0, 0, 5], fov: 44, aerial: true },
+}
+
+/** In the main pyramid behind the DJ, high enough to be seen over the booth: x, height of the podium, z. */
+export const DANCERS: Point3[] = [[-.62, .85, -2.2], [.62, .85, -2.2]]

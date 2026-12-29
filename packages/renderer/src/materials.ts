@@ -6,6 +6,7 @@ import { BODY_GLSL } from './crowd.ts'
 import { HAZE, hazeUniforms } from './haze.ts'
 import { SPOTS } from './mirror-shader.ts'
 import { GROUND_FLAT, GROUND_HEAD, GROUND_PAINT, NO_ROAD_GLSL, ROAD_GLSL } from './ground-shader.ts'
+import { SEA_GLSL } from './sea-shader.ts'
 import { CLEAN } from './sky-shaders.ts'
 import { TENT_CLOTH, TENT_PAINT, TENT_VIDEO } from './tent-shader.ts'
 import { brushes, galaxyTexture, noiseTexture } from './textures.ts'
@@ -14,9 +15,9 @@ import type { Brushes, Textures } from './textures.ts'
 /**
  * How a surface shows light: '' only receives it. glow, soft and fill shine in the colour of their own light, petal shows an LED spiral
  * through the cloth, cloud glows from below, tent takes the projection. flag is thin cloth that hangs from its own LED; ink shines in its
- * own colours wherever black light falls on it. ground and crowd belong to the page itself.
+ * own colours wherever black light falls on it. ground, sea, growth and crowd belong to the page itself.
  */
-export type Kind = '' | 'glow' | 'soft' | 'fill' | 'petal' | 'cloud' | 'tent' | 'flag' | 'ink' | 'ground' | 'crowd'
+export type Kind = '' | 'glow' | 'soft' | 'fill' | 'petal' | 'cloud' | 'tent' | 'flag' | 'ink' | 'ground' | 'sea' | 'growth' | 'crowd'
 export interface MaterialTools {
   lit(options: T.MeshStandardMaterialParameters, kind?: Kind): T.Material;
   /** A copy of a texture, repeated x by y times. */
@@ -36,16 +37,18 @@ export interface Look {
 
 export function createUniforms() {
   const F = hazeUniforms()
-  const skyU = { ...F, zen: { value: new T.Vector3() }, nearC: { value: new T.Vector3() }, farC: { value: new T.Vector3() }, sunC: { value: new T.Vector3() }, sunD: { value: new T.Vector3(0, 1, 0) }, moonD: { value: new T.Vector3(0, 1, 0) }, sunI: { value: 0 }, night: { value: 0 }, clouds: { value: .55 }, drift: { value: 0 }, toGal: { value: new T.Matrix3() }, milky: { value: 0 }, galT: { value: galaxyTexture() }, clear: { value: 1 }, noiseT: { value: noiseTexture() } }
+  const skyU = { ...F, zen: { value: new T.Vector3() }, nearC: { value: new T.Vector3() }, farC: { value: new T.Vector3() }, sunC: { value: new T.Vector3() }, sunD: { value: new T.Vector3(0, 1, 0) }, moonD: { value: new T.Vector3(0, 1, 0) }, sunI: { value: 0 }, night: { value: 0 }, clouds: { value: .55 }, drift: { value: 0 }, toGal: { value: new T.Matrix3() }, milky: { value: 0 }, galT: { value: galaxyTexture() }, clear: { value: 1 }, green: { value: 0 }, noiseT: { value: noiseTexture() } }
   F.hazeN.value = skyU.noiseT.value
   const U = { ...F, uFolk: { value: null as T.Texture | null }, uShow: { value: 0 }, uC: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uPix: { value: null as T.Texture | null }, uGlow: { value: 1 }, uUnder: { value: new T.Color() }, uProj: { value: 0 }, uP: { value: [new T.Color(), new T.Color(), new T.Color()] }, uT: { value: 0 }, uHit: { value: -1 }, uCloth: { value: new T.Vector4(1, 0, 0, 0) }, uCan: { value: new T.Vector3() }, uTurns: { value: 5 }, uBall: { value: [new T.Vector3(), new T.Vector3()] }, uBallC: { value: new T.Vector3() }, uSpin: { value: 0 } }
-  return { F, skyU, U }
+  /** The sea round an island: the two islands, sun or moon, and its light. */
+  const sea = { isles: { value: [new T.Vector3(0, 0, -1e6), new T.Vector3(0, 0, -1e6)] }, keyC: { value: new T.Vector3() }, keyD: { value: new T.Vector3(0, 1, 0) } }
+  return { F, skyU, U, sea }
 }
 export type Uniforms = ReturnType<typeof createUniforms>
 
 export const FETCH = 'vec3 px(float i){return i<0.?vec3(0.):pow(texelFetch(uPix,ivec2(int(i+.5)%64,int(i+.5)/64),0).rgb,vec3(2.2));}'
 
-export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Record<string, T.IUniform> } | null, look: Look, paint: Record<string, number>, textures: () => Textures) {
+export function createMaterials({ skyU, U, sea }: Uniforms, streets: { uniforms: Record<string, T.IUniform> } | null, look: Look, paint: Record<string, number>, textures: () => Textures) {
   function lit(o: T.MeshStandardMaterialParameters & { side?: T.Side }, kind: Kind = '', bends = { name: 'people', glsl: BODY_GLSL, uniforms: {} as Record<string, T.IUniform> }) {
     const m = new T.MeshStandardMaterial({ roughness: .85, ...o })
     m.onBeforeCompile = s => { Object.assign(s.uniforms, U, bends.uniforms)
@@ -58,6 +61,14 @@ export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Reco
       vec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;`)
       if (kind === 'ground') { s.uniforms.noiseT = skyU.noiseT; if (streets) Object.assign(s.uniforms, streets.uniforms); s.fragmentShader = GROUND_HEAD + (streets ? ROAD_GLSL : NO_ROAD_GLSL) + s.fragmentShader.replace('#include <map_fragment>', GROUND_PAINT).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + GROUND_FLAT) }
       if (kind === 'crowd') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb=vCol;')
+      if (kind === 'growth') s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSway;uniform float uWT;').replace('vec4 wp=vec4(transformed,1.);', 'transformed+=aSway*vec3(.16*sin(uWT*.9+position.x*.5+position.z*.3),.07*sin(uWT*2.3+position.x*3.),.12*sin(uWT*.7+position.z*.6));vec4 wp=vec4(transformed,1.);')
+      if (kind === 'sea') { // what Shaders/Sea.ush paints and mirrors
+        const { noiseT, zen, nearC, farC, sunD } = skyU; Object.assign(s.uniforms, sea, { noiseT, zen, nearC, farC, sunD })
+        s.fragmentShader = `#define saturate(a) clamp(a,0.,1.)\nuniform sampler2D noiseT;uniform vec3 zen,nearC,farC,sunD,isles[2],keyC,keyD;\n${SEA_GLSL}\n${s.fragmentShader}`
+          .replace('#include <map_fragment>', 'float away=length(vViewPosition);vec4 sea=SeaPaint(noiseT,texture2D(map,vMapUv).rgb,max(SeaLand(vW.xz,isles[0]),SeaLand(vW.xz,isles[1])),vW.xz,uWT,away);vec3 seaWay=normalize(vW-cameraPosition),seaUp=SeaWaves(noiseT,vW.xz,uWT,away);float mirrors=SeaMirrors(seaWay,seaUp)*sea.a;diffuseColor.rgb=sea.rgb*(1.-mirrors);')
+          .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,max(sea.a,smoothstep(7.,34.,away))));')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(mirrors>0.){vec3 up=SeaBounce(seaWay,seaUp),c=SeaSky(up,zen,nearC,farC,sunD,keyD,keyC);for(int i=0;i<8;i++)c+=SeaGlint(vW,up,uHp[i],uHc[i]);totalEmissiveRadiance+=c*mirrors;}')
+      }
       s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb=min(clean(gl_FragColor.rgb+haze(cameraPosition,vW)),24.);' /* a bump map can give no number or an endless one at the edge of a triangle, and the glow would make a white flash of that one pixel */).replace('#include <common>', `#include <common>
       ${CLEAN}${HAZE}${kind === 'crowd' ? 'varying vec3 vCol,vLamp;' : ''}
       uniform vec4 uCloth;uniform vec3 uUnder,uP[3];uniform float uGlow,uProj,uT;varying vec3 vLed,vGlow,vW;varying float vSky;
@@ -99,6 +110,8 @@ export function createMaterials({ skyU, U }: Uniforms, streets: { uniforms: Reco
       case 'wood_dark': return lit({ color: 0x8a6a58, map: X.wood, bumpMap: X.wood, bumpScale: 1.2, roughness: .8 })
       case 'tent': return lit({ color: TENT_PAINT, map: X.cloth, side: T.DoubleSide, roughness: .95 }, 'tent')
       case 'floor': return lit({ map: X.sand, bumpMap: X.sandBump, bumpScale: .4, roughness: 1 }, 'ground')
+      case 'sea': return lit({ map: X.sand, bumpMap: X.sandBump, bumpScale: .4, roughness: 1 }, 'sea')
+      case 'growth': return lit({ vertexColors: true, side: T.DoubleSide, roughness: .8 }, 'growth')
       case 'deck': return lit({ map: X.planks, bumpMap: X.planks, bumpScale: 1.5, roughness: .75 })
       case 'flame': return new T.MeshBasicMaterial({ color: new T.Color(...FLAME), fog: false })
       case 'cloud': return lit({ color: 0xf3ecf4, roughness: 1 }, 'cloud')

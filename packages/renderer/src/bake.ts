@@ -4,7 +4,7 @@ import { hitBlock } from '@stage/core'
 import type { Stage } from '@stage/core'
 import { candleLight } from './candles.ts'
 
-export type Bake = (x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Float32Array, fabric?: boolean) => void
+export type Bake = (x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Float32Array, fabric?: boolean, reach?: number) => void
 export function baker(st: Stage, lights: number[][]): Bake {
   const L = new Float32Array(lights.flat()), nL = lights.length, blocks = st.blocks.map(b => ({ ...b, inv: b.m.clone().invert().elements }))
   const T3 = st.shades.map(([a, b, c]) => [a.x, a.y, a.z, b.x - a.x, b.y - a.y, b.z - a.z, c.x - a.x, c.y - a.y, c.z - a.z])
@@ -14,10 +14,10 @@ export function baker(st: Stage, lights: number[][]): Bake {
     for (const b of blocks) if (hitBlock(b, x, y, z, dx, dy, dz) < 40) return true
     return false
   }
-  return (x, y, z, nx, ny, nz, o, tent) => { // o: 8 zone strengths, the share of open sky, then candle light
+  return (x, y, z, nx, ny, nz, o, tent, reach = 110) => { // o: 8 zone strengths, the share of open sky, then candle light. reach: how far a light goes, in square metres
     o.fill(0)
     for (let i = 0, k = 0; i < nL; i++, k += 5) {
-      const dx = L[k] - x, dy = L[k + 1] - y, dz = L[k + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 110) continue
+      const dx = L[k] - x, dy = L[k + 1] - y, dz = L[k + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > reach) continue
       const c = dx * nx + dy * ny + dz * nz, cc = tent ? Math.abs(c) : c; if (cc <= 0) continue; const s = d2 + .035; o[L[k + 4]] += L[k + 3] * cc / (s * Math.sqrt(s))
     }
     for (const l of st.lamps) o[9] += candleLight(l.x - x, l.y - y, l.z - z, nx, ny, nz)

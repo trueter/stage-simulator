@@ -1233,6 +1233,8 @@ void FStageControl::ThemeStatus(FJsonObject& Out) const
 		All.Add(MakeShared<FJsonValueObject>(Entry));
 	}
 	Its->SetArrayField(TEXT("all"), All);
+	Its->SetBoolField(TEXT("island"), Look.Worn() && !Look.Worn()->Isles.IsEmpty());
+	Its->SetNumberField(TEXT("dancers"), Crowd.IsValid() ? Crowd->Dancers() : 0);
 	Out.SetObjectField(TEXT("theme"), Its);
 }
 

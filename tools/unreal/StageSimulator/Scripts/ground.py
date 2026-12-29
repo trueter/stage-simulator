@@ -7,7 +7,7 @@ import unreal
 from rig import PROBLEMS, PROJECT, put
 
 HERE = '/Game/Sky'
-PEOPLE = 110  # CrowdPeople in Crowd.h
+PEOPLE = 112  # CrowdRows in Crowd.h: the people and the dancers of a theme
 ANIMALS = 16  # AnimalsMost in Animals.h
 WORMS = 10  # the one beside the stage with those of FAR in the page's worms.ts
 
@@ -149,6 +149,46 @@ def grass_material(colour):
     return sheet.end(base_color=node('Multiply', (('A', node('Constant3Vector', constant=unreal.LinearColor(*colour, 1))), ('B', shade))), normal=node('VertexNormalWS'), roughness=node('Constant', r=1), specular=node('Constant', r=0))
 
 
+def sea_material(sand, bumps, painted):
+    """Shaders/Sea.ush in a material: the island of a theme and the sea round it. StagePlain.cpp puts it in the place of the ground and gives it the sky, the lights and the time. What the water mirrors shines by itself."""
+    sheet = Sheet('M_Sea')
+    node, code, kinds, output = sheet.node, sheet.code, unreal.MaterialSamplerType, unreal.CustomMaterialOutputType
+    at, eye = (node('TruncateLWC', (('', node(kind)),)) for kind in ('WorldPosition', 'CameraPositionWS'))
+    away = code('return length(At - Eye) / 100;', output.CMOT_FLOAT1, 'Away', None, At=at, Eye=eye)
+    seconds = node('ScalarParameter', parameter_name='Seconds')
+    noise = sheet.picture(painted['Noise'], kinds.SAMPLERTYPE_LINEAR_GRAYSCALE)
+    tiles = code('return At.xy / 500;', output.CMOT_FLOAT2, 'Tiles', None, At=at)
+    grain = node('TextureSample', (('UVs', tiles),), texture=sand, sampler_type=kinds.SAMPLERTYPE_COLOR)
+    vector = {name: node('VectorParameter', parameter_name=name) for name in ('IsleA', 'IsleB', 'Zenith', 'Near', 'Far', 'SunWay', 'KeyWay', 'Key', *(f'Lamp{i}' for i in range(7)), *(f'Light{i}' for i in range(7)))}
+    own = lambda *names: {name: vector[name] for name in names}
+    paint = code('const float2 Here = At.xy / 100;\nreturn SeaPaint(Noise, NoiseSampler, Grain, max(SeaLand(Here, IsleA), SeaLand(Here, IsleB)), Here, Seconds, Away);', output.CMOT_FLOAT4, 'Paint', 'Sea', At=at, Away=away, Seconds=seconds, Noise=noise, Grain=grain, **own('IsleA', 'IsleB'))
+    faces = code('return SeaWaves(Noise, NoiseSampler, At.xy / 100, Seconds, Away);', output.CMOT_FLOAT3, 'Waves', 'Sea', At=at, Away=away, Seconds=seconds, Noise=noise)
+    mirrors = code('return SeaMirrors(normalize(At.xzy - Eye.xzy), Faces) * Paint.w;', output.CMOT_FLOAT1, 'Mirrors', 'Sea', At=at, Eye=eye, Faces=faces, Paint=paint)
+    shows = code('\n'.join((
+        'const float3 Up = SeaBounce(normalize(At.xzy - Eye.xzy), Faces), Here = At.xzy / 100;',
+        'float3 C = SeaSky(Up, Zenith, Near, Far, SunWay, KeyWay, Key);',
+        *(f'C += SeaGlint(Here, Up, Lamp{i}, Light{i});' for i in range(7)),
+        'return C * Mirrors * Candela;')), output.CMOT_FLOAT3, 'Shows', 'Sea', At=at, Eye=eye, Faces=faces, Mirrors=mirrors, Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **own(*(name for name in vector if not name.startswith('Isle'))))
+    results = dict(
+        base_color=code('return Paint.xyz * (1 - Mirrors);', output.CMOT_FLOAT3, 'Bare', None, Paint=paint, Mirrors=mirrors),
+        emissive_color=shows, roughness=node('Constant', r=1), specular=node('Constant', r=0))
+    if bumps:
+        close = node('TextureSample', (('UVs', tiles),), texture=bumps, sampler_type=kinds.SAMPLERTYPE_NORMAL)
+        results['normal'] = code('return lerp(GroundBumps(Bumps, 0, Away), float3(0, 0, 1), Paint.w);', output.CMOT_FLOAT3, 'Bumps', 'Ground', Bumps=close, Paint=paint, Away=away)
+    sheet.end(**results)
+
+
+def growth_material():
+    """Palm trees and podiums of a theme. StagePlain.cpp puts their colour, and how far a corner goes with the wind, where other meshes have their places on a texture. The wind is that of the page, in packages/renderer/src/materials.ts."""
+    sheet = Sheet('M_Growth', two_sided=True)
+    node, output, at = sheet.node, unreal.CustomMaterialOutputType, sheet.node('PreSkinnedPosition')
+    first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))
+    sheet.end(
+        base_color=sheet.code('return float3(First, Second.x);', output.CMOT_FLOAT3, 'Paint', None, First=first, Second=second),
+        world_position_offset=sheet.code('const float3 P = At / 100;\nreturn Second.y * 100 * float3(.16f * sin(Seconds * .9f + P.x * .5f + P.y * .3f), .12f * sin(Seconds * .7f + P.y * .6f), .07f * sin(Seconds * 2.3f + P.x * 3));', output.CMOT_FLOAT3, 'Wind', None, At=at, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds')),
+        roughness=node('Constant', r=.8))
+
+
 def plain(ground, painted):
     """Gives the ground round the stage its material, and leaves what StagePlain.cpp needs for the plain out to the horizon and its grass. This editor has no window, and then it spawns no actors."""
     sand, bumps = paint_of(ground), texture_of(ground, 'normal')
@@ -162,6 +202,8 @@ def plain(ground, painted):
     for i in range(ground.get_num_materials()):
         ground.set_material(i, material)
     grass_material(about['grass'])
+    sea_material(sand, bumps, painted)
+    growth_material()
     shape('Plane', 'Plain')
 
 

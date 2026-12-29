@@ -30,14 +30,16 @@ int main(int Count, char** Words)
 	SkyStarCells = Read<uint>("starCells");
 	SkyRanges = Read<float4>("ranges");
 	SkyOutline = Read<float>("outline");
-	const std::vector<float> More = Read<float>("more"); // the Milky Way's axes, the compass on the stage, the highest mountain
+	const std::vector<float> More = Read<float>("more"); // the Milky Way's axes, the compass on the stage, the highest mountain, how many cells the stars have, how green the mountains are
 	SkyGalaxyX = MakeFloat3(More[0], More[1], More[2]);
 	SkyGalaxyY = MakeFloat3(More[3], More[4], More[5]);
 	SkyGalaxyZ = MakeFloat3(More[6], More[7], More[8]);
 	SkyNorth = MakeFloat2(More[9], More[10]);
 	SkyEast = MakeFloat2(More[11], More[12]);
 	SkyHighest = More[13];
+	SkyGreen = More[15];
 	SkyStarCellCount = int(More[14]);
+	SkyRangeFirst = 0;
 	SkyRangeCount = int(SkyRanges.size() / 2);
 
 	for (int P = 2; P < Count; P += 9)

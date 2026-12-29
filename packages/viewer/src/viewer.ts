@@ -1,8 +1,9 @@
 // The page: panels, views, the demo and the files, for any stage of any event.
 import type { Quaternion } from 'three'
 import { MathUtils, Vector3 } from 'three'
+import { lettering } from './icons.ts'
 import { clock, createFlight, createSky, defaults, exportFiles, outline, partGroups, patchKey, wordsOf } from '@stage/core'
-import type { EventDefinition, Fixture, Theme, View } from '@stage/core'
+import type { EventDefinition, Fixture, Letters, Theme, View } from '@stage/core'
 import { ALL_IN_TURN, byName, EVENING, FLASHES, inTurn, LASER_COLORS, LASER_PATTERNS, paintWeb, PATTERN_MODES, SIGN_AUTO, SIGN_MODES, TURN, turnAt } from '@stage/lights'
 import { createScene, laserDefaults, QUALITIES, turnOf } from '@stage/renderer'
 import type { LaserSettings, Look, QualityName } from '@stage/renderer'
@@ -213,13 +214,25 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   allViews.textContent = 'All views'; allViews.onclick = () => tab('p-views'); $('strip').append(...strip, stripName, allViews); $('strip').hidden = !strip.length
   function markView(name: string) { shelves.views.mark(name); strip.forEach(b => { b.setAttribute('aria-pressed', String(b.title === name)) }); stripName.textContent = name || 'On your way' }
   let gliding: any; const glide = (to: number) => { if (calm) return setHour(to); clearInterval(gliding); let d = ((to - scene.hour) % 24 + 24) % 24; if (d > 12) d -= 24; const a = scene.hour, t0 = performance.now(); gliding = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1600); setHour(a + d * ease(k)); if (k === 1) clearInterval(gliding) }, 16) }
+  // Fun: jokes of the event and the themes other than the first, each written in its own letters. One at a time, and pressed again it ends.
+  const jokes: { name: string; letters: Letters; about: string; press: () => void; on: boolean }[] = []
+  const pickTheme = (n: string) => { prefs.wear(n); wear(n) }, endJokes = (but?: object) => { for (const j of jokes) if (j.on && j !== but) j.press() }
+  function funUi() {
+    const its = [...jokes, ...themes.slice(1).map(t => ({ ...t, on: t === theme, press: () => pickTheme(t === theme ? themes[0].name : t.name) }))]; $('funbox').hidden = !its.length
+    if ($('fun').children.length !== its.length) $('fun').replaceChildren(...its.map(({ name, letters }) => { const b = document.createElement('button'); if (letters) b.innerHTML = lettering(letters); else b.textContent = name; b.title = name; b.setAttribute('aria-label', name); return b }))
+    its.forEach((one, i) => { const b = $('fun').children[i]; b.onclick = one.press; b.setAttribute('aria-pressed', String(one.on)) })
+    const now = its.find(one => one.on); $('fun-is').textContent = now ? `${now.about}. Press it again to come back.` : 'For another place. The planned stage comes back when you press it again.'
+  }
+  function fun(name: string, letters: Letters, about: string, press: () => void) {
+    const its = { name, letters, about, press, on: false }; jokes.push(its); funUi()
+    return (on: boolean) => { if (on === its.on) return; its.on = on; if (on) { endJokes(its); if (theme && theme !== themes[0]) pickTheme(themes[0].name) } funUi() }
+  }
   /** Dresses the lights and whoever is about. The laser keeps a colour that somebody has picked. */
   let dyed = laserDefaults().color
   function wear(name: string) {
-    theme = themes.find(t => t.name === name); if (!theme) return; press('theme', name); $('theme-is').textContent = `${theme.about}.`
+    theme = themes.find(t => t.name === name); if (!theme) return; if (theme !== themes[0]) endJokes(); funUi(); scene.wear(theme)
     live?.wear(theme); const dye = theme.laser ?? laserDefaults().color; if (LASER.color === dyed) LASER.color = dye; dyed = dye; laserUi(); shelves.programs.stale(); shelves.views.stale(); for (const x of extras) x.theme?.(name)
   }
-  btns('theme', themes.map(t => t.name), n => { prefs.wear(n); wear(n) })
   btns('times', sky.moments, h => { play(false); glide(+h) })
   $('clouds').oninput = (e: any) => { scene.setClouds(+e.target.value) }
   $('hour').oninput = (e: any) => { play(false); clearInterval(gliding); setHour(+e.target.value) }
@@ -405,7 +418,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     scene.draw(step === undefined ? raw : 0)
   }
   async function start() {
-    extras.push(...joins.map(join => join({ scene, sky, $, playButton, chips, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })) }, look: v => look(v), stopDemo: () => { play(false) }, closePanel: () => { if (!roomy.matches) panel(null) }, group, canHide, calm })))
+    extras.push(...joins.map(join => join({ scene, sky, $, playButton, fun, chips, box: full.box, css: text => { document.head.append(Object.assign(document.createElement('style'), { textContent: text })) }, look: v => look(v), stopDemo: () => { play(false) }, closePanel: () => { if (!roomy.matches) panel(null) }, group, canHide, calm })))
     values(); await scene.open(sizes, pause, k => progress(.5 + .47 * k, k < .7 ? undefined : 'Switching on the lights…')); built()
     setHour(scene.hour); sizeInputs(); laserUi(); markMode(mode); document.body.dataset.who = runner.now; panel(last); if (theme) wear(theme.name); setGraphics(QUALITIES.find(q => q === read<{ name: string }>(storage, GFX).name) ?? 'Auto'); fit(); if (calm) { $('speed').value = 0; $('speed').dispatchEvent(new Event('input')) }
     for (const n of prefs.hidden()) scene.hide(n, true)

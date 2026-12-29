@@ -294,10 +294,10 @@ TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							FStageUi::When(In(Stage::Tab::Lights), SAssignNew(Lights, SLightsPanel, InShow).Ui(Ui).Laser(Args._Laser).Tent(Args._Tent).Flight(Args._Flight).Worms(Args._Worms).Programs(DemoList)
+							FStageUi::When(In(Stage::Tab::Lights), SAssignNew(Lights, SLightsPanel, InShow).Ui(Ui).Laser(Args._Laser).Tent(Args._Tent).Flight(Args._Flight).Programs(DemoList)
 								.OnData_Lambda([this] { SetMode(Stage::Mode::Dmx); }))
 						]
-						+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(In(Stage::Tab::Scene), SNew(STimePanel, InSky, Args._Crowd, Args._Animals, InShow).Ui(Ui))]
+						+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(In(Stage::Tab::Scene), SNew(STimePanel, InSky, Args._Crowd, Args._Animals, InShow, Args._Worms).Ui(Ui))]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[FStageUi::When(In(Stage::Tab::Views), ViewList.ToSharedRef())]
 						+ SVerticalBox::Slot().AutoHeight()
 						[

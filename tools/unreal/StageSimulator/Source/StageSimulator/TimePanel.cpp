@@ -7,6 +7,7 @@
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageStyle.h"
+#include "StageWorms.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -17,27 +18,44 @@
 static constexpr double Refuses = 1.8; // seconds until it is clean again
 static constexpr double SliderBegins = 12; // the slider goes from noon to noon, so that the night is in one piece
 
-void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageShow* InShow)
+const FStageTheme* STimePanel::Playing() const
+{
+	if (!Show.IsValid()) return nullptr;
+	if (Worms.IsValid() && Worms->IsOn()) return &Show->Look().Dune();
+	return Show->Look().Theme() != 0 ? Show->Look().Worn() : nullptr;
+}
+
+void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageShow* InShow, AStageWorms* InWorms)
 {
 	Sky = InSky;
 	Crowd = InCrowd;
 	Animals = InAnimals;
 	Show = InShow;
+	Worms = InWorms;
 	Ui = Args._Ui;
 
 	TArray<FStageUi::FChoice> Moments;
 	if (InSky)
 		for (const AStageSky::FMoment& Moment : InSky->Moments()) Moments.Add({Moment.Name, [this, Hour = Moment.Hour] { if (Sky.IsValid()) Sky->GlideTo(Hour); }, nullptr, nullptr, FText()});
 
-	TArray<FStageUi::FChoice> Themes;
-	if (InShow)
-		for (int32 I = 0; I < InShow->Look().Themes().Num(); I++) Themes.Add({InShow->Look().Themes()[I].Name, [this, I] { if (Show.IsValid()) Show->Look().Wear(I); }, [this, I] { return Show.IsValid() && Show->Look().Theme() == I; }, nullptr, FText()});
-	const TSharedRef<SVerticalBox> Wears = SNew(SVerticalBox);
-	if (!Themes.IsEmpty())
+	// Each is written in its own letters. One at a time, and pressed again it ends
+	TArray<FStageUi::FChoice> Jokes;
+	const auto Add = [&Jokes](const FStageTheme& Its, TFunction<void()> Press, TFunction<bool()> Lit) { Jokes.Add({Its.Name, MoveTemp(Press), MoveTemp(Lit), Its.Picture.IsEmpty() ? nullptr : *Its.Picture, Its.Name, 0, Its.Wide}); };
+	if (InShow && InShow->Look().IsThere())
 	{
-		Wears->AddSlot().AutoHeight()[FStageUi::Heading(LOCTEXT("Theme", "Theme"))];
-		Wears->AddSlot().AutoHeight()[Ui.Group(Themes)];
-		Wears->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return Show.IsValid() ? Show->Look().Themes()[Show->Look().Theme()].About : FText(); }))];
+		if (InWorms && InWorms->IsThere()) Add(InShow->Look().Dune(), [this] { if (Worms.IsValid()) Worms->IsOn() ? Worms->Stop() : Worms->Play(); }, [this] { return Worms.IsValid() && Worms->IsOn(); });
+		for (int32 I = 1; I < InShow->Look().Themes().Num(); I++) Add(InShow->Look().Themes()[I], [this, I] { if (Show.IsValid()) Show->Look().Wear(Show->Look().Theme() == I ? 0 : I); }, [this, I] { return Show.IsValid() && Show->Look().Theme() == I; });
+	}
+	const TSharedRef<SVerticalBox> Fun = SNew(SVerticalBox);
+	if (!Jokes.IsEmpty())
+	{
+		Fun->AddSlot().AutoHeight()[FStageUi::Heading(LOCTEXT("Fun", "Fun"))];
+		Fun->AddSlot().AutoHeight()[Ui.Group(Jokes)];
+		Fun->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::Words(TAttribute<FText>::CreateLambda([this]
+		{
+			const FStageTheme* Its = Playing();
+			return Its ? FText::Format(LOCTEXT("Back", "{0} Press it again to come back."), Its->About) : LOCTEXT("Elsewhere", "For another place. The planned stage comes back when you press it again.");
+		}))];
 	}
 
 	const TSharedRef<SHorizontalBox> Scale = SNew(SHorizontalBox);
@@ -56,7 +74,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 	ChildSlot
 	[
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Wears]
+		+ SVerticalBox::Slot().AutoHeight()[Fun]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Time", "Time of day"))]
 		+ SVerticalBox::Slot().AutoHeight()
 		[

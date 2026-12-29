@@ -2,6 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createLivePlay, LASER_COLORS, lightPoints, paintWeb, pixelMap, plainLook, run } from '@stage/lights'
 import { lightList } from '../../../../tools/bridge/light-list.ts'
+import { buildStage, createFlight, createSky, DANCERS, growthOf, hitBlock, landAt } from '@stage/core'
+import event from '../../event.ts'
+import { HEART } from '../../extras/fire-shapes.ts'
 import { EACH, WEARS } from '../../extras/animal-shapes.ts'
 import { show } from './show.ts'
 
@@ -38,4 +41,20 @@ test('playing live wears the flag, and the buttons keep their names', () => {
 
 test('every theme has its animals', () => {
   assert.deepEqual(Object.keys(WEARS), show.themes!.map(t => t.name)); for (const kinds of Object.values(WEARS)) { assert.equal(kinds.length, EACH); kinds.forEach((k, i) => assert.equal(k.step, WEARS['Why Not'][i].step)) }
+})
+
+test('the island holds everything that the stage needs', () => {
+  const { isles, palms, high } = thai.place!, placement = event.stages.find(p => p.stage.id === 'why-not')!, stage = buildStage(placement.stage), land = (x: number, z: number) => landAt(isles, x, z)
+  for (const b of stage.blocks) for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) { const p = b.m.elements, wx = p[0] * x + p[8] * z + p[12], wz = p[2] * x + p[10] * z + p[14]; assert.ok(land(wx, wz) > 3, `the stage reaches into the sea at ${wx}, ${wz}`) }
+  for (const [x, z] of palms) assert.ok(land(x, z) > 2, `a palm in the sea at ${x}, ${z}`)
+  assert.ok(landAt(isles.slice(1), ...HEART.at) > 8, 'the heart burns on its own sandbank'); assert.ok(high.aerial)
+  // Nobody flies or looks through a trunk
+  const path = createFlight(placement.stage.show!.flight!(createSky(event.site, placement.heading))).low(); for (const [x, z] of path) for (const [px, pz] of palms) assert.ok(Math.hypot(x - px, z - pz) > 1.5, `the flight passes a palm at ${px}, ${pz}`)
+  for (const [name, v] of Object.entries(placement.stage.views ?? {})) for (const [px, pz] of palms) assert.ok(Math.hypot(v.at[0] - px, v.at[2] - pz) > 1.5, `${name} stands in a palm`)
+})
+
+test('the dancers stand in the main pyramid, on podiums and in front of nothing', () => {
+  const { dancers } = thai, stage = buildStage(event.stages.find(p => p.stage.id === 'why-not')!.stage); assert.ok(dancers!.length <= DANCERS)
+  for (const [x, y, z] of dancers!) { assert.ok(y > .3 && y < 1.5); for (const b of stage.blocks) for (let a = 0; a < 8; a++) assert.ok(hitBlock(b, x, y + 1, z, Math.cos(a * Math.PI / 4), 0, Math.sin(a * Math.PI / 4)) > .3, `something stands at ${x}, ${z}`) }
+  const { at, facing, colour, sway, piece } = growthOf(thai); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 60_000)
 })

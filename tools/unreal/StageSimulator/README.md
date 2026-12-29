@@ -20,13 +20,13 @@ The app and the stage page work the same, except for [what this list says](../..
 | N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo, with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Command and 1, 2 or 3, on Windows Control | [The three modes](#the-three-modes): Stage, Planning and DMX. Control works on a Mac too |
 | M | The tab Lights: [who runs the lights](#who-runs-the-lights). In Live and Autopilot, J taps the beat, U builds, I drops. With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents. X shows the [debug view](#listening-to-music) in Autopilot and developer mode |
-| T | The tab Scene: [theme](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
+| T | The tab Scene: Fun with [the sandworms](#the-sandworms) and [the theme Thai](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | Z | Hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back, and so does a key that opens a panel or the help. Views, light programs and playing live go on working meanwhile, but a click no longer chooses a light. Only the box about an agent at work and the question for a restart still show |
 | Escape | Brings back what Z has hidden, closes the help or the guide, leaves full screen, or goes back to Stage, one after the other |
 | F, H | Full screen, help |
-| Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. Its parts are in the tab Lights, under Demo, with Play Dune for [the sandworms](#the-sandworms) |
+| Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. Its parts are in the tab Lights, under Demo |
 | L | [The laser](#the-laser), in the tab Lights under Demo: on or off, pattern, colour and how it moves |
 | A click on a light | Names it, with a way to [its details](#checking-the-patch) in DMX: where its address begins and ends, what its channels do, only this one, a pixel that runs along it, and whether its light data arrives |
 | The eye at the bottom left | Show and hide: hides parts of the stage, such as the trees, the tent or the people, and [the fire](#the-fire), and shows them again. A low bar has a checkbox for each part, and one above them for the whole group. What is hidden stays hidden when the app opens again |
@@ -452,9 +452,11 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 ## The themes
 
-The tab Scene (T) begins with what the stage wears. "Why Not" is the stage as it is. With "Thai" the light demos, playing live, the laser and the video on the tent are red, white and blue, and the cats and bunnies turn into coconuts where they are. The app remembers it. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
+The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, and the cats and bunnies turn into coconuts where they are. The light demos, playing live, the laser and the video on the tent are red, white and blue. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
 
-- `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app. `looks.ts` writes their names into `Content/Data/looks.json`, and `flight.ts` the colour of the laser in each of them into `flight.json`. `LightLook` knows which one is worn and hands it to `demos.ts`, which paints the lights.
+- `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app, `island.ts` the place and the dancers of Thai, and `letters.ts` its name. `looks.ts` writes them into `Content/Data/looks.json`, `flight.ts` the colour of the laser into `flight.json`, `sky.ts` the light and the horizon of the place into `sky.json`, and `plain.ts` the palms into `growth.json`. `LightLook` knows which theme is worn and hands it to `demos.ts`, which paints the lights.
+- `Shaders/Sea.ush` draws beach and sea for the app and the page. `StagePlain` puts them where the plain was, and hands the sea the lamps that it mirrors. `sea.test.ts` runs the shader and compares the beach with the page.
+- The two dancers are people of the crowd in rows of their own, with the same joints. `Crowd.h` moves them, and `crowd.test.ts` compares them.
 - Agents change it with `set_theme`.
 
 ## The animals
@@ -472,7 +474,7 @@ Up to eight cats and eight bunnies are about between the people, stop, dance on 
 
 ## The sandworms
 
-A joke of the stage page: Play Dune beside the demo flight, or the tool `play_dune` for agents. One sandworm comes out of the plain beside the stage, looks round, leaps and dives back in, every 26 seconds, while a herd of nine does the same further out. The camera flies there and drifts past them. Whoever moves it has it from then on, and the worms stay until the button is pressed again or the demo flight begins.
+A joke of the stage page: Dune under Fun in the tab Scene, or the tool `play_dune` for agents. One sandworm comes out of the plain beside the stage, looks round, leaps and dives back in, every 26 seconds, while a herd of nine does the same further out. The camera flies there and drifts past them. Whoever moves it has it from then on, and the worms stay until the button is pressed again, a theme is chosen or the demo flight begins. They live in the desert, so they end a theme.
 
 - `Source/StageSimulator/Worms.h` moves them. It is a translation of the motion in the page's `extras/worms.ts` and knows nothing about Unreal. `worms.ts` takes the shapes and the leaps from the page and writes them into `Content/Data/worms.json`.
 - `Shaders/Worm.ush` bends their skin along a table of points, as for the people, and throws the sand up: every cloud is a square that turns to the camera.

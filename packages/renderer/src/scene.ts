@@ -5,13 +5,15 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { buildStage, daylight, GALAXY, OPENS, risen, streetsOf } from '@stage/core'
-import type { Daylight, Fixture, Opening, Placement, Point2, Program, Site, Sizes, Sky, Stage, View } from '@stage/core'
+import { buildStage, createSky, daylight, GALAXY, OPENS, risen, streetsOf } from '@stage/core'
+import type { Daylight, Fixture, Opening, Placement, Point2, Program, Site, Sizes, Sky, Stage, Theme, View } from '@stage/core'
 import { applyCheck, applyOpening, channelMap, createLimiter, lightPoints, pixelMap, receive, run, TENT, tentStrength, tentVideo } from '@stage/lights'
 import type { ChannelMap, Check, PatternLook, Pixel, TentVideo } from '@stage/lights'
 import { baker } from './bake.ts'
+import type { Bake } from './bake.ts'
 import { candleColour } from './candles.ts'
 import { BEATS, bodyShapes, crowd, PEOPLE } from './crowd.ts'
+import { hazeLights } from './haze.ts'
 import { laser } from './laser.ts'
 import type { LaserSettings } from './laser-beams.ts'
 import { createMaterials, createUniforms } from './materials.ts'
@@ -21,7 +23,7 @@ import { mirrorBalls } from './mirror-balls.ts'
 import { createGovernor, qualityFor } from './quality.ts'
 import type { QualityName } from './quality.ts'
 import { roads } from './roads.ts'
-import { airDust, farGround, hills, marker, ring, roundDot, skyDome, starField, tufts } from './scenery.ts'
+import { airDust, farGround, growth, hills, hillShape, marker, ring, roundDot, skyDome, starField, tufts } from './scenery.ts'
 import { CLEAN } from './sky-shaders.ts'
 import { textures } from './textures.ts'
 import { addTubes, tubeMaterial } from './tubes.ts'
@@ -64,8 +66,8 @@ export interface Frame {
 }
 export type StageScene = ReturnType<typeof createScene>
 
-export function createScene({ canvas, view, site, sky, placement, look = {}, route = [], calm = false, extras }: SceneOptions) {
-  const def = placement.stage
+export function createScene({ canvas, view, site, sky: atSite, placement, look = {}, route = [], calm = false, extras }: SceneOptions) {
+  const def = placement.stage; let sky = atSite // with a theme that has a place of its own, the sky there
   const gl = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
   gl.toneMapping = T.ACESFilmicToneMapping; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.shadowMap.autoUpdate = false
   const scene = new T.Scene(), fog = new T.Fog(0, 40, 330); scene.fog = fog
@@ -84,7 +86,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
 
   const hemi = new T.HemisphereLight(0xffffff, 0xffffff, 1), key = new T.DirectionalLight(0xffffff, 1); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .035; key.shadow.radius = 3
   Object.assign(key.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 1, far: 90 }); key.target.position.set(0, 1.5, 1); scene.add(hemi, key, key.target)
-  const uniforms = createUniforms(), { F, skyU, U } = uniforms, dot = roundDot(), dome = skyDome(scene, skyU), stars = starField(scene, dot)
+  const uniforms = createUniforms(), { F, skyU, U, sea } = uniforms, dot = roundDot(), dome = skyDome(scene, skyU), stars = starField(scene, dot)
   function turnSky() { // stars and Milky Way to where they stand at this hour
     const M = sky.skyTurn(hour); stars.matrix.set(M[0][0], M[0][1], M[0][2], 0, M[1][0], M[1][1], M[1][2], 0, M[2][0], M[2][1], M[2][2], 0, 0, 0, 0, 1); stars.matrixWorldNeedsUpdate = true
     skyU.toGal.value.set(...GALAXY.flatMap(g => M.map(row => row[0] * g[0] + row[1] * g[1] + row[2] * g[2])) as Parameters<T.Matrix3['set']>)
@@ -118,6 +120,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
 
   // ---- The stage ----
   const hidden = new Set<string>(), spill = new Float32Array(24); let st!: Stage, px: Pixel[] = [], channels: ChannelMap, root: T.Group | undefined, laserFx: ReturnType<typeof laser> | undefined, hazeOf: { zone: number; w: number; x: number; y: number; z: number }[] = []
+  let baked: Bake | undefined, worn: Theme | undefined, grown: T.Mesh | undefined
   /** Builds the stage at once. */
   function rebuild(sizes: Sizes) { for (const _ of build(sizes)); }
   /**
@@ -140,13 +143,13 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function compile(o: T.Object3D, among: T.Scene | null = scene) { gl.setRenderTarget(comp.renderTarget1); try { return gl.compileAsync(o, cam, among) } finally { gl.setRenderTarget(null) } }
   function* build(sizes: Sizes) {
     if (root) { scene.remove(root); root.traverse(o => (o as T.Mesh).geometry?.dispose()) }
-    st = buildStage(def, sizes); root = new T.Group(); scene.add(root); px = pixelMap(st); channels = channelMap(st, px); mark(null); pixelRoom(px.length); U.uTurns.value = st.fixtures.find(f => f.spiral)?.spiral!.turns ?? 5; const points = lightPoints(px, st), bake = baker(st, points)
-    yield* addMeshes(root, st, bake, materials.get, look.shadows); balls.add(root, st); addTubes(root, st, tubeMat)
-    laserFx ??= laser(scene); laserFx.stage(st); if (def.crowd) folk!.people.stage(st, def.crowd(st), bake); gatherHaze(points); show()
+    st = buildStage(def, sizes); root = new T.Group(); scene.add(root); px = pixelMap(st); channels = channelMap(st, px); mark(null); pixelRoom(px.length); U.uTurns.value = st.fixtures.find(f => f.spiral)?.spiral!.turns ?? 5; const points = lightPoints(px, st), bake = baked = baker(st, points)
+    yield* addMeshes(root, st, bake, name => materials.get(name === 'floor' && worn?.place ? 'sea' : name), look.shadows); balls.add(root, st); addTubes(root, st, tubeMat)
+    laserFx ??= laser(scene); laserFx.stage(st); if (def.crowd) folk!.people.stage(st, def.crowd(st), bake); gatherHaze(points); grow(); show()
   }
-  function gatherHaze(points: number[][]) { // each light zone becomes one or two points that glow in the dust; the laser is the last
-    const by: Record<string, typeof hazeOf[number]> = {}; for (const [x, y, z, w, zone] of points) { const { haze } = st.zones[zone]; if (!haze) continue; const c = by[zone + (haze === 'split' ? x < 0 ? 'l' : 'r' : '')] ??= { zone, w: 0, x: 0, y: 0, z: 0 }; c.w += w; c.x += x * w; c.y += y * w; c.z += z * w }
-    for (const c of F.uHc.value) c.set(0, 0, 0); hazeOf = Object.values(by).slice(0, 7); hazeOf.forEach((c, i) => F.uHp.value[i].set(c.x / c.w, c.y / c.w, c.z / c.w)); if (st.laser) F.uHp.value[7].copy(st.laser)
+  function grow() { if (grown) { scene.remove(grown); grown.geometry.dispose(); grown = undefined } if (baked && (worn?.place || worn?.dancers)) { grown = growth(worn, materials.get('growth'), baked); scene.add(grown) } }
+  function gatherHaze(points: number[][]) { // the laser is the last
+    for (const c of F.uHc.value) c.set(0, 0, 0); hazeOf = hazeLights(points, st.zones); hazeOf.forEach((c, i) => F.uHp.value[i].set(c.x, c.y, c.z)); if (st.laser) F.uHp.value[7].copy(st.laser)
   }
   function show() { root?.children.forEach(o => { o.visible = !hidden.has(o.userData.group) }); gl.shadowMap.needsUpdate = true }
   const target = ring(scene)
@@ -158,21 +161,34 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   function setHour(h: number) {
     colours = daylight(sky, h); hour = colours.hour; const { key: k, ambient } = colours, d = new T.Vector3(...k.dir)
     skyU.zen.value.set(...colours.zenith); skyU.nearC.value.set(...colours.near); skyU.farC.value.set(...colours.far); skyU.sunC.value.set(...colours.sun); skyU.sunD.value.set(...colours.sunDir); skyU.moonD.value.set(...colours.moonDir); skyU.sunI.value = colours.sunI; skyU.night.value = colours.night; skyU.clear.value = colours.clear
-    key.position.copy(key.target.position).addScaledVector(d, 45); key.color.setRGB(...k.colour); key.intensity = k.strength
+    key.position.copy(key.target.position).addScaledVector(d, 45); key.color.setRGB(...k.colour); key.intensity = k.strength; sea.keyC.value.set(...k.colour).multiplyScalar(k.strength); sea.keyD.value.copy(d).normalize()
     hemi.color.setRGB(...colours.above); hemi.groundColor.setRGB(...colours.below); hemi.intensity = ambient; if (high) { const l = .1 * colours.night / Math.max(1e-3, ambient); hemi.color.r += l; hemi.color.g += l; hemi.color.b += l * 1.25 }
     fog.color.setRGB(...colours.fog); turnSky(); skyU.milky.value = colours.milky; for (const p of stars.children) ((p as T.Points).material as T.PointsMaterial).opacity = colours.stars; stars.visible = !high && colours.night > .25
     gl.toneMappingExposure = colours.exposure * (high ? 1 + 5 * colours.night : 1); pin.material.color.setScalar(.68 / gl.toneMappingExposure); /* from high up there is little else to see by */ if (lastKey.distanceTo(d) > .012) { lastKey.copy(d); gl.shadowMap.needsUpdate = true }
   }
 
+  /** The plain, or the sea of a theme. */
+  const ground = () => materials.get(worn?.place ? 'sea' : 'floor')
+  /** What belongs to the desert alone. */
+  const desert = () => { if (grass) grass.visible = !high && !worn?.place }
+  /** The stage stands somewhere else: another ground, another sky and others who dance. Its colours are not changed here. */
+  function wear(theme: Theme | undefined) {
+    if (theme === worn) return; const was = ground(), { place, dancers = [] } = theme ?? {}; worn = theme; for (const o of [plain, ...root?.children ?? []]) if (o && (o as T.Mesh).material === was) (o as T.Mesh).material = ground()
+    sky = place ? createSky({ ...site, skyline: undefined, ...place.site }, placement.heading) : atSite; const old = mountains.geometry; mountains.geometry = hillShape(sky); old.dispose(); skyU.green.value = sky.green
+    sea.isles.value.forEach((v, i) => { v.set(...place?.isles[i] ?? [0, 0, -1e6]) }); folk?.people.settleOn(place?.isles[0] ?? null, dancers); desert(); grow(); lastKey.set(0, 0, 0); setHour(hour)
+  }
+
   // ---- Camera ----
   function aerial(on: boolean) {
-    if (on === high) return; high = on; plain ??= farGround(scene, materials.get('floor')); plain.position.y = -.6; plain.visible = pin.visible = on; for (const o of [mountains, dome, grass, dust]) if (o) o.visible = !on; stars.visible = !on && colours.night > .25
+    if (on === high) return; high = on; plain ??= farGround(scene, ground()); plain.position.y = -.6; plain.visible = pin.visible = on; for (const o of [mountains, dome, dust]) o.visible = !on; desert(); stars.visible = !on && colours.night > .25
     fog.near = on ? 1800 : 40; fog.far = on ? 7000 : 330; cam.near = on ? 5 : .1; cam.far = on ? 8000 : 700; ctl.maxDistance = on ? 2600 : 60; ctl.minDistance = on ? 60 : .6; ctl.maxPolarAngle = on ? .82 : Math.PI * .93; cam.updateProjectionMatrix(); setHour(hour)
   }
   /** The camera stays near this place. */
   const home = new T.Vector3()
-  function lookFrom({ at, look, fov, aerial: up = false, hide = [], pullBack, home: near = [0, 0, 0] }: View) {
-    home.set(...near);     aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target)
+  /** From high above there is only the sea where the city was, so the camera looks at the island instead. */
+  const seen = (v: View): View => v.aerial && worn?.place ? worn.place.high : v
+  function lookFrom(view: View) {
+    const { at, look, fov, aerial: up = false, hide = [], pullBack, home: near = [0, 0, 0] } = seen(view); home.set(...near);     aerial(up); cam.userData.fov = fov; cam.position.set(...at); ctl.target.set(...look); size(); if (cam.aspect < 1 && pullBack) cam.position.sub(ctl.target).multiplyScalar(pullBack).add(ctl.target)
     for (const g of hiddenByView) hidden.delete(g); hiddenByView = hide.filter(g => !hidden.has(g)) /* what a hand has hidden stays so */; for (const g of hide) hidden.add(g); show()
   }
   let hiddenByView: string[] = []
@@ -226,7 +242,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   }
   /** Draws the frame. raw: seconds since the last one, to keep an eye on the speed. */
   function draw(raw = 0) {
-    if (cam.position.y < FLOOR) cam.position.y = FLOOR; if (!high) { const far = Math.hypot(cam.position.x, cam.position.z) > 120; if (far) plain ??= farGround(scene, materials.get('floor')); if (plain) { plain.visible = far; plain.position.y = -.1 } } // the ground round the stage ends somewhere
+    if (cam.position.y < FLOOR) cam.position.y = FLOOR; if (!high) { const far = Math.hypot(cam.position.x, cam.position.z) > 120; if (far) plain ??= farGround(scene, ground()); if (plain) { plain.visible = far; plain.position.y = -.1 } } // the ground round the stage ends somewhere
     comp.render(); drawn = true
     if (raw > 0 && raw < .5) { slow += raw; if (++frames === 50) { govern(slow / 50); slow = frames = 0 } } else if (raw >= .5) slow = frames = 0 // the page was away
   }
@@ -236,7 +252,8 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   // ---- Small pictures of the views ----
   let small: { eye: T.PerspectiveCamera; full: T.WebGLRenderTarget; flat: T.WebGLRenderTarget } | undefined
   /** A small picture of a view in the light of this moment. The camera, the sizes and what is hidden stay as they are. Call it before light() and draw(), which set right what it changes for a moment. */
-  function snapshot({ at, look, fov, aerial: up = false, hide = [] }: View, w: number, h: number): Promise<ImageData> {
+  function snapshot(view: View, w: number, h: number): Promise<ImageData> {
+    const { at, look, fov, aerial: up = false, hide = [] } = seen(view)
     small ??= { eye: new T.PerspectiveCamera(), full: new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: Math.min(4, gl.capabilities.maxSamples) }), flat: new T.WebGLRenderTarget(w, h) }
     const { eye, full, flat } = small, was = high, here = cam.position.clone(), folkShown = folk?.group.visible, haze = F.uHz.value, ringShown = target.visible, shadows = gl.shadowMap.needsUpdate, points: T.PointsMaterial[] = [], tiny = h / gl.domElement.height, { maxDistance, minDistance, maxPolarAngle } = ctl
     aerial(up); target.visible = false; if (up) { F.uHz.value = 0; if (folk) folk.group.visible = false } root!.children.forEach(o => { const g = o.userData.group; o.visible = !(hide.includes(g) || (hidden.has(g) && !hiddenByView.includes(g))) })
@@ -254,7 +271,7 @@ export function createScene({ canvas, view, site, sky, placement, look = {}, rou
   let slow = 0, frames = 0, pace = 0, beat = 0
 
   return {
-    gl, scene, cam, ctl, hidden, key, hemi, spill, ground: () => materials.get('floor'), people: folk?.people, moved: materials.moved,
+    gl, scene, cam, ctl, hidden, key, hemi, spill, ground, wear, people: folk?.people, moved: materials.moved,
     /** The time that people dance to, in beats. It stands still while the demo is paused. */
     get beat() { return beat },
     rebuild, open, compile, show, setHour, lookFrom, lens, light, draw, size, govern, setQuality, snapshot, snapshotsDone, mark,

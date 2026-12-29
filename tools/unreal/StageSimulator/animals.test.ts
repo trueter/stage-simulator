@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PEOPLE } from '@stage/renderer/crowd'
+import { PEOPLE, ROWS } from '@stage/renderer/crowd'
 import { CELLS, herd } from '../../../events/afrikaburn-2027/extras/animal-moves.ts'
 import { animalsData } from './animals.ts'
 import { crowdData, thePeople } from './crowd.ts'
-import { clang, numbers, program } from './Tests/processor.ts'
+import { clang, crowdPlan, numbers, program } from './Tests/processor.ts'
 
 const MOST = 16, ROW = 72, FLIES = 2, d = await animalsData(), long = (v: number[]) => [v.length, ...v], floats = (packed: string) => numbers(Buffer.from(packed, 'base64')), bytes = (v: ArrayLike<number>) => Buffer.from(new Float32Array(v).buffer)
 const kinds = d.kinds.map(k => ({ ...k, at: floats(k.at), facing: floats(k.facing), part: floats(k.part) }))
@@ -22,11 +22,11 @@ test('animals are well made', () => {
 
 test('bunnies run between the people without sliding, and cats fly', { skip: !clang && 'needs clang++', timeout: 120_000 }, async t => {
   const c = await crowdData(), map = (await thePeople()).map(), crowd = program(t, 'crowd'), { write, run } = program(t, 'animals'), DT = 1 / 40, STEPS = 3200, TURNS = 2000, worn = (i: number) => Math.floor(i / 410) % 2, kindOf = (i: number, a: number) => kinds[a % d.each + worn(i) * d.each] // so many steps with all of them, then a third stays. Every now and then the theme changes
-  crowd.write('solid', map.solid); crowd.write('plan', Buffer.from(new Float64Array([...c.focus, c.most, c.seed, ...[c.busy, c.spots, c.skins, c.hairs, c.tops, c.trousers, c.coats, c.leds].flatMap(long)]).buffer))
+  crowd.write('solid', map.solid); crowd.write('plan', crowdPlan(c))
   const bits = Buffer.from(d.covered, 'base64'), covered = Uint8Array.from({ length: map.solid.length }, (_, i) => bits[i >> 3] >> (i & 7) & 1); write('covered', covered)
   write('solid', map.solid); write('plan', Buffer.from(new Float64Array([...d.focus, ...long(d.spots), d.each, ...d.kinds.flatMap(k => [k.step, k.size, ...k.speed, ...long(k.dances), ...long(k.coats.flat())])]).buffer))
   const wait = (i: number) => i % 500 < 4, beats: number[] = []; let beat = 0; for (let i = 0; i < STEPS; i++) beats.push(beat += wait(i) ? 0 : DT * 2.03) // sometimes time stands still
-  const all = numbers(crowd.run([], beats.map((b, i) => `${wait(i) ? 0 : DT} ${b} 23 1 0 60 0 1`).join('\n'))), size = 1 + PEOPLE * 56
+  const all = numbers(crowd.run([], beats.map((b, i) => `${wait(i) ? 0 : DT} ${b} 23 1 0 60 0 1 0`).join('\n'))), size = 1 + ROWS * 56
   const people = beats.map((_, i) => { const list: [number, number][] = []; for (let p = 0; p < PEOPLE; p++) { const at = i * size + 1 + p * 56; if (all[at + 55]) list.push([all[at + 52], all[at + 53]]) } return list })
   const out = numbers(run([], beats.map((b, i) => `${wait(i) ? 0 : DT} ${b} ${i < TURNS ? 1 : .33} 0 60 0 1 ${worn(i)} ${people[i].length} ${people[i].flat().join(' ')}`).join('\n'))); assert.equal(out.length, STEPS * MOST * ROW)
   // The page moves them in the same way

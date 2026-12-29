@@ -227,6 +227,8 @@ export interface LivePlan {
   safe: Program;
 }
 
+/** A word drawn as a shape: SVG parts 24 high and `wide` wide. What has no colour of its own is a line, 2 wide. */
+export interface Letters { wide: number; svg: string }
 /** What the whole stage can wear: other colours for the same lights, and others about between the people, see extras. Light data from outside keeps its own colours. */
 export interface Theme {
   name: string;
@@ -237,6 +239,24 @@ export interface Theme {
   moods?: LiveMood[];
   /** The colour of LASER_COLORS that the laser has until somebody picks another. Without it, the one it always has. */
   laser?: string;
+  /** Where the stage stands with it, in place of its real site. */
+  place?: Island;
+  /** Show dancers on small round podiums: x, the height of the podium and z. At most DANCERS. */
+  dancers?: Point3[];
+  /** How its button is written. Without it, by its name. */
+  letters?: Letters;
+}
+
+/** An island in the sea. Sun, moon and clock stay those of the site, so every hour and the demo mean the same. */
+export interface Island {
+  /** Islands and sandbanks as x, z and radius in metres, at most ISLES. The first one is that of the stage, and people come and go over its beach. */
+  isles: [x: number, z: number, radius: number][];
+  /** Palm trees: x, z, height, and which way they lean (radians). */
+  palms: [x: number, z: number, height: number, leans: number][];
+  /** The sky and what stands on the horizon. */
+  site: Pick<Site, 'skyline' | 'tones' | 'green'>;
+  /** What a view from high above the whole site shows instead. */
+  high: View;
 }
 
 export interface Show {
@@ -340,6 +360,9 @@ export interface Stage<P = any> {
 /** A line of the skyline: how hazy it is (0 to 1), and its outline as [compass degrees, degrees above the horizon]. */
 export type Range = [haze: number, outline: Point2[]]
 
+/** Height of the sun in degrees; the sky above, the horizon towards the sun and away from it, and the sun, as on a screen (0xrrggbb); strength of sun and sky, and the exposure. */
+export type SkyTone = [height: number, zenith: number, near: number, far: number, sun: number, sunStrength: number, skyStrength: number, exposure: number]
+
 export interface Site {
   latitude: number;
   longitude: number;
@@ -359,6 +382,10 @@ export interface Site {
     /** Middle of the wide picture, metres north and east. */
     centre: Point2;
   };
+  /** Colours of the sky by the height of the sun, in place of the usual ones. */
+  tones?: SkyTone[];
+  /** Something green grows on the mountains, 0 to 1. */
+  green?: number;
   /** Clock time at which the page and the app open. Default: OPENS in sky.ts, dusk at Why Not. */
   opens?: number;
   /** Dry grass on the plain. */
