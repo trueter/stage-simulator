@@ -62,10 +62,16 @@ test('chairs, baskets and lanterns are in nobody\'s way', () => {
     assert.ok(landAt(isles, it[0], it[1]) > 2, `${it} stands in the sea`); for (const [x, z] of path) assert.ok(far(x, z, it) > .35, `the flight passes ${it} at ${x}, ${z}`)
     for (const [name, v] of Object.entries(placement.stage.views ?? {})) assert.ok(far(v.at[0], v.at[2], it) > .8, `${name} stands at ${it}`); for (const s of people.spots()) assert.ok(far(s.x, s.z, it) > .2, `somebody stands in ${it}, at ${s.x}, ${s.z}`)
   }
+  // The lanterns under the tent touch nothing that hangs there: 0.3 m to each side, from the crown to the end of the tail
+  for (const m of built.meshes) { const p = m.geo.attributes.position; for (let i = 0; i < p.count; i++) for (const [x, y, z] of crafts!.lanterns!.hung) if (p.getY(i) > y - 1 && p.getY(i) < y + .5) assert.ok(Math.hypot(p.getX(i) - x, p.getZ(i) - z) > .5, `${m.name} touches the lantern at ${x}, ${z}`) }
 })
 
 test('the dancers stand in the main pyramid, on podiums and in front of nothing', () => {
   const { dancers } = thai, stage = buildStage(event.stages.find(p => p.stage.id === 'why-not')!.stage); assert.ok(dancers!.length <= DANCERS)
   for (const [x, y, z] of dancers!) { assert.ok(y > .3 && y < 1.5); for (const b of stage.blocks) for (let a = 0; a < 8; a++) assert.ok(hitBlock(b, x, y + 1, z, Math.cos(a * Math.PI / 4), 0, Math.sin(a * Math.PI / 4)) > .3, `something stands at ${x}, ${z}`) }
   const { at, facing, colour, sway, piece } = growthOf(thai); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 200_000)
+  for (let i = 0; i < sway.length; i += 3) { // corners that run the wrong way round are lit from behind, in the app and on the page
+    const p = (k: number) => at.slice((i + k) * 3, (i + k) * 3 + 3), [a, b, c] = [p(0), p(1), p(2)], u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+    assert.ok(n.reduce((sum, w, k) => sum + w * (facing[i * 3 + k] + facing[i * 3 + 3 + k] + facing[i * 3 + 6 + k]), 0) > -1e-9, `the triangle at ${a} faces the other way`)
+  }
 })
