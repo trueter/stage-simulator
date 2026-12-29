@@ -10,6 +10,7 @@ import { looksData } from './looks.ts'
 import { names } from './demos.ts'
 import { CHOICE_BYTES, demoPlayer, HEARD_BYTES, LIVE_BYTES, OLD, SOUND_BYTES, TENT_BYTES } from './Tests/demo-frame.ts'
 import { clang, program } from './Tests/processor.ts'
+import { dat, ext, PARTS } from '../../rekordbox/made-up.ts'
 
 const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(built), { at, size } = channelMap(built, px); lightPoints(px, built)
 const press = (what: Press, value = 1, ago = 0) => ({ pressed: PRESSES.indexOf(what) + 1, value, ago })
@@ -74,6 +75,19 @@ test('the app takes the beat from Ableton Link, also in the old engine of Window
     go(15, { programs: 1, bpm: 126, beat }); assert.equal(last.heard.linked, 1); assert.ok(Math.abs(last.live.bpm - 126) < .001, 'not the 128 that it hears'); assert.ok(off(last.live.beat, beat(t)) < .01, `${last.live.beat}, ${beat(t)}`); assert.match(last.heard.linkWords, /^126 beats a minute from 1 program\. J on/); assert.ok(said.includes('Link: 126 beats a minute from 1 program')); assert.ok(last.heard.bass > 0 || last.heard.moves > 0, 'the sound moves the lights all the same')
     go(1, { programs: 1, bpm: 126, beat }, press('bpm', 90)); assert.ok(Math.abs(last.live.bpm - 126) < .001 && said.some(s => s.startsWith('Link has the tempo')))
     go(16, undefined); assert.equal(last.heard.linked, 0); assert.ok(Math.abs(last.live.bpm - 128) < 1.3, 'afterwards the ear has the beat again')
+  }
+})
+
+test('a song that rekordbox knows leads the lights of the app while it plays, also in the old engine of Windows', async () => {
+  for (const windows of [false, true]) {
+    const draw = await demoPlayer(size, windows, windows ? OLD : ''), sound = createTestBeat(48_000, 128), said: string[] = []; let t = 3, second = 0, told = 0, last = draw(1, t)
+    assert.equal(draw.know(7, dat(), ext(1, PARTS, 129)), 4); assert.equal(draw.know(8, Buffer.from('broken')), 0); assert.equal(draw.know(7, dat(), ext(1, PARTS, 129)), 4)
+    const go = (seconds: number, number = 7, from = 1) => { for (let i = 0; i < seconds * 40; i++) { t += .025; second += .025; last = draw(1, t, { live: 1 }, { from, samples: sound.next(1200), song: [number, second + (i % 40 ? 0 : -.02)] }); if (last.heard.told !== told) { told = last.heard.told; said.push(last.heard.what) } } }
+    go(4); assert.deepEqual([last.heard.known, last.heard.next, last.heard.nextIn], [1, 'Lift', 7]); assert.ok(Math.abs(last.live.bpm - 120) < .01, 'not the 128 that it hears'); assert.ok(Math.abs((last.live.beat - (second - .1) * 2 + 402) % 4 - 2) < .1); assert.match(last.heard.words, /^rekordbox knows this song/)
+    go(13); assert.equal(last.live.level, 2); go(16); assert.equal(last.live.level, 3); assert.equal(said.filter(s => s.startsWith('Peak with a drop')).length, 1, 'a player that corrects itself begins no chapter twice'); assert.deepEqual([last.heard.next, last.live.bpm], ['Lift', 120])
+    go(12, 0); assert.deepEqual([last.heard.known, last.heard.next, last.heard.nextIn], [0, '', 0]); assert.ok(Math.abs(last.live.bpm - 128) < 1.3, `the ear has the beat again, ${last.live.bpm}`); assert.ok(said.includes('rekordbox does not lead any more'))
+    second = 40; go(1); assert.deepEqual([last.heard.known, last.live.level], [1, 3]); go(1, 9); assert.equal(last.heard.known, 0, 'a number that nobody knows'); go(1, 7, 3); assert.equal(last.heard.known, 0, 'the test beat is another song')
+    go(1, 7, 2); assert.equal(last.heard.known, 1); go(1, 7, 0); assert.equal(last.heard.known, 0, 'nobody listens')
   }
 })
 

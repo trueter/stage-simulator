@@ -42,6 +42,12 @@ namespace Stage
 		void UseLink(bool bOn);
 		/** What Link says now, from any thread. */
 		void TellLink(const LinkNow& Says);
+		/** Takes in the two files that rekordbox keeps about a song. Number: any but 0, another one for each song. */
+		void Know(int Number, std::string Dat, std::string Ext);
+		/** How many chapters that song has, or -1 until they are counted. */
+		int ChaptersOf(int Number);
+		/** Which known song plays now, or 0, and at which second it was at that moment. Its saved beat and chapters lead the lights then, as long as they listen to any sound. */
+		void TellSong(int Number, double Second, std::chrono::steady_clock::time_point When);
 		/** Fills all four and returns true, if there is a new frame. */
 		bool Newest(std::vector<uint8_t>& Out, Tent& OnTent, LiveNow& OfLive, Heard& OfSound);
 		/** Something happened while somebody played live. */
@@ -84,6 +90,15 @@ namespace Stage
 		bool bLink = false;
 		LinkNow Said;
 		std::chrono::steady_clock::time_point SaidAt;
+		struct Notes
+		{
+			int Number = 0, Chapters = -1;
+			std::string Dat, Ext; // until the script has them
+		};
+		Notes Book;
+		int Song = 0;
+		double Second = 0;
+		std::chrono::steady_clock::time_point SecondAt;
 		bool bPlayed = false;
 		std::vector<std::string> Known;
 		std::string Wrong;

@@ -28,7 +28,7 @@ public:
 
 	/** False in a released version, which has nothing of this. */
 	static bool IsHere();
-	bool IsOn() const { return Ear.IsValid(); }
+	bool IsOn() const { return Ear != nullptr; }
 	/** Only while it is on does the app ask Spotify for the song, and lrclib.net for its words. In developer mode it stays as somebody left it. */
 	void Turn(bool bIt);
 	/** Seconds that the words of this song come later than written. Less than 0: earlier. It stays for this song. */
@@ -75,7 +75,7 @@ private:
 
 	TWeakObjectPtr<AStageCamera> Camera;
 	TWeakObjectPtr<AStageFire> Fire;
-	TUniquePtr<Stage::NowPlaying> Ear;
+	std::shared_ptr<Stage::NowPlaying> Ear;
 	TMap<FString, FKnown> Known; // by the Id of the song
 	TMap<FString, double> Shifts;
 	FHttpRequestPtr Asking;
