@@ -11,11 +11,11 @@ import assert from 'node:assert/strict'
 import { Client } from '@modelcontextprotocol/client'
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { lightList } from '../bridge/light-list.ts'
-import { runsOf } from '../unreal/StageApp/app.ts'
+import { runsOf } from '../unreal/StageSimulator/app.ts'
 import { inputSays, lightOf, recordingInShort, recordingSays } from './input.ts'
 import { colourRuns, distance, lightsFor, oneLight, sizes, slowFrames, timeOf } from './tools.ts'
 
-const APP = path.join(import.meta.dirname, '../unreal/StageApp'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
+const APP = path.join(import.meta.dirname, '../unreal/StageSimulator'), { built, patch } = await lightList('afrikaburn-2027', 'why-not')
 const newFolder = (t: TestContext) => { const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-mcp-')); t.after(() => fs.rmSync(folder, { recursive: true, force: true })); return folder }
 const text = (result: any): string => result.content.find((c: any) => c.type === 'text').text
 
@@ -35,7 +35,7 @@ async function fakeApp(t: TestContext, folder: string, reply: (ask: any) => obje
 
 test('the app knows every question that a tool asks, and the other way round', () => {
   const names = (file: string, what: RegExp) => [...new Set([...fs.readFileSync(file, 'utf8').matchAll(what)].map(m => m[1]))].sort()
-  const app = names(path.join(APP, 'Source/StageApp/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = ['tools.ts', 'restart.ts'].flatMap(file => names(path.join(import.meta.dirname, file), /\bask\('(\w+)'/g)).sort()
+  const app = names(path.join(APP, 'Source/StageSimulator/StageControl.cpp'), /(?:On\(|Name == )TEXT\("(\w+)"\)/g), tools = ['tools.ts', 'restart.ts'].flatMap(file => names(path.join(import.meta.dirname, file), /\bask\('(\w+)'/g)).sort()
   assert.ok(app.length > 5); assert.deepEqual(tools, app)
 })
 
@@ -59,6 +59,7 @@ test('an agent can use the app through the MCP server', async t => {
   await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true })
   await call('set_time_of_day', { time: '6:15', haze: 40 }); assert.deepEqual(asked.pop(), { do: 'sky', hour: 6.25, haze: .4 })
   await call('set_animals', { percent: 50 }); assert.deepEqual(asked.pop(), { do: 'animals', share: .5 })
+  await call('set_theme', { name: 'Thai' }); assert.deepEqual(asked.pop(), { do: 'theme', name: 'Thai' }); assert.equal((await call('set_theme')).isError, true)
   await call('set_people', { percent: 25 }); assert.deepEqual(asked.pop(), { do: 'people', share: .25 }); assert.equal((await call('set_people', { percent: 101 })).isError, true)
   await call('set_laser', { pattern: 'Cone', beams: 20, brightness: .5 }); assert.deepEqual(asked.pop(), { do: 'laser', pattern: 'Cone', beams: 20, brightness: .5 }); assert.equal((await call('set_laser', { beams: 41 })).isError, true)
   await call('set_laser', { rotation: -45 }); assert.deepEqual(asked.pop(), { do: 'laser', rotation: -45 }); assert.equal((await call('set_laser', { rotation: 200 })).isError, true)
@@ -70,6 +71,7 @@ test('an agent can use the app through the MCP server', async t => {
   await call('play_opening', { arrive: false }); assert.deepEqual(asked.pop(), { do: 'opening', arrive: false }); await call('play_opening'); assert.deepEqual(asked.pop(), { do: 'opening' })
   await call('play_dune', { play: true, second: 19 }); assert.deepEqual(asked.pop(), { do: 'dune', play: true, second: 19 }); assert.equal((await call('play_dune', { second: -1 })).isError, true)
   await call('set_fire', { heart: false }); assert.deepEqual(asked.pop(), { do: 'fire', heart: false }); assert.equal((await call('set_fire', { heart: 'big' })).isError, true)
+  await call('burn_lyrics', { say: 'Sand and stars', seconds: 5 }); assert.deepEqual(asked.pop(), { do: 'lyrics', say: 'Sand and stars', seconds: 5 }); await call('burn_lyrics', { on: true, later: -.5 }); assert.deepEqual(asked.pop(), { do: 'lyrics', on: true, later: -.5 }); for (const no of [{}, { seconds: 3 }, { later: 60 }]) assert.equal((await call('burn_lyrics', no)).isError, true)
   await call('check_light', { light: 'pyramid_front_left', alone: 'light', chase: true, pixels_per_second: 20, look: true }); assert.deepEqual(asked.pop(), { do: 'fixture', light: 'pyramid_front_left', alone: 'light', chase: true, pace: 20, look: true }); await call('check_light', { light: 'none' }); assert.deepEqual(asked.pop(), { do: 'fixture', light: '' }); await call('check_light', { alone: 'group' }); assert.deepEqual(asked.pop(), { do: 'fixture', alone: 'group' }); for (const no of [{}, { light: 'pyramid' }, { light: 'no such light' }, { chase: true, pixels_per_second: 61 }]) assert.equal((await call('check_light', no)).isError, true)
   await call('mark_favourite', { view: 'Crowd' }); assert.deepEqual(asked.pop(), { do: 'favourite', view: 'Crowd', on: true }); assert.equal((await call('mark_favourite', { on: true })).isError, true)
   await call('show_parts', { show: ['all'], hide: ['Tent'] }); assert.deepEqual(asked.pop(), { do: 'parts', show: ['all'], hide: ['Tent'] }); assert.equal((await call('show_parts', {})).isError, true)
@@ -134,12 +136,12 @@ test('a log of slow frames is cut down to the slow ones', () => assert.equal(slo
 
 const compiler = spawnSync('clang++', ['--version']).status === 0 && process.platform !== 'win32'
 test('only one agent controls the app at a time', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, t => {
-  const program = path.join(newFolder(t), 'turn'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/turn.cpp'), path.join(APP, 'Source/StageApp/ControlTurn.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
+  const program = path.join(newFolder(t), 'turn'), { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/turn.cpp'), path.join(APP, 'Source/StageSimulator/ControlTurn.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   const ran = spawnSync(program, { encoding: 'utf8' }); assert.equal(ran.status, 0, ran.stdout)
 })
 
 test('the door of the app opens only with the token', { skip: !compiler && 'needs clang++, not on Windows', timeout: 60_000 }, async t => {
-  const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageApp'), file = path.join(folder, 'control.json')
+  const folder = path.join(newFolder(t), 'new', 'Ünïcode'), program = path.join(newFolder(t), 'control'), source = path.join(APP, 'Source/StageSimulator'), file = path.join(folder, 'control.json')
   const { status, stderr } = spawnSync('clang++', ['-std=c++20', '-O2', '-Wall', '-Wextra', '-Wshadow', '-Werror', path.join(APP, 'Tests/control.cpp'), path.join(source, 'ControlDoor.cpp'), path.join(source, 'LightSockets.cpp'), '-o', program], { encoding: 'utf8' }); assert.equal(status, 0, stderr)
   const app = spawn(program, [folder]), ended = once(app, 'exit'); t.after(() => app.kill()); await once(app.stdout, 'data')
   const { port, token } = JSON.parse(fs.readFileSync(file, 'utf8')); assert.equal(fs.statSync(file).mode & 0o777, 0o600)

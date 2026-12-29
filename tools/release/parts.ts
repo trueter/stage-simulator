@@ -3,7 +3,7 @@ export type System = 'Mac' | 'Windows'
 export type Release = { id: number; tag_name: string; draft: boolean; prerelease: boolean; upload_url: string; html_url: string; assets: { id: number; name: string; state: string; browser_download_url?: string }[] }
 
 /** The names stay the same in every release, so that the links in the README always lead to the newest one. */
-export const FILES: Record<System, string> = { Mac: 'Why-Not-Stage-Mac.zip', Windows: 'Why-Not-Stage-Windows.zip' }
+export const FILES: Record<System, string> = { Mac: 'Stage-Simulator-Mac.zip', Windows: 'Stage-Simulator-Windows.zip' }
 /** What Velopack calls the systems. The app reads the list of its kind from the newest releases, and finds in it what to load. */
 export const CHANNELS: Record<System, string> = { Mac: 'osx', Windows: 'win' }
 export const listOf = (system: System) => `releases.${CHANNELS[system]}.json`

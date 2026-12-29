@@ -22,7 +22,7 @@ function wormShape(rows: number, A: number) {
 export const wormShapes = () => [wormShape(110, 30), wormShape(56, 16)]
 /** Some moonlight, so that they can be seen at night. */
 export const MOON = new T.Vector3(.36, .46, .7)
-// What the shaders calculate, in functions of their own: tools/unreal/StageApp has them in the words of Unreal, and its tests compare the two.
+// What the shaders calculate, in functions of their own: tools/unreal/StageSimulator has them in the words of Unreal, and its tests compare the two.
 /** The skin round the middle. q is a corner of wormShape. Out come its place, where it faces, and for the paint: distance behind the head in girths, angle, part, reach. */
 export const WORM_GLSL = `void worm(vec4 q,out vec3 w,out vec3 n,out vec4 k){float a=q.y,part=q.z,jaw=pow(abs(cos(a*1.5))+1e-4,.7),d=part<.5?q.x*len:q.x*R; // three jaws, folded shut or spread
         float r=part<.5?R*mix(sqrt(clamp((d+.12*R)/(2.5*R),1e-4,1.))*.97,.93+.16*exp(-d*d/(R*R*.35)),open):R*mix(.1,1.02-.36*q.x,open);
@@ -136,7 +136,7 @@ export function sandworms(scene: T.Scene, noiseT: { value: T.Texture }) {
   const LOOP = 26; let t = 0, floorMat: T.Material | undefined
   return {
     group, home: () => v.set(edge + 9, 4, -5), // where the near worm shows itself
-    near, far: FAR, edge: () => edge, // for tools/unreal/StageApp
+    near, far: FAR, edge: () => edge, // for tools/unreal/StageSimulator
     stage(st: Stage, mat: T.Material) { let x = 0; for (const m of st.meshes) if (m.mat !== 'floor' && m.group !== 'Tent') { m.geo.computeBoundingBox(); x = Math.max(x, m.geo.boundingBox!.max.x) } edge = Math.max(12, x + 2); if (!floorMat) { floorMat = mat; near.mounds = [heap(mat, true, 40), heap(mat, true, 40), heap(mat, false, 40), heap(mat, true, 40)]; for (const m of FAR) m.mounds = [heap(mat, true, 20), heap(mat, true, 20), heap(mat, true, 20)] } },
     set(on: boolean) { group.visible = on; t = 0 },
     update(dt: number, { key, hemi, led, fog, high, crowd, night }: Surroundings) {

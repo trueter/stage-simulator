@@ -6,7 +6,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import type { SongParts } from '@stage/lights'
 import { findStage, main, ROOT, stop } from '@tools/events'
 import type { Found } from '@tools/events'
-import { png, readPng } from '../unreal/StageApp/png.ts'
+import { png, readPng } from '../unreal/StageSimulator/png.ts'
 import { compareNumbers, comparePictures } from './compare.ts'
 import { numbersOf } from './numbers.ts'
 import type { Colours, Numbers } from './numbers.ts'
@@ -28,6 +28,7 @@ pnpm replay compare <before> <after>   what differs between two folders of numbe
   --size 960x540     --sharp 1        points of the picture, and pixels for each
   --view "DJ view"   --light "Heartbeat"   --hour ${USUAL.hour}   --at ${USUAL.at} (seconds that have played before)
   --live Peak        --look "Great star"   --mood Ocean   --bpm ${USUAL.bpm}
+  --theme Thai       what the stage wears
   --demo 120         the demo flight from this second on
   --hide "Crowd,Tent"
   --seconds 10       --fps 30         of a video`
@@ -67,7 +68,7 @@ function compare(before: string, after: string, out: string) {
 }
 
 async function run() {
-  const text = { type: 'string' } as const, { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: text, only: text, songs: text, size: text, sharp: text, view: text, light: text, live: text, look: text, mood: text, bpm: text, hour: text, at: text, demo: text, hide: text, seconds: text, fps: text, help: { type: 'boolean' } } })
+  const text = { type: 'string' } as const, { values: o, positionals } = parseArgs({ allowPositionals: true, options: { out: text, only: text, songs: text, size: text, sharp: text, view: text, light: text, live: text, look: text, mood: text, theme: text, bpm: text, hour: text, at: text, demo: text, hide: text, seconds: text, fps: text, help: { type: 'boolean' } } })
   const [what, first, second] = positionals, out = path.resolve(o.out ?? path.join(ROOT, 'replay')); if (o.help || !what) { console.log(HELP); return }
   const number = (name: 'sharp' | 'bpm' | 'hour' | 'at' | 'demo' | 'seconds' | 'fps', from: number, to: number) => { const v = o[name]; if (v === undefined) return undefined; const n = Number(v); if (!v.trim() || !(n >= from && n <= to)) stop(`--${name} goes from ${from} to ${to}.`); return n }
   if (what === 'compare') { if (!first || !second) stop('Name the folder from before and the one from after.'); compare(path.resolve(first), path.resolve(second), out); return }
@@ -89,9 +90,9 @@ async function run() {
     } finally { await open.close() }
     saves(path.join(dir, 'pictures.json'), JSON.stringify(Object.fromEntries(all.flat().map(s => [s.name, files[s.name]])), null, 2)); console.log(`${all.flat().length} pictures in ${near(dir)}, ${took()}. One was taken twice and came out the same.`); return
   }
-  const setup: Setup = { name: '', view: o.view, light: o.light, live: o.live, look: o.look, mood: o.mood, bpm: number('bpm', 60, 200), hour: number('hour', 0, 24), at: number('at', 0, 600), demo: number('demo', 0, 3600), hide: o.hide?.split(',').map(h => h.trim()) }
+  const setup: Setup = { name: '', view: o.view, light: o.light, live: o.live, look: o.look, mood: o.mood, theme: o.theme, bpm: number('bpm', 60, 200), hour: number('hour', 0, 24), at: number('at', 0, 600), demo: number('demo', 0, 3600), hide: o.hide?.split(',').map(h => h.trim()) }
   const wrong = mistake(found.placement, setup); if (wrong) stop(wrong)
-  const its = slug([setup.demo === undefined ? setup.view ?? '' : `demo ${setup.demo}`, setup.light ?? '', setup.live ?? '', setup.look ?? '', setup.mood ?? '', setup.hour === undefined ? '' : `hour ${setup.hour}`].join(' ')) || 'stage', file = path.join(dir, `${its}.${what === 'video' ? 'mp4' : 'png'}`), open = await openPages(found, pages)
+  const its = slug([setup.demo === undefined ? setup.view ?? '' : `demo ${setup.demo}`, setup.light ?? '', setup.live ?? '', setup.look ?? '', setup.mood ?? '', setup.theme ?? '', setup.hour === undefined ? '' : `hour ${setup.hour}`].join(' ')) || 'stage', file = path.join(dir, `${its}.${what === 'video' ? 'mp4' : 'png'}`), open = await openPages(found, pages)
   try {
     if (what === 'picture') await open.pictures([setup], (_, data) => { saves(file, data) })
     else { fs.mkdirSync(dir, { recursive: true }); let told = 0; await open.video(setup, { seconds: number('seconds', .1, 600) ?? 10, fps: number('fps', 1, 60) ?? 30, file, says: share => { if (share >= told + .1 || share === 1) { told = share; console.log(`${Math.round(share * 100)} %, ${took()}`) } } }) }

@@ -1,4 +1,4 @@
-// Made by tools/unreal/StageApp/glsl.ts from Shaders/Animals.ush of the Unreal app. Change it there and run that again.
+// Made by tools/unreal/StageSimulator/glsl.ts from Shaders/Animals.ush of the Unreal app. Change it there and run that again.
 
 export const ANIMALS_GLSL = `vec4 AnimalCell(sampler2D Table, float Row, int Cell) { return texelFetch(Table, ivec2(Cell, int(Row + .5)), 0); }
 
@@ -118,7 +118,8 @@ vec3 AnimalLamp(sampler2D Table, float Row, vec4 Part)
 {
 	int Stuff = int(Part.y + .5), Stripe = int(Part.w + .5);
 	vec3 Lamp = AnimalCell(Table, Row, 4).xyz;
-	if (Stuff == 7) return Stripe == 0 ? vec3(1., .02, .02) : Stripe == 1 ? vec3(1., .22, 0.) : Stripe == 2 ? vec3(1., .72, .02) : Stripe == 3 ? vec3(.04, .8, .06) : Stripe == 4 ? vec3(0., .3, 1.) : vec3(.3, .06, 1.); // the rainbow
+	if (Stuff == 7) return Stripe == 0 ? vec3(1., .02, .02) : Stripe == 1 ? vec3(1., .22, 0.) : Stripe == 2 ? vec3(1., .72, .02) : Stripe == 3 ? vec3(.04, .8, .06) : Stripe == 4 ? vec3(0., .3, 1.) : Stripe == 5 ? vec3(.3, .06, 1.) // the rainbow
+		: Stripe == 6 ? vec3(1., .015, .04) : Stripe == 7 ? vec3(.8, .74, .68) : vec3(.02, .06, 1.); // and the flag of Thailand
 	if (Stuff == 5) return Lamp;
 	return Lamp * Part.z * (AnimalPaint(Table, Row, Part.y) * .1 + .03);
 }`

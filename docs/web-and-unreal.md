@@ -1,6 +1,6 @@
 # Where the web page and the Unreal app differ
 
-The Why Not stage exists twice: as the [web page](../README.md#the-page), which opens anywhere, and as the [Unreal app](../tools/unreal/StageApp/README.md), which looks better and is made for working with MadMapper.
+The Why Not stage exists twice: as the [web page](../README.md#the-page), which opens anywhere, and as the [Unreal app](../tools/unreal/StageSimulator/README.md), which looks better and is made for working with MadMapper.
 
 **The rule: whatever is not in this document works the same in both.** The same things to do, the same words, the same keys, the same numbers. A difference that is not listed here is a mistake: repair it, or add it here with its reason.
 
@@ -20,8 +20,9 @@ The browser or Unreal does not allow it.
 | Listening to this computer's sound | Chrome or Edge only. Asks in a sharing window every time | Listens directly. Needs Windows or macOS 14.2, and a Mac asks once | A page may not listen by itself |
 | Ableton Link | Only on a page that `pnpm dev` runs, which reads the network for it. Not on a published page | Reads it itself, always | A page may not listen to the network |
 | Keys of the three modes | Alt and 1, 2 or 3, on a Mac Option. Firefox on Linux may change its tab instead | Command and 1, 2 or 3, on Windows Control | Command or Control with a number changes the browser's tab |
-| Other keys with Control | None. The browser needs them | D developer mode, and in it R speed, G log of slow frames, K agents, L one shader for all LEDs | Control and R loads a page again, for example |
-| Tools in developer mode | Debug view, playing the opening, like the first time, this build | The same, and speed, log of slow frames, agents, one shader for all LEDs | A browser has its own tools for speed, and the page has no agents and only one shader |
+| Other keys with Control | None. The browser needs them | D developer mode, and in it R speed, G log of slow frames, K agents, L one shader for all LEDs, comma and full stop the lyrics | Control and R loads a page again, for example |
+| Tools in developer mode | Debug view, playing the opening, like the first time, this build | The same, and speed, log of slow frames, agents, one shader for all LEDs, lyrics | A browser has its own tools for speed, and the page has no agents and only one shader |
+| Lyrics from Spotify in the sky | No | Yes, for testing at home: a switch in developer mode, with the keys Control and comma or full stop. Not in a released version | A page cannot ask Spotify's app which song it plays |
 | Full screen | Some phones refuse it. The picture then fills the page | Always | The browser decides |
 | Sky, light and shadow | Drawn with three.js. LEDs get dimmer by day | Drawn with Unreal, with light that bounces. LEDs stay the same, sun and sky are stronger instead | Two engines. Tests compare the parts that both draw from the same rules |
 
@@ -31,22 +32,22 @@ Each of the two has its own job.
 
 | What | Web page | Unreal app | Why |
 | --- | --- | --- | --- |
-| Agents (MCP) | No | [Yes](../tools/unreal/StageApp/README.md#agents), for every feature | The app is where agents test and prepare shows |
+| Agents (MCP) | No | [Yes](../tools/unreal/StageSimulator/README.md#agents), for every feature | The app is where agents test and prepare shows |
 | New versions | Always the newest that was published | Asks GitHub and can replace itself | A page needs no update |
 | Phones and fingers | Yes | No | The app runs on Mac and Windows |
 | Saving the light list, 3D model and mapping files | Planning > Files | No | Anyone with the link can get them from the page |
 | Quality of the picture | Scene > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
 | Last card of the guide | Speaks of the help | Says also that the buttons fade while the mouse rests | On the page they do not fade |
 | Buttons | The panel is beside or below the picture | The panel lies on the picture and goes away while the mouse rests | A page has to fit on a phone |
-| Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |
+| Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs. In a build for testing it can ask Spotify which song that is, but it has no saved chapters for it |
 | Changing the sizes of the stage | Planning > Sizes | No | The app's stage is built beforehand |
 | Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |
 | Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
 | Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
-| Cats and bunnies: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
+| Cats, bunnies and coconuts: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
 | Fixtures: smaller points | The chosen light shines white itself | A white line over the picture marks it, and the panel says whether light data arrives for this light | In the app a light is made of materials that all lights share. Only the app sees each universe by itself |
-| What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
+| What else is remembered | Sizes and graphics, beside the last view, the last program, the flash limit, the theme, plan corrections and measurements | Window or full screen, beside the same | Each keeps what only it has |
 | Debug view in a small window | Leaves out the list of events | Shows everything | A phone has no room for it |
 
 ## It differs today, and will be the same

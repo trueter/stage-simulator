@@ -2,8 +2,8 @@
 
 [![Checks](https://github.com/trueter/stage-simulator/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/trueter/stage-simulator/actions/workflows/check.yml?query=branch%3Amain)
 [![Newest release](https://img.shields.io/github/v/release/trueter/stage-simulator?label=newest%20release)](https://github.com/trueter/stage-simulator/releases/latest)
-[![Download for Mac](https://img.shields.io/badge/download-Mac%20(Apple%20chip)-555?logo=apple)](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip)
-[![Download for Windows](https://img.shields.io/badge/download-Windows-0078d4)](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip)
+[![Download for Mac](https://img.shields.io/badge/download-Mac%20(Apple%20chip)-555?logo=apple)](https://github.com/trueter/stage-simulator/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/download-Windows-0078d4)](https://github.com/trueter/stage-simulator/releases/latest)
 
 Virtual festival stages, for planning the build and preparing MadMapper and DMX work. There are two: Why Not at AfrikaBurn 2027, and the prayer grove, an installation of LED prayer flags, trees and a prayer tent (`pnpm dev prayer-grove`).
 
@@ -11,16 +11,16 @@ New here, or an AI agent? Read [AGENTS.md](AGENTS.md) first. Much of the model i
 
 ## Get the app
 
-The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs neither Unreal nor this repo. Take the **newest release**, for your system:
+The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs neither Unreal nor this repo. Take the file for your system from the **[newest release](https://github.com/trueter/stage-simulator/releases/latest)**. Up to version 0.1.1 the app was called Why Not Stage, and so are its files there:
 
 | Your computer | File | The first time |
 | --- | --- | --- |
-| Mac with an Apple chip, macOS 14 or newer | [Why-Not-Stage-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Mac.zip) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
-| Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Why-Not-Stage-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest/download/Why-Not-Stage-Windows.zip) | Unpack all of it, then start `Why Not Stage.exe`, not `Update.exe` beside it. Windows warns because the app is not signed |
+| Mac with an Apple chip, macOS 14 or newer | [Stage-Simulator-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
+| Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Stage-Simulator-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest) | Unpack all of it, then start `Stage Simulator.exe`, not `Update.exe` beside it. Windows warns because the app is not signed |
 
 While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way. The [change log](CHANGELOG.md) says what is new.
 
-From version 0.1.2 on, the app says when there is a newer one, and a button in it puts that in its place. The first update loads the whole app, later ones only what has changed. The other files of a release are for that button.
+From the first release called Stage Simulator on, the app says when there is a newer one, and a button in it puts that in its place. The first update loads the whole app, later ones only what has changed. The other files of a release are for that button.
 
 ## Start
 
@@ -41,8 +41,8 @@ On a Mac and on Windows, anywhere in this folder:
 | `pnpm web` | Opens the stage page in the browser. It always runs the code as it is now, and follows changes while it is open |
 | `pnpm app` | Opens the Unreal app that was bundled last, at once. If the code is newer than the app, it says so |
 | `pnpm app latest` | Bundles the app first if the code is newer, then opens it |
-| `pnpm app restart "why"` | Asks in the open app for a restart, [as agents do](tools/unreal/StageApp/README.md#a-restart-for-an-agent). A newer app that is ready takes its place |
-| `pnpm bundle` | Makes the Unreal app from the code. Needs [Unreal](tools/unreal/StageApp/README.md#two-ways-to-run-it). `pnpm bundle full` starts from the beginning, if something seems stale. The app can stay open meanwhile |
+| `pnpm app restart "why"` | Asks in the open app for a restart, [as agents do](tools/unreal/StageSimulator/README.md#a-restart-for-an-agent). A newer app that is ready takes its place |
+| `pnpm bundle` | Makes the Unreal app from the code. Needs [Unreal](tools/unreal/StageSimulator/README.md#two-ways-to-run-it). `pnpm bundle full` starts from the beginning, if something seems stale. The app can stay open meanwhile |
 
 Light data from MadMapper is live and never needs a new bundle. After `git pull`, or a change of the stage, its light programs or the app, the app needs one. After a change of a size, first do steps 3 and 4 under [Record a fact](AGENTS.md#record-a-fact): the bundle takes the model from those files, and stops if the lights no longer fit it.
 
@@ -74,7 +74,7 @@ In the measured drawing (`#plan`), anyone can measure by hand: click two points.
 
 ### The page
 
-The Why Not page and [the Unreal app](tools/unreal/StageApp/README.md) work the same, except for [what this list says](docs/web-and-unreal.md).
+The Why Not page and [the Unreal app](tools/unreal/StageSimulator/README.md) work the same, except for [what this list says](docs/web-and-unreal.md).
 
 - **Keys and mouse** do the same as in the app. H, or the question mark beside full screen, shows them all. Keys with Control stay with the browser, so speed, the log and the like are only in the app. The keys are in `packages/viewer/src/keys.ts`, and a test compares them with the app's.
 - **Three modes**, at the top right: Stage with the tabs Lights, Scene and Views, Planning with the measured drawing, sizes and files, and DMX with the light data and the fixtures. Alt (Option on a Mac) and 1, 2 or 3 change between them.
@@ -82,6 +82,7 @@ The Why Not page and [the Unreal app](tools/unreal/StageApp/README.md) work the 
 - **Panels.** The tab that is open closes with a second tap, and on a wide screen also with the handle between picture and panel. Without a panel the picture has all the room. On an upright phone the panel is a sheet: pull its handle up for more, down for less.
 - **The opening.** The first time somebody opens the page, the camera arrives from the plain while the lights come on. Later only the lights come on, in the last view. Any key, click or turn of the wheel skips it. Only for a stage whose `show.ts` has an `opening`, such as Why Not, and not for people who asked their device for less motion.
 - **Views and programs** are cards with a picture. The star makes a favourite, which comes first the next time the panel opens. "All in turn" plays the programs one after the other, 24 seconds each. The browser remembers the last camera and program that someone picked, for each stage; a demo does not change them.
+- **Theme**, at the top of Scene: "Why Not" is the stage as it is. "Thai" gives all light programs, Live and Autopilot, the laser and the video on the tent the red, white and blue of the Thai flag, and happy coconuts take the place of the cats and bunnies. Light data from outside, the programs "Pixel test" and "Safe light" and a laser colour that somebody has picked keep their own colours. The browser remembers it. Themes are in the stage's `themes.ts`: each colour goes through its `paint`, and Live has its own sets of colours under the same names. What a theme wears between the people is in `WEARS` in `extras/animal-shapes.ts`.
 - **Animals**, under Scene: cats that fly with a rainbow behind them, and bunnies, between the people. The slider says how many. Only on the page of Why Not.
 - **Fire**, under Show and hide (the eye): four symbols that burn in the sky and a heart that burns on the playa, as in the Unreal app. The views "Burning sky" and "Burning heart" show them. Only on the page of Why Not.
 - **Live and Autopilot** play the lights to music, for a stage whose `show.ts` has a `live` part, such as Why Not. In Lights, choose who runs the lights. **Live** is by hand: pick a level from Rest to Peak and one of its looks, let the light build and drop. Accents come once on top, and the safe light is a steady one to walk by. With a keyboard: M opens Lights, J taps, U builds and I drops. With Shift, 1 to 4 are the levels, 0 is the safe light and Q W E R are the accents. **Autopilot** listens: to what the computer plays, a microphone, a music file or a test beat. It then finds the tempo, picks the level, builds and drops by itself, and bass, middle and treble each move their own lights. The beat can also be tapped or typed there. The debug view (X, in developer mode) shows what arrives, what the page makes of it, and what the lights do and why. A level, look or moment that you pick yourself holds until the next part of the song. [How it works](#playing-live).
@@ -119,7 +120,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
 | `pnpm rekordbox ["part of a name"] [--out songs.json]` | Shows the parts that rekordbox found in the songs on this computer: intro, up, down, chorus, outro, with times and loudness. It only reads. Keep the file it writes out of the repo, it holds the names of your songs. |
 | `pnpm replay <what>` | Tests a stage [without a screen](#testing-without-a-screen): as numbers, pictures or a video, and compares two versions. |
-| `node tools/mcp/server.ts` | Lets AI agents use the [Unreal app](tools/unreal/StageApp/README.md#agents). Claude Code starts it by itself. |
+| `node tools/mcp/server.ts` | Lets AI agents use the [Unreal app](tools/unreal/StageSimulator/README.md#agents). Claude Code starts it by itself. |
 | `pnpm poster [event]` | Takes the pictures that the page shows while it loads. Needs Chrome, or another Chromium browser named in `CHROME`. |
 | `pnpm test`, `pnpm typecheck` | Tests and types. |
 | `pnpm lint` | Finds likely mistakes in the TypeScript. The rules are in `oxlint.config.ts`. |
@@ -138,6 +139,7 @@ MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through t
     pnpm replay pictures                     # the set that is compared: every view, light program, time of day and live look
     pnpm replay picture --view "DJ view" --light Heartbeat --hour 21 --size 1600x900
     pnpm replay video --live Peak --look "Great star" --mood Ocean --seconds 10
+    pnpm replay picture --theme Thai         # in another theme
     pnpm replay compare before after         # what differs between two folders
     pnpm replay --help
 
@@ -152,7 +154,7 @@ MadMapper lights the Why Not stage in [Unreal](tools/unreal/README.md) through t
 
 1. In the [change log](CHANGELOG.md), move the lines under "Not released yet" under the new version and its date, and merge that.
 2. [Start a release](https://github.com/trueter/stage-simulator/releases/new?prerelease=1) and type a new tag: `v` and the version, such as `v0.2.0`, on `main`. Leave "pre-release" on. The third number goes up for repairs, the second for anything new. The change log's lines fit as its description.
-3. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageApp/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`. What it says at the end under "To try it" is the app as people will get it.
+3. On a Mac and on a Windows PC that can [build the app](tools/unreal/StageSimulator/README.md), in a folder of its own: `mise exec -- node tools/release/release.ts`. It builds the newest release that has no file for that system yet, and uploads it. To try the app first, add the version and `build`, and later the version and `upload`. What it says at the end under "To try it" is the app as people will get it.
 4. When both files are there, the pre-release becomes the newest release, and the links above lead to it.
 
 The app updates itself with [Velopack](https://velopack.io). `release.ts` packs it for that and uploads the packages too: keep them on GitHub, because the next release needs them to find out what has changed. Only code on `main` is built. The folder is made once with `git worktree add --detach ../stage-release origin/main`.
@@ -187,9 +189,9 @@ Then, in DMX, switch on Show what the bridge receives. The LEDs and the light ro
 - **A new chapter brings the next look of its level, and the first two of the three colours change places**: what glowed amber is purple then, and the laser takes the amber. So the first and the second groove of a song look different, also from far away. A rest and a drop put them back. After a short break the look from before comes back, and so do the look and the colours of a part that comes back, such as the refrain.
 - Buttons are one source. Whatever hears or knows the music can call `hear()` with what it knows: tempo and beat, a level, a moment, an accent, a build or a drop. It leaves out the rest, and the last source to say something counts.
 - `spectrum.ts` and `ear.ts` are such a source: they take sound apart and look for the beat, the strength, a build and a drop. They were set with made-up music (`test-beat.ts`). Real music was tried once, in the Mac app on 27 December 2026: the show went with it, and the chapters were not compared with the songs. A tempo can be heard twice or half as fast: ÷2 and ×2 put it right. Twice, half or three quarters of the tempo must stay ahead for twelve seconds before it takes over, so that the beat does not go back and forth. `parts.ts` hears where another part of the song begins, by comparing the seconds after a moment with those before it, in sound and in notes. It listens for the smallest differences 32, 64 or 96 beats after the last part began, for bigger ones after 16 or 48, and wants the most in between. Then it compares the beginning of the part with those of all the others, mostly by their notes, and knows it again if it was there before. It doesn't know what a refrain is. `chapters.ts` makes rest, groove, lift, peak and break from that: a part that is fuller than the one before is a lift, a calmer one a groove, and one that comes back is what it was before. In a song without drops, the fullest part that comes back is the peak. A drop comes at once, a break after ten beats without bass, a new part after about four seconds.
-- **How well it hears the parts** was measured on 28 December 2026 with 16 recordings under free licenses, two of them pop songs with a singer. They are not in this repo. As nobody has marked their parts by hand, another program did, which hears the whole song at once and is wrong at times too. Of its 158 changes, the show finds 120 within ten seconds, half of them within about four; it found 64 before. It also makes about one change a minute where the other program has none. Of the parts that come back, it knows about four in five. The numbers in `parts.ts` were set with the same recordings, so expect a little less with other songs. `listen.ts` puts it all together and keeps the list of what happened, for the page and [the Unreal app](tools/unreal/StageApp/README.md#listening-to-music).
+- **How well it hears the parts** was measured on 28 December 2026 with 16 recordings under free licenses, two of them pop songs with a singer. They are not in this repo. As nobody has marked their parts by hand, another program did, which hears the whole song at once and is wrong at times too. Of its 158 changes, the show finds 120 within ten seconds, half of them within about four; it found 64 before. It also makes about one change a minute where the other program has none. Of the parts that come back, it knows about four in five. The numbers in `parts.ts` were set with the same recordings, so expect a little less with other songs. `listen.ts` puts it all together and keeps the list of what happened, for the page and [the Unreal app](tools/unreal/StageSimulator/README.md#listening-to-music).
 - Listening to the computer needs Chrome or Edge, at localhost: pick the whole screen, or the tab with the music, and switch on its sound in the sharing window. A Mac asks once for permission to record the screen and the system's sound. The page saves nothing and sends nothing anywhere.
-- Ableton Link is another source, for tempo and beat only: `tools/link` reads what rekordbox, Ableton Live and others share, and `pnpm dev` passes it on to the page, which can't read the network itself. So it works only while `pnpm dev` runs the page. Meanwhile the ear's own tempo doesn't count. [How it behaves](tools/unreal/StageApp/README.md#ableton-link), the same as in the app.
+- Ableton Link is another source, for tempo and beat only: `tools/link` reads what rekordbox, Ableton Live and others share, and `pnpm dev` passes it on to the page, which can't read the network itself. So it works only while `pnpm dev` runs the page. Meanwhile the ear's own tempo doesn't count. [How it behaves](tools/unreal/StageSimulator/README.md#ableton-link), the same as in the app.
 - **A song that rekordbox has analysed** is known beforehand. Play it on the page with Live > Music file, while `pnpm dev` runs on the computer with rekordbox: the page finds it by the name of the file (`tools/rekordbox/serve.ts`), and beat and chapters then come from there instead of from the ear. `known-song.ts` makes a plan from the parts: neighbours of one kind become one chapter, the light gathers before a drop, new colours come in a long break, and the second drop gets another picture. The panel shows the chapters, and a press on one goes there, two bars earlier. How the parts become chapters is our choice, made with one real song. The Unreal app can't do this yet: it plays no files, and neither the sound nor Link says which song it is.
 - Chrome can't play AIFF files, so `aiff.ts` turns them into WAV on the page. Compressed ones it can't.
 - `limit.ts` is the flash limiter. It comes after all of this, so no source gets round it. It looks at each kind of light in each zone, at each zone and at the whole stage, separately for red, green and blue, and counts light that rises by a tenth of its full strength. The limit of three in a second and the tenth follow [WCAG 2.3.1](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html), which is written for screens. Lights that take turns within one kind, as in a chase, do not count.

@@ -5,9 +5,9 @@
   "type": "module",
   "engines": { "node": ">=26" },
   "scripts": {
-    "app": "node tools/unreal/StageApp/start.ts app",
+    "app": "node tools/unreal/StageSimulator/start.ts app",
     "web": "pnpm dev afrikaburn-2027 --open",
-    "bundle": "node tools/unreal/StageApp/start.ts bundle",
+    "bundle": "node tools/unreal/StageSimulator/start.ts bundle",
     "dev": "cd events && vite --config ../vite.config.ts",
     "build": "cd events && vite build --config ../vite.config.ts",
     "export": "node tools/export/export.ts",

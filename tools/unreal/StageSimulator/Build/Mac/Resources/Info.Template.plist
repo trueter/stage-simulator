@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Stage Simulator</string>
+	<key>CFBundleDisplayName</key>
+	<string>Stage Simulator</string>
+	<key>NSHighResolutionCapable</key>
+	<false/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>The stage shows the light data (sACN and Art-Net) that MadMapper or a lighting desk sends on your network.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>The lights of the stage can move with the music that this Mac plays. Nothing is saved or sent.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The lights of the stage can move with the music in the room. Nothing is saved or sent.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>The app asks Spotify which song it plays and where in it, so that its words can burn in the sky. It changes nothing there.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

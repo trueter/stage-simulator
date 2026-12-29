@@ -21,10 +21,11 @@ The lines in `events/afrikaburn-2027/site/roads-data.ts`, and the points in `eve
 ## From others
 
 - [three.js](https://threejs.org) and the other packages that `pnpm install` fetches have their own licenses. A built page lists those of the code inside it in `licenses.md`.
-- The letters of the app are [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk), under the SIL Open Font License, which is beside them in `tools/unreal/StageApp/Fonts/`. The page gets the same font from Google Fonts.
-- The icons in `packages/viewer/src/icons.ts` are from [Lucide](https://lucide.dev), under the ISC license, and some of them from Feather, under the MIT license. Both texts are beside them in `icons-license.txt`. The app has the same icons and texts in `Content/Data/Icons`, written by `tools/unreal/StageApp/app.ts`.
-- The formula for the heart in `tools/unreal/StageApp/Shaders/Fire.ush` is by [Inigo Quilez](https://iquilezles.org/articles/distfunctions2d).
-- The app that you can download replaces itself with [Velopack](https://github.com/velopack/velopack), which is under the MIT license. It is not in this repo, `tools/unreal/StageApp/velopack.ts` fetches it.
+- The letters of the app are [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk), under the SIL Open Font License, which is beside them in `tools/unreal/StageSimulator/Fonts/`. The page gets the same font from Google Fonts.
+- The handwriting that burns in the app's sky is [Sriracha](https://github.com/google/fonts/tree/main/ofl/sriracha) by Cadson Demak and Pablo Impallari, under the SIL Open Font License too, in `OFL-Sriracha.txt` beside it.
+- The icons in `packages/viewer/src/icons.ts` are from [Lucide](https://lucide.dev), under the ISC license, and some of them from Feather, under the MIT license. Both texts are beside them in `icons-license.txt`. The app has the same icons and texts in `Content/Data/Icons`, written by `tools/unreal/StageSimulator/app.ts`.
+- The formula for the heart in `tools/unreal/StageSimulator/Shaders/Fire.ush` is by [Inigo Quilez](https://iquilezles.org/articles/distfunctions2d).
+- The app that you can download replaces itself with [Velopack](https://github.com/velopack/velopack), which is under the MIT license. It is not in this repo, `tools/unreal/StageSimulator/velopack.ts` fetches it.
 - Unreal Engine belongs to Epic Games and is not in this repo. The app that you can download contains parts of it, and has [its own terms](tools/release/licence.txt).
 
 ## If you contribute

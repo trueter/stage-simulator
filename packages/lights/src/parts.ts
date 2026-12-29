@@ -11,9 +11,9 @@ const PACE = 4, MOST = 2400
 const COUNTS = { least: 10, most: 24, before: 56, first: 24, waits: 20, slip: 6, usual: 400, soon: 40 }
 /** How much must change. notes: a full change of the notes counts as so many dB. floor: 2dB that count in any song. times: as many times the usual change of this song, and `early` more after only a short time. starts: the usual change of a song that has just begun. */
 const CHANGE = { notes: 12, floor: 2, times: 1.5, early: .75, starts: 3.5 }
-/** Beats, and how much easier a part begins there. near: so far beside it still counts. expected: where the same part had ended the last time. late: so much easier still, little by little, from 32 to 96 beats after the last part began. */
-const EASIER = { every: 8, near: 1.2, on8: .8, on16: 1.25, on32: 1.5, beside: .7, expected: 1.25, late: .3 }
-/** How alike two beginnings are: 1 is the same tune, 0 has nothing in common. sure: known at once. known: known after all of the time. other: this is another one, there is no need to wait. perDb: .04what one dB of difference in the sound takes away. changed: from so many dB on, a part that goes on with the same notes counts as another one. */
+/** Beats, and how much easier a part begins there. near: so far beside it still counts. before: how much it counts when that is so for the part before the last one. expected: where the same part had ended the last time. late: so much easier still, little by little, from 32 to 96 beats after the last part began. */
+const EASIER = { every: 8, near: 1.2, on8: .8, on16: 1.25, on32: 1.5, beside: .7, before: .9, expected: 1.25, late: .3 }
+/** How alike two beginnings are: 1 is the same tune, 0 has nothing in common. sure: known at once. known: known after all of the time. other: this is another one, there is no need to wait. perDb: what one dB of difference in the sound takes away. changed: from so many dB on, a part that goes on with the same notes counts as another one. */
 const ALIKE = { sure: .85, known: .62, other: .2, perDb: .04, changed: 4, close: 1, less: .1, still: .002, alone: .8, apart: 16, than: .15, little: .45, much: .45 }
 /** dB below the loudest that still count, and by how many dB the loudest part must stand out. */
 const DEEP = 45, LOUDEST = .3
@@ -39,16 +39,19 @@ export function createParts() {
     for (let k = 0; k < N; k++) { const here = notes[p * N + k]; b += ((notes[count * N + k] - here) / after - (here - notes[from * N + k]) / before) ** 2 }
     return a / BANDS + CHANGE.notes * Math.sqrt(b)
   }
+  /** How much easier a part begins so many beats after another one. */
+  function onBeats(since: number) { const eights = since / EASIER.every, n = Math.round(eights); return Math.abs(eights - n) * EASIER.every > EASIER.near ? EASIER.beside : n % 4 === 0 ? EASIER.on32 : n % 2 === 0 ? EASIER.on16 : EASIER.on8 }
   /** How much easier a part begins at p. beats: how many of them pass in a moment. */
   function easier(p: number, beats: number) {
     if (!last) return 1
-    const eights = (p - last) * beats / EASIER.every, n = Math.round(eights); let is = Math.abs(eights - n) * EASIER.every > EASIER.near ? EASIER.beside : n % 4 === 0 ? EASIER.on32 : n % 2 === 0 ? EASIER.on16 : EASIER.on8
+    const eights = (p - last) * beats / EASIER.every, before = marks.length > 1 ? EASIER.before * onBeats((p - marks[marks.length - 2].at) * beats) : 0 // the last part may have been a false one, and then the one before it still tells where the next comes
+    let is = Math.max(onBeats((p - last) * beats), before)
     if (lag) for (const m of marks) if (m.at > last - lag + 4 * PACE && Math.abs(m.at + lag - p) <= 3) is = Math.max(is, EASIER.expected)
     return is * (1 + EASIER.late * Math.min(1, Math.max(0, eights - 4) / 8))
   }
   /** Where another part has begun in the last seconds, or -1. */
   function begins(bpm: number) {
-    let beats = bpm / 60 / PACE; while (beats * PACE < 4 / 3) beats *= 2; while (beats * PACE > 8 / 3) beats /= 2 // half or twice the tempo makes the same eights
+    const beats = bpm / 60 / PACE
     let best = 1, where = -1
     for (let d = COUNTS.least; d <= COUNTS.most; d++) {
       const p = count - d, from = Math.max(0, p - COUNTS.before, last); if (p - from < 4 * PACE || (last ? (p - last) * beats < 2 * EASIER.every - 1 : p < COUNTS.first)) continue
@@ -95,7 +98,7 @@ export function createParts() {
     marks.push({ at: p, id: now }); return { id: now, at: begun + (p + dropped) / PACE, known: known && !same, first: firsts[now], loudest: known && !same && loudest(now), fuller: more }
   }
   return {
-    /** The next look at the sound. bpm: how fast the beats go. Says so when another part has begun, as soon as it is sure, which takes two to six seconds. */
+    /** The next look at the sound. bpm: how fast the beats go. chapters.ts makes sure that this is not twice the real tempo. Says so when another part has begun, as soon as it is sure, which takes two to six seconds. */
     hear(look: Look, bpm: number): Part | null {
       if (next < 0) { begun = look.at; next = look.at + 1 / PACE } many++; for (let b = 0; b < BANDS; b++) sumBands[b] += Math.max(-90, look.db[b])
       if (look.notes) { let s = 0; for (const v of look.notes) s += v * v; s = Math.sqrt(s); if (s > 0) for (let k = 0; k < N; k++) lastNotes[k] = look.notes[k] / s }

@@ -1,4 +1,4 @@
-// Made by tools/unreal/StageApp/glsl.ts from Shaders/Fire.ush and Shaders/Wood.ush of the Unreal app. Change it there and run that again.
+// Made by tools/unreal/StageSimulator/glsl.ts from Shaders/Fire.ush and Shaders/Wood.ush of the Unreal app. Change it there and run that again.
 
 export const FIRE_GLSL = `float FireStep(float From, float To, float V)
 {
@@ -20,11 +20,28 @@ vec3 FireColour(float Heat)
 	return vec3(2.6 * H * (.35 + .65 * H), 1.15 * H * H * (.2 + .8 * H), .24 * H * H * H * H);
 }
 
-// ---- The symbols in the sky ----
-/** At: from the middle of the symbol, in half heights, y up. Tall: how far its flames reach. The last number says how much of the sky behind it is hidden. */
-vec4 FireSymbol(vec2 At, int Which, float Tall, float Time)
+/** 0 to 1, so that the edge of what burns is never a straight line. */
+float FireRough(vec2 At, int Which)
 {
-	float Own = float(Which) * .37, Near = FireShape(At, Which);
+	float Own = float(Which) * .37;
+	return FireNoise(At * .31 + vec2(Own, .43)) * .6 + FireNoise(At * .073 + vec2(.71, Own)) * .4;
+}
+/** How much a spot burns. Since: seconds since it was lit, less than 0 is not yet. Soft: about how many seconds the edge of the fire is broad. Out: from 0 to 1 all of it goes out. */
+float FireBurns(float Since, float Soft, float Out, float Rough) { return FireStep(-.25, .65, Since / Soft + Rough - .5) * (1. - FireStep(0., .4, Out * 1.4 - Rough)); }
+
+/** How much the air glows so far from what burns. */
+float FireGlow(float Away)
+{
+	float Off = max(Away, 0.), Ends = saturate(1. - Off / .36);
+	return exp(-Off * 14.) * saturate(3. - Off * 7.5) + .3 * Ends * Ends;
+}
+
+/** The light of a spot, and how much it hides. At: from the middle, 1 is half its height. Which: 0 to 3 a symbol, from 4 words. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Burns: 0 to 1, how much this spot burns. Glows: the glow that reaches it from strokes further away, 0 for a symbol. Fresh: 1 where the pen writes just now, and less and less behind it. */
+vec4 FireSymbol(vec2 At, int Which, float Tall, float Wide, float Burns, float Glows, float Fresh, float Time)
+{
+	float Own = float(Which) * .37;
+	if (Burns + Glows <= 0.) return vec4(0., 0., 0., 0.);
+	float Near = FireShape(At, Which);
 	float Tongue = FireStep(.3, .72, FireNoise(vec2(At.x * .9 / (Tall + .2) + Own, At.y * .5 - Time * .31)));
 	float Reach = .22 + .78 * Tongue;
 	float Heat = 0.;
@@ -37,22 +54,23 @@ vec4 FireSymbol(vec2 At, int Which, float Tall, float Time)
 		float Away = FireShape(Foot + vec2(Sway * Up, 0.), Which);
 		Heat = max(Heat, (1. - FireStep(-.012, .022, Away)) * saturate(1. - K / Reach));
 	}
-	float Flicker = .86 + .28 * FireNoise(vec2(Own, Time * .43)), Line = 1. - FireStep(-.012, .018, Near);
+	Heat *= Burns;
+	float Flicker = .86 + .28 * FireNoise(vec2(Own, Time * .43)), Line = (1. - FireStep(-.012, .018, Near)) * Burns;
 	vec3 Light = FireColour(Heat * (.72 + .5 * FireNoise(vec2(At.x * 1.7 + Own, At.y * 1.4 - Time * .53)))) * 1.25;
 	float Coals = FireNoise(vec2(At.x * 1.3 + Own, At.y * 1.3 - Time * .17)) * .6 + FireNoise(vec2(At.x * 3.7, At.y * 3.7 + Own - Time * .43)) * .4;
-	Light = mix(Light, FireColour(.5 + .75 * FireStep(.3, .7, Coals)) * 1.25, Line * .8); // the line itself stays, so that everybody can read it
-	float Off = max(Near, 0.), Ends = saturate(1. - Off / .36);
-	Light += vec3(.4, .1, .015) * (exp(-Off * 14.) + .3 * Ends * Ends); // the air around it glows
+	Light = mix(Light, FireColour((.5 + .75 * FireStep(.3, .7, Coals)) * Burns) * 1.25, Line * .8); // the line itself stays, so that everybody can read it
+	Light += vec3(2.6, 1.7, .8) * (Fresh * Line);
+	Light += vec3(.4, .1, .015) * max(FireGlow(Near) * Burns, Glows);
 
 	for (int L = 0; L < 2; L++) // sparks, in squares that rise
 	{
 		float Fine = 17. + 9. * float(L);
 		vec2 Grid = vec2(At.x + .05 * sin(At.y * 5. + Time * .6283185), At.y - Time * (.16 + .07 * float(L))) * Fine, Cell = vec2(floor(Grid.x), floor(Grid.y));
 		vec2 Chance = FireChance(Cell.x * 37. + Cell.y * 113. + float(L) * 71. + float(Which) * 19. + 5000.), Middle = Chance * .6 + .2;
-		float Lives = FireStep(.62, .8, FireNoise(Cell * .1713 + Own)), Below = 1. - FireStep(.02, .3, FireShape(At - vec2(0., .22), Which));
-		Light += vec3(3., 1.25, .3) * (Lives * Below * (1. - FireStep(.03, .13, length(Grid - Cell - Middle))));
+		float Lives = max(FireStep(.62, .8, FireNoise(Cell * .1713 + Own)), Fresh), Below = 1. - FireStep(.02, .3, FireShape(At - vec2(0., .22), Which));
+		Light += vec3(3., 1.25, .3) * (Burns * Lives * Below * (1. - FireStep(.03, .13, length(Grid - Cell - Middle))));
 	}
-	float Edge = 1. - FireStep(1.12, 1.38, max(abs(At.x), abs(At.y))); // the glow is gone before the square ends
+	float Edge = 1. - FireStep(1.12, 1.38, max(abs(At.x) - Wide + 1., abs(At.y))); // the glow is gone before the square ends
 	return vec4(Light * (Flicker * Edge), saturate(max(Heat * 1.3, Line)) * .85 * Edge);
 }
 

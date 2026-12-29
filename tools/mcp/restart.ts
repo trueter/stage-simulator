@@ -7,16 +7,18 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import { FOLDER, isReady, place, runs } from '../unreal/StageApp/bundled.ts'
-import { launch } from '../unreal/StageApp/launch.ts'
+import { FOLDER, isReady, place, runs } from '../unreal/StageSimulator/bundled.ts'
+import { launch } from '../unreal/StageSimulator/launch.ts'
 import { ask, Closed, folder, NotRunning, WHO } from './app.ts'
 
-const DOOR = 'restart.json', FRESH = 10_000, LONGEST = 12 * 3600_000
+const DOOR = 'restart.json', FRESH = 10_000, LONGEST = 12 * 3600_000, NEWS = 3600_000
 /** What the app says about a restart. Words, project: only when it closes. */
 interface Reply { step: 'nobody' | 'waits' | 'counts' | 'later' | 'agreed' | 'closes'; next: string; pid: number; program: string; version: string; words?: string[]; project?: string }
-interface State { id: string; who: string; name: string; why: string; over: 'no' | 'done' | 'later' | 'failed'; text: string; at: number }
+interface State { id: string; who: string; name: string; why: string; over: 'no' | 'done' | 'later' | 'failed'; text: string; at: number; /** The agent has heard how it went. */ told?: boolean }
 
 const file = () => path.join(folder(), 'restarting.json')
+/** Stands there once a question is taken back. The process that asks may just be writing how it goes, and would bring the question back with it. */
+const taken = (id: string) => `${file()}.${id}.taken`
 function read(): State | undefined { try { return JSON.parse(fs.readFileSync(file(), 'utf8')) as State } catch { return undefined } }
 function write(state: State) { const part = `${file()}.${state.id}`; fs.writeFileSync(part, JSON.stringify({ ...state, at: Date.now() })); fs.renameSync(part, file()) }
 /** Somebody works on it right now. */
@@ -29,7 +31,7 @@ const isThere = (pid: number) => { try { process.kill(pid, 0); return true } cat
 export function toStart(program: string, words: string[], project?: string, system: NodeJS.Platform = process.platform): [string, string[]] {
   const all = project ? [project, '-game', ...words.filter(word => word !== '-game')] : words, at = program.replaceAll('\\', '/')
   if (system === 'darwin') { const app = /^.*?\.app(?=\/Contents\/MacOS\/)/.exec(at); return app ? ['open', ['-n', app[0], '--args', ...all]] : [program, all] }
-  const inside = /^(.*)\/StageApp\/Binaries\/Win64\/[^/]+$/.exec(at), outer = !project && inside ? ['StageApp.exe', 'Why Not Stage.exe'].map(name => path.join(inside[1], name)).find(name => fs.existsSync(name)) : undefined
+  const inside = /^(.*)\/StageSimulator\/Binaries\/Win64\/[^/]+$/.exec(at), outer = !project && inside ? ['StageSimulator.exe', 'Stage Simulator.exe'].map(name => path.join(inside[1], name)).find(name => fs.existsSync(name)) : undefined
   return [outer ?? program, all]
 }
 
@@ -40,7 +42,7 @@ async function carry(id: string) {
   let last: Reply | undefined
   let missed = 0
   for (const until = Date.now() + LONGEST; ; await wait(1000)) {
-    if (read()?.id !== id) { await askApp({ cancel: true }).catch(() => {}); return } // taken back
+    if (read()?.id !== id || fs.existsSync(taken(id))) { if (read()?.id === id) fs.rmSync(file(), { force: true }); await askApp({ cancel: true }).catch(() => {}); return } // taken back
     if (Date.now() > until) { await askApp({ cancel: true }).catch(() => {}); return say('Nobody answered for 12 hours. Ask again if it still matters.', 'failed') }
     try { last = await askApp({ name: mine.name, why: mine.why }); missed = 0 } catch (e) {
       if (last && !isThere(last.pid)) break // the person has closed it, which is as good as a yes
@@ -81,7 +83,7 @@ async function carry(id: string) {
 export async function restart({ name, why }: { name: string; why: string }, longest: number, told: (text: string) => void = () => {}): Promise<Pick<State, 'over' | 'text'>> {
   let state = read()
   if (!state || !isGoing(state)) {
-    if (longest < Infinity && state && state.who === WHO && state.over !== 'no' && !seen.has(state.id)) { seen.add(state.id); return { over: state.over, text: `How your question from before went: ${state.text}` } }
+    if (longest < Infinity && state && state.who === WHO && state.over !== 'no' && !state.told && Date.now() - state.at < NEWS) { write({ ...state, told: true }); return { over: state.over, text: `How your question from before went: ${state.text}` } }
     try { await askApp() } catch (e) { // before anything else, so that the reason comes at once
       if (!(e instanceof NotRunning)) throw e
       throw new Error(runs() ? `The open app cannot be asked: it is from before restarts were built. Ask the person to close it once: ${FOLDER}` : 'The app does not run. start_app or pnpm app opens it, and puts a newer one in its place first if one is ready.', { cause: e })
@@ -94,19 +96,17 @@ export async function restart({ name, why }: { name: string; why: string }, long
     const now = read()
     if (now?.id !== id) return { over: 'failed', text: 'The question was taken back.' }
     if (now.over === 'no' && now.text !== state.text) { state = now; told(now.text) }
-    if (now.over !== 'no') { seen.add(id); return now }
+    if (now.over !== 'no') { write({ ...now, told: true }); return now }
     if (Date.now() - now.at > FRESH) return { over: 'failed', text: 'The process that asks the app has stopped. Ask again.' }
     if (Date.now() > until) return { over: 'no', text: `Not yet. ${now.text} The question stays in the app. Go on with other work, and call this again later to see how it went.` }
   }
 }
-/** The questions whose end this process has passed on. */
-const seen = new Set<string>()
 
 /** Takes the question of this agent back. */
 export async function cancel(): Promise<string> {
   const state = read()
   if (!state || !isGoing(state) || state.who !== WHO) return 'You have not asked for a restart.'
-  fs.rmSync(file(), { force: true }); await askApp({ cancel: true }).catch(() => {}); return 'Taken back.'
+  fs.writeFileSync(taken(state.id), ''); fs.rmSync(file(), { force: true }); await askApp({ cancel: true }).catch(() => {}); return 'Taken back.'
 }
 
-if (import.meta.main) await carry(process.argv[2])
+if (import.meta.main) { const id = process.argv[2]; try { await carry(id) } finally { fs.rmSync(taken(id), { force: true }) } }

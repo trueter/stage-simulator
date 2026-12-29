@@ -1,6 +1,6 @@
-// How the animals between the people run, fly and dance. The Unreal app has the same in Source/StageApp/Animals.h, number by number, and a test compares the two.
+// How the animals between the people run, fly and dance. The Unreal app has the same in Source/StageSimulator/Animals.h, number by number, and a test compares the two.
 // Places are in metres, x to the audience's right, y up, z towards the audience. An animal looks towards -z until it turns.
-import { ANIMALS, painted } from './animal-shapes.ts'
+import { ANIMALS, EACH, painted } from './animal-shapes.ts'
 import type { DANCES } from './animal-shapes.ts'
 
 type Point = [x: number, z: number]
@@ -131,7 +131,8 @@ export function herd(spots: readonly { x: number; z: number }[], [focusX, focusZ
   const above = distances(covered), all: Animal[] = Array.from({ length: MOST }, somebody), table = new Float32Array(MOST * CELLS * 4)
   let seed = 20262027, time = 0, wait = 0, began = false, changed = true, planned = false // planned: one has looked for its way in this frame
   const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647
-  const kind = (i: number) => i % ANIMALS.length, flies = (i: number) => ANIMALS[kind(i)].step === 'fly', solid = (x: number, z: number) => cellAt(x, z) >= 0 && ways.blocked(x, z)
+  let worn = 0 // the theme, see WEARS
+  const kind = (i: number) => i % EACH + worn * EACH, flies = (i: number) => ANIMALS[kind(i)].step === 'fly', solid = (x: number, z: number) => cellAt(x, z) >= 0 && ways.blocked(x, z)
   /** How high it may fly there. Things that hang begin above 1.95 m, and a cat is not .9 m tall. */
   const ceiling = (x: number, z: number) => { const c = cellAt(x, z); return c < 0 ? 4 : UNDER + RISES * max(0, above[c] * CELL - .9) }
   /** Low between the people, or over their heads. Below the tent it can only be low. */
@@ -156,17 +157,20 @@ export function herd(spots: readonly { x: number; z: number }[], [focusX, focusZ
   /** Half towards the booth, so that the audience sees it from the side. */
   const facing = (a: Animal) => atan2((a.x - focusX) * .55, a.z - focusZ) + (a.k < .5 ? -1 : 1) * (.5 + .9 * abs(a.k - .5) * 2)
 
+  /** Its colours. */
+  function dress(i: number) {
+    const { coats } = ANIMALS[kind(i)], paint = painted(coats[floor(i / EACH) % coats.length]);
+    [6, 7, 8, 9, 10, 4].forEach((cell, c) => { for (let k = 0; k < 3; k++) table[(i * CELLS + cell) * 4 + k] = paint[c * 3 + k] })
+  }
   function come(i: number, people: readonly Point[]) {
-    const { size, speed: [slowest, fastest], coats } = ANIMALS[kind(i)], a = all[i] = somebody()
+    const { size, speed: [slowest, fastest] } = ANIMALS[kind(i)], a = all[i] = somebody()
     a.on = true; a.k = chance(); a.size = size * (.9 + .2 * chance()); a.pace = slowest + (fastest - slowest) * chance(); a.lag = (chance() - .5) * .16; a.phase = chance(); a.goesX = a.goesZ = 1e6 // not in the way of itself
     elsewhere(a, i, people)
     if (a.goesX > 1e5) { a.goesX = spots[0].x; a.goesZ = spots[0].z }
     if (began) { [a.x, a.z] = gate(); a.yaw = atan2(a.x - a.goesX, a.z - a.goesZ); a.y = a.goesY } else { // at the start they are simply there
       a.x = a.goesX; a.z = a.goesZ; a.yaw = facing(a); a.grown = 1; a.y = min(a.goesY, ceiling(a.x, a.z)); arrive(a, i); a.stay *= chance()
     }
-    const paint = painted(coats[floor(i / ANIMALS.length) % coats.length]);
-    [6, 7, 8, 9, 10, 4].forEach((cell, c) => table.set([...paint.slice(c * 3, c * 3 + 3), 0], (i * CELLS + cell) * 4))
-    wait = .4 + 1.6 * chance(); changed = true
+    dress(i); wait = .4 + 1.6 * chance(); changed = true
   }
   function leave(a: Animal) { a.leaves = true; a.stays = false; [a.goesX, a.goesZ] = gate(); a.path = []; a.round = 0 }
   function arrive(a: Animal, i: number) {
@@ -273,7 +277,12 @@ export function herd(spots: readonly { x: number; z: number }[], [focusX, focusZ
       }
       began ||= want > 0
     },
-    /** Whether one has come or gone since the last call. */
+    /** Another theme: each of them turns into its counterpart where it is, and goes on with what it does. */
+    wear(theme: number) {
+      if (theme === worn || theme < 0 || (theme + 1) * EACH > ANIMALS.length) return; const was = all.map((_, i) => ANIMALS[kind(i)].size); worn = theme
+      all.forEach((a, i) => { if (a.on) { a.size *= ANIMALS[kind(i)].size / was[i]; dress(i) } }); changed = true
+    },
+    /** Whether one has come or gone since the last call, or all look different. */
     takeChanged() { const was = changed; changed = false; return was },
   }
 }

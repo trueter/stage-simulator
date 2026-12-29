@@ -7,7 +7,7 @@ import type { Found } from '@tools/events'
 import { chromium } from 'playwright-core'
 import type { Page } from 'playwright-core'
 import { createServer } from 'vite'
-import { png } from '../unreal/StageApp/png.ts'
+import { png } from '../unreal/StageSimulator/png.ts'
 import { USUAL } from './setups.ts'
 import type { Batch, Setup } from './setups.ts'
 
@@ -26,6 +26,7 @@ function prepare({ s, step }: { s: Setup & { at: number; hour: number; bpm: numb
   const place = (list: { name: string }[], name: string | undefined) => list.findIndex(l => l.name === name)
   if (w.clock === 0) {
     document.documentElement.classList.add('full'); stage.setGraphics('Ultra') // the picture alone, and never less sharp because the computer is slow
+    if (s.theme !== undefined) stage.wear(s.theme)
     if (s.demo !== undefined) { stage.play(true); const seek = document.getElementById('seek') as HTMLInputElement; seek.value = String(s.demo); seek.dispatchEvent(new Event('input')) }
     if (s.live !== undefined) { const { plan } = stage.live.live, level = place(plan.levels, s.live); stage.live.press('bpm', s.bpm); if (level >= 0) stage.live.press('level', level); else stage.live.press('moment', place(plan.moments, s.live)); if (s.look !== undefined) stage.live.press('look', place(plan.levels[level].looks, s.look)); if (s.mood !== undefined) stage.live.press('mood', place(plan.moods, s.mood)) }
     if (s.demo === undefined) for (let t = step; t <= s.at * 1000; t += step) { w.clock = t; stage.frame(t) }

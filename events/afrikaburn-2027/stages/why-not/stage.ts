@@ -507,17 +507,19 @@ export const VIEW_KEYS = ['Crowd', 'Under the star', 'Logo', 'DJ view', 'Flowers
 
 // Where people dance and stand together, and where they do not go
 const crowd = ({ laser }: Stage) => {
-  const booth = laser!.z, deck = 7.2
+  const booth = laser!.z, deck = 7.2, front = booth + 2.7
+  const sight = (x: number) => Math.abs(x) > .42 // just wide enough to see the DJ from the back, not an aisle
   return {
     areas: [
-      { count: 56, gap: .56, kind: 'floor' as const, x: [-4.6, 4.6] as Point2, z: [booth + 2.7, deck - .4] as Point2, ok: (x: number, z: number) => Math.abs(x) > .4 + .22 * Math.max(0, z - booth - 2.7) }, // a narrow gap in the middle keeps the booth in sight
+      { count: 44, gap: .6, kind: 'floor' as const, x: [-3.8, 3.8] as Point2, z: [front, 5.6] as Point2, ok: sight, onRoute: true }, // the carpets
+      { count: 40, gap: .56, kind: 'floor' as const, x: [-4.6, 4.6] as Point2, z: [front, deck - .4] as Point2, ok: sight },
       { count: 16, gap: .75, kind: 'floor' as const, x: [-9, 9] as Point2, z: [booth + 3.4, deck] as Point2, ok: (x: number) => Math.abs(x) > 4.4 },
       { count: 22, gap: .8, kind: 'far' as const, x: [-8.5, 8.5] as Point2, z: [11.8, 18.5] as Point2 },
     ],
     chat: { count: 12, x: [-15, 15] as Point2, z: [-1, 23] as Point2, ok: (x: number, z: number) => !(Math.abs(x) < 6.5 && z < 12) },
     staffOnly: { x: [-2.4, 2.4] as Point2, z: [booth - 3, booth + 1] as Point2 }, // the DJ's own space
     focus: [0, -2] as Point2, // towards the booth
-    keepClear: [[0, 8.2], [2.2, 7], [9.5, 15.5], [9, 19], [13, 21], [0, 15.6], [5.4, 12.6], [-10, 9], [-6.3, 5], [-1.4, 2.6], [1.4, 2.6], [1.1, 3.2]] as Point2[], // the cameras of the views
+    keepClear: [[0, 8.2], [2.2, 7], [9.5, 15.5], [9, 19], [13, 21], [0, 15.6], [5.4, 12.6], [-10, 9], [-6.3, 5]] as Point2[], // the cameras of the views, but not those over the carpets: people dance there, and step aside
   }
 }
 

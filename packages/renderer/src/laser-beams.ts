@@ -1,4 +1,4 @@
-// Where the laser points: its patterns, and what stops each beam. laser.ts draws them. The Unreal app does the same sums, and tools/unreal/StageApp/laser.test.ts compares the two.
+// Where the laser points: its patterns, and what stops each beam. laser.ts draws them. The Unreal app does the same sums, and tools/unreal/StageSimulator/laser.test.ts compares the two.
 import * as T from 'three'
 import { hitBlock } from '@stage/core'
 import { LASER_TURNS } from '@stage/lights'
