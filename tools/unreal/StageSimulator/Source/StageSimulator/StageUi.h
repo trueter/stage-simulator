@@ -45,10 +45,10 @@ struct FStageUi
 	static TArray<FChoice> Modes(TFunction<void(Stage::Mode)> Go, TFunction<Stage::Mode()> Now);
 	/** One of many short ones, which takes as many rows as it needs. */
 	TSharedRef<SWidget> Chips(const TArray<FChoice>& All) const;
-	/** One of many, or one that is rarely changed. Never for what is pressed during a show. */
-	TSharedRef<SWidget> Drop(const FText& Name, const TArray<FText>& Names, TFunction<int32()> Now, TFunction<void(int32)> Choose) const;
+	/** One of many, or one that is rarely changed. Never for what is pressed during a show. Else: what it says while none is picked, instead of "None". */
+	TSharedRef<SWidget> Drop(const FText& Name, const TArray<FText>& Names, TFunction<int32()> Now, TFunction<void(int32)> Choose, const FText& Else = FText()) const;
 	/** The same with names that change. */
-	TSharedRef<SWidget> Drop(const FText& Name, TFunction<TArray<FText>()> Names, TFunction<int32()> Now, TFunction<void(int32)> Choose) const;
+	TSharedRef<SWidget> Drop(const FText& Name, TFunction<TArray<FText>()> Names, TFunction<int32()> Now, TFunction<void(int32)> Choose, const FText& Else = FText()) const;
 	/** On or off. */
 	TSharedRef<SWidget> Switch(const FText& Name, TFunction<bool()> Is, TFunction<void(bool)> Turn, const TCHAR* Icon = nullptr, const FText& Key = FText()) const;
 	/** Does something, once for every press. Lit: it is on just now. */

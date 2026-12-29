@@ -31,8 +31,8 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 			FStageUi::When([this] { return Laser.IsValid() && Laser->CanFollow(); },
 				Ui.Switch(LOCTEXT("Follows", "Follows the show"), [this] { return Laser.IsValid() && Laser->Follows(); }, [this](bool bIt) { if (Laser.IsValid()) Laser->Follow(bIt); }))
 		]
-		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Pattern", "Pattern"), InLaser->Patterns(), [this] { return IsFree() ? Laser->Pattern() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetPattern(I); })]
-		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Colour", "Colour"), Colours, [this] { return IsFree() ? Laser->Colour() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetColour(I); })]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Pattern", "Pattern"), InLaser->Patterns(), [this] { return IsFree() ? Laser->Pattern() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetPattern(I); }, LOCTEXT("TheShows", "The show's"))]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Colour", "Colour"), Colours, [this] { return IsFree() ? Laser->Colour() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetColour(I); }, LOCTEXT("TheShows", "The show's"))]
 		+ SVerticalBox::Slot().AutoHeight()[Ui.Fold(LOCTEXT("Rest", "Beams and movement"), nullptr, Rest)]
 	];
 }
