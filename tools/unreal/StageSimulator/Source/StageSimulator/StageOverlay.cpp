@@ -579,7 +579,7 @@ void SStageOverlay::FillViews()
 			const FText Name = FText::FromString(View->Name), Words = I < Keys ? FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), Name) : Name;
 			All.Add(Starred(EShelf::Views, View->Name, Line(Words, [this, View] { LookFrom(*View); }, [this, View] { return ViewName == View->Name; })));
 		}
-	Shelve(*ViewList, All, 4);
+	Shelve(*ViewList, All, 3); // with four, "Runners' mountain" does not fit
 }
 
 void SStageOverlay::FillDemos()
@@ -1111,7 +1111,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	else if (Show.IsValid()) StateNow = Show->State(FlightWords());
 }
 
-FText SStageOverlay::FlightWords() const { return Flies() ? Flight->Shows(Flight->Part()) : FText(); }
+FText SStageOverlay::FlightWords() const { return Flies() ? Flight->ShowsNow() : FText(); }
 
 /** Frames a second, how much of the whole processor this app takes, and how much of a frame's time the graphics chip needs for it. Once a second. */
 void SStageOverlay::Measure(double Now)

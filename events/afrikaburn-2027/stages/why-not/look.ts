@@ -15,8 +15,8 @@ function paint({ canvas, pixels, fbm, grid, rnd }: Brushes) {
   const boothBump = canvas(W / 2, H / 2, (g, w, h) => pixels(g, w, h, (x, y) => { const p = plank(x * 2, y * 2), k = p.gap ? 20 : 200 + 45 * p.grain - 90 * p.groove; return [k, k, k] }), { data: true })
   const paint = canvas(1024, 512, (g, w, h) => { pixels(g, w, h, (x, y) => { const u = x / w, v = y / h, d = fbm(u, v, 8, 5), st = Math.pow(fbm(u * 1, v * .08, 64, 2), 3) * 1.6 * v, k = .8 + .3 * d - st * .4; return [176 * k, (86 + 26 * st) * k, 68 * k] }); for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * h, r = 1 + rnd() * 5; g.fillStyle = `rgba(90,40,20,${.2 + rnd() * .4})`; g.beginPath(); g.ellipse(x, y, r, r * 1.3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(110,50,25,.13)'; g.fillRect(x - r * .4, y, r * .8, 20 + rnd() * 90) } })
   const parasol = canvas(512, 512, (g, w) => {
-    const c = w / 2; g.translate(c, c); const ring = (r: number, col: string) => { g.fillStyle = col; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill() }
-    ring(256, '#f1a02c'); ring(244, '#d81e63'); ring(140, '#7d2496'); ring(132, '#f3b26c'); ring(120, '#c81d58')
+    const c = w / 2; g.translate(c, c); const ring = (r: number, col: string) => { g.fillStyle = col; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill() }, eight = (r: number, col: string) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < 8; i++) g.lineTo(r * Math.cos(i * Math.PI / 4), r * Math.sin(i * Math.PI / 4)); g.fill() }
+    eight(256, '#f1a02c'); eight(246, '#d81e63'); ring(140, '#7d2496'); ring(132, '#f3b26c'); ring(120, '#c81d58')
     for (let i = 0; i < 16; i++) { g.save(); g.rotate(i / 16 * 6.2832); g.fillStyle = i % 2 ? '#fff1da' : '#ffc23c'; g.beginPath(); g.ellipse(192, 0, 40, 12, 0, 0, 7); g.fill(); g.fillStyle = i % 2 ? '#b3277f' : '#e2442c'; g.beginPath(); g.ellipse(190, 0, 24, 6, 0, 0, 7); g.fill(); g.fillStyle = '#ffd98a'; g.beginPath(); g.moveTo(34, 0); g.quadraticCurveTo(76, 15, 116, 0); g.quadraticCurveTo(76, -15, 34, 0); g.fill(); g.rotate(Math.PI / 16); g.strokeStyle = '#8a1746'; g.lineWidth = 3; g.beginPath(); g.moveTo(140, 0); g.lineTo(246, 0); g.stroke(); g.fillStyle = '#fff6e4'; for (const r of [160, 226]) { g.beginPath(); g.arc(r, 0, 5, 0, 7); g.fill() } g.restore() }
     ring(32, '#fff3d8'); ring(16, '#f7a52d')
   })
@@ -86,7 +86,7 @@ export const look: Look = {
     cushion: ({ lit, repeat, textures: x }, color) => lit({ color, map: repeat(x.cloth, 2, 2), roughness: 1 }),
     sun_fill: ({ lit }) => lit({ color: 0xe8a040, side: T.DoubleSide, roughness: .4 }, 'fill'),
     sofa: cloth, pillow_a: cloth, pillow_b: cloth, pillow_c: cloth, pillow_d: cloth,
-    flower_disc: parasol(0xffffff), flower_disc2: parasol(0xb08aff), flower_fringe: glow, star: glow, star_red: glow,
+    flower_disc: parasol(0xffffff), flower_disc2: parasol(0xb08aff), star: glow, star_red: glow,
   },
   shadows: ['container_body', 'container_wall', 'booth_front', 'pouf', 'pouf_b', 'sofa', 'pillow_a', 'pillow_b', 'pillow_c', 'pillow_d', 'umbrella_blue', 'umbrella_pink', 'flower_disc', 'flower_disc2', 'sun_back', 'triangle_frame'],
   mirrors: `c+=(uC[0]+uC[1]+uC[2]+uC[3]+uC[4])*(.1+.12*h2);

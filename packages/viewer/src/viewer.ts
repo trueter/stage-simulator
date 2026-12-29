@@ -33,22 +33,35 @@ export interface MountOptions {
   /** How each stage looks, by its id. */
   looks?: Record<string, Look>;
   extras?: MakeExtra[];
+  /** Other events that this page can go to, under Fun. */
+  places?: Place[];
 }
+/** An event with all that its page needs. */
+export interface EventPage extends Omit<MountOptions, 'places'> { event: EventDefinition }
+/** Another event under Fun. It is loaded only when somebody goes there, with ?place= and its id. about: what is there, in a sentence without a full stop. */
+export interface Place { id: string; name: string; letters: Letters; about: string; load(): Promise<EventPage> }
+/** Where the page is, if it can go to other events. home: the title of the event it belongs to. here: the other event it shows. */
+interface Trip { home: string; places: Place[]; here?: Place }
 
-/** Fills the page with one stage of the event: the one named in ?stage=, or the first. */
-export function mount(event: EventDefinition, options?: MountOptions) {
-  open(event, options).catch((e: unknown) => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.' })
+/** Fills the page with one stage of the event: the one named in ?stage=, or the first. With ?place= it is a stage of one of the other events. */
+export function mount(event: EventDefinition, { places = [], ...options }: MountOptions = {}) {
+  const id = new URLSearchParams(location.search).get('place'), here = places.find(p => p.id === id), trip = { home: event.title, places, here }, opened = here ? here.load().then(its => open(its.event, its, trip)) : open(event, options, trip)
+  opened.catch((e: unknown) => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.' })
 }
 /** Lets the browser draw and react before the work goes on. */
 const pause = () => new Promise<void>(r => setTimeout(r))
 
-async function open(event: EventDefinition, { looks = {}, extras: makers = [] }: MountOptions = {}) {
+async function open(event: EventDefinition, { looks = {}, extras: makers = [] }: Omit<MountOptions, 'places'>, { home: from, places, here }: Trip) {
   const placement = event.stages.find(p => p.stage.id === new URLSearchParams(location.search).get('stage')) ?? event.stages[0], def = placement.stage
   const words = wordsOf(def), root = document.documentElement
+  root.classList.remove('away')
   if (def.drawing && /^#plan(-|$)/.test(location.hash)) root.classList.add('planning')
   document.title = event.title; if (document.body.dataset.stage !== `${event.id}/${def.id}`) { document.body.innerHTML = page(event, def); document.body.classList.add('loading') } // else index.html brought the page along
   const $ = (id: string) => document.getElementById(id) as any
   if (event.stages.length > 1) $('stages').innerHTML = event.stages.map(p => `<a href="?stage=${encodeURIComponent(p.stage.id)}"${p === placement ? ' aria-current="page"' : ''}>${esc(p.stage.title)}</a>`).join('')
+  /** The address of another event of this page, or without one of the event it belongs to. */
+  const wayTo = (place?: Place) => place ? `?place=${encodeURIComponent(place.id)}` : location.pathname
+  if (here) $('stages').insertAdjacentHTML('afterbegin', `<a href="${esc(wayTo())}">‹ Back to ${esc(from)}</a>`)
   const drawing = def.drawing && drawingPage(def, event.title, `${event.id}/${def.id}/corrections`)
 
   const planning = () => root.classList.contains('planning')
@@ -94,7 +107,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
 
   // ---- Demo: one whole day ----
   /** The way from wherever the camera and the clock are into the flight. waits: it goes on while the demo stands still. */
-  let joining: null | { at: number; long: number; waits: boolean; p: Vector3; q: Quaternion; fov: number } = null, turning: null | { from: number; long: number; by: number } = null, demoLaser: Partial<LaserSettings> = {}, told = -1, placed = -1, cueSays = ''
+  let joining: null | { at: number; long: number; waits: boolean; p: Vector3; q: Quaternion; fov: number } = null, turning: null | { from: number; long: number; by: number } = null, demoLaser: Partial<LaserSettings> = {}, told = -1, placed = -1, cueSays = () => ''
   const ease = (k: number) => k * k * (3 - 2 * k), playing = playButton('play', 'Play demo', () => play(!playback!.on)), ahead = new Vector3()
   const join = (long: number) => { placed = -1; joining = calm ? null : { at: 0, long, waits: playback!.paused, p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.userData.fov || 56 } }
   function play(on: boolean) {
@@ -108,7 +121,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function demoStep(dt: number) {
     if (playback!.step(dt)) return play(false); const { t, paused, following } = playback!, f = flight!.at(t), k = turning ? MathUtils.clamp((t - turning.from) / turning.long, 0, 1) : 1; if (k === 1) turning = null // the clock glides in from where it was
     setHour(f.hour + (1 - ease(k)) * (turning?.by ?? 0)); setProgram(byName(programs, f.program), paused); const { laser } = f.cue; demoLaser = laser ? { ...laser, ...laser.color && { color: paintWeb(laser.color, theme) }, on: true, bright: LASER.bright * f.laserLevel } : { on: false }; $('seek').value = t
-    if (told !== f.part) { told = f.part; const text = [f.program, laser && `Laser: ${laser.pattern}`, ...extras.map(x => x.demoCue?.(f.cue))].filter(Boolean).join(' · '); cueSays = text; stateUi(); $('seek').setAttribute('aria-valuetext', `Part ${f.part + 1} of ${playback!.parts.length}: ${text}`); $('d-next').disabled = playback!.last }
+    if (told !== f.part) { told = f.part; const more = extras.map(x => x.demoCue?.(f.cue)), text = [f.program, laser && `Laser: ${laser.pattern}`, ...more].filter(Boolean).join(' · '); cueSays = () => { const beams = !LASER.on ? '' : laserLed() ? laser?.pattern : LASER.pattern; return [f.program, beams && `Laser: ${beams}`, ...more].filter(Boolean).join(' · ') }; stateUi(); $('seek').setAttribute('aria-valuetext', `Part ${f.part + 1} of ${playback!.parts.length}: ${text}`); $('d-next').disabled = playback!.last }
     if (!following) return
     if (calm) { if (placed === f.part) return; placed = f.part; const { from, to } = playback!.parts[f.part]; pose(flight!.at((from + to) / 2)); return } // less motion: one picture for each part instead of a flight
     pose(f); if (!joining) return; if (!paused || joining.waits) joining.at += dt; const e = ease(Math.min(1, joining.at / joining.long)), { p, q, fov } = joining; if (e === 1) { joining = null; return }
@@ -142,7 +155,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     if (!up) return; const { now } = runner, { state } = fixtures.live, WAS: Record<Runner, string> = { live: 'You were playing live.', auto: 'The autopilot had them before.', demo: 'The demo had them before.', mad: '' }; let text: string, more = '', waits = false, back = false
     if (now === 'live') text = 'You play the lights'
     else if (now === 'auto') text = live!.source ? `Autopilot: follows ${live!.source}` : 'Autopilot: pick what to listen to'
-    else if (now === 'demo') text = playback?.on ? `Demo flight: ${cueSays}` : `Demo: ${inOrder ? ALL_IN_TURN : programs[progB].name}`
+    else if (now === 'demo') text = playback?.on ? `Demo flight: ${cueSays()}` : `Demo: ${inOrder ? ALL_IN_TURN : programs[progB].name}`
     else if (runner.took && performance.now() - tookAt < TELLS) { text = 'MadMapper runs the lights now'; more = `Its data has just arrived. ${WAS[runner.before]}`; waits = back = true }
     else if (state === 'live') text = 'MadMapper runs the lights'
     else if (state === 'dark') { text = 'All light data is at zero'; more = 'MadMapper\'s demo does this by itself, for up to 20 seconds at a time. If you have a license, it is your show.'; waits = true }
@@ -217,11 +230,11 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   allViews.textContent = 'All views'; allViews.setAttribute('aria-controls', 'viewlist'); allViews.onclick = $('allviews').onclick = () => listViews($('viewlist').hidden); document.body.classList.toggle('strips', strip.length > 0); $('strip').append(...strip, stripName, allViews); $('strip').hidden = !strip.length
   function markView(name: string) { shelves.views.mark(name); strip.forEach(b => { b.setAttribute('aria-pressed', String(b.title === name)) }); stripName.textContent = name || 'On your way' }
   let gliding: any; const glide = (to: number) => { if (calm) return setHour(to); clearInterval(gliding); let d = ((to - scene.hour) % 24 + 24) % 24; if (d > 12) d -= 24; const a = scene.hour, t0 = performance.now(); gliding = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1600); setHour(a + d * ease(k)); if (k === 1) clearInterval(gliding) }, 16) }
-  // Fun: jokes of the event and the themes other than the first, each written in its own letters. One at a time, and pressed again it ends.
+  // Fun: jokes of the event, the themes other than the first and other events, each written in its own letters. One at a time, and pressed again it ends.
   const jokes: { name: string; letters: Letters; about: string; press: () => void; on: boolean }[] = []
   const pickTheme = (n: string) => { prefs.wear(n); wear(n) }, endJokes = (but?: object) => { for (const j of jokes) if (j.on && j !== but) j.press() }
   function funUi() {
-    const its = [...jokes, ...themes.slice(1).map(t => ({ ...t, on: t === theme, press: () => pickTheme(t === theme ? themes[0].name : t.name) }))]; $('funbox').hidden = !its.length
+    const its = [...jokes, ...themes.slice(1).map(t => ({ ...t, on: t === theme, press: () => pickTheme(t === theme ? themes[0].name : t.name) })), ...places.map(p => ({ ...p, on: p === here, press: () => travel(p === here ? undefined : p) }))]; $('funbox').hidden = !its.length
     if ($('fun').children.length !== its.length) $('fun').replaceChildren(...its.map(({ name, letters }) => { const b = document.createElement('button'); if (letters) b.innerHTML = lettering(letters); else b.textContent = name; b.title = name; b.setAttribute('aria-label', name); return b }))
     its.forEach((one, i) => { const b = $('fun').children[i]; b.onclick = one.press; b.setAttribute('aria-pressed', String(one.on)) })
     const now = its.find(one => one.on); $('fun-is').textContent = now ? `${now.about}. Press it again to come back.` : 'For another place. The planned stage comes back when you press it again.'
@@ -230,6 +243,9 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     const its = { name, letters, about, press, on: false }; jokes.push(its); funUi()
     return (on: boolean) => { if (on === its.on) return; its.on = on; if (on) { endJokes(its); if (theme && theme !== themes[0]) pickTheme(themes[0].name) } funUi() }
   }
+  if (places.length) funUi()
+  /** Goes to another event, or back. The stage there is another one, so the page opens again. */
+  function travel(place?: Place) { if (themes.length) prefs.wear(themes[0].name); location.assign(wayTo(place)) }
   /** Dresses the lights and whoever is about. The laser keeps a colour that somebody has picked. */
   let dyed = laserDefaults().color
   /** Brings the boxes under Show and hide up to date. */
@@ -268,8 +284,8 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   choices('l-pattern', LASER_PATTERNS.map(n => [n, n]), n => { LASER.pattern = n; takeLaser(); laserUi() }); choices('l-color', LASER_COLORS.map(([c, name]) => [c, name]), c => { LASER.color = c; takeLaser(); laserUi() })
   for (const k of ['beams', 'spread', 'tilt', 'speed', 'bright'] as const) $('l-' + k).oninput = (e: any) => { LASER[k] = +e.target.value; if (k !== 'bright' && (k !== 'speed' || !playback?.on)) takeLaser(); laserUi() } // the demo goes on with another speed, but the live show has its own
   $('l-turn').oninput = (e: any) => { const v = +e.target.value; LASER.turn = Math.abs(v) < 8 ? 0 : v; takeLaser(); laserUi() } // off is easy to hit
-  $('l-on').onchange = (e: any) => { LASER.on = e.target.checked }; $('l-auto').onchange = (e: any) => { laserTaken = !e.target.checked; playUi() }
-  function laserUi() { $('l-pattern').value = LASER.pattern; $('l-color').value = LASER.color; $('l-on').checked = LASER.on; for (const [k, f] of [['beams', (v: number) => v], ['spread', (v: number) => v + '°'], ['tilt', (v: number) => (v > 0 ? '+' : '') + v + '°'], ['speed', (v: number) => v.toFixed(1) + '×'], ['bright', (v: number) => Math.round(v * 100) + '%']] as const) { $('l-' + k).value = LASER[k]; $('l-' + k).nextElementSibling.textContent = f(LASER[k]) } const turn = turnOf(LASER); $('l-turn').value = turn; $('l-turn').nextElementSibling.textContent = turn ? `${turn > 0 ? '+' : ''}${turn}°/s` : 'Off'; $('l-beams').disabled = ['Liquid sky', 'Tunnel'].includes(LASER.pattern) }
+  $('l-on').onchange = (e: any) => { LASER.on = e.target.checked; stateUi() }; $('l-auto').onchange = (e: any) => { laserTaken = !e.target.checked; playUi() }
+  function laserUi() { stateUi(); $('l-pattern').value = LASER.pattern; $('l-color').value = LASER.color; $('l-on').checked = LASER.on; for (const [k, f] of [['beams', (v: number) => v], ['spread', (v: number) => v + '°'], ['tilt', (v: number) => (v > 0 ? '+' : '') + v + '°'], ['speed', (v: number) => v.toFixed(1) + '×'], ['bright', (v: number) => Math.round(v * 100) + '%']] as const) { $('l-' + k).value = LASER[k]; $('l-' + k).nextElementSibling.textContent = f(LASER[k]) } const turn = turnOf(LASER); $('l-turn').value = turn; $('l-turn').nextElementSibling.textContent = turn ? `${turn > 0 ? '+' : ''}${turn}°/s` : 'Off'; $('l-beams').disabled = ['Liquid sky', 'Tunnel'].includes(LASER.pattern) }
   /** What extras can hide, such as the fire: the names in each group, and what shows one or hides it. */
   const extraGroups: { name: string; parts: string[] }[] = [], showExtra = new Map<string, (shown: boolean) => void>()
   function canHide(group: string, parts: Record<string, (shown: boolean) => void>) { extraGroups.push({ name: group, parts: Object.keys(parts) }); for (const [name, show] of Object.entries(parts)) { showExtra.set(name, show); if (prefs.hides(name)) show(false) } }

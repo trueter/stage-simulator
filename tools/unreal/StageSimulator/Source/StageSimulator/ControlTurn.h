@@ -11,6 +11,7 @@ namespace Stage
 	{
 	public:
 		static constexpr double Patience = 120;  // after so much silence another agent may take over
+		static constexpr double Holds = 30;      // and a button that it holds down comes up again after so much
 		static constexpr double Forgotten = 600; // and after so much nobody has the turn any more
 
 		// Each gives back nothing if it worked, otherwise what to tell the agent. Who: a key that every agent makes for itself.
@@ -34,6 +35,9 @@ namespace Stage
 		/** The step in words, or the goal if there are no steps. */
 		std::string Aim() const;
 		std::string Doing(double Now) const;
+
+		/** It has the turn, and is busy or was heard within so many seconds. An agent that has crashed says nothing, and does not end its turn. */
+		bool IsHeard(const std::string& Who, double Now, double Within) const { return Is(Who) && IsTaken(Now) && (bBusy || Now - Heard < Within); }
 
 		bool Is(const std::string& Who) const { return !Who.empty() && Who == Its; }
 

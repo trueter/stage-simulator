@@ -217,12 +217,12 @@ TSharedRef<SWidget> FStageUi::Chips(const TArray<FChoice>& All) const
 }
 
 // ---- A dropdown ----
-TSharedRef<SWidget> FStageUi::Drop(const FText& Name, const TArray<FText>& Names, TFunction<int32()> Now, TFunction<void(int32)> Choose) const
+TSharedRef<SWidget> FStageUi::Drop(const FText& Name, const TArray<FText>& Names, TFunction<int32()> Now, TFunction<void(int32)> Choose, const FText& Else) const
 {
-	return Drop(Name, [Names] { return Names; }, MoveTemp(Now), MoveTemp(Choose));
+	return Drop(Name, [Names] { return Names; }, MoveTemp(Now), MoveTemp(Choose), Else);
 }
 
-TSharedRef<SWidget> FStageUi::Drop(const FText& Name, TFunction<TArray<FText>()> Names, TFunction<int32()> Now, TFunction<void(int32)> Choose) const
+TSharedRef<SWidget> FStageUi::Drop(const FText& Name, TFunction<TArray<FText>()> Names, TFunction<int32()> Now, TFunction<void(int32)> Choose, const FText& Else) const
 {
 	const TSharedRef<SMenuAnchor> Anchor = SNew(SMenuAnchor).Placement(MenuPlacement_BelowRightAnchor).Method(EPopupMethod::UseCurrentWindow);
 	const TWeakPtr<SMenuAnchor> Its = Anchor;
@@ -263,11 +263,11 @@ TSharedRef<SWidget> FStageUi::Drop(const FText& Name, TFunction<TArray<FText>()>
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Ink).OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text_Lambda([Names, Now]
+				SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Ink).OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text_Lambda([Names, Now, Else = Else.IsEmpty() ? LOCTEXT("None", "None") : Else]
 				{
 					const TArray<FText> All = Names();
 					const int32 At = Now();
-					return All.IsValidIndex(At) ? All[At] : LOCTEXT("None", "None");
+					return All.IsValidIndex(At) ? All[At] : Else;
 				})
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)[Icon(TEXT("down"), 14, FSlateColor(StageStyle::Soft))]

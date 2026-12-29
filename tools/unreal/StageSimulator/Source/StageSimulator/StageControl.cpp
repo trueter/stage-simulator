@@ -340,7 +340,11 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		if (Ask.TryGetBoolField(TEXT("build"), bIt)) Show->Press(Press::Build, bIt);
 		if (Ask.TryGetBoolField(TEXT("drop"), bIt) && bIt) Show->Press(Press::Drop);
 		if (Accent != INDEX_NONE) Show->Press(Press::Accent, Accent);
-		if (Ask.TryGetBoolField(TEXT("blackout"), bIt)) Show->Press(Press::Blackout, bIt); // it stays until it is asked for again, or until Live ends
+		if (Ask.TryGetBoolField(TEXT("blackout"), bIt)) 
+		{
+			Show->Press(Press::Blackout, bIt);
+			DarkBy = bIt ? WhoAsks(Ask) : std::string(); // Tick ends it when the agent is gone
+		}
 		if (Ask.TryGetBoolField(TEXT("follow"), bIt)) Show->Press(Press::Follow, bIt);
 		if (Ask.TryGetBoolField(TEXT("play"), bIt))
 		{
@@ -773,9 +777,13 @@ void FStageControl::Tick()
 	Recall();
 	Box->SetQuiet((IsPlanOpen() ? Plan->IsBare() : Overlay->IsBare()) && !Turn.IsTaken(FPlatformTime::Seconds())); // while an agent is at work, a person must see that and be able to stop it
 	Box->SetInPlan(IsPlanOpen()); // also when it says why agents cannot get in
-	if (!Door) return;
 	Stage::ControlDoor::Question Q;
 	while (Door && Door->Next(Q)) Answer(Q); // a question can close the door, with Control and K
+	if (!DarkBy.empty() && !Turn.IsHeard(DarkBy, FPlatformTime::Seconds(), Stage::ControlTurn::Holds)) // it is done, was stopped or has crashed. Nobody at the screen would know why the stage is dark
+	{
+		DarkBy.clear();
+		if (Show.IsValid()) Show->Press(Stage::Press::Blackout, 0);
+	}
 	if (!Door) return;
 	SayTurn();
 	if (!PictureFor) return;
