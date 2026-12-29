@@ -98,7 +98,7 @@
 <path id="left_triangle_3" stroke="#e03cff" d="M751 1974.7 L709 2020.7 L793 2020.7 Z"/>
 <path id="left_triangle_4" stroke="#ff6a5a" d="M751 2102.7 L709 2054.7 L793 2054.7 Z"/>
 </g>
-<g id="Uplights" fill="none" stroke-width="3">
+<g id="Container_lights" fill="none" stroke-width="3">
 <circle id="left_uplight_1" stroke="#c040ff" cx="306" cy="2156.7" r="5"/>
 <circle id="left_uplight_2" stroke="#ff7a20" cx="406" cy="2156.7" r="5"/>
 <circle id="left_uplight_3" stroke="#ff7a20" cx="506" cy="2156.7" r="5"/>
@@ -111,13 +111,6 @@
 <circle id="right_uplight_4" stroke="#ff7a20" cx="1811" cy="2156.7" r="5"/>
 <circle id="right_uplight_5" stroke="#c040ff" cx="1711" cy="2156.7" r="5"/>
 <circle id="right_uplight_6" stroke="#ff7a20" cx="1611" cy="2156.7" r="5"/>
-<circle id="back_glow_1" stroke="#ff9a30" cx="1078.5" cy="2008.7" r="5"/>
-<circle id="back_glow_2" stroke="#ff9a30" cx="1163.5" cy="2008.7" r="5"/>
-<circle id="back_glow_3" stroke="#ff9a30" cx="1253.5" cy="2008.7" r="5"/>
-<circle id="back_glow_4" stroke="#ff9a30" cx="1338.5" cy="2008.7" r="5"/>
-<circle id="booth_light_1" stroke="#ff9a30" cx="1111.8" cy="2188.7" r="5"/>
-<circle id="booth_light_2" stroke="#ff9a30" cx="1208.5" cy="2188.7" r="5"/>
-<circle id="booth_light_3" stroke="#ff9a30" cx="1305.2" cy="2188.7" r="5"/>
 </g>
 <g id="Trees" fill="none" stroke-width="3">
 <path id="left_tree_front_trunk" stroke="#ff8c1e" d="M205 2168.7 L205.3 2161.9 L205.7 2155.2 L206 2148.5 L206.4 2141.8 L206.7 2135.1 L207.1 2128.4 L207.4 2121.7 L207.7 2115 L208 2108.3 L208.3 2101.6 L208.6 2094.9 L208.8 2088.2 L209.1 2081.5 L209.4 2074.8 L209.7 2068.1 L210 2061.4 L210.3 2054.6 L210.4 2047.9 L210.5 2041.2 L210.6 2034.5 L210.7 2027.8 L210.9 2021.1 L211.1 2014.4 L211.5 2007.7 L212.1 2001 L213 1994.3 L214.5 1987.8 L217.3 1981.7 L221.5 1976.5 L226 1971.5"/>
@@ -205,5 +198,14 @@
 <circle id="star_shape_right_2" stroke="#ff3344" cx="1498.5" cy="1709.1" r="15"/>
 <circle id="star_shape_right_3" stroke="#ffa020" cx="1648.5" cy="1714.8" r="15"/>
 <circle id="star_shape_right_4" stroke="#ffa020" cx="1548.5" cy="1698.7" r="14"/>
+</g>
+<g id="Uplights" fill="none" stroke-width="3">
+<circle id="back_glow_1" stroke="#ff9a30" cx="1078.5" cy="2008.7" r="5"/>
+<circle id="back_glow_2" stroke="#ff9a30" cx="1163.5" cy="2008.7" r="5"/>
+<circle id="back_glow_3" stroke="#ff9a30" cx="1253.5" cy="2008.7" r="5"/>
+<circle id="back_glow_4" stroke="#ff9a30" cx="1338.5" cy="2008.7" r="5"/>
+<circle id="booth_light_1" stroke="#ff9a30" cx="1111.8" cy="2188.7" r="5"/>
+<circle id="booth_light_2" stroke="#ff9a30" cx="1208.5" cy="2188.7" r="5"/>
+<circle id="booth_light_3" stroke="#ff9a30" cx="1305.2" cy="2188.7" r="5"/>
 </g>
 </svg>
