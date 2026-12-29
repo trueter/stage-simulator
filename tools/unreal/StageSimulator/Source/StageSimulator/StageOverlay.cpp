@@ -29,6 +29,7 @@
 #include "StageData.h"
 #include "StageFire.h"
 #include "StageFlight.h"
+#include "StageLyrics.h"
 #include "StageGuide.h"
 #include "StageMarks.h"
 #include "StageOpening.h"
@@ -81,6 +82,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Flight = Args._Flight;
 	Worms = Args._Worms;
 	Fire = Args._Fire;
+	Lyrics = Args._Lyrics;
 	Opening = Args._Opening;
 	Update = Args._Update;
 	Problem = InProblem;
@@ -776,6 +778,7 @@ void SStageOverlay::BeDeveloper(bool bIt)
 	if (bIt) return;
 	bDev = bSpeed = false; // nothing of it stays on the picture. A log goes on, because somebody may need it
 	if (Show.IsValid()) Show->bDebugs = false;
+	if (Lyrics.IsValid()) Lyrics->Turn(false);
 }
 
 void SStageOverlay::StartOver()
@@ -800,15 +803,18 @@ void SStageOverlay::StartOver()
 
 TSharedRef<SWidget> SStageOverlay::Developer()
 {
+	TArray<SDevBar::FSwitch> Switches = {
+		{LOCTEXT("DevDebug", "Debug view, in Autopilot (X)"), [this] { return Show.IsValid() && Show->bDebugs; }, [this](bool bIt) { if (Show.IsValid()) Show->bDebugs = bIt; }},
+		{LOCTEXT("DevSpeed", "Speed"), [this] { return bSpeed; }, [this](bool bIt) { bSpeed = bIt; }},
+		{LOCTEXT("DevLog", "Log of slow frames"), [this] { return DropLog.IsOn(); }, [this](bool) { ToggleLog(); }},
+		{LOCTEXT("DevAgents", "Agents may control the app"), [this] { return HasAgents && HasAgents(); }, [this](bool) { if (OnControl) OnControl(); }},
+		{LOCTEXT("DevShader", "One shader for all LEDs"), [] { return FLedLight::IsOn(); }, [](bool bIt) { FLedLight::TurnOn(bIt); }}};
+	if (AStageLyrics::IsHere()) Switches.Add({LOCTEXT("DevLyrics", "Lyrics from Spotify in the sky"), [this] { return Lyrics.IsValid() && Lyrics->IsOn(); }, [this](bool bIt) { if (Lyrics.IsValid()) Lyrics->Turn(bIt); }});
 	return SNew(SDevBar).Visibility_Lambda([this] { return bDev && SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		.Button_Lambda([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Frame.Act(Words, MoveTemp(Press), nullptr, MoveTemp(Lit)); })
 		.Check_Lambda([this](const SDevBar::FSwitch& One) { return Check(One.Name, {FHideable{One.Name.ToString(), One.Is, One.Turn}}); })
-		.Switches({
-			{LOCTEXT("DevDebug", "Debug view, in Autopilot (X)"), [this] { return Show.IsValid() && Show->bDebugs; }, [this](bool bIt) { if (Show.IsValid()) Show->bDebugs = bIt; }},
-			{LOCTEXT("DevSpeed", "Speed"), [this] { return bSpeed; }, [this](bool bIt) { bSpeed = bIt; }},
-			{LOCTEXT("DevLog", "Log of slow frames"), [this] { return DropLog.IsOn(); }, [this](bool) { ToggleLog(); }},
-			{LOCTEXT("DevAgents", "Agents may control the app"), [this] { return HasAgents && HasAgents(); }, [this](bool) { if (OnControl) OnControl(); }},
-			{LOCTEXT("DevShader", "One shader for all LEDs"), [] { return FLedLight::IsOn(); }, [](bool bIt) { FLedLight::TurnOn(bIt); }}})
+		.Switches(MoveTemp(Switches))
+		.Says_Lambda([this] { return Lyrics.IsValid() && Lyrics->IsOn() ? FText::Format(LOCTEXT("LyricsNow", "Lyrics: {0}"), FText::FromString(Lyrics->State())) : FText(); })
 		.Acts({
 			{LOCTEXT("DevGuide", "Show the guide"), [this] { ShowGuide(); }},
 			{LOCTEXT("DevArrive", "Play the arrival"), [this] { PlayOpening(true); }},
@@ -952,17 +958,19 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2 or 3") : LOCTEXT("ModeKeys", "Control and 1, 2 or 3"), LOCTEXT("ModeWhat", "The three modes: Stage, Planning with the measured drawing, and DMX")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
-		{LOCTEXT("DevKeys", "Control and D"), LOCTEXT("DevWhat", "Developer mode, for the four keys below, X and more tools")},
+		{LOCTEXT("DevKeys", "Control and D"), LOCTEXT("DevWhat", "Developer mode, for the keys with Control below, X and more tools")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
 		{LOCTEXT("LogKeys", "Control and G"), LOCTEXT("LogWhat", "Start or end a log of slow frames")},
 		{LOCTEXT("ControlKeys", "Control and K"), LOCTEXT("ControlWhat", "Let agents on this computer control the app, or stop that")},
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
+		{LOCTEXT("LyricsKeys", "Control and comma or full stop"), AStageLyrics::IsHere() ? LOCTEXT("LyricsWhat", "The lyrics in the sky a quarter of a second earlier or later, for this song") : FText()},
 		{LOCTEXT("BareKey", "Z"), LOCTEXT("BareWhat", "Hide everything but the picture. Z or Escape brings it back")},
 		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
 	};
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel); // as wide as its longest words, whatever the size of the window makes of the letters
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Rows); I++)
 	{
+		if (Rows[I].Value.IsEmpty()) continue; // this version does not have it
 		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(Rows[I].Key)];
 		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(Rows[I].Value)];
 	}
@@ -1298,6 +1306,11 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::L)
 	{
 		if (!Event.IsRepeat() && DevHint.Allows()) FLedLight::TurnOn(!FLedLight::IsOn());
+		return FReply::Handled();
+	}
+	if ((Event.IsCommandDown() || Event.IsControlDown()) && (Key == EKeys::Comma || Key == EKeys::Period) && AStageLyrics::IsHere())
+	{
+		if (DevHint.Allows() && Lyrics.IsValid()) Lyrics->MakeLater(Lyrics->Later() + (Key == EKeys::Comma ? -.25 : .25));
 		return FReply::Handled();
 	}
 	if ((Event.IsCommandDown() || Event.IsControlDown()) && Key == EKeys::D)

@@ -1,8 +1,8 @@
-// Fire: the four symbols that burn in the sky, and the wooden heart that burns on the playa. fire.ts has their shapes and says where they are.
+// Fire: the four symbols that burn in the sky, words that burn there too, and the wooden heart that burns on the playa. fire.ts has their shapes and says where they are.
 // Light is in the page's units, as in Sky.ush. Places are as on the page: x to the audience's right, y up, z towards the audience, in metres.
 // Knows nothing about Unreal, so Tests/fire.cpp runs it on the processor. Whoever includes it brings two functions along:
 //   float FireNoise(float2 At)             the page's noise, 0 to 1, which repeats after 1
-//   float FireShape(float2 At, int Which)  how far a spot is from the next line of a symbol, in half heights. Less than 0 is inside
+//   float FireShape(float2 At, int Which)  how far a spot is from the next line of a symbol or of a letter, in half heights. Less than 0 is inside
 // Every speed is a multiple of .01, so that the flames go on without a jump when Time begins again after 600 seconds. Only the sparks in the sky are dealt anew then.
 #pragma once
 
@@ -26,11 +26,28 @@ float3 FireColour(float Heat)
 	return float3(2.6f * H * (.35f + .65f * H), 1.15f * H * H * (.2f + .8f * H), .24f * H * H * H * H);
 }
 
-// ---- The symbols in the sky ----
-/** At: from the middle of the symbol, in half heights, y up. Tall: how far its flames reach. The last number says how much of the sky behind it is hidden. */
-float4 FireSymbol(float2 At, int Which, float Tall, float Time)
+/** 0 to 1, so that the edge of what burns is never a straight line. */
+float FireRough(float2 At, int Which)
 {
-	const float Own = float(Which) * .37f, Near = FireShape(At, Which);
+	const float Own = float(Which) * .37f;
+	return FireNoise(At * .31f + float2(Own, .43f)) * .6f + FireNoise(At * .073f + float2(.71f, Own)) * .4f;
+}
+/** How much a spot burns. Since: seconds since it was lit, less than 0 is not yet. Soft: about how many seconds the edge of the fire is broad. Out: from 0 to 1 all of it goes out. */
+float FireBurns(float Since, float Soft, float Out, float Rough) { return FireStep(-.25f, .65f, Since / Soft + Rough - .5f) * (1 - FireStep(0, .4f, Out * 1.4f - Rough)); }
+
+/** How much the air glows so far from what burns. */
+float FireGlow(float Away)
+{
+	const float Off = max(Away, 0.f), Ends = saturate(1 - Off / .36f);
+	return exp(-Off * 14) * saturate(3 - Off * 7.5f) + .3f * Ends * Ends;
+}
+
+/** The light of a spot, and how much it hides. At: from the middle, 1 is half its height. Which: 0 to 3 a symbol, from 4 words. Tall: how far its flames reach. Wide: how many half heights it reaches to the side, 1 for a symbol. Burns: 0 to 1, how much this spot burns. Glows: the glow that reaches it from strokes further away, 0 for a symbol. Fresh: 1 where the pen writes just now, and less and less behind it. */
+float4 FireSymbol(float2 At, int Which, float Tall, float Wide, float Burns, float Glows, float Fresh, float Time)
+{
+	const float Own = float(Which) * .37f;
+	if (Burns + Glows <= 0) return float4(0, 0, 0, 0);
+	const float Near = FireShape(At, Which);
 	const float Tongue = FireStep(.3f, .72f, FireNoise(float2(At.x * .9f / (Tall + .2f) + Own, At.y * .5f - Time * .31f)));
 	const float Reach = .22f + .78f * Tongue;
 	float Heat = 0;
@@ -43,22 +60,23 @@ float4 FireSymbol(float2 At, int Which, float Tall, float Time)
 		const float Away = FireShape(Foot + float2(Sway * Up, 0), Which);
 		Heat = max(Heat, (1 - FireStep(-.012f, .022f, Away)) * saturate(1 - K / Reach));
 	}
-	const float Flicker = .86f + .28f * FireNoise(float2(Own, Time * .43f)), Line = 1 - FireStep(-.012f, .018f, Near);
+	Heat *= Burns;
+	const float Flicker = .86f + .28f * FireNoise(float2(Own, Time * .43f)), Line = (1 - FireStep(-.012f, .018f, Near)) * Burns;
 	float3 Light = FireColour(Heat * (.72f + .5f * FireNoise(float2(At.x * 1.7f + Own, At.y * 1.4f - Time * .53f)))) * 1.25f;
 	const float Coals = FireNoise(float2(At.x * 1.3f + Own, At.y * 1.3f - Time * .17f)) * .6f + FireNoise(float2(At.x * 3.7f, At.y * 3.7f + Own - Time * .43f)) * .4f;
-	Light = lerp(Light, FireColour(.5f + .75f * FireStep(.3f, .7f, Coals)) * 1.25f, Line * .8f); // the line itself stays, so that everybody can read it
-	const float Off = max(Near, 0.f), Ends = saturate(1 - Off / .36f);
-	Light += float3(.4f, .1f, .015f) * (exp(-Off * 14) + .3f * Ends * Ends); // the air around it glows
+	Light = lerp(Light, FireColour((.5f + .75f * FireStep(.3f, .7f, Coals)) * Burns) * 1.25f, Line * .8f); // the line itself stays, so that everybody can read it
+	Light += float3(2.6f, 1.7f, .8f) * (Fresh * Line);
+	Light += float3(.4f, .1f, .015f) * max(FireGlow(Near) * Burns, Glows);
 
 	for (int L = 0; L < 2; L++) // sparks, in squares that rise
 	{
 		const float Fine = 17 + 9 * float(L);
 		const float2 Grid = float2(At.x + .05f * sin(At.y * 5 + Time * .6283185f), At.y - Time * (.16f + .07f * float(L))) * Fine, Cell = float2(floor(Grid.x), floor(Grid.y));
 		const float2 Chance = FireChance(Cell.x * 37 + Cell.y * 113 + float(L) * 71 + float(Which) * 19 + 5000), Middle = Chance * .6f + .2f;
-		const float Lives = FireStep(.62f, .8f, FireNoise(Cell * .1713f + Own)), Below = 1 - FireStep(.02f, .3f, FireShape(At - float2(0, .22f), Which));
-		Light += float3(3, 1.25f, .3f) * (Lives * Below * (1 - FireStep(.03f, .13f, length(Grid - Cell - Middle))));
+		const float Lives = max(FireStep(.62f, .8f, FireNoise(Cell * .1713f + Own)), Fresh), Below = 1 - FireStep(.02f, .3f, FireShape(At - float2(0, .22f), Which));
+		Light += float3(3, 1.25f, .3f) * (Burns * Lives * Below * (1 - FireStep(.03f, .13f, length(Grid - Cell - Middle))));
 	}
-	const float Edge = 1 - FireStep(1.12f, 1.38f, max(abs(At.x), abs(At.y))); // the glow is gone before the square ends
+	const float Edge = 1 - FireStep(1.12f, 1.38f, max(abs(At.x) - Wide + 1, abs(At.y))); // the glow is gone before the square ends
 	return float4(Light * (Flicker * Edge), saturate(max(Heat * 1.3f, Line)) * .85f * Edge);
 }
 

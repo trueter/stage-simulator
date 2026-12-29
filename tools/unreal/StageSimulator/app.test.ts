@@ -21,7 +21,7 @@ const mingw = 'x86_64-w64-mingw32-g++-posix', has = (...names: string[]) => name
 /** Parts of the app have a Windows side of their own. Wine runs that on Linux, where the packages g++-mingw-w64-x86-64-posix, wine64 and xvfb bring all it needs but the JavaScript engine. */
 const SYSTEMS = [
   { on: 'this computer', skip: (process.platform === 'win32' || !anyClang) && 'needs clang++, not on Windows', compiler: 'clang++', more: [] as string[], wine: false },
-  { on: 'Windows', skip: !windows && 'needs mingw and Wine on Linux', compiler: mingw, more: ['-static', '-lws2_32', '-liphlpapi', '-ldwmapi', '-lgdi32'], wine: true },
+  { on: 'Windows', skip: !windows && 'needs mingw and Wine on Linux', compiler: mingw, more: ['-static', '-lws2_32', '-liphlpapi', '-ldwmapi', '-lgdi32', '-lusp10'], wine: true },
 ]
 /** Microsoft's ChakraCore.dll, which is nearly the chakra.dll of Windows: lib/native/v140/x64/release in the NuGet package microsoft.chakracore.vc140. */
 const chakra = process.env.CHAKRA
@@ -197,7 +197,30 @@ for (const system of LISTENERS) test(`the app listens, or says why it can't, and
   for (const from of ['computer', 'microphone']) { const { status, stdout, stderr } = spawnSync(file, [...first, from, '3'], { encoding: 'utf8', env, timeout: 40_000 }); assert.equal(status, 0, stdout + stderr); assert.match(stdout, /^\d+ samples/); t.diagnostic(`${from}: ${stdout.trim()}`) }
 })
 
+test('the app reads lyrics, and knows when each line burns', { skip: !anyClang && 'needs clang++' }, () => {
+  const { file } = compile(SYSTEMS[0], 'lyrics'), { stdout } = spawnSync(file, { encoding: 'utf8' }); assert.equal(stdout.trim(), 'fine')
+})
+
+const READERS = [
+  { ...SYSTEMS[0], skip: LISTENERS[0].skip, playing: 'Mac/NowPlaying.mm', words: 'Mac/WordPicture.mm', more: ['AppKit', 'ApplicationServices', 'CoreGraphics', 'CoreText', 'Foundation'].flatMap(name => ['-framework', name]) },
+  { ...SYSTEMS[1], playing: 'Windows/NowPlaying.cpp', words: 'Windows/WordPicture.cpp', more: SYSTEMS[1].more },
+]
+for (const system of READERS) {
+  test(`the app looks which song plays, and stops at once, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, t => {
+    const { file, first, env } = compile(system, 'playing', system.playing), { status, stdout, stderr } = spawnSync(file, [...first, '2'], { encoding: 'utf8', env, timeout: 40_000 })
+    assert.equal(status, 0, stdout + stderr); assert.match(stdout, /^(closed|empty|paused|playing) /); t.diagnostic(stdout.trim().split(/ /)[0]) // not the song, which is nobody's business
+  })
+  test(`the app draws words, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, t => {
+    const { file, first, env } = compile(system, 'words', system.words), draw = (text: string, font = 'Fonts/Sriracha-Regular.ttf') => { const { stdout } = spawnSync(file, [...first, path.join(import.meta.dirname, font), text], { encoding: 'utf8', env }), [half, bytes, inside, took, ordered] = stdout.trim().split(' ').map(Number); return { half, bytes, inside, took, ordered } }
+    const short = draw('Ho'), long = draw('Sand and stars'), two = draw('The fire writes these words into the sky over the desert tonight'), none = draw('')
+    assert.notEqual(draw('Sand and stars', 'Fonts/none.ttf').inside, long.inside, 'it does not write with the font of the hand')
+    assert.equal(none.bytes, 0); assert.equal(short.bytes, 3072 * 512 * 2); assert.ok(short.half > .5 && short.half < 2, `${short.half}`); assert.ok(long.half > short.half * 2 && two.inside > long.inside / 2, `${long.half}, ${two.inside}`)
+    assert.ok(two.half < 8.4, 'it reaches over the edge of its picture'); for (const its of [short, long, two]) assert.equal(its.ordered, 1, 'its letters are not where they are drawn'); t.diagnostic(`${two.took} ms for a line in two rows`)
+  })
+}
+
 test('the app may listen: its Info.plist and its rights say so', () => {
   const words = fs.readFileSync(plist, 'utf8'), code = fs.readFileSync(path.join(import.meta.dirname, 'Source/StageSimulator/Mac/SoundIn.mm'), 'utf8'), asked = [...new Set([...code.matchAll(/@"(NS\w+UsageDescription)"/g)].map(m => m[1]))]
   assert.equal(asked.length, 2); for (const name of asked) assert.match(words, new RegExp(`<key>${name}</key>\\s*<string>.{20,}</string>`)); assert.match(fs.readFileSync(path.join(path.dirname(plist), 'App.entitlements'), 'utf8'), /com\.apple\.security\.device\.audio-input<\/key>\s*<true\/>/)
+  assert.match(words, /<key>NSAppleEventsUsageDescription<\/key>\s*<string>.{20,}<\/string>/); assert.match(fs.readFileSync(path.join(path.dirname(plist), 'App.entitlements'), 'utf8'), /com\.apple\.security\.automation\.apple-events<\/key>\s*<true\/>/) // for Spotify, see Mac/NowPlaying.mm
 })

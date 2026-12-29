@@ -63,6 +63,7 @@ struct Picture
 	struct Copy { int Wide, High; std::vector<float> Value; };
 	int Channels;
 	std::vector<Copy> Copies;
+	Picture(int Wide, int High, int InChannels, const std::vector<float>& Values) : Channels(InChannels), Copies{{Wide, High, Values}} {}
 	Picture(const char* Name, int Wide, int High, int InChannels, bool bCopies) : Channels(InChannels)
 	{
 		const std::vector<unsigned char> Bytes = Read<unsigned char>(Name);

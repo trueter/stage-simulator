@@ -20,8 +20,9 @@ The browser or Unreal does not allow it.
 | Listening to this computer's sound | Chrome or Edge only. Asks in a sharing window every time | Listens directly. Needs Windows or macOS 14.2, and a Mac asks once | A page may not listen by itself |
 | Ableton Link | Only on a page that `pnpm dev` runs, which reads the network for it. Not on a published page | Reads it itself, always | A page may not listen to the network |
 | Keys of the three modes | Alt and 1, 2 or 3, on a Mac Option. Firefox on Linux may change its tab instead | Command and 1, 2 or 3, on Windows Control | Command or Control with a number changes the browser's tab |
-| Other keys with Control | None. The browser needs them | D developer mode, and in it R speed, G log of slow frames, K agents, L one shader for all LEDs | Control and R loads a page again, for example |
-| Tools in developer mode | Debug view, playing the opening, like the first time, this build | The same, and speed, log of slow frames, agents, one shader for all LEDs | A browser has its own tools for speed, and the page has no agents and only one shader |
+| Other keys with Control | None. The browser needs them | D developer mode, and in it R speed, G log of slow frames, K agents, L one shader for all LEDs, comma and full stop the lyrics | Control and R loads a page again, for example |
+| Tools in developer mode | Debug view, playing the opening, like the first time, this build | The same, and speed, log of slow frames, agents, one shader for all LEDs, lyrics | A browser has its own tools for speed, and the page has no agents and only one shader |
+| Lyrics from Spotify in the sky | No | Yes, for testing at home: a switch in developer mode, with the keys Control and comma or full stop. Not in a released version | A page cannot ask Spotify's app which song it plays |
 | Full screen | Some phones refuse it. The picture then fills the page | Always | The browser decides |
 | Escape in full screen, after Z has hidden everything | Leaves full screen too | Only brings it all back. The next Escape leaves full screen | The browser keeps Escape for itself |
 | Sky, light and shadow | Drawn with three.js. LEDs get dimmer by day | Drawn with Unreal, with light that bounces. LEDs stay the same, sun and sky are stronger instead | Two engines. Tests compare the parts that both draw from the same rules |
@@ -39,7 +40,7 @@ Each of the two has its own job.
 | Quality of the picture | Scene > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
 | Last card of the guide | Speaks of the help | Says also that the buttons fade while the mouse rests | On the page they do not fade |
 | Buttons | The panel is beside or below the picture | The panel lies on the picture and goes away while the mouse rests | A page has to fit on a phone |
-| Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs, and cannot tell which song that is |
+| Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs. In a build for testing it can ask Spotify which song that is, but it has no saved chapters for it |
 | Changing the sizes of the stage | Planning > Sizes | No | The app's stage is built beforehand |
 | Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |
 | Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
