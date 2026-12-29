@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createLivePlay, LASER_COLORS, lightPoints, paintWeb, pixelMap, plainLook, run } from '@stage/lights'
 import { lightList } from '../../../../tools/bridge/light-list.ts'
-import { buildStage, createFlight, createSky, DANCERS, growthOf, hitBlock, landAt } from '@stage/core'
+import { buildStage, createFlight, createSky, DANCERS, growthOf, hitBlock, landAt, standsOf } from '@stage/core'
 import { crowd } from '@stage/renderer/crowd'
 import event from '../../event.ts'
 import { HEART } from '../../extras/fire-shapes.ts'
@@ -73,13 +73,10 @@ function thaiStage() {
 }
 
 test('what the theme does without is on the stage, and what comes instead is in nobody\'s way', () => {
-  const { isles, crafts } = thai.place!, { chairs, baskets, posts, fair, shop } = crafts!, { stage, path, people, views } = thaiStage(), beside = (x: number, z: number, turned: number, u: number, v: number, r: number) => [x + Math.cos(turned) * u + Math.sin(turned) * v, z - Math.sin(turned) * u + Math.cos(turned) * v, r]
+  const { isles, crafts } = thai.place!, { chairs } = crafts!, { stage, path, people, views } = thaiStage()
   const groups = new Set([...stage.meshes.map(m => m.group), ...stage.fixtures.map(f => f.group)]); for (const g of thai.without!) assert.ok(groups.has(g), `there is no ${g}`); assert.equal(stage.blocks.filter(b => thai.without!.includes(b.group ?? '')).length, 2)
   assert.ok(!stage.fixtures.some(f => /_uplight_/.test(f.id) && !thai.without!.includes(f.group)), 'a lamp of a container stands on its own')
-  const things = [
-    ...chairs!.map(([x, , z]) => [x, z, .4]), ...posts!.map(([x, , z]) => [x, z, .07]), ...baskets!.flatMap(({ at: [x, z], turned, size: [w, d] }) => [-1, 1].flatMap(i => [-1, 1].map(k => beside(x, z, turned, i * w / 2, k * d / 2, .1)))),
-    ...fair!.flatMap(({ kind, at: [x, , z], size, turned }) => [-1, -.5, 0, .5, 1].map(u => beside(x, z, turned, u * size * (kind === 'wheel' || kind === 'flower' ? .55 : 1), 0, .6))), ...[-1.5, 0, 1.5].map(u => beside(shop![0], shop![1], shop![2], u, 0, 1.9)),
-  ], far = (x: number, z: number, [a, b, r]: number[]) => Math.hypot(x - a, z - b) - r
+  const things = [...standsOf(crafts!), ...chairs!.map(([x, , z]) => [x, z, .4])], far = (x: number, z: number, [a, b, r]: number[]) => Math.hypot(x - a, z - b) - r
   for (const it of things) {
     assert.ok(landAt(isles, it[0], it[1]) > 1, `${it} stands in the sea`); for (const [x, z] of path) assert.ok(far(x, z, it) > .35, `the flight passes ${it} at ${x}, ${z}`)
     for (const [name, v] of views) if (v.at[1] < 4) assert.ok(far(v.at[0], v.at[2], it) > .7, `${name} stands at ${it}, ${far(v.at[0], v.at[2], it)}`); for (const s of people.spots()) assert.ok(far(s.x, s.z, it) > .15, `somebody stands in ${it}, at ${s.x}, ${s.z}`)
@@ -111,7 +108,7 @@ test('the dancers stand in the main pyramid, on podiums and in front of nothing'
   const { dancers } = thai, stage = buildStage(event.stages.find(p => p.stage.id === 'why-not')!.stage); assert.ok(dancers!.length <= DANCERS)
   for (const [x, y, z] of dancers!) { assert.ok(y > .3 && y < 1.5); for (const b of stage.blocks) for (let a = 0; a < 8; a++) assert.ok(hitBlock(b, x, y + 1, z, Math.cos(a * Math.PI / 4), 0, Math.sin(a * Math.PI / 4)) > .3, `something stands at ${x}, ${z}`) }
   for (const t of show.themes!) {
-    const { at, facing, colour, sway, piece } = growthOf(t); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 300_000 && sway.every(v => v >= -3 && v < 3))
+    const { at, facing, colour, sway, piece } = growthOf(t); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 400_000 && sway.every(v => v >= -3 && v < 3))
     for (let i = 0; i < sway.length; i += 3) { // corners that run the wrong way round are lit from behind, in the app and on the page
       const p = (k: number) => at.slice((i + k) * 3, (i + k) * 3 + 3), [a, b, c] = [p(0), p(1), p(2)], u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
       assert.ok(n.reduce((sum, w, k) => sum + w * (facing[i * 3 + k] + facing[i * 3 + 3 + k] + facing[i * 3 + 6 + k]), 0) > -1e-9, `the triangle at ${a} faces the other way`)

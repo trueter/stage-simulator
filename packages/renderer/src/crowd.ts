@@ -153,7 +153,7 @@ const CELL = .3, G = 420, HALF = CELL * G / 2, MIDZ = 6 // the walking map: 126 
 export function crowd(route: Point2[]) {
   let s = 20270427; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = <A,>(a: readonly A[]): A => a[Math.floor(r() * a.length)], chance = (p: any) => r() < p
   const data = new Float32Array(ROWS * ROW * 4), tex = new T.DataTexture(data, ROW, ROWS, T.RGBAFormat, T.FloatType); tex.magFilter = tex.minFilter = T.NearestFilter
-  const names = Object.keys(MOVES).filter(k => k !== 'chat'), folk: Person[] = [], solid = new Uint8Array(G * G), wide = new Uint8Array(G * G)
+  const names = Object.keys(MOVES).filter(k => k !== 'chat'), folk: Person[] = [], solid = new Uint8Array(G * G), bare = new Uint8Array(G * G) /* without what a theme puts there */, wide = new Uint8Array(G * G)
   const at = (x: number, z: number) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z - MIDZ + HALF) / CELL); return i < 0 || j < 0 || i >= G || j >= G ? -1 : j * G + i }, X = (c: number) => (c % G + .5) * CELL - HALF, Z = (c: number) => (Math.floor(c / G) + .5) * CELL - HALF + MIDZ
   let beach: Island['isles'][number] | null = null, stars: Point3[] = [], most = PEOPLE, spots: any[] = [], light: any = null, changed = true, focus: Point2 = [0, 0]
 
@@ -169,13 +169,20 @@ export function crowd(route: Point2[]) {
     return { wears: mask.map(k => (WEAR as Record<string, number>)[k]), size: .89 + .2 * r(), glow, k: r(), q: r(), lag: (r() - .5) * .22, half: chance(.38) ? .5 : 1, energy: .55 + .6 * r(), pace: 1.05 + .55 * r(), staff: mask.includes('staff'), moves: [pick(names), pick(names), pick(names)] }
   }
 
+  /** Marks where nobody can walk: the stage, and what a theme has put there. */
+  function lay(stands: Point3[]) {
+    solid.set(bare); for (const [x, z, far] of stands) for (let j = Math.floor((z - far - MIDZ + HALF) / CELL); j <= Math.floor((z + far - MIDZ + HALF) / CELL); j++) for (let i = Math.floor((x - far + HALF) / CELL); i <= Math.floor((x + far + HALF) / CELL); i++) if (i >= 0 && j >= 0 && i < G && j < G && Math.hypot(X(j * G + i) - x, Z(j * G + i) - z) <= far) solid[j * G + i] = 1
+    wide.fill(0); for (let k = 0; k < G * G; k++) if (solid[k]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = k + i + j * G; if (c >= 0 && c < G * G) wide[c] = 1 }
+  }
+  let standing: Point3[] = []
+
   function stage(st: Stage, plan: CrowdPlan, bake: Bake) { // where nobody can walk, where people like to stand, and how the lights reach each spot
     solid.fill(0); const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3()
     for (const m of st.meshes) { if (m.walkable) continue; m.geo.computeBoundingBox(); if (m.geo.boundingBox!.min.y > 1.95) continue; const p = m.geo.attributes.position, ix = m.geo.index, n = ix ? ix.count : p.count
       for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(p, ix ? ix.getX(i) : i); b.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1); c.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2); if (min(a.y, b.y, c.y) > 1.95) continue; const q = min(60, Math.ceil(max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / .14))
         for (let u = 0; u <= q; u++) for (let v = 0; v <= q - u; v++) { const f = u / q || 0, g = v / q || 0, y = a.y + (b.y - a.y) * f + (c.y - a.y) * g; if (y < .1 || y > 1.95) continue; const k = at(a.x + (b.x - a.x) * f + (c.x - a.x) * g, a.z + (b.z - a.z) * f + (c.z - a.z) * g); if (k >= 0) solid[k] = 1 } } }
     if (plan.staffOnly) { const { x: [x0, x1], z: [z0, z1] } = plan.staffOnly; for (let x = x0; x < x1; x += .2) for (let z = z0; z < z1; z += .2) { const c = at(x, z); if (c >= 0) solid[c] = 1 } }
-    wide.fill(0); for (let k = 0; k < G * G; k++) if (solid[k]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = k + i + j * G; if (c >= 0 && c < G * G) wide[c] = 1 }
+    bare.set(solid); lay([])
     spots = []; focus = plan.focus; most = Math.min(PEOPLE, plan.max ?? PEOPLE); const free = (x: number, z: number) => { const c = at(x, z); return c >= 0 && !wide[c] }, clear = (x: number, z: number, d: number) => route.every(p => Math.hypot(p[0] - x, p[1] - z) > d) && (plan.keepClear ?? []).every(p => Math.hypot(p[0] - x, p[1] - z) > 1.5)
     const zone = ({ count: n, gap, kind, x: [x0, x1], z: [z0, z1], ok = () => true, onRoute }: CrowdPlan['areas'][number]) => { for (let t = 0, k = 0; k < n && t < 9000; t++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (!free(x, z) || !ok(x, z) || !clear(x, z, onRoute ? -1 : kind === 'far' ? .9 : .35) || spots.some(p => Math.hypot(p.x - x, p.z - z) < gap)) continue; spots.push({ x, z, kind, who: null }); k++ } }
     plan.areas.forEach(zone)
@@ -183,7 +190,7 @@ export function crowd(route: Point2[]) {
     // light on a one-metre raster, blended in between, so walking people pass through the colours
     const W = 40, o = new Float32Array(10); light = { W, x0: -20, z0: -10, v: new Float32Array(W * W * 10) }; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { const x = light.x0 + i, z = light.z0 + j; bake(x, 1.35, z, 0, .3, -.95, o); if (solid[at(x, z)]) o[8] = -1; light.v.set(o, (j * W + i) * 10) }
     for (let k = 0; k < W * W; k++) if (light.v[k * 10 + 8] < 0) { o.fill(0); let n = 0; for (const d of [-W - 1, -W, 1 - W, -1, 1, W - 1, W, W + 1]) { const c = k + d; if (c < 0 || c >= W * W || light.v[c * 10 + 8] < 0) continue; for (let q = 0; q < 10; q++) o[q] += light.v[c * 10 + q]; n++ } for (let q = 0; q < 10; q++) o[q] = n ? o[q] / n : q === 8 ? .3 : 0; light.v.set(o.map(v => max(0, v)), k * 10) } // spots inside a speaker or a table take the light from around them
-    for (const p of folk) { p.spot = null; p.path = null }
+    lay(standing); for (const p of folk) { p.spot = null; p.path = null }
   }
   /** How the lights reach a place: ten numbers, those of the eight zones, then sky and candles. */
   const lit = (x: number, z: number, out: any) => { const L = light, u = max(0, min(L.W - 1.001, x - L.x0)), v = max(0, min(L.W - 1.001, z - L.z0)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, p = (j * L.W + i) * 10, w = L.W * 10; for (let k = 0; k < 10; k++) out[k] = (L.v[p + k] * (1 - a) + L.v[p + 10 + k] * a) * (1 - b) + (L.v[p + w + k] * (1 - a) + L.v[p + w + 10 + k] * a) * b }
@@ -199,7 +206,7 @@ export function crowd(route: Point2[]) {
     if (!ok) return [[bx, bz]]; const pts: Spot[] = [[bx, bz]]; for (let c = came[to]; c >= 0; c = came[c]) pts.push([X(c), Z(c)]); pts.reverse(); const out: Spot[] = []; let x = ax, z = az, i = 0; while (i < pts.length - 1) { let j = min(pts.length - 1, i + 60); while (j > i + 1 && !sees(x, z, ...pts[j])) j--; out.push(pts[j]); [x, z] = pts[j]; i = j } if (!out.length) out.push([bx, bz]); return out
   }
   const gate = (): Spot => { const a = pick([.15, .5, .9, 1.35, 1.8, 2.25, 2.65, 3.0, -2.2, -.9]) + (r() - .5) * .25, d = 48 + 8 * r(); return ashore(cos(a) * d, MIDZ + sin(a) * d) } // the edges of the plain they come from, or the beach
-  const ashore = (x: number, z: number): Spot => { if (!beach) return [x, z]; const dx = x - beach[0], dz = z - beach[1], far = Math.hypot(dx, dz), k = min(1, (beach[2] * .9 - 1) / max(far, 1e-6)); return [beach[0] + dx * k, beach[1] + dz * k] }
+  const ashore = (x: number, z: number): Spot => { if (!beach) return [x, z]; const dx = x - beach[0], dz = z - beach[1], far = Math.hypot(dx, dz), edge = min(1, (beach[2] * .9 - 1) / max(far, 1e-6)); let k = edge; while (k > .1 && standing.some(([sx, sz, reach]) => Math.hypot(beach![0] + dx * k - sx, beach![1] + dz * k - sz) < reach + .3)) k -= edge * .01; return [beach[0] + dx * k, beach[1] + dz * k] } // whoever would stand in a hut stands in front of it
   const choose = (kinds: string[], near?: any) => { const f = spots.filter(p => !p.who && kinds.includes(p.kind)); if (!f.length) return null; if (near) return f.reduce((a, b) => Math.hypot(a.x - near.x, a.z - near.z) < Math.hypot(b.x - near.x, b.z - near.z) ? a : b); return pick(f) }
   const v0 = (p: any) => Math.hypot(p.vx, p.vz), settle = (p: any) => { p.stay = 70 + 190 * r(); p.next = 5 + 9 * r() }
   function join(i: number, near?: any): Person | null { // someone new arrives, or on opening the page is simply there
@@ -258,9 +265,9 @@ export function crowd(route: Point2[]) {
     const leg = (h: number, k: number) => .42 * cos(h) + .48 * cos(h - k); A[2] += max(leg(A[12], A[13]), leg(A[14], A[15])) - .9 + y - .015; data.set(A, o)
     data.set([x, z, (i % 2 ? -1 : 1) * .3 * sin(beat * PI / 16) + PI, 1], o + 52); lit(x, z, L); for (let k = 0; k < 4; k++) data[o + 56 + k] = L[k]; [27, 31, 43, 44, 35, 39].forEach((to, k) => { data[o + to] = L[4 + k] })
   }
-  /** Where the people come from and go to, and who dances on a podium. Nobody is left standing in the sea. */
-  function settleOn(isle: Island['isles'][number] | null, dancers: Point3[]) {
-    beach = isle; stars = dancers.slice(0, DANCERS); changed = true; data.fill(0, PEOPLE * ROW * 4)
+  /** Where the people come from and go to, who dances on a podium, and what else they have to walk round: x, z and how far it reaches. Nobody is left standing in the sea. */
+  function settleOn(isle: Island['isles'][number] | null, dancers: Point3[], stands: Point3[] = []) {
+    beach = isle; standing = stands; lay(stands); stars = dancers.slice(0, DANCERS); changed = true; data.fill(0, PEOPLE * ROW * 4)
     stars.forEach((_, i) => { const { skin, hair, cloth, glow } = STARS[i], o = (PEOPLE + i) * ROW * 4; [[4, [...hex(glow), 0]], [5, [...hex(glow), 1]], [6, hex(skin)], [7, hex(skin)], [8, hex(skin)], [9, hex(hair)], [10, hex(cloth)], [11, [0, STAR_WEARS.reduce((bits, k) => bits + 2 ** k, 0), 1, 1]], [12, [.88, 1.02, .84, .92]]].forEach(([k, v]) => { data.set(v as number[], o + (k as number) * 4) }) })
     for (const p of folk) if (p?.on) { [p.x, p.z] = ashore(p.x, p.z); if (p.leave) [p.gx, p.gz] = ashore(p.gx, p.gz); p.path = null }
   }

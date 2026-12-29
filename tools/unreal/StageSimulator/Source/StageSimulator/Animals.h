@@ -220,6 +220,8 @@ public:
 		}
 		bChanged = true;
 	}
+	/** What a theme has put in their way, as for the people. */
+	void Lay(const std::vector<std::array<double, 3>>& Stands) { Map.Lay(Stands); }
 	/** An island, or nothing for the plain. Nobody is left in the sea, or flies above it. */
 	void Settle(const CrowdBeach* InBeach)
 	{

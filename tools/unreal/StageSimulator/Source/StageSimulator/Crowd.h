@@ -190,9 +190,21 @@ public:
 	static constexpr int Side = 420;        // cells from edge to edge
 	static constexpr double Cell = .3, Half = Cell * Side / 2, MiddleZ = 6; // metres
 
-	explicit CrowdMap(const std::vector<uint8_t>& InSolid) : Solid(InSolid), Wide(size_t(Side * Side)), Cost(size_t(Side * Side)), Came(size_t(Side * Side))
+	explicit CrowdMap(const std::vector<uint8_t>& InSolid) : Bare(InSolid), Wide(size_t(Side * Side)), Cost(size_t(Side * Side)), Came(size_t(Side * Side))
 	{
-		Solid.resize(size_t(Side * Side));
+		Bare.resize(size_t(Side * Side));
+		Lay({});
+	}
+
+	/** Marks where nobody can walk: the stage, and what a theme has put there, each with x, z and how far it reaches. */
+	void Lay(const std::vector<std::array<double, 3>>& Stands)
+	{
+		Solid = Bare;
+		for (const auto& [X, Z, Far] : Stands)
+			for (int J = int(std::floor((Z - Far - MiddleZ + Half) / Cell)); J <= int(std::floor((Z + Far - MiddleZ + Half) / Cell)); J++)
+				for (int I = int(std::floor((X - Far + Half) / Cell)); I <= int(std::floor((X + Far + Half) / Cell)); I++)
+					if (I >= 0 && J >= 0 && I < Side && J < Side && std::hypot((I + .5) * Cell - Half - X, (J + .5) * Cell - Half + MiddleZ - Z) <= Far) Solid[size_t(J * Side + I)] = 1;
+		std::fill(Wide.begin(), Wide.end(), uint8_t(0));
 		for (int K = 0; K < Side * Side; K++) // nobody plans a way that touches something
 			for (int I = -1; I <= 1 && Solid[size_t(K)]; I++)
 				for (int J = -1; J <= 1; J++)
@@ -298,7 +310,7 @@ private:
 		return Top;
 	}
 
-	std::vector<uint8_t> Solid, Wide;
+	std::vector<uint8_t> Bare, Solid, Wide; // Bare: without what a theme puts there
 	std::vector<float> Cost;
 	std::vector<int> Came;
 	std::vector<Entry> Heap;
@@ -336,8 +348,10 @@ public:
 	}
 
 	/** Where the people come from and go to: the beach of an island, or nothing for the edge of the plain. Dancers: x, the height and z of their podiums. Nobody is left standing in the sea. */
-	void SettleOn(const CrowdBeach* InBeach, const std::vector<std::array<double, 3>>& InPodiums)
+	void SettleOn(const CrowdBeach* InBeach, const std::vector<std::array<double, 3>>& InPodiums, const std::vector<std::array<double, 3>>& Stands)
 	{
+		Map.Lay(Stands);
+		Standing = Stands;
 		bBeach = InBeach != nullptr;
 		if (InBeach) Beach = *InBeach;
 		Podiums = InPodiums;
@@ -496,7 +510,10 @@ private:
 	CrowdPoint Ashore(CrowdPoint P) const
 	{
 		if (!bBeach) return P;
-		const double DX = P.X - Beach.X, DZ = P.Z - Beach.Z, K = std::min(1., (Beach.Radius * .9 - 1) / std::max(std::hypot(DX, DZ), 1e-6));
+		const double DX = P.X - Beach.X, DZ = P.Z - Beach.Z, Edge = std::min(1., (Beach.Radius * .9 - 1) / std::max(std::hypot(DX, DZ), 1e-6));
+		double K = Edge;
+		const auto InTheWay = [&](const std::array<double, 3>& It) { return std::hypot(Beach.X + DX * K - It[0], Beach.Z + DZ * K - It[1]) < It[2] + .3; };
+		while (K > .1 && std::any_of(Standing.begin(), Standing.end(), InTheWay)) K -= Edge * .01; // whoever would stand in a hut stands in front of it
 		return {Beach.X + DX * K, Beach.Z + DZ * K};
 	}
 
@@ -872,6 +889,7 @@ private:
 	std::vector<float> Table;
 	CrowdBeach Beach;
 	bool bBeach = false;
+	std::vector<std::array<double, 3>> Standing; // what a theme puts down: x, z and how far it reaches
 	std::vector<std::array<double, 3>> Podiums;
 	double Wait = 0;
 	int Plans = 0, Out = 0; // Plans: ways looked for in this frame

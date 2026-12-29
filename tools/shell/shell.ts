@@ -8,7 +8,10 @@ import { EVENTS, loadEvent } from '../events/src/index.ts'
 /** The poster lies in the event's folder, once for wide and once for upright pictures. `pnpm poster <event>` makes both. */
 export const POSTERS = { wide: { file: 'poster-wide.webp', width: 1440, height: 720 }, tall: { file: 'poster-tall.webp', width: 800, height: 1280 } }
 
-const HEAD = `<script>
+/** With ?place= the page goes to another event at once, so the picture and the title of this one stay hidden. */
+const HEAD = `<style>.away :is(#view picture,h1){visibility:hidden}</style>
+<script>
+if(new URLSearchParams(location.search).has('place'))document.documentElement.classList.add('away');
 if(/^#plan(-|$)/.test(location.hash))document.documentElement.classList.add('planning');
 addEventListener('error',e=>{if(e.target.tagName==='SCRIPT'){document.getElementById('wait').className='failed';document.getElementById('doing').textContent='The stage could not be loaded. Check the connection and reload the page.'}},true);
 </script>`

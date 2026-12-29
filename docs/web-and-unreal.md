@@ -8,7 +8,7 @@ The Why Not stage exists twice: as the [web page](../README.md#the-page), which 
 - When a difference is gone, its line goes too.
 - Code that both can use belongs into `packages/`, so that it exists once. Where the app needs its own copy in C++, a test compares the two.
 
-This is about Why Not. The prayer grove is only on the page.
+This is about Why Not. The prayer grove and the Playground are only on the page.
 
 ## It cannot be the same
 
@@ -44,6 +44,7 @@ Each of the two has its own job.
 | Stars for favourites | Under the mouse, on a touch screen always | Under the mouse | The app has no touch |
 | Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs. In a build for testing, on a Mac, it can ask Spotify which song that is, and [rekordbox's saved beat and chapters](../tools/unreal/StageSimulator/README.md#chapters-from-rekordbox) lead the lights there too. A page cannot ask Spotify's app |
 | Changing the sizes of the stage | Planning > Sizes | No | The app's stage is built beforehand |
+| Play and Grove under Fun | Open the Playground and the prayer grove | No | The app is built around one stage, Why Not. The two would need their own level, lights and light programs there |
 | Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |
 | Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |

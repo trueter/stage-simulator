@@ -63,5 +63,7 @@ export function hitBlock(b: { m: T.Matrix4; inv?: number[]; x0: number; x1: numb
   return n > .02 && n <= f ? n : Infinity
 }
 
-/** LED spirals are eight-sided and begin at this share of the radius, as in the old MadMapper project. The page draws them the same way. */
-export const SPIRAL_START = .21
+/** LED spirals are eight-sided and begin at this share of the radius, where the first ring of the LED sketches for the umbrellas is. The page draws them the same way. */
+export const SPIRAL_START = .1
+/** How far the edge of an eight-sided umbrella is from its middle in this direction, as a share of the way to a corner. Angle 0 is a corner. */
+export const octagon = (angle: number) => { const eighth = Math.PI / 4, a = (angle % eighth + eighth) % eighth; return Math.cos(eighth / 2) / Math.cos(a - eighth / 2) }
