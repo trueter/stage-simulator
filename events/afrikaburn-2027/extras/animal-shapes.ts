@@ -144,9 +144,9 @@ function youngCoconut(): AnimalKind {
   add(post([[.197, y + .06], [.186, y + .115], [.066, y + .235]], 0, 0), 'body', 'fur'); add(post([[.072, y + .232], [.062, y + .244], [.05, y + .232], [.03, y + .222]], 0, 0), 'body', 'bottom') // the cut, and the green of the shell round the hole
   add(post([[.128, y - .172], [.156, y - .15], [.172, y - .118]], 0, 0), 'body', 'bottom') // a bit of the green is left below
   add(tube(Array.from({ length: 18 }, (_, i): Rgb => { const a = i / 18 * Math.PI * 2; return [Math.sin(a) * .192, y + .112, Math.cos(a) * .192] }), .0085, 40, true), 'body', 'led')
-  add(tube([[.02, y + .2, -.02], [.05, y + .32, -.05], [.06, y + .4, -.06], [.12, y + .45, -.08]], .013, 14), 'ear', 'top', { side: 1 }) // the straw
-  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new T.SphereGeometry(1, 10, 7).scale(.03, .012, .046).translate(0, 0, .042).rotateY(a).rotateX(-.5).rotateZ(.35).translate(-.085, y + .215, -.075), 'ear', 'detail', { side: -1 }) } // the orchid
-  add(ball(-.088, y + .225, -.082, .017, .017, .017, 8), 'ear', 'extra', { side: -1 })
+  add(tube([[.02, y + .2, -.02], [.05, y + .32, -.05], [.06, y + .4, -.06], [.12, y + .45, -.08]], .013, 14), 'body', 'top') // the straw
+  for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(new T.SphereGeometry(1, 10, 7).scale(.03, .012, .046).translate(0, 0, .042).rotateY(a).rotateX(-.5).rotateZ(.35).translate(-.085, y + .215, -.075), 'body', 'detail') } // the orchid
+  add(ball(-.088, y + .225, -.082, .017, .017, .017, 8), 'body', 'extra')
   // The flag: red, white, twice blue, white, red
   const FLAG = [6, 7, 8, 8, 7, 6]
   for (let block = 0; block < 12; block++) for (let stripe = 0; stripe < 6; stripe++) add(new T.BoxGeometry(.06, .042, 1 / 12, 1, 1, 2).translate(0, .475 - stripe * .042, (block + .5) / 12), 'trail', 'rainbow', { along: FLAG[stripe], block })
@@ -162,10 +162,10 @@ function coconut(): AnimalKind {
     const a = i * 2.39996, up = y - .1 + .24 * ((i * .618034) % 1), r = wide * Math.sqrt(Math.max(0, 1 - ((up - y) / high) ** 2)); if (Math.cos(a) < -.45) continue
     add(ball(0, 0, 0, .006, .034, .005, 5).rotateX(.5).translate(0, up, r).rotateY(a), 'body', 'dark')
   }
-  /** A leaf that rises, bends over and hangs down, folded along its middle. way: where it points, round the upright. */
+  /** Part of the body, because the ears of an animal that hops lay back, and the leaves would sink into the shell. A leaf that rises, bends over and hangs down, folded along its middle. way: where it points, round the upright. */
   const leaf = (way: number, long: number, side: number) => {
     const at: number[] = [], order: number[] = [], N = 9; for (let i = 0; i <= N; i++) { const k = i / N, out = long * k, rises = .5 * long * Math.sin(k * 2.5) - .1 * k * k, half = .038 * Math.sin(Math.PI * (.12 + .88 * k)) * (i % 2 ? 1 : .74); at.push(-half, rises - half * .5, out, 0, rises, out, half, rises - half * .5, out); if (i < N) for (const s of [0, 1]) { const a = i * 3 + s, b = a + 3; order.push(a, b, a + 1, a + 1, b, b + 1) } }
-    const shape = new T.BufferGeometry(); shape.setAttribute('position', new T.Float32BufferAttribute(at, 3)); shape.setIndex(order); shape.computeVertexNormals(); add(shape.rotateY(way).translate(side * .02, y + high * .95, 0), 'ear', 'bottom', { side })
+    const shape = new T.BufferGeometry(); shape.setAttribute('position', new T.Float32BufferAttribute(at, 3)); shape.setIndex(order); shape.computeVertexNormals(); add(shape.rotateY(way).translate(side * .02, y + high * .95, 0), 'body', 'bottom')
   }
   for (const [way, long] of [[.35, .2], [1.15, .24], [1.95, .22], [2.75, .17]]) for (const side of SIDES) leaf(side * way, long, side)
   for (let i = 0; i < 3; i++) add(ball(Math.sin(i * 2.1) * .034, y + high + .012, Math.cos(i * 2.1) * .034, .024, .024, .024, 10), 'body', 'detail') // little flowers between them
