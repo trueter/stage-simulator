@@ -172,7 +172,8 @@ p{margin-block:10px 0;color:var(--soft);max-width:60ch}#to-drawing{color:var(--o
 #pfoot{position:relative;padding-right:310px}#pm-own[hidden]{display:inline!important;visibility:hidden}#pcopy{position:absolute;right:0;bottom:0;min-height:0;height:100%;max-height:44px}}
 [hidden]{display:none!important}
 #stages{pointer-events:auto;display:flex;gap:14px;margin-top:6px}#stages a{color:var(--ink);padding:6px 0}#stages a[aria-current=page]{color:var(--on);text-decoration:none}#stages:empty{display:none}
-.full body{display:block}.full :is(#tabs,.modes,section,h1,#stages,#corner,#tag,#pills,#fold,#grab){display:none!important}/* Only the picture, with Z */
+.full body{display:block}.full :is(#tabs,.modes,section,h1,#stages,#corner,#tag,#pills,#fold,#grab){display:none!important}/* Only the picture, with Z, and in Planning only the drawing */
+#plan.alone{grid-template:minmax(0,1fr)/minmax(0,1fr)!important;padding:0!important}#plan.alone #pdraw{grid-area:1/1/-1/-1}#plan.alone>:not(#pdraw),#plan.alone #pdraw>:not(#pc,#ps,#pml,#ptip){display:none!important}
 .bare{display:block}.bare>:not(#view,#plan),.bare #view>:not(#c,#poster,#wait){display:none!important}.bare #view{position:fixed;inset:0}
 .full #view{position:fixed;inset:0}
 .turned #view{inset:0 auto auto 100%;width:100vh;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:0 0}.turned #seek{touch-action:none}

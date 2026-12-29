@@ -28,7 +28,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 - A debug view for the autopilot (X, in developer mode): what sound arrives, what the app makes of it, the chapters of the song so far with their colours, and what the lights do and why. Marks over the bass show each hard low note, bright on the beat and dim between two beats.
 - While playing live, Shift and 1 to 4 pick the level, Shift and 0 is the safe light, and Shift and Q W E R are the accents.
 - The web page has the same keys and mouse as the app, and the same help (H).
-- Z hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back. On the web page too.
+- Z hides everything but the picture: buttons, panels, compass and messages. In Planning it leaves only the drawing with its numbers. Z or Escape brings it all back. On the web page too.
 - The app opens at dusk, 18:33, as the web page does, instead of at 23:00.
 - It begins with one light program instead of all in turn, and remembers the last view, the last light demo and the flash limit until the next time. All in turn is still the first choice under Lights > Demo, and now on the web page too.
 - A meter under Autopilot shows how loud the sound is that arrives.

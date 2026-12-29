@@ -366,7 +366,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			if (!Plan || !Plan->Drawing()) return FString(TEXT("The app has no measured drawing. Its window says why"));
 			Plan->SetOpen(true);
 		}
-		else
+		else if (Mode != INDEX_NONE || Tab != INDEX_NONE || Ask.HasField(TEXT("panel"))) // the rest leaves the window in its mode
 		{
 			ToStage();
 			if (Mode != INDEX_NONE) Overlay->SetMode(Stage::Mode(Mode));
@@ -377,7 +377,11 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 				else if (Tab == INDEX_NONE && Overlay->ModeNow() == Stage::Mode::Stage) Overlay->ShowTab(Overlay->TabNow());
 			}
 		}
-		if (Ask.TryGetBoolField(TEXT("interface"), bAll)) Overlay->SetBare(!bAll); // last, because a tab brings it back
+		if (Ask.TryGetBoolField(TEXT("interface"), bAll)) // last, because a tab brings it back
+		{
+			if (Plan && Plan->IsWanted()) Plan->SetBare(!bAll);
+			else Overlay->SetBare(!bAll);
+		}
 		ModeStatus(Out);
 		return FString();
 	});
@@ -736,7 +740,7 @@ void FStageControl::Tick()
 {
 	TickRestart();
 	Recall();
-	Box->SetQuiet(Overlay->IsBare() && !Turn.IsTaken(FPlatformTime::Seconds())); // while an agent is at work, a person must see that and be able to stop it
+	Box->SetQuiet((IsPlanOpen() ? Plan->IsBare() : Overlay->IsBare()) && !Turn.IsTaken(FPlatformTime::Seconds())); // while an agent is at work, a person must see that and be able to stop it
 	Box->SetInPlan(IsPlanOpen()); // also when it says why agents cannot get in
 	if (!Door) return;
 	Stage::ControlDoor::Question Q;
@@ -1039,7 +1043,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 void FStageControl::ModeStatus(FJsonObject& Out) const
 {
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
-	const Stage::Mode Mode = IsPlanOpen() ? Stage::Mode::Planning : Overlay->ModeNow();
+	const Stage::Mode Mode = Plan && Plan->IsWanted() ? Stage::Mode::Planning : Overlay->ModeNow(); // it opens and closes with the next frame
 	Its->SetStringField(TEXT("mode"), Stage::ModeNames[int32(Mode)]);
 	if (Mode == Stage::Mode::Stage)
 	{
@@ -1047,7 +1051,7 @@ void FStageControl::ModeStatus(FJsonObject& Out) const
 		Its->SetBoolField(TEXT("panel"), Overlay->HasPanel());
 	}
 	else if (Mode == Stage::Mode::Dmx) Its->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
-	Its->SetBoolField(TEXT("interface"), !Overlay->IsBare());
+	Its->SetBoolField(TEXT("interface"), !(Mode == Stage::Mode::Planning ? Plan->IsBare() : Overlay->IsBare()));
 	Out.SetObjectField(TEXT("windowMode"), Its);
 }
 
@@ -1535,6 +1539,7 @@ void FStageControl::AddPlan()
 		bool bWhole = false;
 		Ask.TryGetBoolField(TEXT("whole"), bWhole);
 		Plan->SetOpen(bOpen); // first, because it opens in 3D
+		if (bool bAll = true; bOpen && Ask.TryGetBoolField(TEXT("interface"), bAll)) Plan->SetBare(!bAll); // after a restart. Agents have set_mode for it
 		if (bSheet) Board->Go(To);
 		if (bCode) Board->Pick(TCHAR_TO_UTF8(*Code));
 		if (bWhole) Board->Fit();
@@ -1815,6 +1820,7 @@ bool FStageControl::Remember() const
 	{
 		const auto One = Again(TEXT("plan"));
 		One->SetBoolField(TEXT("open"), true);
+		One->SetBoolField(TEXT("interface"), !Plan->IsBare());
 		if (const Stage::Plan::Board* Board = Plan->Drawing())
 		{
 			One->SetStringField(TEXT("sheet"), UTF8_TO_TCHAR(Stage::Plan::NameOf(Board->On())));
