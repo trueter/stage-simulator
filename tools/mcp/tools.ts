@@ -218,7 +218,7 @@ export function addTools(server: McpServer) {
     inputSchema: z.object({ name: z.string().describe('"Why Not" or one of the others that get_status lists') }), annotations: CHANGES,
   }, ({ name }) => answer(async () => { const { stage } = await ask('place', { name }); return say({ stage: stage.goingTo ? await arrival(stage.goingTo) : stage }) }))
   server.registerTool('play_drum', {
-    description: 'Hits one of the drums of the prayer grove in the app, as its keys 1 to 6 do. It sounds on this computer, and sends a ring of light in its colour out through the trees, in every light demo but "Lights off". Without a light demo, as with light data or the planned colours, it only sounds. Go there first with go_to_stage. Ends a pause. get_status counts the beats under stage. This only changes the picture: nothing is sent to real lights.',
+    description: 'Hits one of the drums of the prayer grove in the app, as its keys 1 to 6 do. It sounds on this computer while the window of the app is in front, and sends a ring of light in its colour out through the trees, in every light demo but "Lights off". Without a light demo, as with light data or the planned colours, it only sounds. Go there first with go_to_stage. Ends a pause. get_status counts the beats under stage. This only changes the picture: nothing is sent to real lights.',
     inputSchema: z.object({ number: z.number().int().min(1).max(NOTES.length).describe('1 and 3 are the big ones in front') }), annotations: CHANGES,
   }, ({ number }) => answer(async () => say(await ask('drum', { number }))))
   server.registerTool('play_dune', {

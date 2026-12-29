@@ -478,7 +478,7 @@ The grove has six drums. The keys 1 to 6, the buttons in the tab Lights or a cli
 - `StageBuilder/Scripts/build.py` makes a level of each model, and `Scripts/level.py` one for the app, such as `/Game/Show_playground`.
 - `app.ts` writes the data of each into a folder of its own in `Content/Data`, with the same names as for Why Not. `StagePlace` knows which stage shows, finds its files and changes the level. `StageGame` begins only what the stage has.
 - A shape that stands many times, such as a tree, is in the model once. `trees.json` says where they all are, and `StageTrees` puts them there.
-- `StageDrums` makes the sound from the numbers in `events/prayer-grove/stages/prayer-tree/drum-sound.ts`, as the page does.
+- `StageDrums` makes the sound from the numbers in `events/prayer-grove/stages/prayer-tree/drum-sound.ts`, as the page does. Unreal keeps an app quiet while another window is in front, so a drum that an agent plays then only makes light.
 - `StageControl` hands over to the next one who has the turn and whether agents may get in. Agents have `go_to_stage` and `play_drum`.
 - `places.test.ts` compares the light programs with those of the page, also in the JavaScript of old Windows.
 

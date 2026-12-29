@@ -6,6 +6,7 @@
 #include "LooksPanel.h"
 #include "StageDrums.h"
 #include "StageLaser.h"
+#include "StagePlace.h"
 #include "StageShow.h"
 #include "StageStyle.h"
 #include "StageTent.h"
@@ -40,7 +41,8 @@ void SLightsPanel::Construct(const FArguments& Args, AStageShow* InShow)
 			FStageUi::When([this] { return !Runs(int32(Runner::MadMapper)); }, SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Together", "All together"))]
 				+ SVerticalBox::Slot().AutoHeight()[SNew(SLooksPanel, InShow).Ui(Ui)]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::Words(LOCTEXT("Limit", "No part of the stage flashes more often than this. Flashes that come faster can cause seizures. The laser, the fires and light data from outside are not limited."))])
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::Words(FStagePlace::IsHome() ? LOCTEXT("Limit", "No part of the stage flashes more often than this. Flashes that come faster can cause seizures. The laser, the fires and light data from outside are not limited.")
+					: LOCTEXT("LimitAway", "No part of the stage flashes more often than this. Flashes that come faster can cause seizures. Light data from outside is not limited."))])
 		]
 	];
 }
