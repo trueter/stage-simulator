@@ -289,6 +289,9 @@ void AStageShow::UseLink(bool bOn)
 }
 
 // ---- Songs from Spotify that rekordbox knows ----
+/** Whether rekordbox can have it under this number. Windows knows only names. */
+static bool IsFromSpotify(const std::string& Id) { return Id.compare(0, 14, "spotify:track:") == 0; }
+
 void AStageShow::UseSaved(bool bOn)
 {
 	bOn &= AStageLyrics::IsHere();
@@ -318,8 +321,8 @@ void AStageShow::FollowSaved()
 		SongId = Now.Id;
 		Song++;
 		Asked = 0;
-		Has = Stage::SavedSong::State::Looking;
-		Library->Want(SongId);
+		Has = IsFromSpotify(SongId) ? Stage::SavedSong::State::Looking : Stage::SavedSong::State::Missing; // no other can be found, so nobody looks through all files for it
+		if (Has == Stage::SavedSong::State::Looking) Library->Want(SongId);
 	}
 	if (!SongId.empty() && Has == Stage::SavedSong::State::Looking)
 	{
@@ -342,7 +345,7 @@ FString AStageShow::SavedState() const
 	const Stage::Song Now = Ears->Now();
 	const FString Problem = UTF8_TO_TCHAR(Ears->Problem().c_str());
 	if (!Now.HasSong()) return !Problem.IsEmpty() ? Problem : FString(Now.Is == Stage::Song::State::Closed ? TEXT("Spotify is not open on this computer") : TEXT("Spotify plays no song"));
-	if (Now.Id.compare(0, 14, "spotify:track:") != 0) return PLATFORM_WINDOWS ? TEXT("Windows does not say which number a song has, so it cannot be found in rekordbox") : TEXT("This is no song from Spotify's own library");
+	if (!IsFromSpotify(Now.Id)) return PLATFORM_WINDOWS ? TEXT("Windows does not say which number a song has, so it cannot be found in rekordbox") : TEXT("This is no song from Spotify's own library");
 	if (Has == Stage::SavedSong::State::Looking) return TEXT("looking for the song in rekordbox");
 	if (Has == Stage::SavedSong::State::NoRekordbox) return TEXT("rekordbox keeps no songs on this computer");
 	if (Has == Stage::SavedSong::State::Missing) return TEXT("rekordbox has not analysed this song, so the ear finds the chapters");
