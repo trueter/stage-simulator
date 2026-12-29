@@ -159,12 +159,13 @@ TStaticArray<FFireInSea, 4> AStageFire::InSea() const
 {
 	static_assert(FFireStock::Symbols == 4 && FFireNow::Lines <= 4);
 	TStaticArray<FFireInSea, 4> Out;
-	if (!IsThere()) return Out;
+	if (!IsThere() || !Sky.IsValid()) return Out;
+	const float Night = .1f + .9f * Sky->Night(); // by day the water is brighter than what it mirrors of the fire
 	const bool bWords = Said.bRoom && (Said.Lines[0].Wide > 0 || Said.Lines[1].Wide > 0);
 	for (int32 I = 0; I < 4; I++)
 	{
-		if (!bWords) Out[I] = {Marks[I], 1, bSymbols ? .45f * FMath::Clamp(Lit < 1 ? Lit : 2 - Lit, 0.f, 1.f) : 0.f}; // thin lines, with much sky between them
-		else if (I < FFireNow::Lines && Said.Lines[I].Wide > 0) Out[I] = {Said.Lines[I].At, Said.Lines[I].Wide, FMath::Clamp(Said.Lines[I].Sung / 1.5f, 0.f, 1.f) * FMath::Clamp(1 - Said.Lines[I].Gone, 0.f, 1.f)};
+		if (!bWords) Out[I] = {Marks[I], 1, bSymbols ? .7f * Night * FMath::Clamp(Lit < 1 ? Lit : 2 - Lit, 0.f, 1.f) : 0.f}; // thin lines, with much sky between them
+		else if (I < FFireNow::Lines && Said.Lines[I].Wide > 0) Out[I] = {Said.Lines[I].At, Said.Lines[I].Wide, Night * FMath::Clamp(Said.Lines[I].Sung / 1.5f, 0.f, 1.f) * FMath::Clamp(1 - Said.Lines[I].Gone, 0.f, 1.f)};
 	}
 	return Out;
 }
