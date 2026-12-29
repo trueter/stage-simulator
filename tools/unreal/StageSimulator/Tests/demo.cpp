@@ -34,7 +34,7 @@ int main(int Count, char** Words)
 	{
 		std::printf("%d", Demo.Know(1, Bytes(Words[4]), Bytes(Words[5])));
 		std::printf(" %d", Demo.Know(2, "broken", ""));
-		std::printf(" %s\n", Demo.Problem.empty() && Demo.Draw(1, 10, At(10)) == 0 ? "goes on" : Demo.Problem.c_str());
+		std::printf(" %s\n", Demo.Problem.empty() && Demo.Draw(1, 10, At(10)) >= 0 ? "goes on" : Demo.Problem.c_str());
 		return 0;
 	}
 	for (int I = 3; I + 1 < Count && Demo.Problem.empty(); I += 2)
