@@ -54,6 +54,7 @@ test('an agent can use the app through the MCP server', async t => {
   await call('plan_mode', { open: true, sheet: '3d', whole: true }); assert.deepEqual(asked.pop(), { do: 'plan', open: true, sheet: '3d', whole: true })
   assert.equal((await call('plan_mode', { open: true, sheet: 'back' })).isError, true)
   await call('set_mode', { tab: 'Scene', panel: true }); assert.deepEqual(asked.pop(), { do: 'mode', tab: 'Scene', panel: true })
+  await call('set_mode', { interface: false }); assert.deepEqual(asked.pop(), { do: 'mode', interface: false })
   await call('run_lights', { who: 'Autopilot', let_data_take: false }); assert.deepEqual(asked.pop(), { do: 'runs', runner: 'Autopilot', letDataTake: false }); assert.equal((await call('run_lights', { who: 'Demo', take_back: true })).isError, true)
   await call('press_key', { key: '3', shift: true }); assert.deepEqual(asked.pop(), { do: 'key', key: 'Three', shift: true })
   await call('click', { at: [10, 20], only_point: true }); assert.deepEqual(asked.pop(), { do: 'click', at: [10, 20], onlyPoint: true })
