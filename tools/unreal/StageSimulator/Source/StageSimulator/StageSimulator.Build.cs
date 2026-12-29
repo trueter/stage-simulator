@@ -13,6 +13,10 @@ public class StageSimulator : ModuleRules
 			PublicSystemLibraries.AddRange(new string[] { "ws2_32.lib", "iphlpapi.lib", "dwmapi.lib", "gdi32.lib", "ole32.lib", "runtimeobject.lib", "usp10.lib" });
 		}
 		if (Target.Platform == UnrealTargetPlatform.Mac) PublicFrameworks.AddRange(new string[] { "AppKit", "ApplicationServices", "AVFoundation", "CoreAudio", "CoreGraphics", "CoreText", "JavaScriptCore" });
+		// sentry.ts fetches it. Without it the app is the same, but reports no errors
+		bool bReports = File.Exists(Path.Combine(ModuleDirectory, "..", "..", "Plugins", "Sentry", "Sentry.uplugin"));
+		if (bReports) PrivateDependencyModuleNames.Add("StageReports");
+		PrivateDefinitions.Add("STAGE_REPORTS=" + (bReports ? "1" : "0"));
 		// velopack.ts fetches it. Without it the app is the same, but cannot replace itself. Updater.cpp loads the library when the app runs
 		string Velopack = Path.Combine(ModuleDirectory, "..", "..", "ThirdParty", "Velopack");
 		if (File.Exists(Path.Combine(Velopack, "Velopack.h")))

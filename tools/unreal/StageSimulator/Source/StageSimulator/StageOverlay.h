@@ -16,6 +16,7 @@ class AStageCamera;
 class AStageFire;
 class AStageLyrics;
 class FStageUpdate;
+class FStageReports;
 class FStageUsage;
 class AStageFlight;
 class AStageOpening;
@@ -43,6 +44,7 @@ public:
 		SLATE_ARGUMENT(AStageOpening*, Opening)
 		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
 		SLATE_ARGUMENT(TSharedPtr<FStageUsage>, Usage)
+		SLATE_ARGUMENT(TSharedPtr<FStageReports>, Reports)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, const FString& InProblem);
@@ -106,8 +108,11 @@ public:
 	void Star(EShelf Shelf, const FString& Name, bool bIt);
 	/** Turns the camera towards the light that is chosen. */
 	void LookAtLight();
-	/** The question about usage numbers is there. */
+	/** There is room for the question whether the app may send something. */
+	bool CanAsk() const;
+	/** The question is there, and it is about usage numbers, or about error reports. It can be about both. */
 	bool AsksUsage() const;
+	bool AsksReports() const;
 	/** The demo flight is on. */
 	bool IsFlying() const { return Flies(); }
 	/** The app begins with the opening, and the guide waits until that is over. */
@@ -207,8 +212,8 @@ private:
 	void PlayOpening(bool bArrive);
 	/** Says that there is a newer version, with a way to get it. */
 	TSharedRef<SWidget> News();
-	/** Asks once whether the app may send usage numbers. */
-	TSharedRef<SWidget> UsageQuestion();
+	/** Asks once whether the app may send error reports and usage numbers. Each has its own answer. */
+	TSharedRef<SWidget> SendQuestion();
 	/** The light that is chosen, while its panel is closed, and what is dark because of it. */
 	TSharedRef<SWidget> Tag();
 	/** The light that shows at a place of the window, or -1. */
@@ -247,6 +252,7 @@ private:
 	TSharedPtr<SWidget> ModesRow, HelpSign, ViewsRow; // where the guide points
 	TSharedPtr<FStageUpdate> Update;
 	TSharedPtr<FStageUsage> Usage;
+	TSharedPtr<FStageReports> Reports;
 	FString Problem;
 	AStageShow::FState StateNow;
 	FStageUi Ui, Frame; // Frame: for what only changes the window, so that a pause goes on
@@ -254,7 +260,7 @@ private:
 	Stage::Tab Tab = Stage::Tab::Lights;
 	FButtonStyle Look, Plain; // of a name in a list, and of one with a box to tick
 	FSlateBrush Panel, Asks, Dot;
-	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, NewsBox, UsageBox;
+	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, NewsBox, SendBox;
 	TSharedPtr<class SVerticalBox> DemoList, ViewList;
 	TSharedPtr<class SScrollBox> Content;
 	TArray<FString> Stars[2]; // in the order of EShelf

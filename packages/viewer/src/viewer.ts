@@ -27,6 +27,7 @@ import { browserStorage, createPrefs, read, write } from './prefs.ts'
 import { previews } from './previews.ts'
 import { shelf } from './shelf.ts'
 import { steering } from './steer.ts'
+import { report, reports } from './reports.ts'
 import { usage } from './usage.ts'
 import './page.css'
 
@@ -47,7 +48,7 @@ interface Trip { home: string; places: Place[]; here?: Place }
 /** Fills the page with one stage of the event: the one named in ?stage=, or the first. With ?place= it is a stage of one of the other events. */
 export function mount(event: EventDefinition, { places = [], ...options }: MountOptions = {}) {
   const id = new URLSearchParams(location.search).get('place'), here = places.find(p => p.id === id), trip = { home: event.title, places, here }, opened = here ? here.load().then(its => open(its.event, its, trip)) : open(event, options, trip)
-  opened.catch((e: unknown) => { console.error(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.' })
+  opened.catch((e: unknown) => { console.error(e); report(e); const wait = document.getElementById('wait'); if (!wait) return; wait.className = 'failed'; document.getElementById('doing')!.textContent = document.createElement('canvas').getContext('webgl2') ? 'The stage could not be opened. Reload the page to try again.' : 'This browser cannot show 3D pictures. Try another browser or device.' })
 }
 /** Lets the browser draw and react before the work goes on. */
 const pause = () => new Promise<void>(r => setTimeout(r))
@@ -359,10 +360,11 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   }); if (!live) $('v-debug').closest('label').hidden = true
 
   // ---- What people use ----
-  const counts = usage({
-    $, storage, stage: def.title, rests: () => still || planning(), quality: () => read<{ name: string }>(storage, GFX).name ?? 'Auto',
-    using: () => ({ mode: MODES.find(m => m.id === (planning() ? 'plan' : mode))!.name, who: RUNNERS.find(r => r.id === runner.now)!.name, theme: theme?.name ?? '', demo: !!playback?.on }),
-  })
+  const using = () => ({ mode: MODES.find(m => m.id === (planning() ? 'plan' : mode))!.name, who: RUNNERS.find(r => r.id === runner.now)!.name, theme: theme?.name ?? '', demo: !!playback?.on }), rests = () => still || planning()
+  const counts = usage({ $, storage, stage: def.title, rests, using, quality: () => read<{ name: string }>(storage, GFX).name ?? 'Auto' })
+  reports({ $, storage, stage: def.title, rests, using, data: () => { const from = fixtures.live.source; return !from || from.quiet === null || from.quiet > 2000 ? 'none' : from.sacn >= from.artnet ? 'sACN' : 'Art-Net' }, gl: gl.getContext() })
+  gl.domElement.addEventListener('webglcontextlost', () => { report(new Error('The browser took the graphics chip away')) })
+  gl.debug.onShaderError = (g, program, vertex, fragment) => { const said = [g.getProgramInfoLog(program), g.getShaderInfoLog(vertex), g.getShaderInfoLog(fragment)].filter(Boolean).join('\n'); console.error('A shader does not work:', said); report(new Error(`A shader does not work: ${said.slice(0, 500)}`)) }
 
   // ---- Keys, as in the Unreal app ----
   function help(on: boolean) { if (on) setBare(false); $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }

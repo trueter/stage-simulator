@@ -27,6 +27,7 @@ class SControlBox;
 class SRestartBox;
 class SStageOverlay;
 class FStageUpdate;
+class FStageReports;
 class FStageUsage;
 struct FStageData;
 struct FStageView;
@@ -34,7 +35,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate, const TSharedRef<FStageUsage>& InUsage);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate, const TSharedRef<FStageUsage>& InUsage, const TSharedRef<FStageReports>& InReports);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -83,6 +84,7 @@ private:
 	void StarStatus(FJsonObject& Out) const;
 	void UpdateStatus(FJsonObject& Out) const;
 	void UsageStatus(FJsonObject& Out) const;
+	void ReportsStatus(FJsonObject& Out) const;
 	void PlanStatus(FJsonObject& Out) const;
 	/** The light data as it arrives, universe by universe, and a recording of it. */
 	void AddInput();
@@ -132,6 +134,7 @@ private:
 	TSharedPtr<FPlanMode> Plan;
 	TSharedRef<FStageUpdate> Update;
 	TSharedRef<FStageUsage> Usage;
+	TSharedRef<FStageReports> Reports;
 	TMap<FString, FKnown> Known;
 	TUniquePtr<Stage::ControlDoor> Door;
 	Stage::ControlTurn Turn;

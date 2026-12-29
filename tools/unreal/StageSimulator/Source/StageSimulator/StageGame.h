@@ -27,6 +27,7 @@ private:
 	TSharedPtr<class FPlanMode> Plan;
 	TSharedPtr<class FStageUpdate> Update;
 	TSharedPtr<class FStageUsage> Usage;
+	TSharedPtr<class FStageReports> Reports;
 	TWeakObjectPtr<class AStageShow> Lights;
 	TSharedPtr<class FStageControl> Control;
 	TArray<float> Times;

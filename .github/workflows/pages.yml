@@ -24,6 +24,7 @@ jobs:
       - run: pnpm build afrikaburn-2027
         env:
           VITE_STAGE_USAGE: 'yes' # only this page counts how it is used, see docs/usage.md
+          VITE_STAGE_REPORTS: 'yes' # and can report its errors, see docs/error-reports.md
           VITE_STAGE_VERSION: ${{ github.sha }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

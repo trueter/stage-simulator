@@ -7,5 +7,6 @@ import { shell } from './tools/shell/shell.ts'
 export default defineConfig({
   base: './',
   plugins: [shell(), link(), rekordbox()],
-  build: { outDir: 'dist', emptyOutDir: true, target: 'es2023', chunkSizeWarningLimit: 1500, assetsInlineLimit: 0, license: { fileName: 'licenses.md' } },
+  // A page that reports errors has its source beside it, so that Sentry can say which line failed
+  build: { sourcemap: Boolean(process.env.VITE_STAGE_REPORTS), outDir: 'dist', emptyOutDir: true, target: 'es2023', chunkSizeWarningLimit: 1500, assetsInlineLimit: 0, license: { fileName: 'licenses.md' } },
 })

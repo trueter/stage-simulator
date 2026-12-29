@@ -35,6 +35,7 @@ Each of the two has its own job.
 | --- | --- | --- | --- |
 | Agents (MCP) | No | [Yes](../tools/unreal/StageSimulator/README.md#agents), for every feature | The app is where agents test and prepare shows |
 | [Usage numbers](usage.md) | On, with a switch in the help. Only on the published page. Says how sharp the picture is set | Off until somebody says yes to a question, then the same switch. Only in a release. Says the version, the system and the graphics chip | The page keeps nothing on the device for it. An app that sends something by itself has to ask |
+| [Error reports](error-reports.md) | Off, with a switch in the help and no question. Says only who makes the graphics chip | Off until somebody says yes to a question, then the same switch. Also after a crash. Says the whole name of the graphics chip, its driver and the memory | A crash of the app closes it, and is hard to find without a report. A question on the page would be in the way of a short visit |
 | New versions | Always the newest that was published | Asks GitHub and can replace itself | A page needs no update |
 | Phones and fingers | Yes | No | The app runs on Mac and Windows |
 | Saving the light list, 3D model and mapping files | Planning > Files | No | Anyone with the link can get them from the page |

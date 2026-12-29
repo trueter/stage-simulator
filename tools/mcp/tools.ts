@@ -236,6 +236,10 @@ export function addTools(server: McpServer) {
     description: 'Turns off that the app sends usage numbers (which modes, themes and kinds of light are used, how fast the app runs, and on what kind of computer) to PostHog, as the switch in the help does. An agent cannot turn it on: only the person can say yes, so never press Yes in the question or that switch for them. get_status says under usageNumbers whether it is on, whether the app is asking just now, and which events it has sent since the start. While agents may control the app nothing is sent and nobody is asked, unless it was started with -StageUsage=<address of a test server>.',
     inputSchema: z.object({}), annotations: CHANGES,
   }, () => answer(async () => say(await ask('usage', { on: false }))))
+  server.registerTool('stop_error_reports', {
+    description: 'Turns off that the app reports crashes and errors to Sentry, as the switch in the help does. An agent cannot turn it on: only the person can say yes, so never answer the question or press that switch for them. get_status says under errorReports whether it is on, whether the app is asking just now, and which errors it has reported since the start. While agents may control the app nobody is asked, but an app whose person has said yes before still reports, and says that agents had access.',
+    inputSchema: z.object({}), annotations: CHANGES,
+  }, () => answer(async () => say(await ask('reports', { on: false }))))
   server.registerTool('set_time_of_day', {
     description: 'Changes the time of day in the app with sun, moon and sky, and the clouds and the haze in the air. Ends a pause or plan mode. What is left out stays as it is.',
     inputSchema: z.object({

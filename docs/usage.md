@@ -29,4 +29,6 @@ Each of these says also whether it comes from the page or the app, its version, 
 
 A page or an app that you build yourself from this code counts nothing.
 
+Reports of crashes and errors are something else, with a switch of their own: [what an error report says](error-reports.md).
+
 Questions: [open an issue](https://github.com/trueter/stage-simulator/issues).

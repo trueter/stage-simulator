@@ -95,9 +95,12 @@ function makeLevel(engine: string) {
   fs.writeFileSync(madeFile('level'), now)
 }
 
+/** Which plugin of Sentry is there, if any: the code is built differently with it, see sentry.ts. */
+const sentry = () => [at('Plugins', 'Sentry', 'version.txt')].filter(file => fs.existsSync(file))
+
 /** The editor needs the code too: it makes the level, and cooks it. */
 function buildEditor(engine: string) {
-  const now = print(at('Source'), project), log = path.join(saved, 'build.log')
+  const now = print(at('Source'), project, ...sentry()), log = path.join(saved, 'build.log')
   if (isMade('editor', now) && fs.existsSync(at('Binaries', 'Win64'))) return
   console.log('Building the code…')
   run(path.join(engine, 'Build', 'BatchFiles', 'Build.bat'), ['StageSimulatorEditor', 'Win64', 'Development', `-project="${project}"`, '-waitmutex'], log)
@@ -106,7 +109,7 @@ function buildEditor(engine: string) {
 }
 
 function makePackage(engine: string) {
-  const name = `code-${config}`, now = print(at('Source'), at('Build', 'Windows'), at('Config', 'DefaultEngine.template.ini'), at('Config', 'DefaultGame.ini'), at('Config', 'DefaultGameUserSettings.ini'), project)
+  const name = `code-${config}`, now = print(at('Source'), at('Build', 'Windows'), at('Config', 'DefaultEngine.template.ini'), at('Config', 'DefaultGame.ini'), at('Config', 'DefaultGameUserSettings.ini'), project, ...sentry())
   const fresh = path.join(saved, 'New'), log = path.join(saved, 'package.log') // the app there is stays until a new one is ready
   remove(fresh); console.log('Packaging…')
   const status = run(path.join(engine, 'Build', 'BatchFiles', 'RunUAT.bat'), ['BuildCookRun', `-project="${project}"`, '-platform=Win64', `-clientconfig=${config}`, isMade(name, now) ? '-skipbuild' : '-build', '-cook',

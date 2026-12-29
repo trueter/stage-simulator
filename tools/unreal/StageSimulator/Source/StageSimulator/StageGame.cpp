@@ -28,6 +28,7 @@
 #include "StageOpening.h"
 #include "StageOverlay.h"
 #include "StagePlain.h"
+#include "StageReports.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageSparkle.h"
@@ -57,6 +58,7 @@ void AStageGame::BeginPlay()
 	FString Line; // -StageSet=r.One=1+r.Two=0 tries engine settings, in the packaged app too
 	if (FParse::Value(FCommandLine::Get(), TEXT("StageSet="), Line)) Try(Line);
 
+	Reports = MakeShared<FStageReports>();
 	FString Problem = Data.Load();
 	APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	AStageCamera* Camera = Player ? Cast<AStageCamera>(Player->GetPawn()) : nullptr;
@@ -90,7 +92,8 @@ void AStageGame::BeginPlay()
 	if (Show && SDevBar::IsOn() && !FLastPicked::Read(FLastPicked::SavedChapters).IsEmpty()) Show->UseSaved(true);
 	Update = MakeShared<FStageUpdate>();
 	Usage = MakeShared<FStageUsage>();
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Lyrics(Lyrics).Opening(Opening).Update(Update).Usage(Usage);
+	Reports->Report(Problem);
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Lyrics(Lyrics).Opening(Opening).Update(Update).Usage(Usage).Reports(Reports);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
 	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
@@ -102,7 +105,7 @@ void AStageGame::BeginPlay()
 	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
 	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser, Show, Flight, Worms);
 	Began = FPlatformTime::Seconds();
-	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Lyrics, Opening, Overlay.ToSharedRef(), Plan, Update.ToSharedRef(), Usage.ToSharedRef());
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Lyrics, Opening, Overlay.ToSharedRef(), Plan, Update.ToSharedRef(), Usage.ToSharedRef(), Reports.ToSharedRef());
 	if (AStageOpening::ComesAtStart()) Opening->Play(AStageOpening::IsFirst());
 	Overlay->Greet();
 }
@@ -124,21 +127,41 @@ void AStageGame::Tick(float Seconds)
 	if (GEngine->GetMaxFPS() != Most) GEngine->SetMaxFPS(Most);
 	if (Control) Control->Tick();
 	if (Update && Overlay) Update->Tick(Overlay->IsShowRunning());
-	if (Usage && Overlay) Usage->Tick([this, bInSight]
+	const auto Using = [this]
 	{
-		FStageUsage::FNow Now;
-		const bool bPlans = Plan && Plan->IsOpen();
-		Now.Using.Mode = Stage::ModeNames[int32(bPlans ? Stage::Mode::Planning : Overlay->ModeNow())];
-		Now.Using.bDemo = Overlay->IsFlying();
+		Stage::Using Now;
+		Now.Mode = Stage::ModeNames[int32(Plan && Plan->IsOpen() ? Stage::Mode::Planning : Overlay->ModeNow())];
+		Now.bDemo = Overlay->IsFlying();
 		if (Lights.IsValid())
 		{
-			Now.Using.Who = Stage::RunnerNames[int32(Lights->Runs().Now())];
+			Now.Who = Stage::RunnerNames[int32(Lights->Runs().Now())];
 			const FLightLook& Look = Lights->Look();
-			if (Look.Themes().IsValidIndex(Look.Theme())) Now.Using.Theme = TCHAR_TO_UTF8(*Look.Themes()[Look.Theme()].Name.ToString());
+			if (Look.Themes().IsValidIndex(Look.Theme())) Now.Theme = TCHAR_TO_UTF8(*Look.Themes()[Look.Theme()].Name.ToString());
 		}
+		return Now;
+	};
+	const auto Agents = [this] { return Overlay->HasAgents && Overlay->HasAgents(); };
+	const auto Runs = [this, bInSight] { return bInSight && !(Plan && Plan->IsOpen()) && !Overlay->IsPaused(); };
+	if (Usage && Overlay) Usage->Tick([&]
+	{
+		FStageUsage::FNow Now;
+		Now.Using = Using();
 		Now.ThereAfter = Overlay->ThereAfter();
-		Now.bAgents = Overlay->HasAgents && Overlay->HasAgents();
-		Now.bRuns = bInSight && !bPlans && !Overlay->IsPaused();
+		Now.bAgents = Agents();
+		Now.bRuns = Runs();
+		return Now;
+	});
+	if (Reports && Overlay) Reports->Tick([&]
+	{
+		FStageReports::FNow Now;
+		Now.Using = Using();
+		const Stage::Status In = Lights.IsValid() ? Lights->Incoming() : Stage::Status();
+		Now.Data = !In.IsSending() ? TEXT("none") : In.Sacn >= In.ArtNet ? TEXT("sACN") : TEXT("Art-Net");
+		FVector2D Window;
+		GetWorld()->GetGameViewport()->GetViewportSize(Window);
+		Now.Window = FString::Printf(TEXT("%.0f x %.0f"), Window.X, Window.Y);
+		Now.bAgents = Agents();
+		Now.bRuns = Runs();
 		return Now;
 	});
 	if (Pictures >= 0) Test();

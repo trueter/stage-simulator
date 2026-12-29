@@ -37,8 +37,10 @@ done
 editor="$engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"
 need_engine() { [ -x "$editor" ] || { echo "Unreal Engine not found${engine:+: $engine}. Put the path of its folder Engine in UNREAL_ENGINE."; exit 1; }; }
 
+# Says which plugin of Sentry is there, if any: the code is built differently with it, see sentry.ts
+sentry="$here/Plugins/Sentry/version.txt"
 # changed <name> <what it is made from>...   says whether that is different from the last time done <name> was called
-changed() { name=$1; shift; now=$(find "$@" -type f ! -name .DS_Store -exec shasum {} + | sort | shasum; echo "$STAGE_TUNING"); [ "$now" != "$(cat "$saved/$name.made" 2>/dev/null)" ]; }
+changed() { name=$1; shift; now=$(find "$@" -type f ! -name .DS_Store -exec shasum {} + 2>/dev/null | sort | shasum; echo "$STAGE_TUNING"); [ "$now" != "$(cat "$saved/$name.made" 2>/dev/null)" ]; }
 done_with() { printf '%s\n' "$now" >"$saved/$1.made"; }
 
 build() { # <target>. Unreal finds out by itself which files have changed
@@ -77,7 +79,7 @@ content() { # the level, and what the app knows about the lights
 
 package() {
   code=-build
-  changed "code-${STAGE_CONFIG:-Shipping}" "$here/Source" "$here/Config" "$here/Build" "$project" || code=-skipbuild
+  changed "code-${STAGE_CONFIG:-Shipping}" "$here/Source" "$here/Config" "$here/Build" "$project" "$sentry" || code=-skipbuild
   [ -d "$here/Binaries/Mac" ] || code=-build
   codestate=$now
   # An update of Xcode takes it away, and then every shader fails after minutes of work
@@ -162,7 +164,7 @@ mkdir -p "$here/Content"
 case $mode in package | full) (cd "$here" && $node bundled.ts begin) ;; esac
 stage
 # The editor needs the code too: it makes the level, and cooks it
-changed editor "$here/Source" "$project" && again=1 || again=
+changed editor "$here/Source" "$project" "$sentry" && again=1 || again=
 if [ -n "$again" ] || [ ! -d "$here/Binaries/Mac" ]; then state=$now; build StageSimulatorEditor Development; now=$state; done_with editor; fi
 content
 if [ "$mode" = run ]; then exec "$editor" "$project" -game; fi

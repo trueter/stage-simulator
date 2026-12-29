@@ -9,13 +9,13 @@ import { inflateRawSync } from 'node:zlib'
 export const VELOPACK = '1.2.161'
 const SHA256 = '31de8f2cf05a47bd5328a9f98b0c41aec1582156f6075f1058b26941f7f17c20', WANTED = { 'include/Velopack.h': 'Velopack.h', 'lib/velopack_libc_win_x64_msvc.dll': 'velopack.dll', 'lib/velopack_libc_osx.dylib': 'velopack.dylib', 'lib/velopack_libc_linux_x64_gnu.so': 'velopack.so' }
 
-/** The files of a zip, by name. Enough for this one: no zip64, no encryption. */
-export function unzip(zip: Buffer) {
+/** The files of a zip, by name, or only some of them. Enough for what we fetch: no zip64, no encryption. */
+export function unzip(zip: Buffer, wanted: (name: string) => boolean = () => true) {
   const files = new Map<string, Buffer>(), end = zip.lastIndexOf('PK\u0005\u0006'), count = zip.readUInt16LE(end + 10)
   for (let i = 0, at = zip.readUInt32LE(end + 16); i < count; i++) {
     const way = zip.readUInt16LE(at + 10), size = zip.readUInt32LE(at + 20), [name, extra, comment] = [28, 30, 32].map(o => zip.readUInt16LE(at + o)), from = zip.readUInt32LE(at + 42)
     const body = from + 30 + zip.readUInt16LE(from + 26) + zip.readUInt16LE(from + 28), packed = zip.subarray(body, body + size)
-    files.set(zip.toString('utf8', at + 46, at + 46 + name), way ? inflateRawSync(packed) : packed); at += 46 + name + extra + comment
+    const its = zip.toString('utf8', at + 46, at + 46 + name); if (wanted(its)) files.set(its, way ? inflateRawSync(packed) : packed); at += 46 + name + extra + comment
   }
   return files
 }
