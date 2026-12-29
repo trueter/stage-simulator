@@ -3,7 +3,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "StageCarpets.h"
+#include "StageTextiles.h"
 #include "StagePlain.generated.h"
 
 class AStageShow;
@@ -48,7 +48,7 @@ private:
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageSparkle> Sparkle;
-	FStageCarpets Carpets;
+	FStageTextiles Textiles;
 	int32 Wears = 0; // the theme
 	bool bSea = false;
 	double Passed = 0; // seconds that the waves have moved

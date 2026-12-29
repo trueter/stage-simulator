@@ -55,9 +55,9 @@ def picture(name, **how):
     return texture
 
 
-def carpets():
-    """The carpets of the themes. StageCarpets.cpp loads them by name and gives them to the carpets on the stage."""
-    for name in json.load(open(os.path.join(PROJECT, 'Saved', 'Sky', 'carpets.json'))):
+def textiles():
+    """The carpets of the themes. StageTextiles.cpp loads them by name and gives them to the carpets on the stage."""
+    for name in json.load(open(os.path.join(PROJECT, 'Saved', 'Sky', 'textiles.json'))):
         picture(name, srgb=True, compression_settings=unreal.TextureCompressionSettings.TC_DEFAULT, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE, lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD)
 
 
@@ -190,13 +190,14 @@ def sea_material(sand, bumps, painted):
 
 
 def growth_material():
-    """Palm trees and podiums of a theme. StagePlain.cpp puts their colour, and how far a corner goes with the wind, where other meshes have their places on a texture. The wind is that of the page, in packages/renderer/src/materials.ts."""
+    """Trees, gates, lanterns and podiums of a theme. Below 0, the last number of a corner says how much it shines. StagePlain.cpp puts their colour, and how far a corner goes with the wind, where other meshes have their places on a texture. The wind is that of the page, in packages/renderer/src/materials.ts."""
     sheet = Sheet('M_Growth', two_sided=True)
     node, output, at = sheet.node, unreal.CustomMaterialOutputType, sheet.node('PreSkinnedPosition')
     first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))
     sheet.end(
         base_color=sheet.code('return float3(First, Second.x);', output.CMOT_FLOAT3, 'Paint', None, First=first, Second=second),
-        world_position_offset=sheet.code('const float3 P = At / 100;\nreturn Second.y * 100 * float3(.16f * sin(Seconds * .9f + P.x * .5f + P.y * .3f), .12f * sin(Seconds * .7f + P.y * .6f), .07f * sin(Seconds * 2.3f + P.x * 3));', output.CMOT_FLOAT3, 'Wind', None, At=at, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds')),
+        emissive_color=sheet.code('return float3(First, Second.x) * max(-Second.y, 0) * 2.2f * Candela;', output.CMOT_FLOAT3, 'Shines', None, First=first, Second=second, Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0)),
+        world_position_offset=sheet.code('const float3 P = At / 100;\nreturn max(Second.y, 0) * 100 * float3(.16f * sin(Seconds * .9f + P.x * .5f + P.y * .3f), .12f * sin(Seconds * .7f + P.y * .6f), .07f * sin(Seconds * 2.3f + P.x * 3));', output.CMOT_FLOAT3, 'Wind', None, At=at, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds')),
         roughness=node('Constant', r=.8))
 
 

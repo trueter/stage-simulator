@@ -1,8 +1,9 @@
+import fs from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { growthOf, ISLES, landAt } from '@stage/core'
 import { themes } from '../../../events/afrikaburn-2027/stages/why-not/themes.ts'
-import { carpetsData, growthData, plainData } from './plain.ts'
+import { textilesData, growthData, plainData } from './plain.ts'
 import { skyPictures } from './sky.ts'
 import { clang, numbers, program } from './Tests/processor.ts'
 
@@ -26,10 +27,13 @@ test('the app gets the palms of the page, and the lamps that the sea mirrors', a
 })
 
 test('the app gets the carpets of the page', async () => {
-  const { list, pictures } = await carpetsData(), power = (n: number) => Number.isInteger(Math.log2(n)); let i = 0
-  for (const t of themes) for (const [material, carpet] of Object.entries(t.carpets ?? {})) {
+  const { list, pictures } = await textilesData(), power = (n: number) => Number.isInteger(Math.log2(n)); let i = 0
+  for (const t of themes) for (const [material, carpet] of Object.entries(t.textiles ?? {})) {
     const { theme, picture, meshes } = list[i++], { wide, high, pixels } = pictures[picture], page = carpet.pixels(), row = wide * 3; assert.equal(theme, t.name); assert.ok(meshes.length > 0, `nothing on the stage is made of ${material}`)
     assert.ok(power(wide) && power(high), 'Unreal makes no smaller copies of other sizes'); assert.equal(page.length, row * high); assert.ok(Buffer.from(page.subarray(0, row)).equals(pixels.subarray(row * (high - 1))), 'the first row of the app is the front')
   }
   assert.ok(i > 0); assert.equal(list.length, i)
+  for (const t of themes) { const all = list.filter(l => l.theme === t.name).flatMap(l => l.meshes); assert.equal(new Set(all).size, all.length, 'the app knows a mesh by its name, so a name must not stand for two patterns') }
+  const glb = fs.readFileSync(new URL('./StageBuilder/Scene/stage.glb', import.meta.url)), nodes: { name: string }[] = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))).nodes, there = new Set(nodes.map(n => n.name.replace(/_\d+$/, '')))
+  for (const { meshes } of list) for (const m of meshes) assert.ok(there.has(m), `${m} is not in StageBuilder/Scene. Run prepare.ts again.`)
 })

@@ -1,4 +1,4 @@
-// The carpets on the stage, which have other patterns with some themes. The page draws those, see plain.ts, and Scripts/ground.py makes textures of them.
+// The carpets and seats on the stage, which have other patterns with some themes. The page draws those, see plain.ts, and Scripts/ground.py makes textures of them.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -8,12 +8,12 @@
 class UStaticMeshComponent;
 class UWorld;
 
-class FStageCarpets
+class FStageTextiles
 {
 public:
 	/** Has to be called when the level is there. Empty if it worked, otherwise what went wrong. */
 	FString Begin(UWorld* World);
-	/** The carpets of a theme, or those that the stage has without one. */
+	/** The patterns of a theme, or those that the stage has without one. */
 	void Lay(const FString& Theme);
 
 private:
@@ -23,13 +23,13 @@ private:
 		FString Theme, Picture;
 		TArray<FString> Meshes;
 	};
-	/** A carpet in the level, and what it is made of without a theme. */
-	struct FRug
+	/** A carpet or a seat in the level, and what it is made of without a theme. */
+	struct FPiece
 	{
 		FString Name;
 		TWeakObjectPtr<UStaticMeshComponent> Part;
 		TStrongObjectPtr<UMaterialInterface> Wool;
 	};
 	TArray<FPattern> Patterns;
-	TArray<FRug> Rugs;
+	TArray<FPiece> Pieces;
 };

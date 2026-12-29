@@ -18,6 +18,11 @@ const skyline = (): Range[] => [
 export const ISLAND: Island = {
   isles: [[0, 6, 27], [-391, -233, 15]], // the second one is a sandbank under the burning heart, HEART in extras/fire-shapes.ts
   palms: [[-14.5, -3.5, 8.6, 2.7], [-12.4, -6.6, 7.1, 3.6], [-6.5, -9.2, 9.6, 4.4], [5.2, -9.6, 8.2, 5], [12.8, -5.6, 9.2, 5.8], [15, -2.4, 6.9, .2], [-19.5, 9.5, 7.6, 3.2], [19.4, 7, 8.4, -.2], [-15.8, 21, 6.8, 2.2], [17.6, 20.4, 7.4, .7]],
+  crafts: {
+    chairs: [[-1.3, .55, 8.85, .5, 'ikat'], [1.36, .55, 8.57, -.5, 'reed'], [-8.5, 0, 10.7, 1.9, 'reed'], [-7, 0, 11.3, 2.7, 'ikat']],
+    baskets: { at: [-7.7, 10.3], turned: .35, size: [3.1, 2.1], high: 4.1, count: 60 },
+    lanterns: { hung: [[-2.4, 3.05, 6.3, 4], [2.4, 3.05, 6.3, 4]], poles: [[-5.4, 13.2, 2.6], [9.9, 9.4, -2.3], [-12.8, 5.8, 1.6], [11.9, 5.2, -1.6], [-11.4, 12.9, 2.2], [-12.4, .2, 1.4], [13, .2, -1.4]] },
+  },
   site: {
     skyline, green: 1,
     tones: [ // clearer and more colourful than over the Karoo: a turquoise day, and an evening in pink and violet
