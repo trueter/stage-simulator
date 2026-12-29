@@ -293,6 +293,8 @@ export interface Crafts {
   fair?: { kind: 'wheel' | 'flower' | 'fan' | 'row'; at: Point3; size: number; turned: number }[];
   /** A small shop that is always open: x, z, and which way it looks. */
   shop?: [x: number, z: number, turned: number];
+  /** What stands on the tables. Towers of beer with a tap: x, height of the table, z and where the tap points. Full glasses. Plastic boxes with a roll of pink paper inside, as in every simple restaurant: x, height, z, turned and colour. */
+  table?: { towers: [x: number, y: number, z: number, turned: number][]; glasses: Point3[]; tissues: [x: number, y: number, z: number, turned: number, colour: 'pink' | 'blue' | 'green'][] };
 }
 
 export interface Show {

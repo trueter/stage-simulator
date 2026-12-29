@@ -1,4 +1,4 @@
-// What stands, hangs and flies on the island of a theme: woven chairs, racks of winnowing baskets, lamps woven from bamboo, paper lanterns with long tails and others that rise into the sky, the lights of a temple fair and a small shop. All in coloured pieces without textures, so the page and the Unreal app take them from here.
+// What stands, hangs and flies on the island of a theme: woven chairs, racks of winnowing baskets, lamps woven from bamboo, paper lanterns with long tails and others that rise into the sky, the lights of a temple fair, a small shop, and beer and tissues for the tables. All in coloured pieces without textures, so the page and the Unreal app take them from here.
 import type { Crafts, Point3 } from './types.ts'
 
 /** Lanterns that fly up: how far, how many metres below the sea they begin, and how long it takes. packages/renderer/src/materials.ts moves them, and growth_material in ground.py of the app. */
@@ -42,11 +42,11 @@ const WEAVES: ((i: number, j: number) => boolean)[] = [
   () => false, // left plain
 ]
 
-/** Letters of the shop's sign, five rows of three dots. */
-const DOTS: Record<string, string> = { E: '111100110100111', L: '100100100100111', P: '111101111100100', H: '101101111101101', A: '010101111101101', N: '111101101101101', T: '111010010010010' }
+/** Letters of the shop's sign and the beer towers, five rows of three dots. */
+const DOTS: Record<string, string> = { E: '111100110100111', L: '100100100100111', P: '111101111100100', H: '101101111101101', I: '111010010010111', A: '010101111101101', N: '111101101101101', T: '111010010010010' }
 const NEON = { yellow: [1, .5, .02], green: [.03, .9, .1], red: [1, .02, .03], blue: [.04, .16, 1], white: [.85, .85, 1], pink: [1, .04, .42] }, STEEL = [.05, .05, .055]
 
-export function craft({ chairs = [], baskets = [], lanterns = [], lamps = [], posts = [], sky, fair = [], shop }: Crafts, { corner, tube, box, next, r }: Tools) {
+export function craft({ chairs = [], baskets = [], lanterns = [], lamps = [], posts = [], sky, fair = [], shop, table }: Crafts, { corner, tube, box, next, r }: Tools) {
   const quad = (p: number[][], n: number[], c: Colour, sway = 0) => { for (const i of [0, 1, 2, 0, 2, 3]) corner(p[i], n, c, sway) }
 
   // A round chair whose back runs down into its arms. Seen from its middle it looks along `turned`: 0 towards the audience, half a turn towards the stage.
@@ -159,5 +159,27 @@ export function craft({ chairs = [], baskets = [], lanterns = [], lamps = [], po
     for (const u of [-W, -.75, .75, W]) put2(u, H / 2, D, .04, H / 2, .04, [.55, .57, .58]); put2(0, H - .45, D, W, .03, .03, [.55, .57, .58]); for (const k of [-1, 1]) put2(k * 1.62, .22, D, .86, .16, .03, GREEN, .1)
     put2(0, H + 1.12, D - .1, .72, .56, .07, PAPER, .22); const at = (u: number, v: number) => put(u, H + 1.12 + v, D - .02), face = [sin(turned), 0, cos(turned)], word = 'ELEPHANT' // the sign on the roof
     next(); strip(at(-.27, .41), at(.27, .41), face, .15, ORANGE, -.55); strip(at(.21, .36), at(-.03, -.12), face, .15, RED, -.55); for (let i = 0; i < word.length; i++) for (let k = 0; k < 15; k++) if (DOTS[word[i]][k] === '1') { const u = -.6 + i * .153 + (k % 3) * .04, v = -.22 - floor(k / 3) * .042; const p = at(u, v), q = at(u + .042, v); quad([p, q, [q[0], q[1] - .044, q[2]], [p[0], p[1] - .044, p[2]]].map(c => c.map((w, j) => w + face[j] * .02)), face, GREEN, -.25) }
+  }
+
+  if (table) {
+    const YELLOW = [.85, .36, .01], SILVER = [.5, .51, .53], LAGER = [1, .42, .025], FOAM = [1, .93, .76]
+    /** One piece of something round: between two angles, and between two rings of how wide and how high. */
+    const wall = ([x, y, z]: Point3, a: number, b: number, [w, h]: number[], [v, k]: number[], c: Colour, sway = 0) => { const on = (q: number, r: number, up: number) => [x + sin(q) * r, y + up, z + cos(q) * r], m = (a + b) / 2, l = hypot(k - h, v - w) || 1, flat = (k - h) / l; quad([on(a, w, h), on(b, w, h), on(b, v, k), on(a, v, k)], [sin(m) * flat, (w - v) / l, cos(m) * flat], c, sway) }
+    const turn = (at: Point3, rings: number[][], c: Colour, sway = 0, S = 14) => { for (let i = 1; i < rings.length; i++) for (let k = 0; k < S; k++) wall(at, k / S * 2 * PI, (k + 1) / S * 2 * PI, rings[i - 1], rings[i], c, sway) }
+    for (const [x, y, z, turned] of table.towers) { // yellow and white, with a window in front that shows how much is left. The writing is our own, not that of a brewery
+      const at: Point3 = [x, y, z], R = .062, S = 20, HIGH = .72, put = (h: number, d: number): Point3 => [x + sin(turned) * d, y + h, z + cos(turned) * d]; next()
+      turn(at, [[.115, 0], [.115, .012], [.07, .03], [.066, .07]], SILVER, 0, S); turn(at, [[R + .004, HIGH], [R + .004, HIGH + .025], [.001, HIGH + .03]], WHITE, -.05, S)
+      for (let k = 0; k < S; k++) { const a = turned + (k - .5) / S * 2 * PI, b = a + 2 * PI / S, d = min(k, S - k), rows: [number, number, Colour, number][] = d < 3 ? [[.07, .47, LAGER, -.4], [.47, .5, FOAM, -.3], [.5, HIGH, [.2, .19, .17], 0]] : d === 3 ? [[.07, HIGH, SILVER, 0]] : [[.07, .53, YELLOW, -.06], [.53, HIGH, WHITE, -.05]], w = d < 3 ? R - .006 : R; for (const [h, to, c, sway] of rows) wall(at, a, b, [w, h], [w, to], c, sway) }
+      box(put(.16, .085), [.012, .012, .035], turned, SILVER); box(put(.145, .118), [.009, .03, .009], turned, SILVER); box(put(.215, .112), [.013, .045, .01], turned, WHITE, .05) // the tap
+      for (const side of [-1, 1]) for (let i = 0; i < 4; i++) for (let k = 0; k < 15; k++) if (DOTS['THAI'[i]][k] === '1') { const DOT = .021, a = turned + side * 1.95 + (floor(k / 3) - 2.5) * DOT / R, h = .13 + i * .09 + (k % 3) * DOT; wall(at, a, a + DOT / R, [R + .002, h], [R + .002, h + DOT], FOAM, -.12) } // from the bottom to the top
+      for (const side of [-1, 1]) for (const h of [-.045, .045]) { const a = turned + side * 1.95, on = (u: number, v: number) => [x + sin(a + u) * (R + .006), y + .625 + v, z + cos(a + u) * (R + .006)]; for (const p of [on(-.38, 0), on(.38, 0), on(0, h)]) corner(p, [sin(a), 0, cos(a)], GOLD, -.12) } // a golden diamond
+    }
+    for (const at of table.glasses) { next(); turn(at, [[.03, 0], [.03, .012]], SILVER); turn(at, [[.026, .012], [.029, .08], [.036, .16]], LAGER, -.38); turn(at, [[.036, .16], [.037, .185], [.03, .195], [.001, .197]], FOAM, -.25) }
+     for (const [x, y, z, turned, colour] of table.tissues) { // the end of the paper stands out of the hole in the lid
+      const BOX = { pink: [.8, .06, .2], blue: [.03, .22, .62], green: [.05, .42, .16] }[colour], PAPER = [1, .42, .5], put = (u: number, v: number, d: number): Point3 => [x + u * cos(turned) + d * sin(turned), y + v, z - u * sin(turned) + d * cos(turned)]; next()
+      box(put(0, .052, 0), [.06, .052, .06], turned, BOX, .04); box(put(0, .112, 0), [.065, .009, .065], turned, BOX.map(v => min(1, v * 1.25 + .06)), .04); box(put(0, .122, 0), [.028, .002, .028], turned, [.03, .02, .025])
+      const T = 9, on = (k: number, i: number) => { const a = k / T * 2 * PI, w = [.014, .02, .042, .058][i] * (1 + .28 * sin(k % T * 2.4 + i)), h = .12 + [0, .03, .062, .088][i] + (i === 3 ? .02 * sin(k % T * 4.1) : 0); return put(sin(a) * w + .008 * i, h, cos(a) * w) }
+      next(); for (let k = 0; k < T; k++) for (let i = 0; i < 3; i++) for (const way of [1, -1]) { const a = turned + (k + .5) / T * 2 * PI, p = [on(k, i), on(k + 1, i), on(k + 1, i + 1), on(k, i + 1)]; quad(way > 0 ? p : p.reverse(), [sin(a) * way, -.3 * way, cos(a) * way], PAPER, -.05) }
+    }
   }
 }

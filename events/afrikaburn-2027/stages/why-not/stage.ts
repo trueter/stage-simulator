@@ -139,10 +139,10 @@ function build(kit: Kit, s: Sizes): Built {
     for (let i = 0; i < 4; i++) { const a = i * 1.571 + .8, [g, m] = beam(V(x + Math.cos(a) * r * .85, y, z + Math.sin(a) * r * .85), V(x + Math.cos(a) * r * .6, y + .33, z + Math.sin(a) * r * .6), .045); add(name + '_leg', 'Lounge', g, 'wood_dark', m) }
   }
   function lantern(x: number, y: number, z: number, h: number) {
-    for (const v of [0, h]) add('lantern_frame', 'Lounge', new T.CylinderGeometry(.062, .066, .02, 8), 'lantern', at(x, y + v + .01, z))
-    for (let i = 0; i < 4; i++) add('lantern_frame', 'Lounge', box(.009, h, .009), 'lantern', at(x + Math.cos(i * 1.571) * .057, y + h / 2, z + Math.sin(i * 1.571) * .057))
-    add('lantern_candle', 'Lounge', new T.CylinderGeometry(.026, .026, h * .45, 10), 'rug_fringe', at(x, y + h * .24, z))
-    const p = V(x, y + h * .62, z); add('lantern_flame', 'Lounge', new T.SphereGeometry(.021, 10, 8).scale(1, 1.9, 1), 'flame', at(p.x, p.y, p.z)); kit.candle(p)
+    for (const v of [0, h]) add('lantern_frame', 'Candles', new T.CylinderGeometry(.062, .066, .02, 8), 'lantern', at(x, y + v + .01, z))
+    for (let i = 0; i < 4; i++) add('lantern_frame', 'Candles', box(.009, h, .009), 'lantern', at(x + Math.cos(i * 1.571) * .057, y + h / 2, z + Math.sin(i * 1.571) * .057))
+    add('lantern_candle', 'Candles', new T.CylinderGeometry(.026, .026, h * .45, 10), 'rug_fringe', at(x, y + h * .24, z))
+    const p = V(x, y + h * .62, z); add('lantern_flame', 'Candles', new T.SphereGeometry(.021, 10, 8).scale(1, 1.9, 1), 'flame', at(p.x, p.y, p.z)); kit.candle(p)
   }
   // One layer of a rug. The files keep the plain layers; the page draws the first one as a woven rug and leaves out the others.
   function rugLayer(name: string, group: string, k: number, w: number, d: number, material: string, x: number, y: number, z: number, weave = 'rug') {
@@ -532,7 +532,7 @@ export default defineStage<WhyNotPlan>({
     Stage: ['Main pyramid', 'Booth', 'Speakers', 'Front stage', 'Why Not sign', 'Laser'],
     Overhead: ['Tent', 'Clouds', 'Stars', 'Star garland', 'Disco balls', 'Umbrellas'],
     'Round the stage': ['Container left', 'Container right', 'Uplights', 'Trees', 'Flowers'],
-    'On the ground': ['Crowd', 'Lounge', 'Couches', 'Floor'],
+    'On the ground': ['Crowd', 'Lounge', 'Couches', 'Candles', 'Floor'],
   },
   atlas: {
     tent_roof: { at: [.01, .51, .48, .48], color: '#7a2a9a' }, tent_back: { at: [.51, .51, .48, .30], color: '#b0452a' },

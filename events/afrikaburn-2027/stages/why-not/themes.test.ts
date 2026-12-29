@@ -86,6 +86,13 @@ test('what the theme does without is on the stage, and what comes instead is in 
   for (const [x, z] of thai.place!.palms!) for (const it of things) assert.ok(far(x, z, it) > .3, `a palm grows through ${it}`)
 })
 
+test('beer and tissues stand on the tables where the candles were, and not in each other', () => {
+  const { towers, glasses, tissues } = thai.place!.crafts!.table!, { meshes } = thaiStage(), tables = meshes.filter(m => /^(side_)?table_(left|right)$/.test(m.name)).map(m => { m.geo.computeBoundingBox(); return m.geo.boundingBox! }); assert.equal(tables.length, 4); assert.ok(!meshes.some(m => m.name.startsWith('lantern_')))
+  const things = [...towers.map(([x, y, z]) => [x, y, z, .115]), ...glasses.map(p => [...p, .037]), ...tissues.map(([x, y, z]) => [x, y, z, .092])]
+  for (const [x, y, z, r] of things) assert.ok(tables.some(b => Math.hypot(x - (b.min.x + b.max.x) / 2, z - (b.min.z + b.max.z) / 2) + r < (b.max.x - b.min.x) / 2 && Math.abs(y - b.max.y) < .004), `${x}, ${z} is not on a table`)
+  things.forEach(([x, , z, r], i) => { for (const [a, , b, q] of things.slice(0, i)) assert.ok(Math.hypot(x - a, z - b) > r + q, `${x}, ${z} stands in ${a}, ${b}`) })
+})
+
 test('lamps and lanterns hang from the tent, the lanterns along its edge, and touch nothing', () => {
   const { lamps, lanterns } = thai.place!.crafts!, { meshes, stage, flight } = thaiStage(), roof = stage.meshes.find(m => m.roof)!.geo.attributes.position, rim: { x: number; z: number }[] = stage.plan.rim
   const near = (x: number, y: number, z: number) => { let d = 9; for (let i = 0; i < roof.count; i++) d = Math.min(d, Math.hypot(roof.getX(i) - x, roof.getZ(i) - z, (roof.getY(i) - y) * 2)); return d }
