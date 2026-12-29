@@ -54,6 +54,22 @@ namespace Stage
 				continue;
 			}
 			const bool bHeld = Held;
+			Notes Fresh;
+			{
+				std::lock_guard<std::mutex> Hold(Lock);
+				if (Book.Number && Book.Chapters < 0)
+				{
+					Fresh.Number = Book.Number;
+					Fresh.Dat.swap(Book.Dat);
+					Fresh.Ext.swap(Book.Ext);
+				}
+			}
+			if (Fresh.Number)
+			{
+				const int Chapters = Demo.Know(Fresh.Number, Fresh.Dat, Fresh.Ext);
+				std::lock_guard<std::mutex> Hold(Lock);
+				if (Book.Number == Fresh.Number) Book.Chapters = Chapters;
+			}
 			Choices Asked;
 			DemoSpeeds How;
 			{
@@ -76,6 +92,8 @@ namespace Stage
 				Sound->Link = bLink;
 				Sound->Said = Said;
 				Sound->SaidAgo = std::max(0., std::chrono::duration<double>(T - SaidAt).count());
+				Sound->Song = Song;
+				Sound->Second = Second + std::chrono::duration<double>(T - SecondAt).count();
 				if (!bHeld) std::copy(Waiting.begin(), Waiting.end(), Sound->Samples);
 				Waiting.clear();
 			}
@@ -162,6 +180,26 @@ namespace Stage
 		std::lock_guard<std::mutex> Hold(Lock);
 		Said = Says;
 		SaidAt = std::chrono::steady_clock::now();
+	}
+
+	void DemoPlayer::Know(int Number, std::string Dat, std::string Ext)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		Book = {Number, -1, std::move(Dat), std::move(Ext)};
+	}
+
+	int DemoPlayer::ChaptersOf(int Number)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		return Book.Number == Number ? Book.Chapters : -1;
+	}
+
+	void DemoPlayer::TellSong(int Number, double InSecond, std::chrono::steady_clock::time_point When)
+	{
+		std::lock_guard<std::mutex> Hold(Lock);
+		Song = Number;
+		Second = InSecond;
+		SecondAt = When;
 	}
 
 	std::vector<DemoPlayer::Event> DemoPlayer::Events()

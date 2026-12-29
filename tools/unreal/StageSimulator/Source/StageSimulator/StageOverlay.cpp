@@ -777,7 +777,11 @@ void SStageOverlay::BeDeveloper(bool bIt)
 	Awake();
 	if (bIt) return;
 	bDev = bSpeed = false; // nothing of it stays on the picture. A log goes on, because somebody may need it
-	if (Show.IsValid()) Show->bDebugs = false;
+	if (Show.IsValid())
+	{
+		Show->bDebugs = false;
+		Show->UseSaved(false);
+	}
 	if (Lyrics.IsValid()) Lyrics->Turn(false);
 }
 
@@ -810,11 +814,17 @@ TSharedRef<SWidget> SStageOverlay::Developer()
 		{LOCTEXT("DevAgents", "Agents may control the app"), [this] { return HasAgents && HasAgents(); }, [this](bool) { if (OnControl) OnControl(); }},
 		{LOCTEXT("DevShader", "One shader for all LEDs"), [] { return FLedLight::IsOn(); }, [](bool bIt) { FLedLight::TurnOn(bIt); }}};
 	if (AStageLyrics::IsHere()) Switches.Add({LOCTEXT("DevLyrics", "Lyrics from Spotify in the sky"), [this] { return Lyrics.IsValid() && Lyrics->IsOn(); }, [this](bool bIt) { if (Lyrics.IsValid()) Lyrics->Turn(bIt); }});
+	if (AStageLyrics::IsHere()) Switches.Add({LOCTEXT("DevSaved", "Chapters from rekordbox for songs in Spotify"), [this] { return Show.IsValid() && Show->UsesSaved(); }, [this](bool bIt) { if (Show.IsValid()) Show->UseSaved(bIt); }});
 	return SNew(SDevBar).Visibility_Lambda([this] { return bDev && SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		.Button_Lambda([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Frame.Act(Words, MoveTemp(Press), nullptr, MoveTemp(Lit)); })
 		.Check_Lambda([this](const SDevBar::FSwitch& One) { return Check(One.Name, {FHideable{One.Name.ToString(), One.Is, One.Turn}}); })
 		.Switches(MoveTemp(Switches))
-		.Says_Lambda([this] { return Lyrics.IsValid() && Lyrics->IsOn() ? FText::Format(LOCTEXT("LyricsNow", "Lyrics: {0}"), FText::FromString(Lyrics->State())) : FText(); })
+		.Says_Lambda([this]
+		{
+			const FText Sung = Lyrics.IsValid() && Lyrics->IsOn() ? FText::Format(LOCTEXT("LyricsNow", "Lyrics: {0}"), FText::FromString(Lyrics->State())) : FText();
+			const FText Led = Show.IsValid() && Show->UsesSaved() ? FText::Format(LOCTEXT("SavedNow", "Chapters: {0}"), FText::FromString(Show->SavedState())) : FText();
+			return Sung.IsEmpty() ? Led : Led.IsEmpty() ? Sung : FText::Format(LOCTEXT("BothNow", "{0}\n{1}"), Sung, Led);
+		})
 		.Acts({
 			{LOCTEXT("DevGuide", "Show the guide"), [this] { ShowGuide(); }},
 			{LOCTEXT("DevArrive", "Play the arrival"), [this] { PlayOpening(true); }},

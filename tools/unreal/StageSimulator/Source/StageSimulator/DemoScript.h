@@ -55,8 +55,10 @@ namespace Stage
 		float Told = 0, ByHand = 0;                       // how many things have happened so far, and whether a person did the last one
 		float Linked = 0;                                 // the tempo comes from Ableton Link
 		float Between = 0;                                // how many of the Kicks fell between two beats of the lights
+		float Known = 0, NextIn = 0;                      // rekordbox's saved beat and chapters lead, and in how many bars the next chapter comes, or 0
 		char Words[160] = {}, What[160] = {}, Sign[16] = {}; // about the sound that comes in, about the last thing that happened, and a short word for it, or nothing
 		char LinkWords[160] = {};                         // about Ableton Link
+		char Next[16] = {};                               // the next chapter of the known song, or nothing
 	};
 
 	/** What music programs agree on over Ableton Link, see LinkIn.h. */
@@ -74,6 +76,7 @@ namespace Stage
 		double Link = 0;                                // 1 if tempo and beat should come from Ableton Link
 		LinkNow Said;
 		double SaidAgo = 0;                             // seconds
+		double Song = 0, Second = 0;                    // the number that DemoScript::Know was given for the song that plays now, or 0, and where in it
 		float Samples[Most] = {};
 	};
 
@@ -106,6 +109,9 @@ namespace Stage
 
 		/** Fills Frame. Choice: a number from Names. Seconds: the time of the program, which can run faster or slower. Gives back the number of the program that shows, or -1. */
 		int Draw(int Choice, double Seconds, const Choices& With, const SoundLot* Sound = nullptr);
+
+		/** Takes in the two files that rekordbox keeps about a song, see tools/rekordbox/song.ts. Number: what it is called in a SoundLot. Gives back how many chapters it has, or 0. */
+		int Know(int Number, const std::string& Dat, const std::string& Ext);
 
 		std::vector<std::string> Names; // the first one plays all others in turn
 		std::vector<uint8_t> Frame;     // the script writes straight into it, so it never changes its size. A Tent, a LiveNow, a Heard, the Choices and a SoundLot come after the channels

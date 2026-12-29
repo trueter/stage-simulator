@@ -75,6 +75,7 @@ private:
 	void DuneStatus(FJsonObject& Out) const;
 	void FireStatus(FJsonObject& Out) const;
 	void LyricsStatus(FJsonObject& Out) const;
+	void SavedStatus(FJsonObject& Out) const;
 	void FixtureStatus(FJsonObject& Out) const;
 	void PartsStatus(FJsonObject& Out) const;
 	void StarStatus(FJsonObject& Out) const;

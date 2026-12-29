@@ -513,6 +513,15 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		LyricsStatus(Out);
 		return FString();
 	});
+	On(TEXT("saved"), TEXT("Chapters from rekordbox"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
+		if (!AStageLyrics::IsHere()) return FString(TEXT("A released version does not use rekordbox's chapters for Spotify. Build the app from the repo"));
+		bool bIt = false;
+		if (Ask.TryGetBoolField(TEXT("on"), bIt)) Show->UseSaved(bIt);
+		SavedStatus(Out);
+		return FString();
+	});
 	On(TEXT("fixture"), TEXT("Checking a light"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
@@ -1020,6 +1029,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	DuneStatus(Out);
 	FireStatus(Out);
 	LyricsStatus(Out);
+	SavedStatus(Out);
 	FixtureStatus(Out);
 	PartsStatus(Out);
 	UpdateStatus(Out);
@@ -1345,6 +1355,22 @@ void FStageControl::FireStatus(FJsonObject& Out) const
 	Its->SetBoolField(TEXT("heart"), Fire->HasHeart());
 	Its->SetArrayField(TEXT("heartAt"), Metres(Fire->Place()));
 	Out.SetObjectField(TEXT("fire"), Its);
+}
+
+void FStageControl::SavedStatus(FJsonObject& Out) const
+{
+	if (!Show.IsValid() || !AStageLyrics::IsHere()) return;
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetBoolField(TEXT("on"), Show->UsesSaved());
+	Its->SetStringField(TEXT("state"), Show->SavedState());
+	Its->SetBoolField(TEXT("leads"), Show->IsSavedLeading());
+	Its->SetNumberField(TEXT("chapters"), Show->SavedCount());
+	if (const Stage::Heard& Hears = Show->HeardNow(); Show->IsSavedLeading() && Hears.Next[0])
+	{
+		Its->SetStringField(TEXT("next"), UTF8_TO_TCHAR(Hears.Next));
+		Its->SetNumberField(TEXT("nextInBars"), int32(Hears.NextIn));
+	}
+	Out.SetObjectField(TEXT("savedChapters"), Its);
 }
 
 void FStageControl::LyricsStatus(FJsonObject& Out) const
@@ -1743,6 +1769,7 @@ bool FStageControl::Remember() const
 		One->SetBoolField(TEXT("heart"), Fire->HasHeart());
 	}
 	if (Lyrics.IsValid() && Lyrics->IsOn()) Again(TEXT("lyrics"))->SetBoolField(TEXT("on"), true);
+	if (Show.IsValid() && Show->UsesSaved()) Again(TEXT("saved"))->SetBoolField(TEXT("on"), true);
 	if (Show.IsValid())
 	{
 		const int32 Demo = Show->Picked();

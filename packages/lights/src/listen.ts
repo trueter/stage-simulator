@@ -45,11 +45,14 @@ export function createListener(plan: LivePlan, live: ReturnType<typeof createLiv
     /** No sound comes any more. The lights go on with the beat as it was. */
     end() { on = false; ear = spectrum = heard = song = null; planned = [] },
     /** The song that plays now is known, beats and parts. Call it after begin(), and then play() again and again. by: who knows it. Says whether that leads the lights from now on. */
-    know(its: SongParts, by: string) { const plan = planSong(its); if (!on || !plan.length || its.beats.length < 2) return false; song = its; knows = by; planned = plan; place = -1; building = false; note({ who: 'music', what: `${by} knows this song: ${plan.length} chapters`, sign: '' }); return true },
+    know(its: SongParts, by: string) { const plan = planSong(its); if (!on || !plan.length || its.beats.length < 2) return false; song = its; knows = by; planned = plan; place = -1; second = -Infinity; building = false; note({ who: 'music', what: `${by} knows this song: ${plan.length} chapters`, sign: '' }); return true },
+    /** The known song is over, or stands still. From here on the ear finds the chapters again, from the beginning. */
+    forget(at: number) { if (!song) return; song = null; planned = []; place = -1; chapters = createChapters(); looks = new Map(); part = 0; building = false; live.hear({ ...signalOf('Rest'), build: false }, at); note({ who: 'music', what: `${knows} does not lead any more`, sign: '' }) },
     /** Where the known song is: its second `now` sounds at second `at`. */
     play(now: number, at: number) {
-      if (!song) return; second = now; const { beat, bpm } = beatAt(song, now), was = place; live.hear({ bpm, beat }, at)
-      place = 0; for (let i = 1; i < planned.length; i++) if (now >= planned[i].at) place = i
+      if (!song) return; const { beat, bpm } = beatAt(song, now), was = place; live.hear({ bpm, beat }, at)
+      if (now < second && second - now < .3) now = second // a player that says where it is now and then corrects itself a little. That must not begin a chapter twice
+      second = now; place = 0; for (let i = 1; i < planned.length; i++) if (now >= planned[i].at) place = i
       const c = planned[place], builds = c.build !== undefined && now >= c.build && now < c.until
       if (place !== was) {
         const reached = was >= 0 && place === was + 1 && now - c.at < 1, drop = reached && c.drop, s = signalIn(c), name = nameOf(s); building = builds; if (was >= 0) live.nextPart() // a jump into the middle of a chapter is no drop

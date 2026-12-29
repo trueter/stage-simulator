@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import { lightList } from '../../bridge/light-list.ts'
 import { artnet, sacn } from '../../bridge/packets.ts'
 import { fakeSession } from '../../link/fake-session.ts'
+import { dat, ext, PARTS } from '../../rekordbox/made-up.ts'
 import { startBridge } from '../../bridge/server.ts'
 import { channelMap, lightPoints, pixelMap, run } from '@stage/lights'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
@@ -175,6 +176,8 @@ for (const system of PLAYERS) test(`the app plays the light programs of the stag
     assert.ok(other < px.length * .01, `${p.name}: ${other} of ${px.length} pixels have another colour`)
   })
   t.diagnostic(`${lines.at(-1)} ms a frame`)
+  const song = path.join(path.dirname(script), 'song'); fs.writeFileSync(`${song}.DAT`, dat()); fs.writeFileSync(`${song}.EXT`, ext(1, PARTS, 129))
+  assert.equal(spawnSync(file, [...first, script, String(size), 'know', `${song}.DAT`, `${song}.EXT`], { encoding: 'utf8', env }).stdout.trim(), '4 0 goes on')
 })
 
 test('the app knows on Windows whether its window can be seen', { skip: SYSTEMS[1].skip || !has('xvfb-run', 'xauth') && 'needs xvfb', timeout: 120_000 }, () => {
@@ -199,6 +202,14 @@ for (const system of LISTENERS) test(`the app listens, or says why it can't, and
 
 test('the app reads lyrics, and knows when each line burns', { skip: !anyClang && 'needs clang++' }, () => {
   const { file } = compile(SYSTEMS[0], 'lyrics'), { stdout } = spawnSync(file, { encoding: 'utf8' }); assert.equal(stdout.trim(), 'fine')
+})
+
+for (const system of SYSTEMS) test(`the app finds songs from Spotify in rekordbox's folder, on ${system.on}`, { skip: system.skip, timeout: 120_000 }, () => {
+  const { file, first, env } = compile(system, 'saved', 'SavedSongs'), folder = newFolder(), put = (at: string, name: string, bytes: Uint8Array) => { const d = path.join(folder, 'share/PIONEER/USBANLZ', at); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, name), bytes) }
+  const one = dat('?/spotify:track:one'), more = ext(1, PARTS, 129), look = (from: string, ...ids: string[]) => spawnSync(file, [...first, from, ...ids], { encoding: 'utf8', env }).stdout.trim().split(/\r?\n/)
+  put('a/1', 'ANLZ0000.DAT', one); put('a/1', 'ANLZ0000.EXT', more); put('b/2', 'ANLZ0000.DAT', dat('?/spotify:track:two')); put('c/3', 'ANLZ0000.DAT', dat('?/A song.aiff')); put('d/4', 'ANLZ0000.DAT', Buffer.from('PMAI, but broken PPTH')); put('e/5', 'ANLZ0000.DAT', Buffer.alloc(0))
+  assert.deepEqual(look(folder, 'spotify:track:one', 'spotify:track:three', 'spotify:track:two', 'A song.aiff', 'spotify:track:one'), [`spotify:track:one found ${one.length} ${more.length}`, 'spotify:track:three missing 0 0', `spotify:track:two found ${one.length} 0`, 'A song.aiff missing 0 0', `spotify:track:one found ${one.length} ${more.length}`])
+  assert.deepEqual(look(path.join(folder, 'nowhere'), 'spotify:track:one'), ['spotify:track:one no rekordbox 0 0'])
 })
 
 const READERS = [

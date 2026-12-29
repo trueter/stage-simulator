@@ -1,6 +1,7 @@
 // The light programs of the stage page, for the app: app.ts packs this file and everything it needs into Content/Data/demos.js, and Source/StageSimulator/DemoPlayer runs it in the JavaScript engine of macOS or Windows.
-import { ALL_IN_TURN, applyOpening, asLight, BANDS, createLimiter, createListener, createLivePlay, createTestBeat, inTurn, LASER_PATTERNS, PATTERN_MODES, PRESSES, run, SIGN_MODES, smooth, tentVideo, turnAt } from '@stage/lights'
-import type { Note, Pixel } from '@stage/lights'
+import { ALL_IN_TURN, applyOpening, asLight, BANDS, createLimiter, createListener, createLivePlay, createTestBeat, inTurn, LASER_PATTERNS, PATTERN_MODES, planSong, PRESSES, run, SIGN_MODES, smooth, tentVideo, turnAt } from '@stage/lights'
+import type { Note, Pixel, SongParts } from '@stage/lights'
+import { readSong } from '../../rekordbox/song.ts'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
 
 /** One light: what all its pixels have in common, and lists of what differs. at: the red channel of each pixel in a frame, or -1. */
@@ -15,9 +16,9 @@ let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to =
 const spill = new Float32Array(24)
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer) // what Tent in DemoScript.h holds
 const now = new Float32Array(35), nowBytes = new Uint8Array(now.buffer) // LiveNow
-const heard = new Float32Array(17 + BANDS + 8 + 5), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 3 * LONGEST + SIGN // Heard: numbers, then words
+const heard = new Float32Array(17 + BANDS + 8 + 7), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 3 * LONGEST + 2 * SIGN // Heard: numbers, then words
 const look = new Float64Array(17), lookBytes = new Uint8Array(look.buffer) // and what Choices holds, in the same order
-const lot = new Float64Array(9), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
+const lot = new Float64Array(11), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
 const limiter = createLimiter(), live = createLivePlay(show.live!, programs); let wasLive = false
 
 const notes: Note[] = []; let told = 0, hits = 0, off = 0, source = 0, beatFrom = 0, song: ReturnType<typeof createTestBeat> | null = null
@@ -25,14 +26,33 @@ const listener = createListener(show.live!, live, n => { notes.push(n) }, betwee
 /** Where sound comes from, in the order of SoundFrom in DemoScript.h. */
 const SOURCES = ['', 'this computer', 'the microphone', 'the test beat'], MIC = 2, TEST = 3, RATE = 48_000
 
+/** The song that rekordbox has taken apart, with the number that the app gave it, and the number of the one that leads the lights now, or 0. */
+let saved: { number: number; song: SongParts } | null = null, leads = 0
+
+function bytesOf(base64: string) {
+  const all = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', out = new Uint8Array(Math.floor(base64.replace(/=+$/, '').length * 3 / 4)); let bits = 0, held = 0, n = 0
+  for (let i = 0; i < base64.length && n < out.length; i++) { held = held << 6 | all.indexOf(base64[i]); bits += 6; if (bits >= 8) { bits -= 8; out[n++] = held >> bits; held &= (1 << bits) - 1 } }
+  return out
+}
+/** Takes in the two files that rekordbox keeps about a song, as base64. number: what the app calls it from now on. Gives back how many chapters it has, 0 if rekordbox knows none. */
+export function know(number: number, dat: string, ext: string): number {
+  try { const song = readSong(bytesOf(dat), ext ? bytesOf(ext) : undefined); saved = { number, song }; return song.beats.length < 2 ? 0 : planSong(song).length } catch { saved = null; return 0 }
+}
+/** Lets the known song lead while it plays. The test beat is another song. */
+function follow(number: number, second: number, clock: number) {
+  const its = saved && saved.number === number && source && source !== TEST ? saved : null, now = its ? number : 0
+  if (now !== leads) { leads = now; if (!its || !listener.know(its.song, 'rekordbox')) listener.forget(clock) }
+  if (leads) listener.play(second, clock)
+}
+
 /** Writes words as the UTF-8 of C++, with a zero at the end. */
 function write(words: string, frame: Uint8Array, at: number, size: number) { const bytes = unescape(encodeURIComponent(words)), n = Math.min(bytes.length, size - 1); for (let i = 0; i < size; i++) frame[at + i] = i < n ? bytes.charCodeAt(i) : 0 }
 
 /** Takes the sound in that has come since the last frame. */
 function hear(frame: Uint8Array, from: number, clock: number) {
-  lotBytes.set(frame.subarray(from, from + lotBytes.length)); const [wanted, rate, count, ago, link, programs, bpm, beat, saidAgo] = lot
-  if (wanted !== source) { listener.end(); song = null; source = wanted; if (source) listener.begin(SOURCES[source], clock, source === MIC); if (source === TEST) { song = createTestBeat(RATE); beatFrom = clock } }
-  listener.takeLink(link > 0, clock); if (link > 0) listener.link({ programs, bpm, beat: beat < 0 ? null : beat }, clock - saidAgo)
+  lotBytes.set(frame.subarray(from, from + lotBytes.length)); const [wanted, rate, count, ago, link, programs, bpm, beat, saidAgo, known, second] = lot
+  if (wanted !== source) { listener.end(); song = null; leads = 0; source = wanted; if (source) listener.begin(SOURCES[source], clock, source === MIC); if (source === TEST) { song = createTestBeat(RATE); beatFrom = clock } }
+  follow(known, second, clock); listener.takeLink(link > 0, clock); if (link > 0) listener.link({ programs, bpm, beat: beat < 0 ? null : beat }, clock - saidAgo)
   if (song) { const n = Math.min(samples.length, Math.round((clock - beatFrom) * RATE)); beatFrom += n / RATE; if (n > 0) listener.feed(song.next(n), RATE, clock) }
   else if (source && count > 0) { const at = from + lotBytes.length; sampleBytes.set(frame.subarray(at, at + count * 4)); listener.feed(samples.subarray(0, count), rate, clock - ago) }
 }
@@ -43,6 +63,7 @@ function tell(frame: Uint8Array, at: number, clock: number) {
   heard.set([+n.follows, +n.hears, limiter.lost], 14); if (h) heard.set(h.db, 17); else heard.fill(-120, 17, 17 + BANDS); for (let z = 0; z < 8; z++) heard[17 + BANDS + z] = spill[z * 3] + spill[z * 3 + 1] + spill[z * 3 + 2]
   const text = at + heardBytes.length, note = notes.shift(); heard[25 + BANDS] = listener.deaf(clock) ? 2 : +wrong; if (note) { heard[26 + BANDS] = ++told; heard[27 + BANDS] = +(note.who === 'hand') }
   heard[28 + BANDS] = +listener.linked; heard[29 + BANDS] = off
+  const next = leads ? listener.next : null; heard[30 + BANDS] = +(listener.planned.length > 0); heard[31 + BANDS] = next ? next.bars : 0; write(next ? next.name : '', frame, text + 3 * LONGEST + SIGN, SIGN)
   frame.set(heardBytes, at); write(listener.linkSays(clock), frame, text + 2 * LONGEST + SIGN, LONGEST); write(words, frame, text, LONGEST); if (note) { write(note.what, frame, text + LONGEST, LONGEST); write(note.sign, frame, text + 2 * LONGEST, SIGN) }
 }
 
@@ -61,7 +82,7 @@ export function begin(lights: PackedLight[]) {
 export function draw(choice: number, t: number, frame: Uint8Array): number {
   const end = frame.length - LOT - lookBytes.length - HEARD; lookBytes.set(frame.subarray(end + HEARD, end + HEARD + lookBytes.length)); const [level, spirals, poles, wires, spread, logo, logoWay, edge, edgeWay, sign, clock, flashes, playing, pressed, value, ago, opens] = look // clock: real seconds, however fast the programs run
   if (playing > 0 && !wasLive) live.begin(programs[to].name)
-  if (playing > 0) hear(frame, frame.length - LOT, clock); else if (wasLive) { listener.end(); listener.takeLink(false, clock); song = null; source = 0 }
+  if (playing > 0) hear(frame, frame.length - LOT, clock); else if (wasLive) { listener.end(); listener.takeLink(false, clock); song = null; source = leads = 0 }
   if (pressed > 0) listener.press(PRESSES[pressed - 1], value, clock - ago)
   const next = choice > 0 ? choice - 1 : turnAt(order, clock); let video
   if (playing > 0) { live.step(clock); video = live.draw(px, level, buf, spill); from = to; since = clock - FADE } else {
