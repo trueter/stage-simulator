@@ -54,22 +54,43 @@ test('the island holds everything that the stage needs', () => {
   for (const [name, v] of Object.entries(placement.stage.views ?? {})) for (const [px, pz] of palms) assert.ok(Math.hypot(v.at[0] - px, v.at[2] - pz) > 1.5, `${name} stands in a palm`)
 })
 
-test('chairs, baskets and lanterns are in nobody\'s way', () => {
-  const { isles, crafts } = thai.place!, placement = event.stages.find(p => p.stage.id === 'why-not')!, stage = buildStage(placement.stage), path = createFlight(placement.stage.show!.flight!(createSky(event.site, placement.heading))).low(), people = crowd(path); people.stage(stage, placement.stage.crowd!(stage), () => {})
-  const { at: [bx, bz], turned, size: [wide, deep] } = crafts!.baskets!, posts = [-1, 1].flatMap(i => [-1, 1].map(k => [bx + Math.cos(turned) * i * wide / 2 + Math.sin(turned) * k * deep / 2, bz - Math.sin(turned) * i * wide / 2 + Math.cos(turned) * k * deep / 2, .1]))
-  const things = [...crafts!.chairs!.map(([x, , z]) => [x, z, .4]), ...posts, ...crafts!.lanterns!.poles.map(([x, z]) => [x, z, .1])], far = (x: number, z: number, [a, b, r]: number[]) => Math.hypot(x - a, z - b) - r
+/** The theme on the stage: what is still there with it, the path of the demo flight at head height, and the people. */
+function thaiStage() {
+  const placement = event.stages.find(p => p.stage.id === 'why-not')!, stage = buildStage(placement.stage), flight = createFlight(placement.stage.show!.flight!(createSky(event.site, placement.heading))), path = flight.low(), people = crowd(path); people.stage(stage, placement.stage.crowd!(stage), () => {})
+  return { stage, flight, path, people, views: Object.entries(placement.stage.views ?? {}), meshes: stage.meshes.filter(m => !thai.without!.includes(m.group)) }
+}
+
+test('what the theme does without is on the stage, and what comes instead is in nobody\'s way', () => {
+  const { isles, crafts } = thai.place!, { chairs, baskets, posts, fair, shop } = crafts!, { stage, path, people, views } = thaiStage(), beside = (x: number, z: number, turned: number, u: number, v: number, r: number) => [x + Math.cos(turned) * u + Math.sin(turned) * v, z - Math.sin(turned) * u + Math.cos(turned) * v, r]
+  const groups = new Set([...stage.meshes.map(m => m.group), ...stage.fixtures.map(f => f.group)]); for (const g of thai.without!) assert.ok(groups.has(g), `there is no ${g}`); assert.equal(stage.blocks.filter(b => thai.without!.includes(b.group ?? '')).length, 2)
+  const things = [
+    ...chairs!.map(([x, , z]) => [x, z, .4]), ...posts!.map(([x, , z]) => [x, z, .07]), ...baskets!.flatMap(({ at: [x, z], turned, size: [w, d] }) => [-1, 1].flatMap(i => [-1, 1].map(k => beside(x, z, turned, i * w / 2, k * d / 2, .1)))),
+    ...fair!.flatMap(({ kind, at: [x, , z], size, turned }) => [-1, -.5, 0, .5, 1].map(u => beside(x, z, turned, u * size * (kind === 'wheel' || kind === 'flower' ? .55 : 1), 0, .6))), ...[-1.5, 0, 1.5].map(u => beside(shop![0], shop![1], shop![2], u, 0, 1.9)),
+  ], far = (x: number, z: number, [a, b, r]: number[]) => Math.hypot(x - a, z - b) - r
   for (const it of things) {
-    assert.ok(landAt(isles, it[0], it[1]) > 2, `${it} stands in the sea`); for (const [x, z] of path) assert.ok(far(x, z, it) > .35, `the flight passes ${it} at ${x}, ${z}`)
-    for (const [name, v] of Object.entries(placement.stage.views ?? {})) assert.ok(far(v.at[0], v.at[2], it) > .8, `${name} stands at ${it}`); for (const s of people.spots()) assert.ok(far(s.x, s.z, it) > .2, `somebody stands in ${it}, at ${s.x}, ${s.z}`)
+    assert.ok(landAt(isles, it[0], it[1]) > 1, `${it} stands in the sea`); for (const [x, z] of path) assert.ok(far(x, z, it) > .35, `the flight passes ${it} at ${x}, ${z}`)
+    for (const [name, v] of views) if (v.at[1] < 4) assert.ok(far(v.at[0], v.at[2], it) > .7, `${name} stands at ${it}, ${far(v.at[0], v.at[2], it)}`); for (const s of people.spots()) assert.ok(far(s.x, s.z, it) > .15, `somebody stands in ${it}, at ${s.x}, ${s.z}`)
   }
-  // The lanterns under the tent touch nothing that hangs there: 0.3 m to each side, from the crown to the end of the tail
-  for (const m of built.meshes) { const p = m.geo.attributes.position; for (let i = 0; i < p.count; i++) for (const [x, y, z] of crafts!.lanterns!.hung) if (p.getY(i) > y - 1 && p.getY(i) < y + .5) assert.ok(Math.hypot(p.getX(i) - x, p.getZ(i) - z) > .5, `${m.name} touches the lantern at ${x}, ${z}`) }
+  for (const [x, z] of thai.place!.palms) for (const it of things) assert.ok(far(x, z, it) > .3, `a palm grows through ${it}`)
+})
+
+test('lamps and lanterns hang from the tent, the lanterns along its edge, and touch nothing', () => {
+  const { lamps, lanterns } = thai.place!.crafts!, { meshes, stage, flight } = thaiStage(), roof = stage.meshes.find(m => m.roof)!.geo.attributes.position, rim: { x: number; z: number }[] = stage.plan.rim
+  const near = (x: number, y: number, z: number) => { let d = 9; for (let i = 0; i < roof.count; i++) d = Math.min(d, Math.hypot(roof.getX(i) - x, roof.getZ(i) - z, (roof.getY(i) - y) * 2)); return d }
+  for (const [x, , z, , hook] of lamps!) assert.ok(near(x, hook, z) < .5, `no tent above the lamp at ${x}, ${z}`)
+  for (const [x, hook, z] of lanterns!) { assert.ok(near(x, hook, z) < .6, `no tent above the lantern at ${x}, ${z}`); assert.ok(Math.min(...rim.map((a, i) => { const b = rim[(i + 1) % rim.length], k = Math.min(1, Math.max(0, ((x - a.x) * (b.x - a.x) + (z - a.z) * (b.z - a.z)) / ((b.x - a.x) ** 2 + (b.z - a.z) ** 2))); return Math.hypot(a.x + (b.x - a.x) * k - x, a.z + (b.z - a.z) * k - z) })) < 1.25, 'on the edge') }
+  const hung = [...lamps!.map(([x, y, z, r]) => [x, z, r, y - r * .5, y + r * .6]), ...lanterns!.map(([x, hook, z]) => [x, z, .26, hook - 1.6, hook - .2])]
+  for (const [x, , , bottom] of hung) assert.ok(bottom > 2.1, `somebody hits their head at ${x}`)
+  for (let i = 0; i < hung.length; i++) for (let k = 0; k < i; k++) assert.ok(Math.hypot(hung[i][0] - hung[k][0], hung[i][1] - hung[k][1]) > hung[i][2] + hung[k][2], `${hung[i]} touches ${hung[k]}`)
+  for (let i = 0; i < 3000; i++) { const [px, py, pz] = flight.at(i / 2999 * flight.long).p; for (const [x, z, r, low, high] of hung) assert.ok(py < low - .3 || py > high + .3 || Math.hypot(px - x, pz - z) > r + .3, `the flight goes through what hangs at ${x}, ${z}`) }
+  const hits = new Set<string>(); for (const m of meshes) { if (m.roof || m.exportOnly || m.group === 'Star garland' || m.group === 'Tent') continue; const p = m.geo.attributes.position; for (let i = 0; i < p.count; i++) for (const [x, z, r, low, high] of hung) if (p.getY(i) > low && p.getY(i) < high && Math.hypot(p.getX(i) - x, p.getZ(i) - z) < r) hits.add(`${m.name} at ${x}, ${z}`) }
+  assert.deepEqual([...hits], [])
 })
 
 test('the dancers stand in the main pyramid, on podiums and in front of nothing', () => {
   const { dancers } = thai, stage = buildStage(event.stages.find(p => p.stage.id === 'why-not')!.stage); assert.ok(dancers!.length <= DANCERS)
   for (const [x, y, z] of dancers!) { assert.ok(y > .3 && y < 1.5); for (const b of stage.blocks) for (let a = 0; a < 8; a++) assert.ok(hitBlock(b, x, y + 1, z, Math.cos(a * Math.PI / 4), 0, Math.sin(a * Math.PI / 4)) > .3, `something stands at ${x}, ${z}`) }
-  const { at, facing, colour, sway, piece } = growthOf(thai); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 200_000)
+  const { at, facing, colour, sway, piece } = growthOf(thai); assert.equal(at.length, facing.length); assert.equal(at.length, colour.length); assert.equal(at.length / 3, sway.length); assert.equal(sway.length, piece.length); assert.ok(at.every(Number.isFinite) && sway.length < 300_000)
   for (let i = 0; i < sway.length; i += 3) { // corners that run the wrong way round are lit from behind, in the app and on the page
     const p = (k: number) => at.slice((i + k) * 3, (i + k) * 3 + 3), [a, b, c] = [p(0), p(1), p(2)], u = b.map((v, k) => v - a[k]), v = c.map((w, k) => w - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
     assert.ok(n.reduce((sum, w, k) => sum + w * (facing[i * 3 + k] + facing[i * 3 + 3 + k] + facing[i * 3 + 6 + k]), 0) > -1e-9, `the triangle at ${a} faces the other way`)

@@ -10,7 +10,7 @@ export function landAt(isles: Island['isles'], x: number, z: number) {
   return Math.max(...isles.map(([cx, cz, r]) => { const dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx); return r * (1 + .05 * Math.sin(a * 3 + .7) + .035 * Math.sin(a * 5 + 2.1) + .015 * Math.sin(a * 11 + .4)) - Math.hypot(dx, dz) }))
 }
 
-/** Triangles, three corners each. colour: as light, not as on a screen. sway: how far a corner goes with the wind, 0 to 1. Below 0: it stands still and shines by itself, down to -1. piece: corners with the same number are lit as one. */
+/** Triangles, three corners each. colour: as light, not as on a screen. sway: how far a corner goes with the wind, 0 to 1. From 0 to -1: it stands still and shines by itself. From -2 to -3: it shines when its turn comes, as lights that run round a wheel. From 2 to 3: it shines and flies up, see RISE, and what comes after the 2 is how far it has come. piece: corners with the same number are lit as one. */
 export interface Growth { at: number[]; facing: number[]; colour: number[]; sway: number[]; piece: number[] }
 
 const TRUNK = [[.21, .15, .1], [.3, .23, .16]], COCONUT = [.2, .13, .05], RED = [.42, .015, .03], GOLD = [.75, .45, .09]

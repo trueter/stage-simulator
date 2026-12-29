@@ -26,5 +26,5 @@ const FLAG_MOODS: LiveMood[] = [
 
 export const themes: Theme[] = [
   { name: 'Why Not', about: 'The stage as it is, with cats and bunnies between the people' },
-  { name: 'Thai', about: 'A small island with palm trees, the lights, the laser and the tent in the colours of the Thai flag, happy coconuts instead of cats and bunnies, carpets, chairs, baskets and lanterns as from Isan and the north of Thailand, and two dancers in the main pyramid. Light data from outside keeps its own colours', paint: flag, moods: FLAG_MOODS, laser: '#2a5aff', letters: THAI, place: ISLAND, dancers: DANCERS, textiles: ISAN },
+  { name: 'Thai', about: 'A small island with palm trees, the lights, the laser and the tent in the colours of the Thai flag, happy coconuts instead of cats and bunnies, two dancers in the main pyramid, and chairs, rice baskets, bamboo lamps, lanterns and the neon of a temple fair in place of the containers, umbrellas, clouds, flowers and couches. Light data from outside keeps its own colours', paint: flag, moods: FLAG_MOODS, laser: '#2a5aff', letters: THAI, place: ISLAND, without: ['Umbrellas', 'Clouds', 'Stars', 'Flowers', 'Trees', 'Container left', 'Container right', 'Couches'], dancers: DANCERS, textiles: ISAN },
 ]

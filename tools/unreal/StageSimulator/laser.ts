@@ -21,7 +21,7 @@ export const lightOf = (web: string) => web === 'rainbow' ? [] : new T.Color(web
 export async function laserData() {
   const { built } = await lightList('afrikaburn-2027', 'why-not'), { on, auto, color, ...opens } = laserDefaults(), turn = (pattern: string) => turnOf({ ...laserDefaults(), pattern })
   return {
-    ...roomData(built), patterns: LASER_PATTERNS.map(name => ({ name, sheet: isSheet(name), turn: turn(name) })), ranges: LASER_RANGES, opens: { ...opens, on, turn: turn(opens.pattern), color: LASER_COLORS.findIndex(([c]) => c === color) },
+    ...roomData(built), parts: built.blocks.map(b => b.group ?? ''), patterns: LASER_PATTERNS.map(name => ({ name, sheet: isSheet(name), turn: turn(name) })), ranges: LASER_RANGES, opens: { ...opens, on, turn: turn(opens.pattern), color: LASER_COLORS.findIndex(([c]) => c === color) },
     colors: LASER_COLORS.map(([web, name]) => ({ name, web, light: lightOf(web) })),
   }
 }

@@ -129,6 +129,11 @@ void AStageShow::Tick(float Seconds)
 	Looks.Send(*Player);
 	FollowSaved();
 	bool bAgain = Checks.Tick(Seconds);
+	if (Looks.Theme() != Wears)
+	{
+		Dress();
+		bAgain = true;
+	}
 	const bool bNews = Receiver->Newest(Arrived);
 	bHasData |= bNews;
 	const Stage::Runner Was = Who.Now();
@@ -161,6 +166,17 @@ void AStageShow::Tick(float Seconds)
 		Listen(Stage::SoundFrom::Nothing);
 		SoundTrouble = FText::FromString(Trouble);
 	}
+}
+
+void AStageShow::Dress()
+{
+	Wears = Looks.Theme();
+	const FStageTheme* Its = Looks.Worn();
+	const TArray<FString> Without = Its ? Its->Without : TArray<FString>();
+	AllParts.DoWithout(Without);
+	Dark.Reset();
+	for (const Stage::Fixture& One : Data->Fixtures)
+		if (!One.bLaser && Without.Contains(FString(UTF8_TO_TCHAR(One.Group.c_str())))) Dark.Add({One.Out, One.Pixels * 3});
 }
 
 void AStageShow::Remember()
@@ -467,11 +483,13 @@ FText AStageShow::CheckSays() const
 void AStageShow::Show(const std::vector<uint8_t>& Plain)
 {
 	const double Began = FPlatformTime::Seconds();
-	bChecked = Checks.IsOn();
+	bChecked = Checks.IsOn() || !Dark.IsEmpty();
 	if (bChecked)
 	{
 		Checked = Plain;
 		Checks.Apply(Checked);
+		for (const FRun& One : Dark)
+			if (size_t(One.From) + size_t(One.Num) <= Checked.size()) FMemory::Memzero(Checked.data() + One.From, One.Num);
 	}
 	const std::vector<uint8_t>& Frame = bChecked ? Checked : Plain;
 	const int32 Pitch = Data->Wide * 4;

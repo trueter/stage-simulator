@@ -48,6 +48,6 @@ export function createKit() {
       meshes.push({ name, group, geo: place(new T.SphereGeometry(radius, 28, 18), position(centre.x, centre.y, centre.z)), mat: 'mirror_ball' }); return ball
     },
     /** A simple block that shades the sky and stops laser beams. */
-    block(x: Point2, y: Point2, z: Point2, m = ident) { blocks.push({ m, x0: x[0], x1: x[1], y0: y[0], y1: y[1], z0: z[0], z1: z[1] }) },
+    block(x: Point2, y: Point2, z: Point2, m = ident, group?: string) { blocks.push({ m, group, x0: x[0], x1: x[1], y0: y[0], y1: y[1], z0: z[0], z1: z[1] }) },
   }
 }

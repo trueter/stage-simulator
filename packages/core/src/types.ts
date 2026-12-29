@@ -135,7 +135,8 @@ export interface Mesh {
 }
 
 /** A simple block that shades the sky and stops laser beams. */
-export interface Block { m: Matrix4; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; inv?: number[] }
+/** group: the part of the stage that it belongs to, if a theme can do without it. */
+export interface Block { group?: string; m: Matrix4; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; inv?: number[] }
 export interface MirrorBall { c: Vector3; r: number; group: string; spots?: boolean }
 
 export interface View {
@@ -245,6 +246,8 @@ export interface Theme {
   dancers?: Point3[];
   /** Other carpets and cloth for the seats, by the material that they have without a theme. */
   textiles?: Record<string, Textile>;
+  /** Groups of the stage that are not there with it. Their lights are dark in the picture. The light list and the light data stay as they are. */
+  without?: string[];
   /** How its button is written. Without it, by its name. */
   letters?: Letters;
 }
@@ -271,9 +274,19 @@ export interface Crafts {
   /** Round chairs: x, floor, z, which way somebody in it looks (0 is towards the audience), and whether they have a blue ikat throw or are woven from black and natural reed. */
   chairs?: [x: number, floor: number, z: number, turned: number, cloth: 'ikat' | 'reed'][];
   /** Winnowing baskets that hang as a cloud below a grid of bamboo on four poles. */
-  baskets?: { at: [x: number, z: number]; turned: number; size: [wide: number, deep: number]; high: number; count: number };
-  /** Paper lanterns with a tail, which shine. hung: x, middle, z, and the height where the string ends. poles: x, z, and which way the pole bends. */
-  lanterns?: { hung: [x: number, y: number, z: number, hook: number][]; poles: [x: number, z: number, turned: number][] };
+  baskets?: { at: [x: number, z: number]; turned: number; size: [wide: number, deep: number]; high: number; count: number }[];
+  /** Paper lanterns with a tail, which shine: x, the height where the string ends, and z. */
+  lanterns?: Point3[];
+  /** Domes woven from bamboo with a bulb inside: x, the middle, z, how wide it is from there to the rim, and the height where the string ends. */
+  lamps?: [x: number, y: number, z: number, radius: number, hook: number][];
+  /** Bamboo poles: x, height, z. */
+  posts?: Point3[];
+  /** Paper lanterns that fly up one after the other, see RISE. Between two distances from the middle of the island. */
+  sky?: { count: number; from: number; to: number };
+  /** Lights of a temple fair, made of coloured tubes that come and go in turn. at: x, the middle of a wheel or the foot of a fan or a row, z. size: from there to its edge. turned: which way it looks, 0 towards the audience. */
+  fair?: { kind: 'wheel' | 'flower' | 'fan' | 'row'; at: Point3; size: number; turned: number }[];
+  /** A small shop that is always open: x, z, and which way it looks. */
+  shop?: [x: number, z: number, turned: number];
 }
 
 export interface Show {
