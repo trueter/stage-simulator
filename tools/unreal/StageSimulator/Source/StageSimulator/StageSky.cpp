@@ -23,6 +23,7 @@
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "StagePlace.h"
 
 static constexpr double GlideSeconds = 1.6;
 // The haze that catches the light of the LEDs reaches this far, as Scripts/build.py of StageBuilder has set it. Beyond it the air takes on the colour of the sky, until nothing else is left
@@ -40,7 +41,7 @@ FString AStageSky::Load()
 {
 	FString Text;
 	TSharedPtr<FJsonObject> All;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/sky.json")))) return TEXT("Data/sky.json is missing");
+	if (!FFileHelper::LoadFileToString(Text, *FStagePlace::File(TEXT("sky.json")))) return TEXT("Data/sky.json is missing");
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/sky.json cannot be read");
 
 	FSkyStock Stock;

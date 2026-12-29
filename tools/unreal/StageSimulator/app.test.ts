@@ -14,7 +14,8 @@ import { dat, ext, PARTS } from '../../rekordbox/made-up.ts'
 import { startBridge } from '../../bridge/server.ts'
 import { channelMap, lightPoints, pixelMap, run } from '@stage/lights'
 import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
-import { appData, dataFiles, demoScript, runsOf } from './app.ts'
+import { appData, dataFiles, demoScript, placeFiles, runsOf } from './app.ts'
+import { PLACES } from './places.ts'
 import { CHOICE_BYTES, HEARD_BYTES, LIVE_BYTES, SOUND_BYTES, TENT_BYTES } from './Tests/demo-frame.ts'
 
 const python = spawnSync('python3', ['--version']).status === 0, anyClang = spawnSync('clang++', ['--version']).status === 0
@@ -52,11 +53,11 @@ test('the app knows every channel, light and view', { skip: !python && 'python3 
 })
 
 test('every number that the app looks for in its data is there', { skip: !python && 'python3 is not installed' }, async () => {
-  const { files } = await dataFiles(), source = path.join(import.meta.dirname, 'Source/StageSimulator'); let found = 0
-  const all = Object.entries(files).map(([name, its]) => { const keys: string[] = []; JSON.stringify(its, (key, value) => { keys.push(key); return value }); return { named: `TEXT("Data/${name}.json")`, name, keys } })
-  for (const { name, named } of all) {
-    const code = fs.readdirSync(source).filter(f => f.endsWith('.cpp')).map(f => fs.readFileSync(path.join(source, f), 'utf8')).filter(text => text.includes(named)); assert.equal(code.length, 1, `${name}.json is read in one place`)
-    const there = new Set(all.filter(one => code[0].includes(one.named)).flatMap(one => one.keys)) // StagePlain.cpp reads two files
+  const { files } = await dataFiles(), others = await Promise.all(PLACES.map(async p => await placeFiles(p) as unknown as Record<string, object>)), source = path.join(import.meta.dirname, 'Source/StageSimulator'); let found = 0
+  const all = Object.entries(files).map(([name, its]) => { const keys: string[] = []; JSON.stringify([its, ...others.map(o => o[name])], (key, value) => { keys.push(key); return value }); return { ways: [`TEXT("Data/${name}.json")`, `FStagePlace::File(TEXT("${name}.json"))`], name, keys } }) // with the other stages, because only the prayer grove has drums
+  for (const { name, ways } of all) {
+    const code = fs.readdirSync(source).filter(f => f.endsWith('.cpp')).map(f => fs.readFileSync(path.join(source, f), 'utf8')).filter(text => ways.some(way => text.includes(way))); assert.equal(code.length, 1, `${name}.json is read in one place`)
+    const there = new Set(all.filter(one => one.ways.some(way => code[0].includes(way))).flatMap(one => one.keys)) // StagePlain.cpp reads two files
     for (const [, field] of code[0].matchAll(/(?:->Get\w+Field\(|\bRead\(|\bUnpack\(\w+, )TEXT\("(\w+)"\)/g)) { found++; assert.ok(there.has(field), `neither ${name}.json nor what is read beside it has "${field}"`) }
   }
   assert.ok(found > 25, `only ${found} found`)

@@ -4,17 +4,19 @@ import { bodyShapes, BUSY, COATS, crowd, HAIRS, LEDS, PANTS, SKINS, TOPS } from 
 import type { BufferGeometry } from 'three'
 import { lightList } from '../../bridge/light-list.ts'
 import { theFlight } from './flight.ts'
+import { HOME } from './places.ts'
+import type { Where } from './places.ts'
 
 const KINDS = ['floor', 'far', 'chat']
 
 /** A crowd as on the page, before anybody has come. */
-export async function thePeople() {
-  const { built } = await lightList('afrikaburn-2027', 'why-not'), people = crowd((await theFlight()).low())
+export async function thePeople(where: Where = HOME) {
+  const { built } = await lightList(where.event, where.stage), people = crowd((await theFlight(where)).low())
   people.stage(built, built.def.crowd!(built), () => {}); return people // Unreal lights them by itself
 }
 
-export async function crowdData() {
-  const { solid, spots, focus, most, seed, stars, starsWear, show } = (await thePeople()).map(), packed = (v: ArrayLike<number>) => Buffer.from(new Float32Array(v).buffer).toString('base64')
+export async function crowdData(where: Where = HOME) {
+  const { solid, spots, focus, most, seed, stars, starsWear, show } = (await thePeople(where)).map(), packed = (v: ArrayLike<number>) => Buffer.from(new Float32Array(v).buffer).toString('base64')
   const bits = new Uint8Array(Math.ceil(solid.length / 8)); solid.forEach((v, i) => { if (v) bits[i >> 3] |= 1 << (i & 7) })
   return {
     solid: Buffer.from(bits).toString('base64'), focus, most, seed, busy: BUSY.flat(),

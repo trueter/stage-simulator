@@ -3,6 +3,8 @@ import { createSky, daylight, frame, GALAXY, OPENS, starList } from '@stage/core
 import type { Sky } from '@stage/core'
 import { galaxyTexture, noiseTexture } from '@stage/renderer/textures'
 import { findStage } from '@tools/events'
+import { HOME } from './places.ts'
+import type { Where } from './places.ts'
 
 /** One row for every minute of the day. */
 const ROWS = 1440
@@ -57,8 +59,8 @@ function skyOf(sky: Sky) {
 }
 
 /** places: the skies of the themes that stand somewhere else, by the name of the theme. */
-export async function skyData() {
-  const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), sky = createSky(event.site, placement.heading), { toStage } = frame(placement.heading)
+export async function skyData(where: Where = HOME) {
+  const { event, placement } = await findStage(where.event, where.stage), sky = createSky(event.site, placement.heading), { toStage } = frame(placement.heading)
   const places = (placement.stage.show?.themes ?? []).flatMap(({ name, place }) => place ? [{ theme: name, ...skyOf(createSky({ ...event.site, skyline: undefined, ...place.site }, placement.heading)) }] : [])
   const parts: [number, string][] = []; for (let i = 0; i < ROWS; i++) { const h = i / ROWS * 24, name = sky.partOfDay(h); if (parts.at(-1)?.[1] !== name) parts.push([h, name]) }
 

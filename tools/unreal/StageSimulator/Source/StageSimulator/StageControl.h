@@ -12,6 +12,7 @@
 class AStageCamera;
 class AStageAnimals;
 class AStageCrowd;
+class AStageDrums;
 class AStageFire;
 class AStageFlight;
 class AStageLaser;
@@ -33,7 +34,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, AStageDrums* InDrums, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -74,6 +75,8 @@ private:
 	void AnimalsStatus(FJsonObject& Out) const;
 	void FlightStatus(FJsonObject& Out) const;
 	void DuneStatus(FJsonObject& Out) const;
+	/** Which stage shows, which others there are, and the drums. */
+	void PlaceStatus(FJsonObject& Out) const;
 	void FireStatus(FJsonObject& Out) const;
 	void LyricsStatus(FJsonObject& Out) const;
 	void SavedStatus(FJsonObject& Out) const;
@@ -126,6 +129,7 @@ private:
 	TWeakObjectPtr<AStageFire> Fire;
 	TWeakObjectPtr<AStageLyrics> Lyrics;
 	TWeakObjectPtr<AStageOpening> Opening;
+	TWeakObjectPtr<AStageDrums> Drums;
 	TSharedRef<SStageOverlay> Overlay;
 	TSharedPtr<FPlanMode> Plan;
 	TSharedRef<FStageUpdate> Update;

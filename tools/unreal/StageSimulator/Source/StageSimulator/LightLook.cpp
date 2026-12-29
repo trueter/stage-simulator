@@ -8,12 +8,13 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "StagePlace.h"
 
 FString FLightLook::Begin()
 {
 	FString Text;
 	TSharedPtr<FJsonObject> All;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/looks.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/looks.json is missing or cannot be read");
+	if (!FFileHelper::LoadFileToString(Text, *FStagePlace::File(TEXT("looks.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/looks.json is missing or cannot be read");
 	const TArray<TSharedPtr<FJsonValue>>& Named = All->GetArrayField(TEXT("places"));
 	const TArray<TSharedPtr<FJsonValue>>& Ways = All->GetArrayField(TEXT("ways"));
 	if (Named.Num() != Places || Ways.Num() != 2) return TEXT("Data/looks.json does not belong to this app");
@@ -96,7 +97,9 @@ FString FLightLook::Begin()
 		AllThemes.Reset();
 		break;
 	}
-	if (AllThemes.IsEmpty()) return TEXT("Data/looks.json does not belong to this app");
+	if (AllThemes.IsEmpty() && !All->GetArrayField(TEXT("themes")).IsEmpty()) return TEXT("Data/looks.json does not belong to this app");
+	bThere = true;
+	if (AllThemes.IsEmpty()) return FString(); // a stage under Fun has none
 	const FString Wore = FLastPicked::Read(FLastPicked::Theme);
 	WornNumber = FMath::Max(0, AllThemes.IndexOfByPredicate([&Wore](const FStageTheme& One) { return One.Name.ToString() == Wore; }));
 	return FString();

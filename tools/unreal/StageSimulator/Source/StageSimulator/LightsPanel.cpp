@@ -4,8 +4,11 @@
 #include "LaserPanel.h"
 #include "LivePanel.h"
 #include "LooksPanel.h"
+#include "StageDrums.h"
+#include "StageLaser.h"
 #include "StageShow.h"
 #include "StageStyle.h"
+#include "StageTent.h"
 #include "TentPanel.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SNullWidget.h"
@@ -20,7 +23,7 @@ void SLightsPanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Ui = Args._Ui;
 	TArray<FStageUi::FChoice> Who;
 	for (int32 I = 0; I < Stage::Runners; I++)
-		Who.Add({FText::FromString(Stage::RunnerNames[I]), [this, I] { if (Show.IsValid()) Show->Run(Runner(I)); }, [this, I] { return Runs(I); }, nullptr, FText()});
+		if ((InShow && InShow->HasLive()) || (Runner(I) != Runner::Live && Runner(I) != Runner::Autopilot)) Who.Add({FText::FromString(Stage::RunnerNames[I]), [this, I] { if (Show.IsValid()) Show->Run(Runner(I)); }, [this, I] { return Runs(I); }, nullptr, FText()});
 	const auto PlaysLive = [this] { return Runs(int32(Runner::Live)) || Runs(int32(Runner::Autopilot)); };
 
 	ChildSlot
@@ -28,6 +31,7 @@ void SLightsPanel::Construct(const FArguments& Args, AStageShow* InShow)
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Who", "Who runs the lights"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)[SAssignNew(WhoRow, SBox)[Ui.Group(Who)]]
+		+ SVerticalBox::Slot().AutoHeight()[DrumRow(Args)]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(PlaysLive, SAssignNew(Live, SLivePanel, InShow).Ui(Ui))]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When([this] { return Runs(int32(Runner::Demo)); }, Demo(Args))]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When([this] { return Runs(int32(Runner::MadMapper)); }, MadMapper(Args))]
@@ -41,8 +45,29 @@ void SLightsPanel::Construct(const FArguments& Args, AStageShow* InShow)
 	];
 }
 
+/** The drums of a stage that has some. They answer whatever program runs. */
+TSharedRef<SWidget> SLightsPanel::DrumRow(const FArguments& Args)
+{
+	Drums = Args._Drums;
+	if (!Drums.IsValid() || Drums->Num() == 0) return SNullWidget::NullWidget;
+	TArray<FStageUi::FChoice> Each;
+	for (int32 I = 0; I < Drums->Num(); I++) Each.Add({FText::AsNumber(I + 1), [this, I] { if (Drums.IsValid()) Drums->Hit(I); }, [] { return false; }, nullptr, FText()});
+	return FStageUi::When([this] { return Runs(int32(Runner::Demo)); }, SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Drums", "Drums"))]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Group(Each)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::Words(FText::Format(LOCTEXT("DrumWords", "Every beat sends light through the trees. The keys 1 to {0} play them too, or a click on a drum."), Drums->Num()))]);
+}
+
 TSharedRef<SWidget> SLightsPanel::Demo(const FArguments& Args)
 {
+	const bool bLaser = Args._Laser && Args._Laser->IsThere(), bTent = Args._Tent && Args._Tent->IsThere();
+	const TSharedRef<SVerticalBox> OfHome = SNew(SVerticalBox); // what a stage under Fun does not have
+	if (bTent) OfHome->AddSlot().AutoHeight()[SNew(STentPanel, Args._Tent).Ui(Ui)];
+	if (bLaser)
+	{
+		OfHome->AddSlot().AutoHeight()[FStageUi::Heading(LOCTEXT("Laser", "Laser"))];
+		OfHome->AddSlot().AutoHeight()[SAssignNew(Laser, SLaserPanel, Args._Laser).Ui(Ui)];
+	}
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Flight", "Demo flight"))]
 		+ SVerticalBox::Slot().AutoHeight()[SNew(SFlightPanel, Args._Flight).Ui(Ui)]
@@ -50,9 +75,7 @@ TSharedRef<SWidget> SLightsPanel::Demo(const FArguments& Args)
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return Show.IsValid() ? Show->LookNote() : FText(); }), FSlateColor(StageStyle::Wait))]
 		+ SVerticalBox::Slot().AutoHeight()[Args._Programs ? Args._Programs.ToSharedRef() : SNullWidget::NullWidget]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[SNew(SLooksPanel, Show.Get()).Ui(Ui).Piece(SLooksPanel::EPiece::Speed)]
-		+ SVerticalBox::Slot().AutoHeight()[SNew(STentPanel, Args._Tent).Ui(Ui)]
-		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Laser", "Laser"))]
-		+ SVerticalBox::Slot().AutoHeight()[SAssignNew(Laser, SLaserPanel, Args._Laser).Ui(Ui)]
+		+ SVerticalBox::Slot().AutoHeight()[OfHome]
 		+ SVerticalBox::Slot().AutoHeight()[SNew(SLooksPanel, Show.Get()).Ui(Ui).Piece(SLooksPanel::EPiece::Patterns)];
 }
 

@@ -51,7 +51,7 @@ public:
 
 	/** Empty if it worked, otherwise what went wrong. */
 	FString Begin();
-	bool IsThere() const { return !AllThemes.IsEmpty(); }
+	bool IsThere() const { return bThere; }
 
 	/** The demo flight runs the lights, as the page does: every program with its own patterns and at the usual speed. Only the brightness counts. */
 	void Lead(bool bIt) { bLed = bIt; }
@@ -119,6 +119,7 @@ private:
 	TArray<FStageTheme> AllThemes;
 	FStageTheme Joke;
 	int32 WornNumber = 0;
+	bool bThere = false;
 	double Beats = 0, Opens = -1;
 	int32 FewestAllowed = 1, MostAllowed = 3, MostFlashes = 3;
 };
