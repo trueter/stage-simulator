@@ -28,6 +28,8 @@ public:
 	bool IsOn() const;
 	/** The answer of a person. It stays when the app opens again. */
 	void Say(bool bYes);
+	/** An agent presses keys or the mouse just now, and may not say yes for a person. */
+	void AgentsHand(bool bIts) { bAgentsHand = bIts; }
 	/** In a few words, for agents. */
 	FString State() const;
 	/** The events that were sent since the start. */
@@ -41,5 +43,5 @@ private:
 	TUniquePtr<Stage::UsageWatch> Watch;
 	double Began = 0, Looked = 0, Since = 0; // seconds
 	uint64 FramesUntil = 0;
-	bool bTest = false, bAgents = false, bMeasured = false;
+	bool bTest = false, bAgents = false, bAgentsHand = false, bMeasured = false;
 };

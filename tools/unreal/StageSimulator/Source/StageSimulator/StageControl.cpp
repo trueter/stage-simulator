@@ -839,8 +839,10 @@ void FStageControl::Answer(const Stage::ControlDoor::Question& Q)
 	}
 	Quiet(); // a person may have touched the app just before
 	bAgentsHand = true;
+	Usage->AgentsHand(true);
 	const FString Problem = bPicture ? BeginPicture(*Ask, Q.From) : Its->Do(*Ask, *Out);
 	bAgentsHand = false;
+	Usage->AgentsHand(false);
 	LastTouch = FSlateApplication::Get().GetLastUserInteractionTime(); // that was the agent
 	if (bPicture && Problem.IsEmpty())
 	{

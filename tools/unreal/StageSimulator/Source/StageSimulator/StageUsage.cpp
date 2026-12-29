@@ -37,9 +37,8 @@ bool FStageUsage::IsToAsk() const
 
 void FStageUsage::Say(bool bYes)
 {
-	if (!IsThere()) return;
-	FLastPicked::Keep(FLastPicked::Usage, bYes ? TEXT("yes") : TEXT("no"));
-	Watch.Reset(); // a yes begins with that the stage is open
+	if (!IsThere() || (bYes && bAgentsHand && !bTest)) return;
+	FLastPicked::Keep(FLastPicked::Usage, bYes ? TEXT("yes") : TEXT("no")); // the watch stays: off and on again is still one start
 }
 
 FString FStageUsage::State() const
