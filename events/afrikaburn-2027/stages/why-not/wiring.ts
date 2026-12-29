@@ -64,7 +64,7 @@ function measure(st: Stage, S: Sizes): Row[] {
     ['WA', `Line A, ${w.leds('A')} LEDs in this order`], ...line('A'),
     ['WB', `Line B, ${w.leds('B')} LEDs in this order`], ...line('B'),
     ['WD', 'Data wire, from the controller to the first LED'],
-    ['WD1', 'To line A, at the left rear post', 'est', `Over the roof and ${climb.toFixed(2)} m up the post, where the star begins. Longer than both limits in WD3. A receiver at the post, or a controller closer to it, would solve that.`, flat(w.controller, w.rear), toRear],
+    ['WD1', 'To line A, at the left rear post', 'est', `Over the roof and ${climb.toFixed(2)} m up the post, where the star begins. Longer than both limits in WD3. LED strip that already begins at the foot of the post would leave ${(toRear - climb).toFixed(2)} m of data wire. A receiver at the post would solve it too.`, flat(w.controller, w.rear), toRear],
     ['WD2', 'To line B, at the left front post', 'est', `Over the roof and ${climb.toFixed(2)} m up the post. The same problem as WD1.`, flat(w.controller, w.side), toSide],
     ['WD3', 'Longest data wire that works', 'clash', 'ENTTEC advises 3 m at most. The lighting builder plans with up to 4 m, from experience. Neither was tried with our strip and controller, see Q7.', {}, 3, '3.00 or 4.00'],
     ['WN', 'Network cable, from the light desk to the controller'],

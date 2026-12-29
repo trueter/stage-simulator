@@ -37,7 +37,7 @@ Not in it yet: the sign, the flowers and trees, the containers, the deck edges a
 
 Problems we know of:
 
-- [ ] **The data wire is too long.** From the controllers down to the first LED it is about 4.4 m in the model, because the star begins on top of the post, 1.3 m above the roof. That is more than both limits, 3 and 4 m. Two ways out: a receiver at each post with a sender at the controllers, or the controllers at the front corner of the roof, beside the front left post, so that everything starts there. The second one needs another order of the strips and probably a third output. The first test is Q7.
+- [ ] **The data wire is too long.** From the controllers down to the first LED it is about 4.4 m in the model, because the star begins on top of the post, 1.3 m above the roof. That is more than both limits, 3 and 4 m. Three ways out. The simplest: let the strip begin at the foot of the post, on the roof, which leaves about 3.1 m and adds 1.3 m of strip to each line. Or a receiver at each post with a sender at the controllers. Or the controllers at the front corner of the roof, beside the front left post, so that everything starts there. The last one needs another order of the strips and probably a third output. The first test is Q7.
 - [ ] **Line B has more than 680 LEDs.** On a Falcon F16V5 it would run at about 20 pictures a second, not 40. Splitting it over a third output solves that, but needs one more data wire.
 - [ ] **One line for star and pyramids** needs strips with the same chip and voltage (Q1). One broken LED or plug can also darken everything after it.
 
