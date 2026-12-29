@@ -10,6 +10,7 @@
 #include "HttpModule.h"
 #include "Interfaces/IHttpResponse.h"
 #include "LastPicked.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -25,6 +26,18 @@ static constexpr double RoomFor = 6; // seconds before a line in which the symbo
 static constexpr float Tallest = 5.2f, Lowest = 15, Highest = 62; // degrees: half the height of a line, and how high the middle of both hangs
 static constexpr float Flames = .15f; // low ones, or the small marks above Thai letters cannot be read
 static constexpr int32 MostShifts = 300;
+
+/** The font of the hand, all of its file. In the packaged app it lies inside a .pak, which only Unreal can open, so the system gets the bytes and not the name of the file. */
+static const std::string& HandFont()
+{
+	static const std::string Its = []
+	{
+		TArray<uint8> Bytes;
+		FFileHelper::LoadFileToArray(Bytes, *(FPaths::ProjectContentDir() / TEXT("Data/Sriracha-Regular.ttf")));
+		return std::string(reinterpret_cast<const char*>(Bytes.GetData()), size_t(Bytes.Num()));
+	}();
+	return Its;
+}
 
 static FString LyricsText(const std::string& From) { return FString(UTF8_TO_TCHAR(From.c_str())); }
 
@@ -198,7 +211,7 @@ void AStageLyrics::Draw(FSheet& On, const FString& Which, const Stage::Line& Its
 	On.Which = Which;
 	On.Half = 0;
 	On.bHangs = false;
-	On.Drawing = Async(EAsyncExecution::ThreadPool, [Its, Font = std::string(TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Data/Sriracha-Regular.ttf"))))] { return Stage::PictureOf(Its, Sizes, Font); });
+	On.Drawing = Async(EAsyncExecution::ThreadPool, [Its] { return Stage::PictureOf(Its, Sizes, HandFont()); });
 }
 
 void AStageLyrics::Send(UTexture2D* To, std::vector<uint16>&& Pixels)

@@ -35,7 +35,7 @@ namespace Stage
 		return Out;
 	}
 
-	/** Draws words in the middle of a picture, in one or two rows, as large as fits into Room pixels across and Rows pixels up, and says where each letter stands. False if the system cannot. Words: UTF-8. Font: a file with letters as from a hand. If it lacks one of them, the font of the system takes its place. */
+	/** Draws words in the middle of a picture, in one or two rows, as large as fits into Room pixels across and Rows pixels up, and says where each letter stands. False if the system cannot. Words: UTF-8. Font: the bytes of a font with letters as from a hand. If it lacks one of them, the font of the system takes its place. */
 	bool DrawInk(const std::string& Words, int Room, int Rows, const std::string& Font, Ink& Out);
 
 	/** How the picture is to be read, as SHAPES in fire-shapes.ts. All in half heights of the words. */

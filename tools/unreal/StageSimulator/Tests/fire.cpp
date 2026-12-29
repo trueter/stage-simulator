@@ -127,12 +127,12 @@ int main(int Count, char** Words)
 					const float Rough = FireRough(Spot, 4);
 					const auto Since = [&](float2 At) { return Say[5] - FireWord(At, 1) * Stage::LatestLetter; };
 					float Glows = 0;
-					for (int I = 0; I < 9; I++) // as in Fire.usf
+					for (int I = 0; I < 24; I++) // as in Fire.usf
 					{
-						const float Turn = float(I) * .6981317f, Off = .08f + .07f * float(I % 3);
+						const float Turn = float(I) * 2.3999632f, Off = .3f * std::sqrt((float(I) + .5f) / 24);
 						const float2 At = Spot + MakeFloat2(std::cos(Turn), std::sin(Turn)) * Off;
 						const float There = Since(At);
-						Glows = max(Glows, FireBurns(There, .06f, Say[6], Rough) * (1 + 1.5f * std::exp(-4 * max(There, 0.f))) * FireGlow(Off + max(FireShape(At, 4), 0.f)));
+						Glows += FireBurns(There, .06f, Say[6], Rough) * (1 + 1.5f * std::exp(-4 * max(There, 0.f))) * (1 - FireStep(-.06f, .08f, FireShape(At, 4))) * (1 - Off / .3f) / 5;
 					}
 					const float Burns = FireBurns(Since(Spot), .06f, Say[6], Rough);
 					Add(FireSymbol(Spot, 4, Say[4], Said.Half, Burns, Glows, Burns * std::exp(-5 * max(Since(Spot), 0.f)), Time));

@@ -1,8 +1,10 @@
-// Draws words as the app does, without Unreal: words <font> <text>   Prints how far the words reach to the side, how many numbers the picture has, how many pixels are inside of a letter, how many milliseconds it took, and whether the letters come in order from the first to the last. words <font> <text> <file>   writes the picture too
+// Draws words as the app does, without Unreal: words <file of a font> <text>   Prints how far the words reach to the side, how many numbers the picture has, how many pixels are inside of a letter, how many milliseconds it took, and whether the letters come in order from the first to the last. words <file of a font> <text> <file>   writes the picture too
 #include "../Source/StageSimulator/WordPicture.h"
 
 #include <chrono>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #ifdef _WIN32
 #include <io.h>
 #include <windows.h>
@@ -21,7 +23,8 @@ int main(int Count, char** Words)
 		Text.pop_back();
 	}
 #endif
-	const std::string Font = Count > 1 ? Words[1] : "";
+	std::ifstream FontFile(Count > 1 ? Words[1] : "", std::ios::binary);
+	const std::string Font{std::istreambuf_iterator<char>(FontFile), std::istreambuf_iterator<char>()};
 	const Stage::WordSizes Sizes;
 	const auto From = std::chrono::steady_clock::now();
 	std::vector<Stage::Line> Lines = {{0, Text, {}, false, 0}, {10, std::string(), {}, false, 0}};

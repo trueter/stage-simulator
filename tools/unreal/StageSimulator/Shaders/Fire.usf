@@ -110,13 +110,13 @@ void MainPS(FFirePoint In, out float4 Out : SV_Target0)
 			const float4 Its = FireWords[In.Which - 4];
 			const float Since = Its.z - FireWord(At, In.Which).y * FireLatest, Burns = FireBurns(Since, .06f, Its.w, Rough);
 			float Glows = 0;
-			for (int I = 0; I < 9; I++) // what burns round here? The nearest stroke may not be written yet, and must not show
+			for (int I = 0; I < 24; I++) // what burns round here? The nearest stroke may not be written yet, and must not show
 			{
-				const float Turn = float(I) * .6981317f, Off = .08f + .07f * float(I % 3);
+				const float Turn = float(I) * 2.3999632f, Off = .3f * sqrt((float(I) + .5f) / 24); // evenly in a circle, as the seeds of a sunflower
 				const float2 Spot = At + float2(cos(Turn), sin(Turn)) * Off;
 				const float2 Word = FireWord(Spot, In.Which);
 				const float There = Its.z - Word.y * FireLatest;
-				Glows = max(Glows, FireBurns(There, .06f, Its.w, Rough) * (1 + 1.5f * exp(-4 * max(There, 0.f))) * FireGlow(Off + max(FireShape(Spot, In.Which), 0.f)));
+				Glows += FireBurns(There, .06f, Its.w, Rough) * (1 + 1.5f * exp(-4 * max(There, 0.f))) * (1 - FireStep(-.06f, .08f, Word.x * FireWordsAbout.w + FireWordsAbout.z)) * (1 - Off / .3f) / 5;
 			}
 			Fire = FireSymbol(At, In.Which, Its.x, Its.y, Burns, Glows, Burns * exp(-5 * max(Since, 0.f)), FireTime);
 		}

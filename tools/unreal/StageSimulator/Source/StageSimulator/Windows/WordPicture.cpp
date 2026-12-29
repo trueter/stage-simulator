@@ -36,7 +36,11 @@ namespace Stage
 	/** Whether the font of the hand is there and has all these letters. */
 	static bool HasAll(HDC Paper, const std::string& Font, const std::wstring& Text)
 	{
-		static const bool bThere = AddFontResourceExW(Wide(Font).c_str(), FR_PRIVATE, nullptr) > 0; // only for this app, until it closes
+		static const bool bThere = [&Font]
+		{
+			DWORD Count = 0;
+			return !Font.empty() && AddFontMemResourceEx(const_cast<char*>(Font.data()), DWORD(Font.size()), nullptr, &Count) && Count > 0; // only for this app, until it closes
+		}();
 		if (!bThere) return false;
 		const HFONT Its = Letters(100, true);
 		const HGDIOBJ Old = SelectObject(Paper, Its);
