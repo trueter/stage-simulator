@@ -20,6 +20,11 @@ public:
 	~FPlanMode();
 
 	bool IsOpen() const { return bOpen; }
+	/** Open, or about to open with the next frame. */
+	bool IsWanted() const { return bWanted; }
+	/** Only the drawing, without everything round it. Whoever opens plan mode sees it all at first. */
+	bool IsBare() const;
+	void SetBare(bool bIt);
 	void Toggle() { SetOpen(!bOpen); }
 	/** From the next frame on, because whatever was pressed wants its focus back first. It opens in 3D, with everything at the place where the stage shows it now.
 	 *  On the way back the stage shows it from where a hand has turned the drawing to meanwhile. A drag goes on in both directions. */

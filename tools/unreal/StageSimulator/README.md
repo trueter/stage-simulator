@@ -75,11 +75,12 @@ The mode Planning. It opens in 3D, from the place where the camera is, and every
 | Hold Option (Alt on Windows) | Takes any point |
 | Hold Shift | Keeps the line straight. In 3D it goes straight up from a spot |
 | Delete, or Command and Z | Removes the last measurement |
-| Escape | Starts again, then closes the card, then goes back to the stage |
+| Escape | Brings back what Z has hidden, starts again, then closes the card, then goes back to the stage |
 | Drag, and two fingers, pinch or mouse wheel | Moves the drawing, or turns it in 3D, and zooms |
 | 1 to 4 | Plan, Front, Side, 3D |
 | M, H | Measuring on and off, its explanation |
 | 0, + and − | Shows all, closer, further away |
+| Z | Leaves only the drawing with its numbers. Z or Escape brings the rest back. The keys go on working meanwhile |
 
 A click on a number or on a line of the list opens its card. The real size, typed there, becomes part of a text for a message: Copy corrections. Measurements and corrections stay in `Saved/Plan.txt` on this computer. The stage is not drawn meanwhile and its light stands still.
 
@@ -146,7 +147,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, as Z does. In DMX it shows or hides the incoming data |
+| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |

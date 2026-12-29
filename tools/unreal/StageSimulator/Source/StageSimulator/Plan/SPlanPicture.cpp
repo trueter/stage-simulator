@@ -81,7 +81,7 @@ void SPlanPicture::Tick(const FGeometry& Geometry, const double Now, const float
 	for (const TWeakPtr<SWidget>& Other : Above)
 	{
 		const TSharedPtr<SWidget> There = Other.Pin();
-		if (!There || !There->GetVisibility().IsVisible()) continue;
+		if (bAlone || !There || !There->GetVisibility().IsVisible()) continue;
 		Taken.push_back(RoomOf(There->GetTickSpaceGeometry()));
 	}
 	const TSharedPtr<SWidget> All = Page.Pin();
