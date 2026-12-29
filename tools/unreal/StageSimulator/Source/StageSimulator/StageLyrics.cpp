@@ -10,6 +10,7 @@
 #include "HttpModule.h"
 #include "Interfaces/IHttpResponse.h"
 #include "LastPicked.h"
+#include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "StageCamera.h"
@@ -197,7 +198,7 @@ void AStageLyrics::Draw(FSheet& On, const FString& Which, const Stage::Line& Its
 	On.Which = Which;
 	On.Half = 0;
 	On.bHangs = false;
-	On.Drawing = Async(EAsyncExecution::ThreadPool, [Its] { return Stage::PictureOf(Its, Sizes); });
+	On.Drawing = Async(EAsyncExecution::ThreadPool, [Its, Font = std::string(TCHAR_TO_UTF8(*FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir() / TEXT("Data/Sriracha-Regular.ttf"))))] { return Stage::PictureOf(Its, Sizes, Font); });
 }
 
 void AStageLyrics::Send(UTexture2D* To, std::vector<uint16>&& Pixels)

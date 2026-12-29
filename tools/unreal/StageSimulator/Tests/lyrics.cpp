@@ -1,6 +1,7 @@
 // Checks how lyrics are read and when their lines burn, without Unreal. The words are made up.
 #include "../Source/StageSimulator/Lyrics.h"
 #include "../Source/StageSimulator/NowPlaying.h"
+#include "../Source/StageSimulator/Writing.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -66,6 +67,21 @@ int main()
 	for (const std::vector<Line>* All : {&Lines, &Quick, &Exact, &File})
 		for (const Line& L : *All)
 			for (size_t I = 1; I < L.Sung.size(); I++) Want(L.Sung[I].At >= L.Sung[I - 1].At && L.Sung[I].Byte >= L.Sung[I - 1].Byte && L.Sung.back().Byte == L.Words.size(), "the voice only goes forward, to the end");
+
+	// The pen: an L with a dot above it, and a bar that touches it, as two letters of a word that takes two seconds
+	Pen::Sheet Ink(80, 60);
+	const auto Fill = [&Ink](int Left, int Top, int Right, int Bottom) { for (int Y = Top; Y < Bottom; Y++) for (int X = Left; X < Right; X++) Ink.At(X, Y) = 1; };
+	Fill(10, 15, 16, 50);
+	Fill(10, 44, 42, 50);
+	Fill(10, 3, 16, 9);
+	Fill(42, 15, 48, 50);
+	Line Two{0, "Li", {{0, 0}, {2, 2}}, true, 0};
+	const std::vector<float> Written = WrittenAt(Ink, {{0, 1, 8, 42, 0, 60}, {1, 2, 42, 50, 0, 60}}, Two, 1);
+	const auto When = [&Written](int X, int Y) { return Written[size_t(Y * 80 + X)]; };
+	Want(When(0, 0) < 0 && When(30, 20) < 0, "no ink, no time");
+	Want(When(13, 17) >= 0 && When(13, 17) < .15 && When(13, 17) < When(13, 30) && When(13, 30) < When(13, 42) && When(13, 42) < When(25, 47) && When(25, 47) < When(38, 47), "down and then to the right");
+	Want(When(13, 6) > When(38, 47) && When(45, 17) > When(13, 6) && When(45, 48) > When(45, 17) && When(45, 48) <= 2, "then the dot, then the next letter");
+	for (int Y = 0; Y < 60; Y++) for (int X = 0; X < 80; X++) Want((When(X, Y) >= 0) == (Ink.At(X, Y) != 0), "all of the ink is written");
 
 	Want(PlainTitle("Sand (feat. Somebody) - Remastered 2011") == "Sand" && PlainTitle("Sand - Live") == "Sand" && PlainTitle("(Sand)") == "(Sand)" && PlainTitle("Sand-Storm") == "Sand-Storm", "plain names");
 	Want(BestVersion({{"A", 200, false, false}, {"A", 207, true, false}, {"A", 203, true, false}, {"B", 200, true, false}}, "A", 200) == 2, "the closest one of the artist that has times");

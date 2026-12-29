@@ -12,10 +12,28 @@ namespace Stage
 	/** Longer than so many times the height of its letters, and the words get two rows. */
 	static constexpr double OneRow = 11;
 
-	/** The letters of a size, in rows no wider than Room. */
-	static CTFramesetterRef Set(NSString* Words, double Size)
+	/** The font of the hand, if its file is there and has all these letters. */
+	static CTFontDescriptorRef HandFor(NSString* Words, const std::string& File)
 	{
-		const CTFontRef Font = CTFontCreateUIFontForLanguage(kCTFontUIFontEmphasizedSystem, Size, nullptr); // it brings the letters of every language along
+		static const CTFontDescriptorRef Its = [&File]() -> CTFontDescriptorRef
+		{
+			NSData* const Data = [NSData dataWithContentsOfFile:[NSString stringWithUTF8String:File.c_str()]];
+			return Data ? CTFontManagerCreateFontDescriptorFromData((CFDataRef)Data) : nullptr; // stays until the app closes
+		}();
+		if (!Its) return nullptr;
+		const CTFontRef Font = CTFontCreateWithFontDescriptor(Its, 100, nullptr);
+		std::vector<unichar> Units(Words.length);
+		std::vector<CGGlyph> Glyphs(Words.length);
+		[Words getCharacters:Units.data() range:NSMakeRange(0, Units.size())];
+		const bool bAll = CTFontGetGlyphsForCharacters(Font, Units.data(), Glyphs.data(), CFIndex(Units.size()));
+		CFRelease(Font);
+		return bAll ? Its : nullptr;
+	}
+
+	/** The letters of a size, in rows no wider than Room. */
+	static CTFramesetterRef Set(NSString* Words, double Size, CTFontDescriptorRef Hand)
+	{
+		const CTFontRef Font = Hand ? CTFontCreateWithFontDescriptor(Hand, Size, nullptr) : CTFontCreateUIFontForLanguage(kCTFontUIFontEmphasizedSystem, Size, nullptr); // the system's own brings the letters of every language along
 		CTTextAlignment Middle = kCTTextAlignmentCenter;
 		const CTParagraphStyleSetting Setting = {kCTParagraphStyleSpecifierAlignment, sizeof(Middle), &Middle};
 		const CTParagraphStyleRef Style = CTParagraphStyleCreate(&Setting, 1);
@@ -27,7 +45,7 @@ namespace Stage
 		return Out;
 	}
 
-	bool DrawInk(const std::string& Words, int Room, int Rows, Ink& Out)
+	bool DrawInk(const std::string& Words, int Room, int Rows, const std::string& Font, Ink& Out)
 	{
 		@autoreleasepool
 		{
@@ -35,7 +53,8 @@ namespace Stage
 			if (!Text.length) return false;
 			const auto SizeOf = [](CTFramesetterRef Its, double Width) { return CTFramesetterSuggestFrameSizeWithConstraints(Its, CFRangeMake(0, 0), nullptr, CGSizeMake(Width, CGFLOAT_MAX), nullptr); };
 			constexpr double Trial = 100;
-			CTFramesetterRef Its = Set(Text, Trial);
+			const CTFontDescriptorRef Hand = HandFor(Text, Font);
+			CTFramesetterRef Its = Set(Text, Trial, Hand);
 			if (!Its) return false;
 			CGSize Needs = SizeOf(Its, CGFLOAT_MAX);
 			double Width = Needs.width + 1;
@@ -51,7 +70,7 @@ namespace Stage
 			}
 			CFRelease(Its);
 			const double Scale = std::min(Room / std::max(1., double(Needs.width)), Rows / std::max(1., double(Needs.height)));
-			Its = Set(Text, Trial * Scale);
+			Its = Set(Text, Trial * Scale, Hand);
 			if (!Its) return false;
 			const double High = SizeOf(Its, Width * Scale * 1.01).height * 1.02;
 

@@ -34,7 +34,7 @@ export const fire: MakeExtra = (scene, noise) => {
     quads.setAttribute('position', new T.Float32BufferAttribute(at, 3)); quads.setAttribute('own', new T.Float32BufferAttribute(own, 4)); quads.setIndex(index) }
   const sky = add(quads, material(
     'attribute vec4 own;varying vec4 v;void main(){v=own;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position*100.,1.);gl_Position.z=gl_Position.w*.999999;}',
-    'varying vec4 v;void main(){gl_FragColor=FireSymbol(v.xy,int(v.z+.5),v.w,1.,9.,0.,time);gl_FragColor.rgb*=glow;}', { side: T.DoubleSide }), -2)
+    'varying vec4 v;void main(){gl_FragColor=FireSymbol(v.xy,int(v.z+.5),v.w,1.,1.,0.,0.,time);gl_FragColor.rgb*=glow;}', { side: T.DoubleSide }), -2)
   sky.visible = false
 
   // ---- The heart: its wood, the light on the ground, flames and sparks ----

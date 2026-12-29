@@ -111,14 +111,32 @@ int main(int Count, char** Words)
 				const float Close = dot(Way, Middle) * Its[3];
 				if (Close <= 0) continue;
 				const float2 Spot = MakeFloat2(dot(Way, Aside) / Close, dot(Way, cross(Aside, Middle)) / Close);
-				if (std::fabs(Spot.x) < About[1] && std::fabs(Spot.y) < About[1]) Add(FireSymbol(Spot, S, Its[4], 1, lerp(-1.9f, 1.9f, clamp(Say[7], 0, 1)) - Spot.x, clamp(Say[7] - 1, 0, 1), Time));
+				if (std::fabs(Spot.x) < About[1] && std::fabs(Spot.y) < About[1])
+				{
+					const float Burns = FireBurns(lerp(-1.9f, 1.9f, clamp(Say[7], 0, 1)) - Spot.x, .24f, clamp(Say[7] - 1, 0, 1), FireRough(Spot, S));
+					Add(FireSymbol(Spot, S, Its[4], 1, Burns, 0, 0, Time));
+				}
 			}
 			if (Hit.Far > 1e8f && Letters)
 			{
 				const float3 Middle = MakeFloat3(Say[0], Say[1], Say[2]), Aside = normalize(cross(Middle, MakeFloat3(0, 1, 0)));
 				const float Close = dot(Way, Middle) * Say[3];
 				const float2 Spot = MakeFloat2(dot(Way, Aside) / Close, dot(Way, cross(Aside, Middle)) / Close);
-				if (Close > 0 && std::fabs(Spot.x) < min(Said.Half + Sizes.Reach - 1, Sizes.Across()) && std::fabs(Spot.y) < Sizes.Reach) Add(FireSymbol(Spot, 4, Say[4], Said.Half, Say[5] - FireWord(Spot, 1) * Stage::LatestLetter, Say[6], Time));
+				if (Close > 0 && std::fabs(Spot.x) < min(Said.Half + Sizes.Reach - 1, Sizes.Across()) && std::fabs(Spot.y) < Sizes.Reach)
+				{
+					const float Rough = FireRough(Spot, 4);
+					const auto Since = [&](float2 At) { return Say[5] - FireWord(At, 1) * Stage::LatestLetter; };
+					float Glows = 0;
+					for (int I = 0; I < 9; I++) // as in Fire.usf
+					{
+						const float Turn = float(I) * .6981317f, Off = .08f + .07f * float(I % 3);
+						const float2 At = Spot + MakeFloat2(std::cos(Turn), std::sin(Turn)) * Off;
+						const float There = Since(At);
+						Glows = max(Glows, FireBurns(There, .06f, Say[6], Rough) * (1 + 1.5f * std::exp(-4 * max(There, 0.f))) * FireGlow(Off + max(FireShape(At, 4), 0.f)));
+					}
+					const float Burns = FireBurns(Since(Spot), .06f, Say[6], Rough);
+					Add(FireSymbol(Spot, 4, Say[4], Said.Half, Burns, Glows, Burns * std::exp(-5 * max(Since(Spot), 0.f)), Time));
+				}
 			}
 			Add(FireLook(Here, Way, Hit.Far, Size, High, Time, frac(52.9829189f * frac(.06711056f * X + .00583715f * Y))));
 			for (float V : {Light.x, Light.y, Light.z, Hidden}) Out.push_back(V);

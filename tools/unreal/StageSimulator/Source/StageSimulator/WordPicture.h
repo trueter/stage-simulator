@@ -1,8 +1,9 @@
 // Words as a picture for the fire: it says how far each spot is from the next letter, as the picture of the symbols does (fire-shapes.ts), and when that letter is sung.
-// Mac/WordPicture.mm and Windows/WordPicture.cpp draw the letters with the fonts of the system, so that every writing works, Thai and Japanese too. Knows nothing about Unreal, so Tests/words.cpp can check it without.
+// Mac/WordPicture.mm and Windows/WordPicture.cpp draw the letters as from a hand, with a font that comes with the app and knows Latin and Thai. The fonts of the system help out for every other writing. Writing.h says when the pen is where. Knows nothing about Unreal, so Tests/words.cpp can check it without.
 #pragma once
 
 #include "Lyrics.h"
+#include "Writing.h"
 
 #include <algorithm>
 #include <cmath>
@@ -13,13 +14,6 @@
 
 namespace Stage
 {
-	/** Where a letter stands, together with its marks. */
-	struct LetterAt
-	{
-		size_t From = 0, To = 0; // bytes of the words, UTF-8
-		float Left = 0, Right = 0, Top = 0, Bottom = 0; // pixels. All letters of a row have the same Top and Bottom
-	};
-
 	/** Brightness of each pixel, row by row from the top: 0 is empty, 255 is inside a letter. */
 	struct Ink
 	{
@@ -41,8 +35,8 @@ namespace Stage
 		return Out;
 	}
 
-	/** Draws words in the middle of a picture, in one or two rows, as large as fits into Room pixels across and Rows pixels up, and says where each letter stands. False if the system cannot. Words: UTF-8. */
-	bool DrawInk(const std::string& Words, int Room, int Rows, Ink& Out);
+	/** Draws words in the middle of a picture, in one or two rows, as large as fits into Room pixels across and Rows pixels up, and says where each letter stands. False if the system cannot. Words: UTF-8. Font: a file with letters as from a hand. If it lacks one of them, the font of the system takes its place. */
+	bool DrawInk(const std::string& Words, int Room, int Rows, const std::string& Font, Ink& Out);
 
 	/** How the picture is to be read, as SHAPES in fire-shapes.ts. All in half heights of the words. */
 	struct WordSizes
@@ -60,8 +54,8 @@ namespace Stage
 		float Half = 0;              // from the middle to the end of the longest row
 	};
 
-	/** The square of how far each spot of a row is from the next one that has a number, on top of that number. By Felzenszwalb and Huttenlocher, "Distance Transforms of Sampled Functions". */
-	inline void NearestInRow(float* Row, int Count, int Step, std::vector<float>& Copy, std::vector<int>& From, std::vector<float>& Edge)
+	/** The square of how far each spot of a row is from the next one that has a number, on top of that number. Which: which one that is. By Felzenszwalb and Huttenlocher, "Distance Transforms of Sampled Functions". */
+	inline void NearestInRow(float* Row, int Count, int Step, std::vector<float>& Copy, std::vector<int>& From, std::vector<float>& Edge, std::vector<int>* Which = nullptr)
 	{
 		constexpr float Endless = 1e20f;
 		Copy.resize(size_t(Count));
@@ -89,6 +83,7 @@ namespace Stage
 		for (int I = 0, K = 0; I < Count; I++)
 		{
 			while (K < Last && Edge[size_t(K) + 1] < float(I)) K++;
+			if (Which) (*Which)[size_t(I)] = From[size_t(K)];
 			const float Off = float(I - From[size_t(K)]);
 			Row[ptrdiff_t(I) * Step] = Off * Off + Copy[size_t(From[size_t(K)])];
 		}
@@ -109,41 +104,37 @@ namespace Stage
 	/** White in the second number of a spot. In seconds after the line has begun. */
 	inline constexpr float LatestLetter = 12.8f;
 
-	/** When each spot of the picture begins to burn, 0 to 65535: with the letter that it belongs to, from its left to its right. */
+	/** When each spot of the picture begins to burn, 0 to 65535: when it is written, or what is written next to it. Half as fine as the letters, which nobody can see. */
 	inline void Times(const Ink& Letters, const Line& Its, std::vector<uint16_t>& Pixels)
 	{
-		std::vector<LetterAt> Rows; // one for each row, only for its Top and Bottom
-		for (const LetterAt& L : Letters.Letters)
-			if (std::none_of(Rows.begin(), Rows.end(), [&L](const LetterAt& R) { return std::fabs(R.Top - L.Top) < 1; })) Rows.push_back(L);
-		std::vector<std::vector<uint16_t>> Whens;
-		for (const LetterAt& R : Rows)
+		const int Wide = Letters.Wide / 2, High = Letters.High / 2;
+		Pen::Sheet On(Wide, High);
+		for (int Y = 0; Y < High; Y++) for (int X = 0; X < Wide; X++)
 		{
-			std::vector<float> When(size_t(Letters.Wide), -1.f);
-			for (size_t I = 0; I < Letters.Letters.size(); I++)
-			{
-				const LetterAt& L = Letters.Letters[I];
-				if (std::fabs(R.Top - L.Top) >= 1) continue;
-				const bool bBetween = Its.Words[L.From] == ' ' && I + 1 < Letters.Letters.size() && std::fabs(Letters.Letters[I + 1].Top - L.Top) < 1; // a space takes the whole rest between two words, so that the glow of the first one does not end at a sharp edge
-				const float From = float(SungAt(Its, L.From, true)), To = std::max(From, float(SungAt(Its, L.To, bBetween)));
-				for (int X = std::max(0, int(L.Left)); X < std::min(Letters.Wide, int(std::ceil(L.Right))); X++) When[size_t(X)] = From + (To - From) * std::clamp((float(X) + .5f - L.Left) / std::max(1.f, L.Right - L.Left), 0.f, 1.f);
-			}
-			float Last = 0;
-			for (const float W : When) if (W >= 0) { Last = W; break; } // left of the first letter, as that one
-			std::vector<uint16_t> Out;
-			for (const float W : When)
-			{
-				if (W >= 0) Last = W;
-				Out.push_back(uint16_t(std::lround(std::clamp(Last / LatestLetter, 0.f, 1.f) * 65535)));
-			}
-			Whens.push_back(Out);
+			const size_t At = size_t(Y * 2) * size_t(Letters.Wide) + size_t(X * 2);
+			On.At(X, Y) = Letters.Pixels[At] + Letters.Pixels[At + 1] + Letters.Pixels[At + size_t(Letters.Wide)] + Letters.Pixels[At + size_t(Letters.Wide) + 1] > 2 * 255;
 		}
-		if (Whens.empty()) return;
-		for (int Y = 0; Y < Letters.High; Y++)
+		std::vector<float> When = WrittenAt(On, Letters.Letters, Its, 2);
+		std::vector<float> Far(When.size()), Copy, Edge;
+		std::vector<int> Places, Row(When.size()), One(size_t(std::max(Wide, High)));
+		for (size_t I = 0; I < Far.size(); I++) Far[I] = When[I] >= 0 ? 0.f : 1e20f;
+		for (int X = 0; X < Wide; X++)
 		{
-			size_t Best = 0;
-			const auto Off = [&](size_t I) { return std::fabs((Rows[I].Top + Rows[I].Bottom) / 2 - float(Y)); };
-			for (size_t I = 1; I < Rows.size(); I++) if (Off(I) < Off(Best)) Best = I;
-			for (int X = 0; X < Letters.Wide; X++) Pixels[(size_t(Y) * size_t(Letters.Wide) + size_t(X)) * 2 + 1] = Whens[Best][size_t(X)];
+			std::fill(One.begin(), One.end(), 0);
+			NearestInRow(&Far[size_t(X)], High, Wide, Copy, Places, Edge, &One);
+			for (int Y = 0; Y < High; Y++) Row[size_t(Y) * size_t(Wide) + size_t(X)] = One[size_t(Y)];
+		}
+		for (int Y = 0; Y < High; Y++)
+		{
+			std::fill(One.begin(), One.end(), 0);
+			NearestInRow(&Far[size_t(Y) * size_t(Wide)], Wide, 1, Copy, Places, Edge, &One);
+			for (int X = 0; X < Wide; X++)
+			{
+				const size_t From = size_t(One[size_t(X)]);
+				const float Moment = When[size_t(Row[size_t(Y) * size_t(Wide) + From]) * size_t(Wide) + From];
+				const uint16_t White = uint16_t(std::lround(std::clamp(Moment / LatestLetter, 0.f, 1.f) * 65535));
+				for (int K = 0; K < 4; K++) Pixels[(size_t(Y * 2 + K / 2) * size_t(Letters.Wide) + size_t(X * 2 + K % 2)) * 2 + 1] = White;
+			}
 		}
 	}
 
@@ -169,12 +160,12 @@ namespace Stage
 	}
 
 	/** Empty if there are no words, or the system cannot draw them. */
-	inline WordPicture PictureOf(const Line& Its, const WordSizes& Sizes)
+	inline WordPicture PictureOf(const Line& Its, const WordSizes& Sizes, const std::string& Font)
 	{
 		Ink Letters;
 		Letters.Wide = Sizes.Wide;
 		Letters.High = Sizes.High;
 		const int Room = int((Sizes.Across() - .45f) * 2 * Sizes.Unit()), Rows = int(2 * Sizes.Unit());
-		return DrawInk(Its.Words, Room, Rows, Letters) ? PictureOf(Letters, Its, Sizes) : WordPicture();
+		return DrawInk(Its.Words, Room, Rows, Font, Letters) ? PictureOf(Letters, Its, Sizes) : WordPicture();
 	}
 }

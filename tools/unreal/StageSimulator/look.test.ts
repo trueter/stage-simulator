@@ -17,5 +17,5 @@ test('the variables of the page have the colours', () => {
   for (const [name, colour] of Object.entries(LOOK)) assert.ok(root.split(';').includes(`--${name.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}:${colour}`), name)
 })
 test('the letters of the app are there, with their license', () => {
-  const its = fs.readdirSync(path.join(here, 'Fonts')).toSorted(); assert.deepEqual(its, ['FamiljenGrotesk-500.ttf', 'FamiljenGrotesk-700.ttf', 'OFL.txt'])
+  const its = fs.readdirSync(path.join(here, 'Fonts')).toSorted(); assert.deepEqual(its, ['FamiljenGrotesk-500.ttf', 'FamiljenGrotesk-700.ttf', 'OFL-Sriracha.txt', 'OFL.txt', 'Sriracha-Regular.ttf'])
 })

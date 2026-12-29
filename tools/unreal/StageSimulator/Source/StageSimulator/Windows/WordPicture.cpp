@@ -1,4 +1,4 @@
-// Draws words with Uniscribe, which knows how to put together the letters of every language, where a row may end, and takes letters that a font lacks from another one.
+// Draws words with Uniscribe, which knows how to put together the letters of every language, where a row may end, and takes letters that Segoe UI lacks from another font.
 #include "../WordPicture.h"
 
 #if __has_include("Windows/AllowWindowsPlatformTypes.h") // as in LightSockets.cpp
@@ -24,7 +24,28 @@ namespace Stage
 	/** Longer than so many times the height of its letters, and the words get two rows. */
 	static constexpr double OneRow = 11;
 
-	static HFONT Letters(int Size) { return CreateFontW(-Size, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI"); }
+	static HFONT Letters(int Size, bool bHand) { return CreateFontW(-Size, 0, 0, 0, bHand ? FW_NORMAL : FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, bHand ? L"Sriracha" : L"Segoe UI"); }
+
+	static std::wstring Wide(const std::string& From)
+	{
+		std::wstring Out(size_t(std::max(0, MultiByteToWideChar(CP_UTF8, 0, From.data(), int(From.size()), nullptr, 0))), 0);
+		if (!Out.empty()) MultiByteToWideChar(CP_UTF8, 0, From.data(), int(From.size()), Out.data(), int(Out.size()));
+		return Out;
+	}
+
+	/** Whether the font of the hand is there and has all these letters. */
+	static bool HasAll(HDC Paper, const std::string& Font, const std::wstring& Text)
+	{
+		static const bool bThere = AddFontResourceExW(Wide(Font).c_str(), FR_PRIVATE, nullptr) > 0; // only for this app, until it closes
+		if (!bThere) return false;
+		const HFONT Its = Letters(100, true);
+		const HGDIOBJ Old = SelectObject(Paper, Its);
+		std::vector<WORD> Glyphs(Text.size());
+		const bool bDone = GetGlyphIndicesW(Paper, Text.data(), int(Text.size()), Glyphs.data(), GGI_MARK_NONEXISTING_GLYPHS) != GDI_ERROR;
+		SelectObject(Paper, Old);
+		DeleteObject(Its);
+		return bDone && std::none_of(Glyphs.begin(), Glyphs.end(), [](WORD G) { return G == 0xFFFF; });
+	}
 
 	/** Some letters of the words in a row, ready to be measured and drawn. */
 	class Row
@@ -56,11 +77,10 @@ namespace Stage
 		SCRIPT_STRING_ANALYSIS Its = nullptr;
 	};
 
-	bool DrawInk(const std::string& Words, int Room, int Rows, Ink& Out)
+	bool DrawInk(const std::string& Words, int Room, int Rows, const std::string& Font, Ink& Out)
 	{
-		std::wstring Text(size_t(std::max(0, MultiByteToWideChar(CP_UTF8, 0, Words.data(), int(Words.size()), nullptr, 0))), 0);
+		const std::wstring Text = Wide(Words);
 		if (Text.empty()) return false;
-		MultiByteToWideChar(CP_UTF8, 0, Words.data(), int(Words.size()), Text.data(), int(Text.size()));
 
 		const HDC Paper = CreateCompatibleDC(nullptr);
 		if (!Paper) return false;
@@ -78,7 +98,8 @@ namespace Stage
 		{
 			const HGDIOBJ OldSheet = SelectObject(Paper, Sheet);
 			constexpr int Trial = 100;
-			const HFONT Small = Letters(Trial);
+			const bool bHand = HasAll(Paper, Font, Text);
+			const HFONT Small = Letters(Trial, bHand);
 			const HGDIOBJ OldFont = SelectObject(Paper, Small);
 			std::vector<std::pair<size_t, size_t>> Spans = {{0, Text.size()}};
 			SIZE Needs = {0, 0};
@@ -106,7 +127,7 @@ namespace Stage
 			SelectObject(Paper, OldFont);
 			DeleteObject(Small);
 
-			const HFONT Large = Letters(std::max(1, int(Trial * std::min(double(Room) / double(Widest), double(Rows) / double(High * LONG(Spans.size()))))));
+			const HFONT Large = Letters(std::max(1, int(Trial * std::min(double(Room) / double(Widest), double(Rows) / double(High * LONG(Spans.size()))))), bHand);
 			SelectObject(Paper, Large);
 			SetBkMode(Paper, TRANSPARENT);
 			SetTextColor(Paper, RGB(255, 255, 255));

@@ -98,11 +98,27 @@ void MainPS(FFirePoint In, out float4 Out : SV_Target0)
 	if (In.Which < 6)
 	{
 		if (Depth > 0) discard; // 0 is endlessly far away
-		if (In.Which < 4) Fire = FireSymbol(In.Own.xy, In.Which, FireTalls[In.Which], 1, lerp(-1.9f, 1.9f, saturate(FireLit)) - In.Own.x, saturate(FireLit - 1), FireTime);
+		const float2 At = In.Own.xy;
+		const float Rough = FireRough(At, In.Which);
+		if (In.Which < 4)
+		{
+			const float Burns = FireBurns(lerp(-1.9f, 1.9f, saturate(FireLit)) - At.x, .24f, saturate(FireLit - 1), Rough);
+			Fire = FireSymbol(At, In.Which, FireTalls[In.Which], 1, Burns, 0, 0, FireTime);
+		}
 		else
 		{
 			const float4 Its = FireWords[In.Which - 4];
-			Fire = FireSymbol(In.Own.xy, In.Which, Its.x, Its.y, Its.z - FireWord(In.Own.xy, In.Which).y * FireLatest, Its.w, FireTime);
+			const float Since = Its.z - FireWord(At, In.Which).y * FireLatest, Burns = FireBurns(Since, .06f, Its.w, Rough);
+			float Glows = 0;
+			for (int I = 0; I < 9; I++) // what burns round here? The nearest stroke may not be written yet, and must not show
+			{
+				const float Turn = float(I) * .6981317f, Off = .08f + .07f * float(I % 3);
+				const float2 Spot = At + float2(cos(Turn), sin(Turn)) * Off;
+				const float2 Word = FireWord(Spot, In.Which);
+				const float There = Its.z - Word.y * FireLatest;
+				Glows = max(Glows, FireBurns(There, .06f, Its.w, Rough) * (1 + 1.5f * exp(-4 * max(There, 0.f))) * FireGlow(Off + max(FireShape(Spot, In.Which), 0.f)));
+			}
+			Fire = FireSymbol(At, In.Which, Its.x, Its.y, Burns, Glows, Burns * exp(-5 * max(Since, 0.f)), FireTime);
 		}
 	}
 	else if (In.Which == 7)
