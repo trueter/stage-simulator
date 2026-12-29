@@ -7,7 +7,7 @@
 	<key>CFBundleDisplayName</key>
 	<string>Stage Simulator</string>
 	<key>NSHighResolutionCapable</key>
-	<false/>
+	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The stage shows the light data (sACN and Art-Net) that MadMapper or a lighting desk sends on your network.</string>
 	<key>NSAudioCaptureUsageDescription</key>
