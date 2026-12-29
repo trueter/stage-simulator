@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildStage, defaults, drawnParts, readings, taskText } from '@stage/core'
 import definition from './stage.ts'
-import { LINES, wires } from './wiring.ts'
+import { LINES, PORT, wires } from './wiring.ts'
 
 const S = defaults(definition), stage = buildStage(definition, S), wiring = definition.wiring!, rows = readings(wiring.measure(stage, S)), strip = (id: string) => stage.fixtures.find(f => f.id === id)!
 
@@ -17,6 +17,7 @@ test('the two lines take every strip of the star and the pyramids once, each beg
   const wanted = stage.fixtures.filter(f => f.kind === 'line' && /^star_\d|pyramid_/.test(f.id)).map(f => /^star/.test(f.id) ? f.id : /^(small_pyramid_(?:left|right)|pyramid)/.exec(f.id)![1])
   assert.deepEqual(all.toSorted(), [...new Set(wanted)].toSorted())
 })
+test('no line has more pixels than one output takes', () => { const w = wires(stage, S); for (const line of ['A', 'B'] as const) assert.ok(w.pixels(line) <= PORT, `${line}: ${w.pixels(line)}`) })
 test('a code means one thing in both drawings', () => {
   const codes = [...rows, ...readings(definition.drawing!.measure(stage, S)), ...wiring.questions!].map(r => r.code); assert.equal(new Set(codes).size, codes.length); for (const c of wiring.first) assert.ok(codes.includes(c), c)
 })

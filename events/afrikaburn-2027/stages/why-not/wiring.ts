@@ -7,6 +7,8 @@ import { V } from '@stage/core'
 import type { Drawing, DrawingLine, DrawingNames, DrawingRow as Row, DrawingSheet, DrawingSolid, Sizes, Stage } from '@stage/core'
 import { drawing } from './drawing.ts'
 
+/** How many pixels one output of the controller takes, says the stage lead, 30 December 2026. The Falcon's spec sheet says the same, at 20 pictures a second. A pixel can be many LEDs: 36 on the pyramids. */
+export const PORT = 1024
 const LINE_A = 0xe07a00, LINE_B = 0xc2187a, DATA = 0x16202a, NETWORK = 0x1463d6, MAINS = 0xc62828
 /** The strips of the two lines in the order in which the data runs through them. A pyramid stands for its four legs: down one, along the base, up the next, and the same again. */
 const LEGS = { main: ['front_left', 'front_right', 'rear_right', 'rear_left'].map(l => `pyramid_${l}`), left: small('left'), right: small('right') }
@@ -24,17 +26,17 @@ const pairs = (way: Vector3[]) => way.slice(1).flatMap((p, i) => [...way[i].toAr
 
 /** Every way and place of the plan. */
 export function wires(st: Stage, S: Sizes) {
-  const p = st.plan, strip = (id: string) => { const f = st.fixtures.find(f => f.id === id); if (!f) throw new Error(`The wiring needs the light ${id}, which the stage does not have.`); return { top: f.pts[0], end: f.pts.at(-1)!, leds: f.px } }
+  const p = st.plan, strip = (id: string) => { const f = st.fixtures.find(f => f.id === id); if (!f) throw new Error(`The wiring needs the light ${id}, which the stage does not have.`); return { top: f.pts[0], end: f.pts.at(-1)!, pixels: f.px } }
   /** A place on the roof of a container: how far from its rear to its front corner, and how many metres in from the wall. */
   const n = V(Math.cos(p.th), 0, -Math.sin(p.th)), roof = (side: number, along: number, inwards: number) => { const rear = V(S.gapB / 2, S.cH, -p.dz), at = rear.lerp(V(S.gapF / 2, S.cH, 0), along).addScaledVector(n, inwards); at.x *= side; return at }
   const post = (side: number, front: boolean) => V(side * (front ? S.gapF : S.gapB) / 2, S.postH, front ? 0 : -p.dz), low = (v: Vector3, y = .03) => V(v.x, y, v.z)
-  const legs = (which: Pyramid) => { const s = LEGS[which].map(strip); return { ways: s.map(l => [l.top, l.end]), hops: [[s[0].end, s[1].end], [s[2].end, s[3].end]], leds: s.reduce((sum, l) => sum + l.leds, 0) } }
-  const leds = (line: 'A' | 'B') => LINES[line].reduce((sum, one) => sum + (typeof one === 'string' ? strip(one).leds : legs(one.legs).leds), 0)
+  const legs = (which: Pyramid) => { const s = LEGS[which].map(strip); return { ways: s.map(l => [l.top, l.end]), hops: [[s[0].end, s[1].end], [s[2].end, s[3].end]], pixels: s.reduce((sum, l) => sum + l.pixels, 0) } }
+  const pixels = (line: 'A' | 'B') => LINES[line].reduce((sum, one) => sum + (typeof one === 'string' ? strip(one).pixels : legs(one.legs).pixels), 0)
   const controller = roof(-1, .5, .73), a = S.aW / 2, front = p.deck1 + .35, desk = V(p.sx0 + .45, S.deckH, p.sz + .55)
   const supplies = [roof(-1, .12, 1.2), V(-a - .3, 0, p.az - a - .3), roof(1, .12, 1.2), V(p.sx0 - .9, 0, front), V(-p.sx0 + .9, 0, front)]
   const [rear, side] = [post(-1, false), post(-1, true)], up = (at: Vector3) => [V(controller.x, S.cH + .05, controller.z), V(at.x, S.cH + .05, at.z), at]
   return {
-    strip, legs, leds, controller, desk, supplies, rear, side, entry: V(-S.gapB / 2 + 1, .03, -p.dz - 2.2),
+    strip, legs, pixels, controller, desk, supplies, rear, side, entry: V(-S.gapB / 2 + 1, .03, -p.dz - 2.2),
     data: [up(rear), up(side)],
     // beside the star, so that both can be seen
     network: [V(controller.x - .3, S.cH + .05, controller.z), V(side.x - .3, S.cH + .05, side.z - .3), V(side.x - .3, side.y - .08, side.z + .25), V(-p.sx0 - .25, S.sH - .1, p.sz - .3), V(desk.x, S.sH - .1, p.sz - .3), V(desk.x, S.deckH + .8, desk.z)],
@@ -52,21 +54,21 @@ function measure(st: Stage, S: Sizes): Row[] {
   const line = (key: 'A' | 'B'): Row[] => {
     let nr = 0; const rows: Row[] = [], code = () => `W${key}${++nr}`
     for (const one of LINES[key]) {
-      if (typeof one === 'string') { const { top, end, leds } = w.strip(one), label = st.fixtures.find(f => f.id === one)!.label.replace(/^Star (\d+): /, 'Star $1, '); rows.push([code(), label, 'est', `${leds} LEDs at 5 a metre. ${HEIGHTS}`, flat(top, end)]); continue }
-      const { ways, hops, leds } = w.legs(one.legs), main = one.legs === 'main', name = main ? 'Main pyramid' : `${one.legs === 'left' ? 'Left' : 'Right'} small pyramid`
-      rows.push([code(), `${name}, each of four legs`, main ? 'given' : 'est', main ? `The notes plan four strips of 5 m with 20 LEDs a metre, ${leds} LEDs together. Nobody has measured a leg yet, see M5 in Planning.` : `${leds} LEDs together, at 20 a metre. The length comes from the estimates S3 and D4 in Planning.`, flat(ways[1][0], ways[1][1], ['3d', 'front'])])
+      if (typeof one === 'string') { const { top, end, pixels } = w.strip(one), label = st.fixtures.find(f => f.id === one)!.label.replace(/^Star (\d+): /, 'Star $1, '); rows.push([code(), label, 'est', `${pixels} pixels at 5 a metre. ${HEIGHTS}`, flat(top, end)]); continue }
+      const { ways, hops, pixels } = w.legs(one.legs), main = one.legs === 'main', name = main ? 'Main pyramid' : `${one.legs === 'left' ? 'Left' : 'Right'} small pyramid`
+      rows.push([code(), `${name}, each of four legs`, main ? 'given' : 'est', main ? `The notes plan four strips of 5 m with 20 pixels a metre, ${pixels} pixels together. A pixel is a group of 36 LEDs that show one colour, says the stage lead. Nobody has measured a leg yet, see M5 in Planning.` : `${pixels} pixels together, at 20 a metre. The length comes from the estimates S3 and D4 in Planning.`, flat(ways[1][0], ways[1][1], ['3d', 'front'])])
       rows.push([code(), `${name}, cable along the base from leg to leg, twice`, 'est', 'Down one leg, along the base, up the next leg, and the same again. No LEDs on this piece. Whether the data gets across it has to be tried, see Q6.', flat(hops[0][0], hops[0][1])])
     }
     return rows
   }
   const [toRear, toSide] = w.data.map(long), climb = S.postH - S.cH, whole = long(w.network), [m1, m2, m3] = w.mains.map(long), star = Math.max(...['star_12', 'star_13'].map(id => { const { top, end } = w.strip(id); return top.distanceTo(end) }))
   return [
-    ['WA', `Line A, ${w.leds('A')} LEDs in this order`], ...line('A'),
-    ['WB', `Line B, ${w.leds('B')} LEDs in this order`], ...line('B'),
+    ['WA', `Line A, ${w.pixels('A')} of at most ${PORT.toLocaleString('en')} pixels, in this order`], ...line('A'),
+    ['WB', `Line B, ${w.pixels('B')} of at most ${PORT.toLocaleString('en')} pixels, in this order`], ...line('B'),
     ['WD', 'Data wire, from the controller to the first LED'],
     ['WD1', 'To line A, at the left rear post', 'est', `Over the roof and ${climb.toFixed(2)} m up the post, where the star begins. Longer than both limits in WD3. LED strip that already begins at the foot of the post would leave ${(toRear - climb).toFixed(2)} m of data wire. A receiver at the post would solve it too.`, flat(w.controller, w.rear), toRear],
     ['WD2', 'To line B, at the left front post', 'est', `Over the roof and ${climb.toFixed(2)} m up the post. The same problem as WD1.`, flat(w.controller, w.side), toSide],
-    ['WD3', 'Longest data wire that works', 'clash', 'ENTTEC advises 3 m at most. The lighting builder plans with up to 4 m, from experience. Neither was tried with our strip and controller, see Q7.', {}, 3, '3.00 or 4.00'],
+    ['WD3', 'Longest data wire that works', 'clash', 'ENTTEC advises 3 m at most. The stage lead plans with up to 4 m, from experience. Neither was tried with our strip and controller, see Q7.', {}, 3, '3.00 or 4.00'],
     ['WN', 'Network cable, from the light desk to the controller'],
     ['WN1', 'The whole way', 'est', `Up at the right small pyramid, along the star on the left side, and onto the container. ${HEIGHTS}`, flat(...piece(w.network)), whole],
     ['WN2', 'Length to buy, two pieces', 'est', `Our proposal: the whole way with about ${(35 - whole).toFixed(0)} m to spare, and a second cable beside it, because a cable that broke is hard to change up there. Black, not yellow.`, {}, 35],
@@ -105,12 +107,12 @@ export const wiring: Drawing = {
   tones: { ...drawing.tones, controller: 0x9fb4c6, desk: 0xa9c6f5, supply: 0xf0b0b0 }, parts: drawing.parts, box: drawing.box,
   legend: [{ name: 'Line A', color: LINE_A }, { name: 'Line B', color: LINE_B }, { name: 'From leg to leg, no LEDs', color: 0x5c6873, dash: true }, { name: 'Data wire', color: DATA }, { name: 'Network cable', color: NETWORK }, { name: 'Mains', color: MAINS, dash: true }],
   questions: [
-    { code: 'Q1', ask: 'Do the strips of the star and of the pyramids have the same LED chip and the same voltage?', assumed: 'Yes, both 24 V, so that they can share one line. The notes say 24 V and do not name the chip.', how: 'Photograph the label on the reel or the print on both strips.' },
-    { code: 'Q2', ask: 'Which controller do we use, and does it work?', assumed: 'One Falcon F16V5 with two outputs in use. It does 680 LEDs on an output at 40 pictures a second, or 1,024 at 20.', how: 'Photograph its label, switch it on, and send it light data from MadMapper.' },
+    { code: 'Q1', ask: 'Do the strips of the star and of the pyramids have the same LED chip and the same voltage?', assumed: 'Yes, both 24 V, so that they can share one line. The notes say 24 V and do not name the chip. The plan for new lights is WS2811 at 24 V, which says nothing about strips we have.', how: 'Photograph the label on the reel or the print on both strips.' },
+    { code: 'Q2', ask: 'Which controller do we use, and does it work?', assumed: 'One Falcon F16V5 with two outputs in use. It does 680 pixels on an output at 40 pictures a second, or 1,024 at 20.', how: 'Photograph its label, switch it on, and send it light data from MadMapper.' },
     { code: 'Q3', ask: 'How many watts does a metre of each strip draw at full white?', assumed: 'Nothing. Without it nobody can choose power supplies, fuses or cables.', how: 'Volts and amps at the start and at the end of the strip, as facts.md describes under "Measure a strip".' },
     { code: 'Q4', ask: 'Where does the mains power arrive, and how many volts and amps are there for the lights?', assumed: 'Behind the left container. No number is assumed.', how: 'Ask whoever organises power for the camp, and the electrician.' },
     { code: 'Q5', ask: 'How high are the container posts (C6), the main pyramid (M2) and the small pyramids (S3)?', assumed: '3.90, 5.10 and 3.75 m, read off a picture. Almost every length here depends on them.', how: 'Tape or laser measure from the ground to the top. If they are not built yet, the height that the builder plans.' },
-    { code: 'Q6', ask: 'Does line B run without flicker, with all its LEDs and the pieces of cable between the legs?', assumed: 'Yes, at about 20 pictures a second.', how: 'Lay the strips out on the floor with cables as long as the real ones, and run a fast program for ten minutes. Write down the lengths.' },
+    { code: 'Q6', ask: 'Does line B run without flicker, with all its pixels and the pieces of cable between the legs?', assumed: 'Yes, at about 20 pictures a second. The stage lead expects no trouble up to 1,024 pixels on one output.', how: 'Lay the strips out on the floor with cables as long as the real ones, and run a fast program for ten minutes. Write down the lengths.' },
     { code: 'Q7', ask: 'How long can the data wire from the controller to the first LED be?', assumed: '3 or 4 m, two opinions. The way in the model is longer than both.', how: 'Try 3, 4 and 5 m with the real controller and strip, and write down the cable and what the strip did.' },
     { code: 'Q8', ask: 'Does the computer with MadMapper stand at the light desk or on the container?', assumed: 'At the light desk, in the right small pyramid.', how: 'Whoever runs the lights decides. It changes what the network cable carries.' },
   ],

@@ -47,6 +47,7 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | What | Number | State and source |
 | --- | --- | --- |
 | Main pyramid strips | 4 of 5 m, 20 pixels per metre, 24 V | Documented: the notes |
+| Pyramid strips, LEDs in one pixel | 36, which all show the same colour. Our counts are pixels, not LEDs. | Assumed: the stage lead in a message, 30 December 2026. The strip's label or data sheet would make it documented. With 20 pixels per metre that is 720 LEDs per metre, worked out. |
 | Pyramid strips, how they lie | Straight along the legs, on the main and the small pyramids. One line on each side as seen from the front. | Decided by Torsten, 27 December 2026, the main one after the first design picture. Before, the model wound them round the legs. |
 | Small pyramid strips in the model | 8 of 3.5 m, 20 pixels per metre, from the top down to the deck | Assumed: the length comes from the assumed heights S3 and D4. Not in the notes. |
 | Pyramid strips, side of the leg | Front legs: the front. Rear legs: the rear, so that they do not show as a second line. | Assumed for the rear legs: the picture does not show them. |
@@ -73,7 +74,7 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | Controllers, computer, network, watts | ? | Open |
 | Sound system, watts | ? | Open |
 | How far a strip runs before it needs power again | about 10 m for 24 V strip | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-strip/5v-vs-12v-vs-24v-pixel-tape-how-to-choose) for strips in general. Check the data sheet of ours. The notes feed at least 52 m from one end. |
-| Data wire from controller to first pixel | 3 m at most, or under 4 m | **Conflict**: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, and the experience of the lighting builder from earlier stages, 29 December 2026. Neither was tested with our gear. |
+| Data wire from controller to first pixel | 3 m at most, or under 4 m | **Conflict**: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, and the experience of the stage lead from earlier stages, 29 December 2026. Neither was tested with our gear. |
 | Power on site | ? | Open |
 | **Whole stage** | ? | Open. Do not estimate it from the 511 m above as long as the watts per metre are unknown. |
 
@@ -83,9 +84,11 @@ The order, the ways and the lengths are in `wiring.ts` and on the page, `#wiring
 
 | What | Now | State and source |
 | --- | --- | --- |
-| Place of the controllers | Together on the roof of the left container | Decided in a call between Torsten and the lighting builder, 29 December 2026. Where on the roof is assumed. |
+| Place of the controllers | Together on the roof of the left container | Decided in a call between Torsten and the stage lead, 29 December 2026. Where on the roof is assumed. |
 | Place of the light desk | In the right small pyramid | Decided by Torsten, 30 December 2026 |
-| Star and pyramids as few long lines, not one line for each strip | Two lines, of 638 and 840 LEDs | The idea comes from the lighting builder, 29 December 2026. That it is two, and their order, is our proposal: assumed. The numbers of LEDs are worked out from the model. |
+| Star and pyramids as few long lines, not one line for each strip | Two lines, of 638 and 840 pixels | The idea comes from the stage lead, 29 December 2026. That it is two, and their order, is our proposal: assumed. The numbers of pixels are worked out from the model. |
+| Pixels on one output of the controller | 1,024 at most | Assumed: the stage lead says that it is normally easy, 30 December 2026. The Falcon's spec sheet has the same number, at 20 pictures a second, and 680 at 40. Not tried with our gear, Q6. |
+| Chip of new lights | WS2811 at 24 V, three-pin xConnect plugs | Documented as a design target: the flower umbrellas' design review of 29 December 2026. What we own may differ, Q1. |
 | Strips at 24 V | Yes | Documented for the main pyramid and the star: the notes. Assumed for the small pyramids. |
 | Ways and lengths of all cables | See the page | Assumed: worked out from the model, whose heights are assumed |
 | Where the mains power arrives | Behind the left container | Assumed. Open, Q4 |
