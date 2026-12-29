@@ -30,6 +30,7 @@ Add a row for every device. "Have it" is yes only when someone has seen it.
 | Falcon F16V5 (controller) | ? | ? | Power inputs take 5 to 13 V. 680 pixels per output at 40 frames a second. | Documented: [shop page](https://pixelcontroller.com/store/featured/88-f16v5.html) and spec sheet, see `lighting-setup.md` |
 | QuinLED Dig-Quad V3 (controller) | ? | ? | Takes 5 to 24 V. | Documented: [maker's specifications](https://quinled.info/quinled-dig-quad-pre-assembled-v3-1-specifications) |
 | SP608E (controller) | ? | ? | We found no DMX or network input, so MadMapper could not drive it. | Assumed: nothing found in a search. Check the device and its manual. |
+| Flower umbrellas, new | ? | 8 or 16 | An eight-sided umbrella with an LED spiral, no rays. Width, pitch and number are open. | Assumed: sketches of our LED hardware person, 29 December 2026, who is not sure yet. The options are in [`lighting-setup.md`](lighting-setup.md#flower-umbrellas-not-decided). |
 | Flower umbrellas of the old show | ? | ? | 120 RGB LEDs each | Documented: the old show's MadMapper project, `reference/old-show/`. Not counted on a real one. |
 | Why Not sign | ? | ? | 0.80 m, two DMX circuits, no control of single pixels | Documented: production sheet. **Conflict**: the model has 1.40 m and 680 pixels. |
 | Power supplies | ? | ? | Nothing | Open |
@@ -49,12 +50,12 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | Star, length | 99 m needed and 100 m there, or 103.5 m | **Conflict**: the notes, and the model in straight lines without sag |
 | Containers, trees, front stage | 20 pixels per metre, 185 m together | Assumed: the density is a guess, the length comes from the model |
 | Lights behind the DJ and on the booth | 4 behind, 3 in front of the booth, single RGB lights | Assumed: suggested by the first design picture, 26 December 2026. Not in our notes. Number, places and strength are guesses. The builder and whoever plans the lights would have to agree. |
-| Flowers | 16, with 120 LEDs each | Number of flowers assumed. LEDs documented, see Devices. |
-| Channels of a strip | 3 for every pixel: red, green, blue | Documented for the flower umbrellas, see Devices. Assumed for all other strips: a strip with white LEDs as well needs 4, which would move most addresses. Read the strip's label. The order of the colours is not known either. |
+| Flowers | 16, 66 cm wide, with 449 LEDs each, 2.5 cm apart | Assumed: one of several options in the sketches of 29 December 2026, chosen for a trial. **Not decided**, see [`lighting-setup.md`](lighting-setup.md#flower-umbrellas-not-decided). The sketches' price tables count 8, not 16. |
+| Channels of a strip | 3 for every pixel: red, green, blue | Documented for the flower umbrellas of the old show, see Devices. Assumed for all other strips, the new umbrellas too: a strip with white LEDs as well needs 4, which would move most addresses. Read the strip's label. The order of the colours is not known either. |
 | Channels of single lights | 3 each: red, green, blue | Assumed: no device is chosen |
 | Channels of the sign's filled areas and of the laser | 4 and 16 kept free | Assumed. The model colours the sign with the first three. What the others do depends on the devices. |
 | Neon clouds between the small pyramids | 2, each with an outline and five curls, 126 pixels, 20 per metre. Front and back show the same pixels. | Pixels asked for by Torsten, 27 December 2026. Everything else is assumed: shape and size follow the design picture, number and density of the pixels are a guess, and so is one address for both sides. Not in the notes. To settle it: ask whoever builds them, before ordering strip. |
-| Whole stage | 7,470 pixels, 447 m of strip, 62 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
+| Whole stage | 12,734 pixels, 511 m of strip, 94 universes | Assumed: worked out from the model. The notes cover only about 920 pixels. |
 | Brightness of a white pixel | about 18 lumens | Assumed: a guess for the Unreal picture |
 
 ## Power
@@ -70,7 +71,7 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | How far a strip runs before it needs power again | about 10 m for 24 V strip | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-strip/5v-vs-12v-vs-24v-pixel-tape-how-to-choose) for strips in general. Check the data sheet of ours. The notes feed at least 52 m from one end. |
 | Data wire from controller to first pixel | 3 m at most | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, not tested with our gear |
 | Power on site | ? | Open |
-| **Whole stage** | ? | Open. Do not estimate it from the 447 m above as long as the watts per metre are unknown. |
+| **Whole stage** | ? | Open. Do not estimate it from the 511 m above as long as the watts per metre are unknown. |
 
 ### Measure a strip
 
