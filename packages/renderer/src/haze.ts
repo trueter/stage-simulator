@@ -1,6 +1,13 @@
 // Haze: the light that dust in the air throws towards the eye, worked out with a formula for eight lights. No extra pass and no stepping through the air.
 import * as T from 'three'
 
+/** Each light zone becomes one or two points that glow in the dust and in the sea. points: x, y, z, share and zone of every light, as from lightPoints. w: how much light it is. */
+export interface HazeLight { zone: number; w: number; x: number; y: number; z: number }
+export function hazeLights(points: number[][], zones: { haze?: unknown }[]): HazeLight[] {
+  const by: Record<string, HazeLight> = {}; for (const [x, y, z, w, zone] of points) { const { haze } = zones[zone]; if (!haze) continue; const c = by[zone + (haze === 'split' ? x < 0 ? 'l' : 'r' : '')] ??= { zone, w: 0, x: 0, y: 0, z: 0 }; c.w += w; c.x += x * w; c.y += y * w; c.z += z * w }
+  return Object.values(by).slice(0, 7).map(({ zone, w, x, y, z }) => ({ zone, w, x: x / w, y: y / w, z: z / w }))
+}
+
 const eight = () => Array.from({ length: 8 }, () => new T.Vector3())
 /** Strength, places and colours of the eight lights, the drifting time and the noise. */
 export const hazeUniforms = () => ({ uHz: { value: 0 }, uHp: { value: eight() }, uHc: { value: eight() }, uWT: { value: 0 }, hazeN: { value: null as T.Texture | null } })

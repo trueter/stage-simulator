@@ -18,11 +18,13 @@ import { flightData } from './flight.ts'
 import { openingData } from './opening.ts'
 import { planText } from './plan.ts'
 import type { PackedLight } from './demos.ts'
-import { plainData } from './plain.ts'
+import { growthData, plainData } from './plain.ts'
 import { png } from './png.ts'
 import { laserData } from './laser.ts'
 import { VIEW_KEYS } from '../../../events/afrikaburn-2027/stages/why-not/stage.ts'
-import { looksData } from './looks.ts'
+import { looksData, picture } from './looks.ts'
+import { DUNE } from '../../../events/afrikaburn-2027/stages/why-not/letters.ts'
+import { themes } from '../../../events/afrikaburn-2027/stages/why-not/themes.ts'
 import { skyData, skyPictures } from './sky.ts'
 import { tentCloth, tentData } from './tent.ts'
 import { wormsData } from './worms.ts'
@@ -103,16 +105,17 @@ export async function demoScript(windows = process.platform === 'win32') {
   return `${out.output.find(o => o.type === 'chunk')!.code}\ndemos.begin(${JSON.stringify(lights)});\n`
 }
 
-/** The icons of the page as files. White, because the app gives them their colour. */
+/** The icons of the page, and the words on the buttons under Fun, as files. White, because the app gives them their colour. */
 export function iconFiles(): Record<string, string> {
   const viewer = path.join(here, '../../../packages/viewer/src')
-  return { ...Object.fromEntries(Object.entries(ICONS).map(([name, its]) => [`${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${its}</svg>\n`])), 'icons-license.txt': fs.readFileSync(path.join(viewer, 'icons-license.txt'), 'utf8') }
+  const drawn: [string, string, number][] = [...Object.entries(ICONS).map(([name, its]): [string, string, number] => [name, its, 24]), ...[{ name: 'Dune', letters: DUNE }, ...themes].flatMap(({ name, letters }): [string, string, number][] => letters ? [[picture(name), letters.svg.replaceAll('currentColor', '#ffffff'), letters.wide]] : [])]
+  return { ...Object.fromEntries(drawn.map(([name, its, wide]) => [`${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="24" viewBox="0 0 ${wide} 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${its}</svg>\n`])), 'icons-license.txt': fs.readFileSync(path.join(viewer, 'icons-license.txt'), 'utf8') }
 }
 
 /** What the app reads from Content/Data when it starts, by the name of the file. */
 export async function dataFiles() {
   const stage = await appData(), plain = await plainData(), { string, flame, ...sparkle } = await sparkleData()
-  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: plain.grass, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), opening: openingData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, string, flame }
+  return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: { ...plain.grass, lamps: plain.lamps }, growth: growthData(), sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), opening: openingData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, string, flame }
 }
 
 if (import.meta.main) {

@@ -30,8 +30,10 @@ class FSkyPS : public FGlobalShader
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, SkyRanges)
 		SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float>, SkyOutline)
 		SHADER_PARAMETER(int32, SkyStarCellCount)
+		SHADER_PARAMETER(int32, SkyRangeFirst)
 		SHADER_PARAMETER(int32, SkyRangeCount)
 		SHADER_PARAMETER(float, SkyHighest)
+		SHADER_PARAMETER(float, SkyGreen)
 		SHADER_PARAMETER(FVector3f, SkyGalaxyX)
 		SHADER_PARAMETER(FVector3f, SkyGalaxyY)
 		SHADER_PARAMETER(FVector3f, SkyGalaxyZ)
@@ -112,8 +114,10 @@ void FSkyPass::PostRenderBasePassDeferred_RenderThread(FRDGBuilder& GraphBuilder
 	Parameters->SkyRanges = Kept(GraphBuilder, RangesThere, TEXT("Stage.SkyRanges"), Stock.Ranges);
 	Parameters->SkyOutline = Kept(GraphBuilder, OutlineThere, TEXT("Stage.SkyOutline"), Stock.Outline);
 	Parameters->SkyStarCellCount = Stock.StarCellCount;
-	Parameters->SkyRangeCount = Stock.Ranges.Num() / 2;
-	Parameters->SkyHighest = Stock.Highest;
+	Parameters->SkyRangeFirst = Now.Place.First;
+	Parameters->SkyRangeCount = Now.Place.Count;
+	Parameters->SkyHighest = Now.Place.Highest;
+	Parameters->SkyGreen = Now.Place.Green;
 	Parameters->SkyGalaxyX = Stock.Galaxy[0];
 	Parameters->SkyGalaxyY = Stock.Galaxy[1];
 	Parameters->SkyGalaxyZ = Stock.Galaxy[2];

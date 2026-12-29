@@ -43,23 +43,30 @@ export function starCells(stars: number[][]) {
 
 const packed = (v: number[] | Float32Array | Uint32Array) => { const a = Array.isArray(v) ? new Float32Array(v) : v; return Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64') }
 
-export async function skyData() {
-  const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), sky = createSky(event.site, placement.heading), { toStage } = frame(placement.heading), names = Object.keys(HOUR) as (keyof typeof HOUR)[]
+/** The light of every minute of the day, and the mountains. */
+function skyOf(sky: Sky) {
+  const names = Object.keys(HOUR) as (keyof typeof HOUR)[]
   const hours: number[] = []; for (let i = 0; i < ROWS; i++) { const r = row(sky, i / ROWS * 24); for (const n of names) { const v = [r[n]].flat(); if (v.length !== HOUR[n] || !v.every(Number.isFinite)) throw new Error(`${n} at minute ${i}: ${v}`); hours.push(...v) } }
-  const parts: [number, string][] = []; for (let i = 0; i < ROWS; i++) { const h = i / ROWS * 24, name = sky.partOfDay(h); if (parts.at(-1)?.[1] !== name) parts.push([h, name]) }
-
-  // Stars: direction and width in pixels of the page, then colour
-  const stars = starList().flatMap(({ size, at, colour }) => Array.from({ length: at.length / 3 }, (_, i) => [...at.slice(i * 3, i * 3 + 3), size, ...colour.slice(i * 3, i * 3 + 3), 0]))
-
   // Mountains, from far to near: from which compass direction, points per degree, how many, the first; then haze, distance
   const ranges: number[] = [], outline: number[] = []; let highest = 0
   sky.ranges.forEach(({ haze, from, to, at }, k) => {
     const n = Math.ceil((to - from) / STEP), away = RING - BEHIND * k; ranges.push(from, n / (to - from), n, outline.length, haze, away, 0, 0)
     for (let i = 0; i <= n; i++) { const h = Math.max(0, at(from + (to - from) * i / n)); highest = Math.max(highest, h); outline.push(h) }
   })
+  return { wide: hours.length / ROWS, hours: packed(hours), ranges: packed(ranges), outline: packed(outline), highest, green: sky.green }
+}
+
+/** places: the skies of the themes that stand somewhere else, by the name of the theme. */
+export async function skyData() {
+  const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), sky = createSky(event.site, placement.heading), { toStage } = frame(placement.heading)
+  const places = (placement.stage.show?.themes ?? []).flatMap(({ name, place }) => place ? [{ theme: name, ...skyOf(createSky({ ...event.site, skyline: undefined, ...place.site }, placement.heading)) }] : [])
+  const parts: [number, string][] = []; for (let i = 0; i < ROWS; i++) { const h = i / ROWS * 24, name = sky.partOfDay(h); if (parts.at(-1)?.[1] !== name) parts.push([h, name]) }
+
+  // Stars: direction and width in pixels of the page, then colour
+  const stars = starList().flatMap(({ size, at, colour }) => Array.from({ length: at.length / 3 }, (_, i) => [...at.slice(i * 3, i * 3 + 3), size, ...colour.slice(i * 3, i * 3 + 3), 0]))
   return {
-    opens: event.site.opens ?? OPENS, rows: ROWS, wide: hours.length / ROWS, hours: packed(hours), parts, moments: sky.moments, galaxy: GALAXY.flat(), compass: [...toStage(1, 0), ...toStage(0, 1)], // north, then east, on x and z
-    stars: packed(stars.flat()), cells: CELLS, starCells: packed(new Uint32Array(starCells(stars))), ranges: packed(ranges), outline: packed(outline), highest,
+    opens: event.site.opens ?? OPENS, rows: ROWS, ...skyOf(sky), places, parts, moments: sky.moments, galaxy: GALAXY.flat(), compass: [...toStage(1, 0), ...toStage(0, 1)], // north, then east, on x and z
+    stars: packed(stars.flat()), cells: CELLS, starCells: packed(new Uint32Array(starCells(stars)))
   }
 }
 export type SkyData = Awaited<ReturnType<typeof skyData>>

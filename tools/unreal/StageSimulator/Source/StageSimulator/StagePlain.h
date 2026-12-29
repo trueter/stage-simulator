@@ -1,10 +1,14 @@
-// The plain out to the horizon, with its streets, and the dry grass on it.
+// The plain out to the horizon, with its streets, and the dry grass on it. With a theme that stands somewhere else: the sea with an island, palm trees, and the podiums of its dancers.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "StagePlain.generated.h"
 
+class AStageShow;
+class AStageSky;
+class AStageSparkle;
+class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -17,15 +21,43 @@ class AStagePlain : public AActor
 public:
 	AStagePlain();
 	/** Empty if it worked, otherwise what went wrong. */
-	FString Begin();
+	FString Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* InSparkle);
 	virtual void Tick(float Seconds) override;
+	/** Whether the stage stands on an island. */
+	bool IsAtSea() const { return bSea; }
 
 private:
 	/** One mesh with every blade, or nothing. */
 	UStaticMesh* Grow();
+	/** What stands on the island of a theme, or nothing. */
+	UStaticMesh* Plant(const FString& Theme);
+	/** Another ground, another sky, and what stands on it. */
+	void Move();
+	/** What the sea mirrors now. */
+	void Shine();
+
+	/** A light that the sea mirrors: its zone, where it is in the page's metres, and how much of the zone it is. */
+	struct FLamp
+	{
+		int32 Zone = 0;
+		FVector At = FVector::ZeroVector;
+		float Share = 0;
+	};
+	TArray<FLamp> Lamps;
+	TWeakObjectPtr<AStageShow> Show;
+	TWeakObjectPtr<AStageSky> Sky;
+	TWeakObjectPtr<AStageSparkle> Sparkle;
+	int32 Wears = 0; // the theme
+	bool bSea = false;
+	double Passed = 0; // seconds that the waves have moved
 
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Ground;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> Grass;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Palms;
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> Shade; // of the palms, in the sun or the moon
+	UPROPERTY() TMap<int32, TObjectPtr<UStaticMesh>> Planted; // by the number of the theme
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Sea;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Leaves;
 	UPROPERTY() TObjectPtr<UMaterialInterface> Sand;
 	UPROPERTY() TObjectPtr<UMaterialInterface> Straw;
 	/** Everything with the material of the plain: Ground, and the piece round the stage. */

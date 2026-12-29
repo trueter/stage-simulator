@@ -1,6 +1,10 @@
 // The plain round the stage for the app: its streets as two pictures, and its dry grass. app.ts writes them to Saved/Sky and Content/Data/plain.json.
-import { awayFrom, GRASS, grass, GRASS_WIDE, STREET_EDGE, STREET_LEAST, STREET_NEAR, STREET_RIDGE, STREET_WIDE, STREET_WIDER, STREET_WORN, streetPoints, streetsOf } from '@stage/core'
+import { growthOf, awayFrom, GRASS, grass, GRASS_WIDE, STREET_EDGE, STREET_LEAST, STREET_NEAR, STREET_RIDGE, STREET_WIDE, STREET_WIDER, STREET_WORN, streetPoints, streetsOf } from '@stage/core'
 import type { Streets } from '@stage/core'
+import { lightPoints, pixelMap } from '@stage/lights'
+import { hazeLights } from '@stage/renderer/haze'
+import { themes } from '../../../events/afrikaburn-2027/stages/why-not/themes.ts'
+import { lightList } from '../../bridge/light-list.ts'
 import { findStage } from '@tools/events'
 
 /** Paints the streets as packages/renderer/src/roads.ts does it in a browser. Red: how much of a spot is street. Green, only in the sharp picture: how worn it is. */
@@ -22,13 +26,22 @@ function paint({ lines, middle }: Streets, wide: boolean) {
   return { wide: pixels, high: pixels, channels: wide ? 1 as const : 3 as const, pixels: out }
 }
 
+/** What grows on the island of a theme, and the podiums of its dancers, by the name of the theme. at: metres as on the page, three corners for each triangle. paint: colour, and how far a corner goes with the wind. */
+export function growthData() {
+  const packed = (v: number[]) => Buffer.from(new Float32Array(v).buffer).toString('base64')
+  return Object.fromEntries(themes.flatMap(t => { const { at, facing, colour, sway } = growthOf(t); return sway.length ? [[t.name, { at: packed(at), facing: packed(facing), paint: packed(sway.flatMap((s, i) => [...colour.slice(i * 3, i * 3 + 3), s])) }]] : [] }))
+}
+
 export async function plainData() {
+  const { built } = await lightList('afrikaburn-2027', 'why-not')
   const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), streets = streetsOf(event.site, placement); if (!streets || !event.site.grass) throw new Error('This site has no streets or no grass.')
   const { at, facing, shade, tufts } = grass(streets), short = (v: number[]) => v.map(n => +n.toFixed(4))
   return {
     pictures: { StreetsNear: paint(streets, false), StreetsWide: paint(streets, true) },
     /** near and wide: how many metres a picture shows. middle: of the wide one, x and z. */
     streets: { near: STREET_NEAR.size, wide: STREET_WIDE.size, middle: streets.middle },
+    /** Whose light the sea mirrors: zone, x, y and z, and how much of the zone it is. */
+    lamps: hazeLights(lightPoints(pixelMap(built), built), built.zones).flatMap(l => short([l.zone, l.x, l.y, l.z, l.w])),
     /** One tuft: corners, the direction they face and their shade. Then where every tuft stands: x, z, how far it is turned, its width and its height. */
     grass: { colour: GRASS, at: short(at), facing: short(facing), shade: short(shade), tufts: tufts.flatMap(([x, z, turn, size]) => short([x, z, turn, size * GRASS_WIDE, size])) },
   }

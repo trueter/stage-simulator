@@ -1,6 +1,6 @@
 // Lets the people of the app walk and dance without Unreal, for crowd.test.ts.
-// crowd <folder> reads "solid", one byte for every cell of the walking map, and "plan", numbers of 64 bits: focus x and z, most, seed, then busy, spots, skins, hairs, tops, trousers, coats and leds, each with its length first.
-// On its input a line for each frame: seconds, beats, hour, amount, x, y and z of the camera, and 1 to write what came out: how many there are, and all cells, as 32-bit numbers.
+// crowd <folder> reads "solid", one byte for every cell of the walking map, and "plan", numbers of 64 bits: focus x and z, most, seed, then busy, spots, skins, hairs, tops, trousers, coats, leds, the dancers of a theme, what they wear, their dances, the island and the podiums, each with its length first.
+// On its input a line for each frame: seconds, beats, hour, amount, x, y and z of the camera, and 1 to write what came out: how many there are, and all cells, as 32-bit numbers. Then 1 while they are on the island with the dancers.
 #include "../Source/StageSimulator/Crowd.h"
 #include "plain-output.h"
 
@@ -46,11 +46,25 @@ int main(int Count, char** Words)
 		for (size_t I = 0; I + 2 < V.size(); I += 3) Colours->push_back({V[I], V[I + 1], V[I + 2]});
 	}
 
+	const std::vector<double> Stars = Several(), Wear = Several(), Dances = Several(), Isle = Several(), Heights = Several();
+	for (size_t I = 0; I + 11 < Stars.size(); I += 12)
+	{
+		const auto Colour = [&](size_t N) { return Stage::CrowdColour{Stars[I + N * 3], Stars[I + N * 3 + 1], Stars[I + N * 3 + 2]}; };
+		Plan.Stars.push_back({Colour(0), Colour(1), Colour(2), Colour(3)});
+	}
+	for (const double What : Wear) Plan.StarsWear |= 1u << int(What);
+	for (const double Move : Dances) Plan.Show.push_back(int(Move));
+	std::vector<std::array<double, 3>> Podiums;
+	for (size_t I = 0; I + 2 < Heights.size(); I += 3) Podiums.push_back({Heights[I], Heights[I + 1], Heights[I + 2]});
+	const Stage::CrowdBeach Beach = Isle.size() == 3 ? Stage::CrowdBeach{Isle[0], Isle[1], Isle[2]} : Stage::CrowdBeach{};
+
 	Stage::Crowd Crowd(std::move(Plan));
 	double Dt, Beat, Hour, Amount, X, Y, Z;
-	int Wanted;
-	while (std::scanf("%lf %lf %lf %lf %lf %lf %lf %d", &Dt, &Beat, &Hour, &Amount, &X, &Y, &Z, &Wanted) == 8)
+	int Wanted, Away, Was = 0;
+	while (std::scanf("%lf %lf %lf %lf %lf %lf %lf %d %d", &Dt, &Beat, &Hour, &Amount, &X, &Y, &Z, &Wanted, &Away) == 9)
 	{
+		if (Away != Was) Crowd.SettleOn(Away ? &Beach : nullptr, Away ? Podiums : std::vector<std::array<double, 3>>{});
+		Was = Away;
 		Crowd.Update(Dt, Beat, Hour, Amount, X, Y, Z);
 		if (!Wanted) continue;
 		const float Out = float(Crowd.Number());

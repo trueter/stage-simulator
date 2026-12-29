@@ -78,7 +78,7 @@ void AStageGame::BeginPlay()
 	AStageWorms* Worms = GetWorld()->SpawnActor<AStageWorms>();
 	AStageFire* Fire = GetWorld()->SpawnActor<AStageFire>();
 	AStageOpening* Opening = GetWorld()->SpawnActor<AStageOpening>();
-	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(), Sparkle->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky), Crowd->Begin(Show, Sky), Animals->Begin(Show, Sky, Crowd), Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle, Crowd, Animals, Fire}), Worms->Begin(Camera, Sky, Sparkle, Flight), Fire->Begin(Sky), Opening->Begin(Data, Camera, Show, Laser, Flight, Worms)}) // the stage shows without them too
+	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(Show, Sky, Sparkle), Sparkle->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky), Crowd->Begin(Show, Sky), Animals->Begin(Show, Sky, Crowd), Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle, Crowd, Animals, Fire}), Worms->Begin(Camera, Sky, Sparkle, Flight, Show), Fire->Begin(Sky), Opening->Begin(Data, Camera, Show, Laser, Flight, Worms)}) // the stage shows without them too
 		if (Problem.IsEmpty()) Problem = Missing;
 	Update = MakeShared<FStageUpdate>();
 	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Opening(Opening).Update(Update);

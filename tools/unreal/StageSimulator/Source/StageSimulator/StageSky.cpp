@@ -23,7 +23,6 @@
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
-#include "SkyPass.h"
 
 static constexpr double GlideSeconds = 1.6;
 // The haze that catches the light of the LEDs reaches this far, as Scripts/build.py of StageBuilder has set it. Beyond it the air takes on the colour of the sky, until nothing else is left
@@ -44,13 +43,27 @@ FString AStageSky::Load()
 	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/sky.json")))) return TEXT("Data/sky.json is missing");
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/sky.json cannot be read");
 
-	TArray<Stage::Hour> Hours;
 	FSkyStock Stock;
-	if (All->GetIntegerField(TEXT("wide")) != int32(Stage::HourSize) || !Unpack(All, TEXT("hours"), Hours) || !Unpack(All, TEXT("stars"), Stock.Stars) || !Unpack(All, TEXT("starCells"), Stock.StarCells)
-		|| !Unpack(All, TEXT("ranges"), Stock.Ranges) || !Unpack(All, TEXT("outline"), Stock.Outline)) return TEXT("Data/sky.json does not belong to this app");
-	Day.assign(Hours.GetData(), Hours.GetData() + Hours.Num());
+	if (All->GetIntegerField(TEXT("wide")) != int32(Stage::HourSize) || !Unpack(All, TEXT("stars"), Stock.Stars) || !Unpack(All, TEXT("starCells"), Stock.StarCells)) return TEXT("Data/sky.json does not belong to this app");
+	const auto Add = [this, &Stock](const FString& Theme, const TSharedPtr<FJsonObject>& From)
+	{
+		TArray<Stage::Hour> Hours;
+		TArray<FVector4f> Ranges;
+		TArray<float> Outline;
+		if (!Unpack(From, TEXT("hours"), Hours) || !Unpack(From, TEXT("ranges"), Ranges) || !Unpack(From, TEXT("outline"), Outline)) return false;
+		FPlace& One = Places.AddDefaulted_GetRef();
+		One.Theme = Theme;
+		One.Day.assign(Hours.GetData(), Hours.GetData() + Hours.Num());
+		One.Rocks = {Stock.Ranges.Num() / 2, Ranges.Num() / 2, float(From->GetNumberField(TEXT("highest"))), float(From->GetNumberField(TEXT("green")))};
+		for (int32 I = 0; I < Ranges.Num(); I += 2) Ranges[I].W += Stock.Outline.Num(); // its outline comes after those of the others
+		Stock.Ranges.Append(Ranges);
+		Stock.Outline.Append(Outline);
+		return true;
+	};
+	if (!Add(FString(), All)) return TEXT("Data/sky.json does not belong to this app");
+	for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(TEXT("places")))
+		if (const TSharedPtr<FJsonObject> One = V->AsObject(); !Add(One->GetStringField(TEXT("theme")), One)) return TEXT("Data/sky.json does not belong to this app");
 	Stock.StarCellCount = All->GetIntegerField(TEXT("cells"));
-	Stock.Highest = float(All->GetNumberField(TEXT("highest")));
 	const auto& Axes = All->GetArrayField(TEXT("galaxy"));
 	for (int32 I = 0; I < 3; I++) Stock.Galaxy[I] = FVector3f(float(Axes[I * 3]->AsNumber()), float(Axes[I * 3 + 1]->AsNumber()), float(Axes[I * 3 + 2]->AsNumber()));
 	const auto& Axis = All->GetArrayField(TEXT("compass"));
@@ -114,14 +127,14 @@ void AStageSky::Tick(float Seconds)
 	}
 	if (bChanged) Shine();
 	if (!GEngine->GameViewport || !GEngine->GameViewport->bDisableWorldRendering) Passed += Seconds; // not during a pause
-	Pass->Show({Now, Balance.Candela, CloudShare, float(Passed * .0016)}, Noise, Galaxy);
+	Pass->Show({Now, Balance.Candela, CloudShare, float(Passed * .0016), Places[Here].Rocks}, Noise, Galaxy);
 }
 
 /** Sun or moon, the sky's light, the air and the exposure for this time. */
 void AStageSky::Shine()
 {
 	bChanged = false;
-	Now = Stage::HourAt(Day, Clock);
+	Now = Stage::HourAt(Places[Here].Day, Clock);
 	Balance = Stage::BalanceAt(Now, CandelaPerUnit);
 	const float Dark = Now.Night * Now.Night;
 
@@ -143,6 +156,12 @@ void AStageSky::Shine()
 
 	Exposure->Settings.bOverride_AutoExposureBias = true;
 	Exposure->Settings.AutoExposureBias = Balance.Steps + FMath::Log2(1 + 5 * Now.Night * Up);
+}
+
+void AStageSky::StandIn(const FString& Theme)
+{
+	Here = FMath::Max(0, Places.IndexOfByPredicate([&Theme](const FPlace& One) { return One.Theme == Theme; }));
+	bChanged = true;
 }
 
 void AStageSky::SetHour(double Hour)

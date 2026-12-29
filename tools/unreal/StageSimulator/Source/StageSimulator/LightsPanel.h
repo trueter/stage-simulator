@@ -9,17 +9,15 @@ class AStageFlight;
 class AStageLaser;
 class AStageShow;
 class AStageTent;
-class AStageWorms;
 
 class SLightsPanel : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SLightsPanel) : _Laser(nullptr), _Tent(nullptr), _Flight(nullptr), _Worms(nullptr) {}
+	SLATE_BEGIN_ARGS(SLightsPanel) : _Laser(nullptr), _Tent(nullptr), _Flight(nullptr) {}
 		SLATE_ARGUMENT(FStageUi, Ui)
 		SLATE_ARGUMENT(AStageLaser*, Laser)
 		SLATE_ARGUMENT(AStageTent*, Tent)
 		SLATE_ARGUMENT(AStageFlight*, Flight)
-		SLATE_ARGUMENT(AStageWorms*, Worms)
 		/** The list of the demo's programs. */
 		SLATE_ARGUMENT(TSharedPtr<SWidget>, Programs)
 		/** Somebody wants to look at the light data, which is in DMX. */

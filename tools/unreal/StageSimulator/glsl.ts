@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 /** Which file of the page has which shaders of the app. */
-const PAGE = [{ to: '../../../events/afrikaburn-2027/extras/fire-shader.ts', from: ['Fire', 'Wood'] }, { to: '../../../events/afrikaburn-2027/extras/animal-shader.ts', from: ['Animals'] }]
+const PAGE = [{ to: '../../../events/afrikaburn-2027/extras/fire-shader.ts', from: ['Fire', 'Wood'] }, { to: '../../../events/afrikaburn-2027/extras/animal-shader.ts', from: ['Animals'] }, { to: '../../../packages/renderer/src/sea-shader.ts', from: ['Sea'] }]
 
 /** From where to where the last argument of a call goes. from: its first bracket. */
 function lastArgument(code: string, from: number): [number, number] {
@@ -18,7 +18,7 @@ export function glsl(hlsl: string): string {
   const keep = (c: string) => c.replace(/(?<![\w.])(\d+)(?![\w.])/g, '$1\0') // marks whole numbers that stay so
   return body.split('\n').map(line => {
     const cut = line.search(/\/\/|\/\*\*/), remark = cut < 0 ? '' : line.slice(cut); let code = cut < 0 ? line : line.slice(0, cut)
-    code = code.replace(/^(\s+(?:for \()?)const /, '$1').replace(/\bstatic const\b/g, 'const').replace(/\bfloat([234])\b/g, 'vec$1').replace(/\bint([234])\b/g, 'ivec$1').replace(/\blerp\(/g, 'mix(').replace(/\bfrac\(/g, 'fract(').replace(/\bTexture2D\b/g, 'sampler2D').replace(/\b(\w+)\.Load\(ivec3\((.*), 0\)\)/g, 'texelFetch($1, ivec2($2), 0\0)')
+    code = code.replace(/, (?:SamplerState )?\w+Sampler\b/g, '').replace(/\bTexture2DSample\(/g, 'texture2D(').replace(/\batan2\(/g, 'atan(').replace(/^(\s+(?:for \()?)const /, '$1').replace(/\bstatic const\b/g, 'const').replace(/\bfloat([234])\b/g, 'vec$1').replace(/\bint([234])\b/g, 'ivec$1').replace(/\blerp\(/g, 'mix(').replace(/\bfrac\(/g, 'fract(').replace(/\bTexture2D\b/g, 'sampler2D').replace(/\b(\w+)\.Load\(ivec3\((.*), 0\)\)/g, 'texelFetch($1, ivec2($2), 0\0)')
     code = code.replace(/(?<![\w.])(\d+e-?\d+|\d*\.\d+(?:e-?\d+)?|\d+\.)f\b/g, '$1').replace(/(?<![\w.])(\d+)f\b/g, '$1.')
     for (const name of last) for (let from = code.indexOf(`${name}(`); from >= 0; from = code.indexOf(`${name}(`, from + 1)) { const [start, end] = lastArgument(code, from + name.length); code = code.slice(0, start) + keep(code.slice(start, end)) + code.slice(end) }
     if (ints) code = code.replace(new RegExp(`(?<![\\w.])(?:${ints})(?: (?:[-+*/%<>]|[=!<>]=) \\d+(?![\\w.]))+`, 'g'), keep)

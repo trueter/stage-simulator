@@ -1,12 +1,13 @@
 // The people around the stage. Each one has an own body, outfit, LEDs, way of dancing and plan for the night: they walk in from the plain, find a spot, dance, and leave again.
 // The code here moves the joints and writes them into a small table; the shader bends one shared body by it. Each kind of hat, cloth or LED is its own little mesh, drawn only for those who wear it.
 import * as T from 'three'
-import type { CrowdPlan, Point2, Stage } from '@stage/core'
+import { DANCERS } from '@stage/core'
+import type { CrowdPlan, Island, Point2, Point3, Stage } from '@stage/core'
 import type { Bake } from './bake.ts'
 
-export const PEOPLE = 110, ROW = 15, BEATS = 2.03 // ROW: how many texels describe one person. BEATS: so many a second they dance to
+export const PEOPLE = 110, ROWS = PEOPLE + DANCERS, ROW = 15, BEATS = 2.03 // ROWS: the dancers of a theme come after the people. ROW: how many texels describe one person. BEATS: so many a second they dance to
 /** Things that somebody can wear, by their number. HIDE is the body itself. */
-export const HIDE = -1, WEAR = { brim: 0, beanie: 1, hair: 2, afro: 3, mohawk: 4, ears: 5, skirt: 6, coat: 7, scarf: 8, beard: 9, shades: 10, pack: 11, neck: 12, belt: 13, wrists: 14, ankles: 15, band: 16, hems: 17, halo: 18, specs: 19, staff: 20, spine: 21, tutu: 22, bun: 23 }
+export const HIDE = -1, WEAR = { brim: 0, beanie: 1, hair: 2, afro: 3, mohawk: 4, ears: 5, skirt: 6, coat: 7, scarf: 8, beard: 9, shades: 10, pack: 11, neck: 12, belt: 13, wrists: 14, ankles: 15, band: 16, hems: 17, halo: 18, specs: 19, staff: 20, spine: 21, tutu: 22, bun: 23, bikini: 24 } // the bits of 24 and more fit into a texel only without the brim, bit 0
 const SKIN = 0, TOP = 1, LEGS = 2, HAIR = 3, SHOE = 4, LED = 5, SECOND = 6, DARK = 7, ARM = 8, SHIN = 9
 const BODY = 0, HEAD = 1, UARM = 2, FARM = 3, THIGH = 6, CALF = 7 // left side; the right side adds 2
 
@@ -54,9 +55,10 @@ export function bodyShapes() { // [what it is, its shape]: first the body, then 
   for (let i = 0; i < 6; i++) add(new T.TorusGeometry(.055 - i * .004, .01, 3, 5, Math.PI).translate(0, 1.38 - i * .075, .128), BODY, LED, WEAR.spine, () => i / 6)
   add(new T.TorusGeometry(.17, .011, 4, 18).rotateX(1.25).translate(0, 1.83, .06), HEAD, LED, WEAR.halo)
   add(rod(.012, .012, 1.75, 1.0, .235, 5), FARM + 2, DARK, WEAR.staff); add(new T.IcosahedronGeometry(.1, 1).translate(.235, 1.92, 0), FARM + 2, LED, WEAR.staff); add(new T.TorusGeometry(.15, .01, 4, 14).translate(.235, 1.92, 0), FARM + 2, LED, WEAR.staff)
+  add(lathe([[.15, 1.262], [.172, 1.3], [.178, 1.345], [.166, 1.372]], 12).scale(1.1, 1, .68), BODY, SECOND, WEAR.bikini); add(lathe([[.03, .787], [.107, .797], [.158, .86], [.166, .892], [.172, .915]], 12).scale(1.1, 1, .7), BODY, SECOND, WEAR.bikini); for (const s of [-1, 1]) add(rod(.009, .009, .13, 1.4, s * .07, 4).translate(0, 0, -.1), BODY, SECOND, WEAR.bikini)
   const merge = (part: any[]) => { const nv = part.reduce((a: number, o: any) => a + o.g.attributes.position.count, 0), P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), Q = new Float32Array(nv * 4), ix = []; let i = 0
     for (const { g, bone, mat, wear, u } of part) { const p = g.attributes.position, q = g.attributes.normal, uv = g.attributes.uv; for (const k of g.index.array) ix.push(k + i); P.set(p.array, i * 3); N.set(q.array, i * 3); for (let j = 0; j < p.count; j++) Q.set([bone, mat, wear, u ? u(p.getX(j), p.getY(j)) : uv ? uv.getX(j) : 0], (i + j) * 4); i += p.count }
-    const out = new T.InstancedBufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('part', new T.BufferAttribute(Q, 4)); out.setIndex(ix); out.setAttribute('me', new T.InstancedBufferAttribute(new Float32Array(PEOPLE), 1)); out.instanceCount = 0; return out }
+    const out = new T.InstancedBufferGeometry(); out.setAttribute('position', new T.BufferAttribute(P, 3)); out.setAttribute('normal', new T.BufferAttribute(N, 3)); out.setAttribute('part', new T.BufferAttribute(Q, 4)); out.setIndex(ix); out.setAttribute('me', new T.InstancedBufferAttribute(new Float32Array(ROWS), 1)); out.instanceCount = 0; return out }
   return [HIDE, ...Object.values(WEAR)].map(w => [w, merge(list.filter(o => o.wear === w))])
 }
 
@@ -135,6 +137,11 @@ const MOVES: Record<string, (j: Joints, t: number, k: number, q: number, e: numb
   twist(j: Joints, t: number, k: number, q: number, e: number) { const s = sin(t * PI); j[3] = .5 * s * e; j[1] = -.08; j[11] = -.35 * s * e; arms(j, .7 + .5 * s, .35, 1.3, .7 - .5 * s, .35, 1.3); const d = .45 + .25 * sin(t * PI * .25 + k * 6); knees(j, d, d) },
   chat(j: Joints, t: number, k: number, q: number) { const s = sin(t * .9 + k * 9); j[0] = .04 * sin(t * .35 + k * 7); j[7] = .06 * sin(t * 1.3 + q * 5); j[11] = .35 * sin(t * .28 + q * 9); arms(j, .3 + .25 * up(s), .12, 1.1 + .5 * up(s), .12, .1, q > .5 ? 1.5 : .25); knees(j, .04, .14) },
 }
+/** What the dancers of a theme do, both at the same time and the second one as in a mirror: a dance for 16 beats, then the next. */
+const SHOW = ['flow', 'hands', 'twist', 'wave']
+/** They are not made up by chance as the people are: skin, hair, bikini and LEDs of each. */
+const STARS = [{ skin: 0xc68a5c, hair: 0x15100e, cloth: 0xe01030, glow: 0xffc030 }, { skin: 0xb0764a, hair: 0x2a1a12, cloth: 0x1c4ae0, glow: 0xffc030 }]
+const STAR_WEARS: number[] = [WEAR.hair, WEAR.neck, WEAR.wrists, WEAR.ankles, WEAR.bikini]
 const walk = (j: Joints, ph: number, v: number, k: number) => { const s = sin(ph), a = min(.55, .36 * v); j.fill(0); j[1] = -.05; j[3] = .1 * s; j[7] = .03; j[12] = a * s; j[14] = -a * s; j[13] = .12 + .75 * a * 1.6 * up(cos(ph)); j[15] = .12 + .75 * a * 1.6 * up(-cos(ph)); arms(j, -a * .9 * s, .07, .3 + .3 * k, a * .9 * s, .07, .3 + .3 * (1 - k)) }
 
 // How many of them are out at each hour
@@ -145,10 +152,10 @@ const CELL = .3, G = 420, HALF = CELL * G / 2, MIDZ = 6 // the walking map: 126 
 /** route: points [x, z] of the demo flight at head height, kept free of standing people, except in areas with onRoute. */
 export function crowd(route: Point2[]) {
   let s = 20270427; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = <A,>(a: readonly A[]): A => a[Math.floor(r() * a.length)], chance = (p: any) => r() < p
-  const data = new Float32Array(PEOPLE * ROW * 4), tex = new T.DataTexture(data, ROW, PEOPLE, T.RGBAFormat, T.FloatType); tex.magFilter = tex.minFilter = T.NearestFilter
+  const data = new Float32Array(ROWS * ROW * 4), tex = new T.DataTexture(data, ROW, ROWS, T.RGBAFormat, T.FloatType); tex.magFilter = tex.minFilter = T.NearestFilter
   const names = Object.keys(MOVES).filter(k => k !== 'chat'), folk: Person[] = [], solid = new Uint8Array(G * G), wide = new Uint8Array(G * G)
   const at = (x: number, z: number) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z - MIDZ + HALF) / CELL); return i < 0 || j < 0 || i >= G || j >= G ? -1 : j * G + i }, X = (c: number) => (c % G + .5) * CELL - HALF, Z = (c: number) => (Math.floor(c / G) + .5) * CELL - HALF + MIDZ
-  let most = PEOPLE, spots: any[] = [], light: any = null, changed = true, focus: Point2 = [0, 0]
+  let beach: Island['isles'][number] | null = null, stars: Point3[] = [], most = PEOPLE, spots: any[] = [], light: any = null, changed = true, focus: Point2 = [0, 0]
 
   function dress(i: number) { // a new person: nobody gets the same mix twice
     const mask: string[] = []; const wear = (...k: string[]) => mask.push(...k), glow = pick(LEDS); let other = pick(LEDS); if (other === glow) other = LEDS[(LEDS.indexOf(glow) + 4) % LEDS.length]
@@ -191,7 +198,8 @@ export function crowd(route: Point2[]) {
     let ok = false; for (let n = 0; heap.length && n < 60000; n++) { const [f, c] = pop(); if (c === to) { ok = true; break } if (f > cost[c] + h(c) + .01) continue; for (const d of [1, -1, G, -G, G + 1, G - 1, 1 - G, -1 - G]) { const e = c + d; if (e < 0 || e >= G * G || abs(e % G - c % G) > 1 || (wide[e] && e !== to && !wide[c])) continue; const g = cost[c] + (abs(d) === 1 || abs(d) === G ? 1 : 1.414) * (wide[e] ? 6 : 1); if (g < cost[e]) { cost[e] = g; came[e] = c; push([g + h(e), e]) } } }
     if (!ok) return [[bx, bz]]; const pts: Spot[] = [[bx, bz]]; for (let c = came[to]; c >= 0; c = came[c]) pts.push([X(c), Z(c)]); pts.reverse(); const out: Spot[] = []; let x = ax, z = az, i = 0; while (i < pts.length - 1) { let j = min(pts.length - 1, i + 60); while (j > i + 1 && !sees(x, z, ...pts[j])) j--; out.push(pts[j]); [x, z] = pts[j]; i = j } if (!out.length) out.push([bx, bz]); return out
   }
-  const gate = (): Spot => { const a = pick([.15, .5, .9, 1.35, 1.8, 2.25, 2.65, 3.0, -2.2, -.9]) + (r() - .5) * .25, d = 48 + 8 * r(); return [cos(a) * d, MIDZ + sin(a) * d] } // the edges of the plain they come from
+  const gate = (): Spot => { const a = pick([.15, .5, .9, 1.35, 1.8, 2.25, 2.65, 3.0, -2.2, -.9]) + (r() - .5) * .25, d = 48 + 8 * r(); return ashore(cos(a) * d, MIDZ + sin(a) * d) } // the edges of the plain they come from, or the beach
+  const ashore = (x: number, z: number): Spot => { if (!beach) return [x, z]; const dx = x - beach[0], dz = z - beach[1], far = Math.hypot(dx, dz), k = min(1, (beach[2] * .9 - 1) / max(far, 1e-6)); return [beach[0] + dx * k, beach[1] + dz * k] }
   const choose = (kinds: string[], near?: any) => { const f = spots.filter(p => !p.who && kinds.includes(p.kind)); if (!f.length) return null; if (near) return f.reduce((a, b) => Math.hypot(a.x - near.x, a.z - near.z) < Math.hypot(b.x - near.x, b.z - near.z) ? a : b); return pick(f) }
   const v0 = (p: any) => Math.hypot(p.vx, p.vz), settle = (p: any) => { p.stay = 70 + 190 * r(); p.next = 5 + 9 * r() }
   function join(i: number, near?: any): Person | null { // someone new arrives, or on opening the page is simply there
@@ -238,10 +246,25 @@ export function crowd(route: Point2[]) {
       data[o + 52] = p.x; data[o + 53] = p.z; data[o + 54] = p.yaw; data[o + 55] = g; lit(p.x, p.z, L); for (let k = 0; k < 4; k++) data[o + 56 + k] = L[k]; data[o + 27] = L[4]; data[o + 31] = L[5]; data[o + 43] = L[6]; data[o + 44] = L[7]; data[o + 35] = L[8]; data[o + 39] = L[9]
       blobs.array[i * 4] = p.x; blobs.array[i * 4 + 1] = p.z; blobs.array[i * 4 + 2] = g; blobs.array[i * 4 + 3] = i
     }
-    if (changed) { changed = false; for (const [wear, g] of shapes) { const a = g.attributes.me; let k = 0; for (let i = 0; i < PEOPLE; i++) if (folk[i]?.on && (wear === HIDE || folk[i].wears.includes(wear))) a.array[k++] = i; g.instanceCount = k; a.needsUpdate = true } }
+    for (let i = 0; i < stars.length; i++) perform(i, beat)
+    if (changed) { changed = false; for (const [wear, g] of shapes) { const a = g.attributes.me; let k = 0; for (let i = 0; i < PEOPLE; i++) if (folk[i]?.on && (wear === HIDE || folk[i].wears.includes(wear))) a.array[k++] = i; if (wear === HIDE || STAR_WEARS.includes(wear)) for (let i = 0; i < stars.length; i++) a.array[k++] = PEOPLE + i; g.instanceCount = k; a.needsUpdate = true } }
     blobs.needsUpdate = tex.needsUpdate = true; return n
   }
-  /** What stage() has worked out: 1 on the walking map where nobody can walk, the spots to stand on, what people face, how many there can be, and where the dice stand. For the Unreal app. */
-  const map = () => ({ solid, spots, focus, most, seed: s })
-  return { tex, stage, update, folk, map, way, lit, spots: () => spots, fill, blocked: (x: number, z: number) => !!solid[at(x, z)] }
+  /** One of the dancers of a theme, on a podium. */
+  function perform(i: number, beat: number) {
+    const [x, y, z] = stars[i], o = (PEOPLE + i) * ROW * 4, n = Math.floor(beat / 16), k = min(1, (beat - n * 16) / 2), f = k * k * (3 - 2 * k); A.fill(0); B.fill(0)
+    MOVES[SHOW[(n % 4 + 4) % 4]](A, beat, .3, .7, .9); MOVES[SHOW[((n + 3) % 4 + 4) % 4]](B, beat, .3, .7, .9); for (let k = 0; k < 16; k++) A[k] = B[k] + (A[k] - B[k]) * f
+    if (i % 2) { for (const [a, b] of [[4, 8], [5, 9], [6, 10], [12, 14], [13, 15]]) { const t = A[a]; A[a] = A[b]; A[b] = t } for (const a of [0, 3, 11]) A[a] = -A[a] }
+    const leg = (h: number, k: number) => .42 * cos(h) + .48 * cos(h - k); A[2] += max(leg(A[12], A[13]), leg(A[14], A[15])) - .9 + y - .015; data.set(A, o)
+    data.set([x, z, (i % 2 ? -1 : 1) * .3 * sin(beat * PI / 16) + PI, 1], o + 52); lit(x, z, L); for (let k = 0; k < 4; k++) data[o + 56 + k] = L[k]; [27, 31, 43, 44, 35, 39].forEach((to, k) => { data[o + to] = L[4 + k] })
+  }
+  /** Where the people come from and go to, and who dances on a podium. Nobody is left standing in the sea. */
+  function settleOn(isle: Island['isles'][number] | null, dancers: Point3[]) {
+    beach = isle; stars = dancers.slice(0, DANCERS); changed = true; data.fill(0, PEOPLE * ROW * 4)
+    stars.forEach((_, i) => { const { skin, hair, cloth, glow } = STARS[i], o = (PEOPLE + i) * ROW * 4; [[4, [...hex(glow), 0]], [5, [...hex(glow), 1]], [6, hex(skin)], [7, hex(skin)], [8, hex(skin)], [9, hex(hair)], [10, hex(cloth)], [11, [0, STAR_WEARS.reduce((bits, k) => bits + 2 ** k, 0), 1, 1]], [12, [.88, 1.02, .84, .92]]].forEach(([k, v]) => { data.set(v as number[], o + (k as number) * 4) }) })
+    for (const p of folk) if (p?.on) { [p.x, p.z] = ashore(p.x, p.z); if (p.leave) [p.gx, p.gz] = ashore(p.gx, p.gz); p.path = null }
+  }
+  /** What stage() has worked out: 1 on the walking map where nobody can walk, the spots to stand on, what people face, how many there can be, where the dice stand, and what the dancers of a theme look like and do. For the Unreal app. */
+  const map = () => ({ stars: STARS.flatMap(({ skin, hair, cloth, glow }) => [skin, hair, cloth, glow].flatMap(hex)), starsWear: STAR_WEARS, show: SHOW.map(k => Object.keys(MOVES).indexOf(k)), solid, spots, focus, most, seed: s })
+  return { tex, stage, update, settleOn, folk, map, way, lit, spots: () => spots, fill, blocked: (x: number, z: number) => !!solid[at(x, z)] }
 }

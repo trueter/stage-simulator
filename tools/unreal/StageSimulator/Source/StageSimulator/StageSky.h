@@ -5,10 +5,10 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "SkyHours.h"
+#include "SkyPass.h"
 #include "StageSky.generated.h"
 
 class APostProcessVolume;
-class FSkyPass;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class USkyLightComponent;
@@ -58,6 +58,8 @@ public:
 
 	float Clouds() const { return CloudShare; }
 	float Haze() const { return HazeShare; }
+	/** Another sky with other mountains: that of a theme by its name, if it has one, or else that of the festival. The moments and the parts of the day stay as they are, as on the page. */
+	void StandIn(const FString& Theme);
 	/** The page's noise, for whatever else drifts. */
 	const UTexture2D* NoisePicture() const { return Noise; }
 	void SetClouds(float Share);
@@ -67,7 +69,15 @@ private:
 	FString Load();
 	void Shine();
 
-	std::vector<Stage::Hour> Day;
+	/** A sky for every minute, and what stands on its horizon. */
+	struct FPlace
+	{
+		FString Theme;
+		std::vector<Stage::Hour> Day;
+		FSkyPlace Rocks;
+	};
+	TArray<FPlace> Places; // the first one is the festival
+	int32 Here = 0;
 	TArray<FMoment> Parts, Buttons;
 	Stage::Hour Now{};
 	Stage::Balance Balance{};
