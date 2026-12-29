@@ -27,8 +27,11 @@ public:
 	/** In plan mode the card of a size is at the bottom left. */
 	void SetInPlan(bool bIt) { bInPlan = bIt; }
 
+	/** Not over the stage, because somebody wants to see only the picture. */
+	void SetQuiet(bool bIt) { bQuiet = bIt; }
+
 	/** How much room it takes over the stage, or 0 while it is not there. */
-	float High() const { return GetVisibility().IsVisible() && !bInPlan && OnStage ? float(OnStage->GetDesiredSize().Y) : 0; }
+	float High() const { return GetVisibility().IsVisible() && !bInPlan && !bQuiet && OnStage ? float(OnStage->GetDesiredSize().Y) : 0; }
 
 private:
 	TSharedRef<SWidget> Box(bool bForPlan);
@@ -38,5 +41,5 @@ private:
 	FWords Words;
 	FSlateBrush Panel;
 	FButtonStyle Look;
-	bool bInPlan = false;
+	bool bInPlan = false, bQuiet = false;
 };

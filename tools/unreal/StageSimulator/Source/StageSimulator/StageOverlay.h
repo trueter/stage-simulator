@@ -71,6 +71,9 @@ public:
 		FStageUi::CloseList();
 		bPanel = false;
 	}
+	/** Nothing but the picture: no buttons, no panels, no words. Whatever opens a panel or the help ends it. */
+	bool IsBare() const { return bBare; }
+	void SetBare(bool bIt);
 	/** What the demo flight shows now, or empty. */
 	FText FlightWords() const;
 
@@ -257,7 +260,9 @@ private:
 	uint32 PicksAtStart = 0; // of light demos: if it is still the same, nobody has picked one yet
 	double LogShown = 0; // seconds that the place of a finished log still shows
 	double Idle = 0, Asked = 1;
-	bool bGone = false; // the buttons have faded, and the pointer with them
+	bool bGone = false; // the buttons have faded, or are hidden
+	bool bRests = false; // the mouse has rested for so long that the pointer is gone too
+	bool bBare = false;
 	int32 AskPointer = 0; // frames for which Slate is asked to look again which pointer it has to show
 	float Clear = 1; // how much of the buttons shows
 	FText Speed, Figures[3], Drawing; // one line for the log; frames a second, CPU and GPU; what draws the light
