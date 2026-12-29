@@ -1,5 +1,6 @@
 // Full screen: the picture alone, without panels. On a phone held upright it lies on its side, which invites people to turn the phone.
-export function fullScreen(view: HTMLElement, button: HTMLButtonElement) {
+/** left: the browser has ended it, which it does for the Escape key without telling the page about the key. */
+export function fullScreen(view: HTMLElement, button: HTMLButtonElement, left: () => void) {
   const root = document.documentElement, upright = matchMedia('(orientation:portrait) and (max-width:600px) and (pointer:coarse)'); let on = false
   const turned = () => on && upright.matches
   function show() { root.classList.toggle('full', on); root.classList.toggle('turned', turned()); button.setAttribute('aria-pressed', String(on)) }
@@ -10,7 +11,7 @@ export function fullScreen(view: HTMLElement, button: HTMLButtonElement) {
     try { await root.requestFullscreen({ navigationUI: 'hide' }); if (!on) return await leave(); /* it took a while, and someone went back already */ await (screen.orientation as any).lock('landscape') } catch { /* it stays as it is */ }
   }
   button.onclick = () => void set(!on); upright.addEventListener('change', show) // once the phone turns the page itself, the picture must not be turned as well
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) void set(false) }); addEventListener('keydown', e => { if (e.key === 'Escape') void set(false) })
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; if (on) left(); void set(false) }); addEventListener('keydown', e => { if (e.key === 'Escape') void set(false) })
   // Fingers move on the screen, not on the turned picture: everything below the view gets their place on the picture.
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'] as const) view.addEventListener(type, e => {
     if (!turned()) return; const x = { value: e.clientY }, y = { value: root.clientWidth - e.clientX }; Object.defineProperties(e, { clientX: x, clientY: y, pageX: x, pageY: y })

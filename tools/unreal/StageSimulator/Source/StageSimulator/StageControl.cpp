@@ -355,7 +355,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	{
 		FString Wanted;
 		int32 Mode = INDEX_NONE, Tab = INDEX_NONE;
-		bool bPanel = true, bIncoming = true;
+		bool bPanel = true, bIncoming = true, bAll = true;
 		if (Ask.TryGetStringField(TEXT("mode"), Wanted) && !NumberOf(Wanted, Stage::ModeNames, Mode)) return FString(TEXT("The modes are Stage, Planning and DMX"));
 		if (Ask.TryGetStringField(TEXT("tab"), Wanted) && !NumberOf(Wanted, Stage::TabNames, Tab)) return FString(TEXT("The tabs of the stage are Lights, Scene and Views"));
 		if (Tab != INDEX_NONE && Mode > 0) return FString(TEXT("Only the mode Stage has tabs"));
@@ -376,6 +376,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 				else if (Tab == INDEX_NONE && Overlay->ModeNow() == Stage::Mode::Stage) Overlay->ShowTab(Overlay->TabNow());
 			}
 		}
+		if (Ask.TryGetBoolField(TEXT("interface"), bAll)) Overlay->SetBare(!bAll); // last, because a tab brings it back
 		ModeStatus(Out);
 		return FString();
 	});
@@ -710,6 +711,7 @@ void FStageControl::Tick()
 {
 	TickRestart();
 	Recall();
+	Box->SetQuiet(Overlay->IsBare() && !Turn.IsTaken(FPlatformTime::Seconds())); // while an agent is at work, a person must see that and be able to stop it
 	Box->SetInPlan(IsPlanOpen()); // also when it says why agents cannot get in
 	if (!Door) return;
 	Stage::ControlDoor::Question Q;
@@ -1019,6 +1021,7 @@ void FStageControl::ModeStatus(FJsonObject& Out) const
 		Its->SetBoolField(TEXT("panel"), Overlay->HasPanel());
 	}
 	else if (Mode == Stage::Mode::Dmx) Its->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
+	Its->SetBoolField(TEXT("interface"), !Overlay->IsBare());
 	Out.SetObjectField(TEXT("windowMode"), Its);
 }
 
@@ -1741,6 +1744,7 @@ bool FStageControl::Remember() const
 		else One->SetStringField(TEXT("mode"), Stage::ModeNames[int32(Overlay->ModeNow())]);
 		One->SetBoolField(TEXT("panel"), Overlay->HasPanel());
 		One->SetBoolField(TEXT("incoming"), Overlay->HasIncoming());
+		One->SetBoolField(TEXT("interface"), !Overlay->IsBare());
 	}
 	if (Worms.IsValid() && Worms->IsThere() && Worms->IsOn())
 	{
