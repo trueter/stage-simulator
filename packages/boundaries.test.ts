@@ -5,7 +5,7 @@ import path from 'node:path'
 import { test } from 'node:test'
 
 const sources = (dir: string) => fs.readdirSync(path.join(import.meta.dirname, dir, 'src'), { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).map(f => ({ name: `${dir}/src/${f}`, text: fs.readFileSync(path.join(import.meta.dirname, dir, 'src', f), 'utf8') }))
-const imports = (text: string) => [...text.matchAll(/(?:from|import\(?)\s*'([^']+)'/g)].map(m => m[1])
+const imports = (text: string) => [...text.matchAll(/(?<!')(?:from|import\(?)\s*'([^']+)'/g)].map(m => m[1])
 const allowed: Record<string, string[]> = { core: [], lights: ['core'], renderer: ['core', 'lights'], viewer: ['core', 'lights', 'renderer'] }
 
 /** Libraries from outside, each in the one file that knows it. */
