@@ -131,6 +131,7 @@ float3 SkyRockColour(float3 V, FSkyRock Rock)
 	const float3 Air = SkyAir(float3(V.x, .02f, V.z));
 	const float Low = SkyLow(), Before = 1 - H, Thick = clamp(Rock.Haze * .8f + .16f * Before * Before * (1 - SkyNight) - .1f * (1 - Rock.Haze) * Low, 0.f, .93f);
 	C = lerp(C, Air * (lerp(.6f, .8f, Rock.Haze) * (1 - .35f * Low * (1 - Rock.Haze))), Thick * lerp(1.f, .8f, SkyNight));
+	C = lerp(C, Air, SkyGreen * .9f * (1 - SkyStep(0, .32f, H))); // their foot stands in the mist over the sea
 	return C + SkySun * (SkyGlow() * Low * (SkyPower(dot(V, SkySunDir), 30) * .05f + SkyRays(V) * .2f * (.3f + .7f * SkyClear)));
 }
 

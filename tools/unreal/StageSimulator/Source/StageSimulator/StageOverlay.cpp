@@ -1006,6 +1006,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	Log();
 	if (Flight.IsValid() && Flight->Clock().IsFollowing()) ViewName = TEXT("Demo flight");
 	else if (Worms.IsValid() && Worms->Leads()) ViewName = TEXT("Dune");
+	else if (ViewName == TEXT("Dune") && !(Worms.IsValid() && Worms->IsOn())) ViewName.Empty(); // the worms are gone
 	if (bSort) // not where the button was pressed, which goes away with this
 	{
 		bSort = false;

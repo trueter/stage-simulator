@@ -38,5 +38,5 @@ float side=(texture2D(noiseT,vec2(a*.085+.012,h*.1+f.w)).r-g)*4.5+(texture2D(noi
 vec3 r=normalize(cross(v,vec3(0.,1.,0.))),n=normalize(-v*vec3(1.,0.,1.)+vec3(0.,mix(.75,.2,cliff),0.)+r*side);
 float nl=max(dot(n,sunD),0.);vec3 c=rock*(sunC*sunI*nl*smoothstep(0.,.07,sunD.y)*.62+mix(zen,farC,.5)*(1.1-.3*cliff)+vec3(.006,.008,.016)*night);
 vec3 hz=air(vec3(v.x,.02,v.z));float s=max(dot(v,sunD),0.),on=min(1.,sunI*.6+.05*step(-.09,sunD.y)),fz=clamp(f.w*.8+.16*(1.-h)*(1.-h)*(1.-night)-.1*(1.-f.w)*low(),0.,.93);
-c=mix(c,hz*mix(.6,.8,f.w)*(1.-.35*low()*(1.-f.w)),fz*mix(1.,.8,night));c+=sunC*on*low()*(pow(s,30.)*.05+rays(v)*.2*(.3+.7*clear));
+c=mix(c,hz*mix(.6,.8,f.w)*(1.-.35*low()*(1.-f.w)),fz*mix(1.,.8,night));c=mix(c,hz,green*.9*smoothstep(.32,0.,h));c+=sunC*on*low()*(pow(s,30.)*.05+rays(v)*.2*(.3+.7*clear));
 gl_FragColor=vec4(clean(c),1.);}`
