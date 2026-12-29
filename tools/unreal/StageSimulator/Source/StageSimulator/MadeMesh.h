@@ -5,6 +5,7 @@
 
 class UMaterialInterface;
 class UStaticMesh;
+struct FMeshDescription;
 
 struct FMadeCorner
 {
@@ -15,3 +16,8 @@ struct FMadeCorner
 
 /** Order: three corners for each triangle, counter-clockwise as somebody in front of it sees them. Nothing if it does not work. */
 UStaticMesh* MakeMesh(UObject* Owner, UMaterialInterface* Skin, const TArray<FMadeCorner>& Corners, const TArray<int32>& Order);
+
+/** The first half of that, which may run beside the picture. */
+TSharedPtr<FMeshDescription> ShapeOf(const TArray<FMadeCorner>& Corners, const TArray<int32>& Order);
+/** The second half. Only Unreal's main thread may do it. */
+UStaticMesh* MakeMesh(UObject* Owner, UMaterialInterface* Skin, const TSharedPtr<FMeshDescription>& Shape);

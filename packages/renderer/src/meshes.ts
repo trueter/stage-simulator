@@ -1,10 +1,7 @@
 // The stage as the page draws it: one mesh per group and material, with the LED light worked out for every corner.
 import * as T from 'three'
-import { SPIRAL_START } from '@stage/core'
-import type { Fixture, Mesh, Stage } from '@stage/core'
+import type { Mesh, Stage } from '@stage/core'
 import type { Bake } from './bake.ts'
-
-const rimPixel = (f: Fixture, p: T.Vector3) => { const { turns } = f.spiral!, a = (Math.atan2(p.y, p.x) / 6.28318 + 1) % 1, u = (Math.floor(turns - a) + a) / turns, r = SPIRAL_START; return Math.min(f.px - 1, Math.floor((r * u + (1 - r) * u * u / 2) / (r + (1 - r) / 2) * f.px)) } // the outermost LED next to a point on the rim
 
 /** Materials that throw a shadow on every stage. */
 const SHADOWS = ['tent', 'wood', 'wood_dark', 'speaker', 'person', 'skin', 'deck', 'cloud', 'steel', 'gear']
@@ -24,7 +21,7 @@ export function* addMeshes(root: T.Group, st: Stage, bake: Bake, M: (name: strin
     const list = parts[k], [group, mat] = k.split('|'), material = M(mat), n = list.reduce((a, m) => a + m.geo.attributes.position.count, 0), g = new T.BufferGeometry(), seen = new Map<string, Float32Array>(), widths = { position: 3, normal: 3, uv: 2, aE0: 4, aE1: 4, aSky: 2, aPx: 1, ...(material.userData.kind === 'petal' ? { aSp: 1 } : {}) }, A: Record<string, T.BufferAttribute> = {}
     for (const [a, w] of Object.entries(widths)) A[a] = new T.BufferAttribute(new Float32Array(n * w), w); let i = 0
     for (const m of list) {
-      const { position: p, normal: q, uv: u } = m.geo.attributes, fx = by[m.fixture ?? ''], f = fx ? fx.first! : -1, rim = m.rim && fx?.spiral, small = m.flatLight || (m.fixture && !m.pixels), wood = mat === 'wood'
+      const { position: p, normal: q, uv: u } = m.geo.attributes, fx = by[m.fixture ?? ''], f = fx ? fx.first! : -1, small = m.flatLight || (m.fixture && !m.pixels), wood = mat === 'wood'
       if (small) {
         m.geo.computeBoundingSphere(); const c = m.geo.boundingSphere!.center
         if (m.thin) { const sum = new Float32Array(10); for (const n of AXES) { bake(c.x, c.y, c.z, n[0], n[1], n[2], o, true); for (let k = 0; k < 10; k++) sum[k] += o[k] / 3 } o.set(sum) } // leaves point everywhere: the light from all sides
@@ -35,7 +32,7 @@ export function* addMeshes(root: T.Group, st: Stage, bake: Bake, M: (name: strin
         const x = p.getX(j), y = p.getY(j), z = p.getZ(j), a = q.getX(j), b = q.getY(j), c = q.getZ(j)
         A.position.setXYZ(i, x, y, z); A.normal.setXYZ(i, a, b, c); A.uv.setXY(i, wood ? u.getX(j) * .3 + (i / 36 | 0) * .13 : u.getX(j), u.getY(j))
         if (!small) { const thin = m.thin || mat === 'tent', key = `${x} ${y} ${z} ${a} ${b} ${c} ${thin}`, known = seen.get(key); if (known) o.set(known); else { bake(x, y, z, a, b, c, o, thin); seen.set(key, o.slice()) } } // triangles that meet share a corner: work out its light once
-        A.aE0.setXYZW(i, o[0], o[1], o[2], o[3]); A.aE1.setXYZW(i, o[4], o[5], o[6], o[7]); A.aSky.setXY(i, o[8], o[9]); A.aPx.setX(i, m.pixels && fx ? f + Math.min(m.pixels[j], fx.px - 1) : rim ? f + rimPixel(fx, v.set(x, y, z).applyMatrix4(rim.inv)) : f); if (A.aSp) A.aSp.setX(i, fx.px)
+        A.aE0.setXYZW(i, o[0], o[1], o[2], o[3]); A.aE1.setXYZW(i, o[4], o[5], o[6], o[7]); A.aSky.setXY(i, o[8], o[9]); A.aPx.setX(i, m.pixels && fx ? f + Math.min(m.pixels[j], fx.px - 1) : f); if (A.aSp) A.aSp.setX(i, fx.px)
       }
     }
     for (const a in A) g.setAttribute(a, A[a]); const mesh = new T.Mesh(g, material); mesh.userData.mat = mat; mesh.castShadow = casts.has(mat); mesh.receiveShadow = true; mesh.userData.group = group; root.add(mesh); yield done / all

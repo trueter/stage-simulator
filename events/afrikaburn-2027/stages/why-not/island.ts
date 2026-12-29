@@ -31,9 +31,15 @@ const CRAFTS: Crafts = {
   sky: { count: 280, from: 22, to: 95 },
   fair: [
     { kind: 'wheel', at: [13.5, 7.2, -11.5], size: 4.6, turned: -.45 }, { kind: 'flower', at: [-13.8, 5.4, -10.5], size: 3.3, turned: .5 }, { kind: 'fan', at: [-20.5, 0, -1.5], size: 2.8, turned: 1.1 }, { kind: 'fan', at: [21, 0, 1.5], size: 3, turned: -1.25 },
-    { kind: 'row', at: [-19.6, 0, 14.6], size: 3, turned: 1.9 }, { kind: 'row', at: [20.6, 0, 13], size: 3.2, turned: -1.8 }, { kind: 'row', at: [0, 0, -13.5], size: 7, turned: 0 },
+    { kind: 'row', at: [-20, 0, 13], size: 2.4, turned: 1.7 }, { kind: 'row', at: [20.6, 0, 13], size: 3.2, turned: -1.8 }, { kind: 'row', at: [0, 0, -13.5], size: 7, turned: 0 },
   ],
   shop: [-18.6, 4.6, 1.25],
+  boats: [[-23.6, -6.4, 1.25, 'blue'], [-24.6, 10.5, 1.6, 'red'], [25.2, -4.2, -1.3, 'green'], [-9.5, 29, 2.9, 'green'], [-6.6, 29.6, 3.05, 'blue']],
+  huts: [[2.2, 26.4, 3.05], [8.2, 25.8, -2.9], [-18.3, 18.3, 2.3]], // near the water, open towards the stage
+  grills: [[-15.4, 8.7, 1.5], [16.8, 10.4, -1.5]],
+  cart: [15.6, 5.2, -1.35],
+  dogs: [[-15.8, 0, 5.3, .4, 'sand', 'side'], [-2.1, 0, 12.4, -.5, 'black', 'side'], [3.9, 0, 12.2, 1.9, 'brown', 'curled'], [15.9, 0, 11.7, 2.4, 'white', 'curled'], [-5.9, 0, 8.3, 2.2, 'sand', 'curled']],
+  inhaler: [11.7, -2.6, -.5, 5.6],
   table: { // in the lounges, instead of the candles
     towers: both(k => [[k * 3.12, .915, 9, k * 1.25]]),
     glasses: both(k => [[2.76, 8.96], [3.05, 9.36], [3.3, 9.22], [3.35, 8.9], [2.96, 8.75], [3.89, 10.4], [3.65, 10.46]].map(([x, z]): Point3 => [k * x, .915, z])),
