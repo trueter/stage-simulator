@@ -18,6 +18,9 @@ public:
 	static constexpr const TCHAR* HiddenParts = TEXT("HiddenParts");
 	static constexpr const TCHAR* FireOut = TEXT("FireOut");
 	static constexpr const TCHAR* Developer = TEXT("Developer");
+	/** Whether the words of songs burn in the sky, and for each song how much later they come than written, see StageLyrics.h. */
+	static constexpr const TCHAR* Lyrics = TEXT("Lyrics");
+	static constexpr const TCHAR* LyricsLater = TEXT("LyricsLater");
 	/** Whether somebody has seen the guide, see StageGuide.h. */
 	static constexpr const TCHAR* Guided = TEXT("Guided");
 

@@ -14,6 +14,8 @@
 	<string>The lights of the stage can move with the music that this Mac plays. Nothing is saved or sent.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The lights of the stage can move with the music in the room. Nothing is saved or sent.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>The app asks Spotify which song it plays and where in it, so that its words can burn in the sky. It changes nothing there.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

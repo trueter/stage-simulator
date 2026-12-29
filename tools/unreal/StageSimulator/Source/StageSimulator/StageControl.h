@@ -15,6 +15,7 @@ class AStageCrowd;
 class AStageFire;
 class AStageFlight;
 class AStageLaser;
+class AStageLyrics;
 class AStageOpening;
 class AStageTent;
 class AStageShow;
@@ -32,7 +33,7 @@ struct FStageView;
 class FStageControl
 {
 public:
-	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate);
+	FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate);
 	~FStageControl();
 
 	bool IsOn() const { return Door.IsValid(); }
@@ -74,6 +75,7 @@ private:
 	void FlightStatus(FJsonObject& Out) const;
 	void DuneStatus(FJsonObject& Out) const;
 	void FireStatus(FJsonObject& Out) const;
+	void LyricsStatus(FJsonObject& Out) const;
 	void FixtureStatus(FJsonObject& Out) const;
 	void PartsStatus(FJsonObject& Out) const;
 	void StarStatus(FJsonObject& Out) const;
@@ -121,6 +123,7 @@ private:
 	TWeakObjectPtr<AStageFlight> Flight;
 	TWeakObjectPtr<AStageWorms> Worms;
 	TWeakObjectPtr<AStageFire> Fire;
+	TWeakObjectPtr<AStageLyrics> Lyrics;
 	TWeakObjectPtr<AStageOpening> Opening;
 	TSharedRef<SStageOverlay> Overlay;
 	TSharedPtr<FPlanMode> Plan;
