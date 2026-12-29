@@ -159,7 +159,7 @@ void AStageSparkle::Tick(float Seconds)
 		Tent->SetLeds(Leds);
 	}
 	const float Spin = float(FMath::Fmod(Passed * TurnsPerSecond, 100.));
-	const bool bAway = Show->Parts().IsHidden(TEXT("Disco balls")), bBalls = BallsShown.GetValueOnGameThread() != 0 && !bAway, bCandles = !Show->Parts().IsHidden(TEXT("Lounge"));
+	const bool bAway = Show->Parts().IsHidden(TEXT("Disco balls")), bBalls = BallsShown.GetValueOnGameThread() != 0 && !bAway, bCandles = !Show->Parts().IsHidden(TEXT("Candles")) && !Show->Parts().IsGone(TEXT("Candles"));
 	for (UStaticMeshComponent* Part : Turning)
 		if (Part->IsVisible() != bBalls) Part->SetVisibility(bBalls);
 	for (UStaticMeshComponent* Part : Strings)

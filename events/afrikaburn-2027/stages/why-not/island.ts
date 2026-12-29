@@ -34,6 +34,11 @@ const CRAFTS: Crafts = {
     { kind: 'row', at: [-19.6, 0, 14.6], size: 3, turned: 1.9 }, { kind: 'row', at: [20.6, 0, 13], size: 3.2, turned: -1.8 }, { kind: 'row', at: [0, 0, -13.5], size: 7, turned: 0 },
   ],
   shop: [-18.6, 4.6, 1.25],
+  table: { // in the lounges, instead of the candles
+    towers: both(k => [[k * 3.12, .915, 9, k * 1.25]]),
+    glasses: both(k => [[2.76, 8.96], [3.05, 9.36], [3.3, 9.22], [3.35, 8.9], [2.96, 8.75], [3.89, 10.4], [3.65, 10.46]].map(([x, z]): Point3 => [k * x, .915, z])),
+    tissues: both(k => [[k * 2.86, .915, 9.21, k * .4, k < 0 ? 'pink' : 'blue'], [k * 3.72, .915, 10.28, k * -.3, k < 0 ? 'green' : 'pink']]),
+  },
 }
 
 export const ISLAND: Island = {

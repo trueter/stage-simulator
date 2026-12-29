@@ -35,6 +35,7 @@ public:
 	void DoWithout(const TArray<FString>& Names);
 	/** Whether the theme does without it. */
 	bool IsGone(int32 Number) const { return All.IsValidIndex(Number) && All[Number].bGone; }
+	bool IsGone(const TCHAR* Wanted) const { return IsGone(Find(Wanted)); }
 
 private:
 	void Set(int32 Number, bool bIt);

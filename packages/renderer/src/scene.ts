@@ -236,7 +236,7 @@ export function createScene({ canvas, view, site, sky: atSite, placement, look =
       const on = !st.balls.length || hidden.has(st.balls[0].group) ? 0 : 1.5 * night * night, u = balls.uniforms; U.uSpin.value = time * .012 % 100; U.uBallC.value.set(0, 0, 0); st.zones.forEach((z, i) => U.uBallC.value.addScaledVector(C[i], z.mirror ?? 0)); U.uBallC.value.multiplyScalar(on * .55)
       u.uSkyC.value.copy(hemi.color).multiplyScalar(hemi.intensity * .4); u.uGndC.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity * .4); u.uKeyD.value.copy(key.position).sub(key.target.position).normalize(); u.uKeyC.value.copy(key.color).multiplyScalar(key.intensity)
     }
-    U.uCan.value.fromArray(candleColour(night, time))
+    U.uCan.value.fromArray(hidden.has('Candles') || gone.has('Candles') ? [0, 0, 0] : candleColour(night, time)) // as in the app
     { const z = st.zones.findIndex(z => z.dust) * 3, [r, g, b] = z < 0 ? [0, 0, 0] : [spill[z], spill[z + 1], spill[z + 2]]; dust.rotation.y = Math.sin(time * .02) * .3; dust.position.y = Math.sin(time * .1) * .15; dust.material.color.setRGB(.25 + r * .4 + key.color.r * .4, .2 + g * .3 + key.color.g * .3, .2 + b * .4 + key.color.b * .25); dust.material.opacity = .4 }
     const L = f.opening && !f.received ? { ...f.laser, on: f.laser.on && f.opening.t > f.opening.plan.laser[0], bright: f.laser.bright * risen(f.opening.plan.laser, f.opening.t) } : f.laser, laserOn = !!st.laser && !hidden.has(st.fixtures.find(f => f.kind === 'laser')!.group)
     F.uWT.value = time % 5000; F.uHz.value = high ? 0 : .0026 * f.haze * night * night; hazeOf.forEach((c, i) => F.uHc.value[i].copy(C[c.zone]).multiplyScalar(c.w))
