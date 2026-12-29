@@ -220,6 +220,31 @@ public:
 		}
 		bChanged = true;
 	}
+	/** An island, or nothing for the plain. Nobody is left in the sea, or flies above it. */
+	void Settle(const CrowdBeach* InBeach)
+	{
+		if (InBeach ? bBeach && Beach.X == InBeach->X && Beach.Z == InBeach->Z && Beach.Radius == InBeach->Radius : !bBeach) return;
+		bBeach = InBeach != nullptr;
+		if (InBeach) Beach = *InBeach;
+		for (Animal& A : Herd)
+		{
+			if (!A.bOn) continue;
+			const CrowdPoint Here = Ashore({A.X, A.Z}), To = Ashore({A.GoesX, A.GoesZ});
+			if (Here.X != A.X || Here.Z != A.Z)
+			{
+				A.X = Here.X;
+				A.Z = Here.Z;
+				A.Ways.clear();
+			}
+			if (To.X != A.GoesX || To.Z != A.GoesZ)
+			{
+				A.GoesX = To.X;
+				A.GoesZ = To.Z;
+				A.Round = 0;
+			}
+			if (!A.bStays) A.Path.clear();
+		}
+	}
 	/** The first of the kinds that are about in this theme. */
 	int First() const { return Worn * Each; }
 
@@ -264,8 +289,18 @@ private:
 	}
 	/** Low between the people, or over their heads. Below the tent it can only be low. */
 	double Height() { return Chance() < .45 ? .4 + .55 * Chance() : 2.1 + 1.1 * Chance(); }
+	/** On an island: not further out than its beach. As for the people. */
+	CrowdPoint Ashore(CrowdPoint P) const
+	{
+		if (!bBeach) return P;
+		const double DX = P.X - Beach.X, DZ = P.Z - Beach.Z, K = (Beach.Radius * .9 - 1) / std::max(std::hypot(DX, DZ), 1e-6);
+		if (K >= 1) return P;
+		return {Beach.X + DX * K, Beach.Z + DZ * K};
+	}
+
 	bool IsFree(double X, double Z) const
 	{
+		if (bBeach && std::hypot(X - Beach.X, Z - Beach.Z) > Beach.Radius * .9 - 1) return false;
 		for (const double DX : {-.3, 0., .3})
 			for (const double DZ : {-.3, 0., .3})
 				if (const int C = CrowdMap::At(X + DX, Z + DZ); C < 0 || Map.IsSolid(C)) return false;
@@ -306,7 +341,7 @@ private:
 	CrowdPoint Gate()
 	{
 		const double Way = .15 + 2.8 * Chance(), Far = 46 + 8 * Chance();
-		return {std::cos(Way) * Far, CrowdMap::MiddleZ + std::sin(Way) * Far};
+		return Ashore({std::cos(Way) * Far, CrowdMap::MiddleZ + std::sin(Way) * Far});
 	}
 
 	/** Its colours. */
@@ -585,6 +620,8 @@ private:
 	std::vector<AnimalKind> Kinds;
 	const int Each;
 	int Worn = 0; // the theme
+	CrowdBeach Beach; // the island
+	bool bBeach = false;
 	std::vector<CrowdSpot> Spots;
 	double FocusX, FocusZ;
 	CrowdMap Map;

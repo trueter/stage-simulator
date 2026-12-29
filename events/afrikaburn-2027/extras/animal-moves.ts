@@ -126,18 +126,23 @@ function distances(covered: Uint8Array): Float32Array {
   return above
 }
 
+/** An island: x, z and radius, as in Island. */
+export type Beach = readonly [x: number, z: number, radius: number]
+
 /** covered: not 0 for every cell of the walking map where something hangs or stands above the heads of the people, such as the tent. */
 export function herd(spots: readonly { x: number; z: number }[], [focusX, focusZ]: Point, ways: Ways, covered: Uint8Array) {
   const above = distances(covered), all: Animal[] = Array.from({ length: MOST }, somebody), table = new Float32Array(MOST * CELLS * 4)
   let seed = 20262027, time = 0, wait = 0, began = false, changed = true, planned = false // planned: one has looked for its way in this frame
   const chance = () => (seed = seed * 16807 % 2147483647) / 2147483647
-  let worn = 0 // the theme, see WEARS
+  let worn = 0, beach: Beach | null = null // the theme, see WEARS, and the island that it stands on
+  /** On an island: not further out than its beach. As for the people. */
+  const ashore = (x: number, z: number): Point => { if (!beach) return [x, z]; const [mx, mz, r] = beach, k = (r * .9 - 1) / max(hypot(x - mx, z - mz), 1e-6); return k >= 1 ? [x, z] : [mx + (x - mx) * k, mz + (z - mz) * k] }
   const kind = (i: number) => i % EACH + worn * EACH, flies = (i: number) => ANIMALS[kind(i)].step === 'fly', solid = (x: number, z: number) => cellAt(x, z) >= 0 && ways.blocked(x, z)
   /** How high it may fly there. Things that hang begin above 1.95 m, and a cat is not .9 m tall. */
   const ceiling = (x: number, z: number) => { const c = cellAt(x, z); return c < 0 ? 4 : UNDER + RISES * max(0, above[c] * CELL - .9) }
   /** Low between the people, or over their heads. Below the tent it can only be low. */
   const height = () => chance() < .45 ? .4 + .55 * chance() : 2.1 + 1.1 * chance()
-  const isFree = (x: number, z: number) => { for (const dx of [-.3, 0, .3]) for (const dz of [-.3, 0, .3]) if (cellAt(x + dx, z + dz) < 0 || ways.blocked(x + dx, z + dz)) return false; return true }
+  const isFree = (x: number, z: number) => { if (beach && hypot(x - beach[0], z - beach[1]) > beach[2] * .9 - 1) return false; for (const dx of [-.3, 0, .3]) for (const dz of [-.3, 0, .3]) if (cellAt(x + dx, z + dz) < 0 || ways.blocked(x + dx, z + dz)) return false; return true }
 
   /** Somewhere among the people, or on the open plain around them, with as much room as can be found. */
   function choose(a: Animal, people: readonly Point[]) {
@@ -153,7 +158,7 @@ export function herd(spots: readonly { x: number; z: number }[], [focusX, focusZ
     a.stays = false; a.path = []; a.round = 0
   }
   function elsewhere(a: Animal, i: number, people: readonly Point[]) { choose(a, people); if (flies(i)) a.goesY = height() }
-  const gate = (): Point => { const way = .15 + 2.8 * chance(), far = 46 + 8 * chance(); return [cos(way) * far, MIDDLE_Z + sin(way) * far] }
+  const gate = (): Point => { const way = .15 + 2.8 * chance(), far = 46 + 8 * chance(); return ashore(cos(way) * far, MIDDLE_Z + sin(way) * far) }
   /** Half towards the booth, so that the audience sees it from the side. */
   const facing = (a: Animal) => atan2((a.x - focusX) * .55, a.z - focusZ) + (a.k < .5 ? -1 : 1) * (.5 + .9 * abs(a.k - .5) * 2)
 
@@ -281,6 +286,14 @@ export function herd(spots: readonly { x: number; z: number }[], [focusX, focusZ
     wear(theme: number) {
       if (theme === worn || theme < 0 || (theme + 1) * EACH > ANIMALS.length) return; const was = all.map((_, i) => ANIMALS[kind(i)].size); worn = theme
       all.forEach((a, i) => { if (a.on) { a.size *= ANIMALS[kind(i)].size / was[i]; dress(i) } }); changed = true
+    },
+    /** An island, or null for the plain. Nobody is left in the sea, or flies above it. */
+    settle(isle: Beach | null) {
+      if (isle === beach) return; beach = isle
+      for (const a of all) {
+        if (!a.on) continue; const [x, z] = ashore(a.x, a.z); if (x !== a.x || z !== a.z) { a.x = x; a.z = z; a.ways = [] }
+        const to = ashore(a.goesX, a.goesZ); if (to[0] !== a.goesX || to[1] !== a.goesZ) { [a.goesX, a.goesZ] = to; a.round = 0 } if (!a.stays) a.path = []
+      }
     },
     /** Whether one has come or gone since the last call, or all look different. */
     takeChanged() { const was = changed; changed = false; return was },

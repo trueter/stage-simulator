@@ -136,6 +136,12 @@ void AStageAnimals::Tick(float Seconds)
 	if (!bShown) return;
 
 	if (Show.IsValid() && Wears.IsValidIndex(Show->Look().Theme())) Herd->Wear(Wears[Show->Look().Theme()]);
+	if (const FStageTheme* Its = Show.IsValid() ? Show->Look().Worn() : nullptr; Its && !Its->Isles.IsEmpty())
+	{
+		const Stage::CrowdBeach Beach{Its->Isles[0].X, Its->Isles[0].Y, Its->Isles[0].Z};
+		Herd->Settle(&Beach);
+	}
+	else Herd->Settle(nullptr);
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	const FVector Eye = Player && Player->PlayerCameraManager ? Player->PlayerCameraManager->GetCameraLocation() / 100 : FVector(0, 0, 100);
 	const double Step = Stage::WantsLessMotion() ? 0 : FMath::Min(double(Seconds), Stage::CrowdLongestStep);
