@@ -7,6 +7,7 @@
 #include "StageTextiles.h"
 #include "StagePlain.generated.h"
 
+class AStageFire;
 class AStageShow;
 class AStageSky;
 class AStageSparkle;
@@ -25,6 +26,8 @@ public:
 	AStagePlain();
 	/** Empty if it worked, otherwise what went wrong. */
 	FString Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* InSparkle);
+	/** What burns in the sky, for the sea. */
+	void Mirror(AStageFire* InFire) { Fire = InFire; }
 	virtual void Tick(float Seconds) override;
 	/** Whether the stage stands on an island. */
 	bool IsAtSea() const { return bSea; }
@@ -54,6 +57,7 @@ private:
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageSparkle> Sparkle;
+	TWeakObjectPtr<AStageFire> Fire;
 	FStageTextiles Textiles;
 	int32 Wears = 0; // the theme
 	bool bSea = false;

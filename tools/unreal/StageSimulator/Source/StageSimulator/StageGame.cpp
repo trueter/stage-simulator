@@ -90,7 +90,9 @@ void AStageGame::BeginPlay()
 	const bool bHome = FStagePlace::IsHome(); // what only Why Not has never begins at another stage: nobody sees it, and IsThere() says that it is not there
 	const auto Need = [&Problem](const FString& Missing) { if (Problem.IsEmpty()) Problem = Missing; }; // the stage shows without them too
 	Need(Sky->Begin());
-	Need(GetWorld()->SpawnActor<AStagePlain>()->Begin(Show, Sky, Sparkle));
+	AStagePlain* Plain = GetWorld()->SpawnActor<AStagePlain>();
+	Plain->Mirror(Fire);
+	Need(Plain->Begin(Show, Sky, Sparkle));
 	Need(Sparkle->Begin(Show, Sky, Tent));
 	if (bHome) Need(Laser->Begin(Show, Sky));
 	if (bHome) Need(Tent->Begin(Show, Sky));

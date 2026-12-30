@@ -20,6 +20,7 @@
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "StageFire.h"
 #include "StagePlace.h"
 #include "StageShow.h"
 #include "StageSky.h"
@@ -151,6 +152,13 @@ void AStagePlain::Shine()
 		const FVector At = bThere ? Lamps[I].At : FVector::ZeroVector;
 		Sea->SetVectorParameterValue(Places[I], FLinearColor(float(At.X), float(At.Y), float(At.Z)));
 		Sea->SetVectorParameterValue(Lights[I], bThere ? Sparkle->Zone(Lamps[I].Zone) * Lamps[I].Share : FLinearColor(0, 0, 0));
+	}
+	static const FName Fires[] = {TEXT("Fire0"), TEXT("Fire1"), TEXT("Fire2"), TEXT("Fire3")}, Burning[] = {TEXT("Burns0"), TEXT("Burns1"), TEXT("Burns2"), TEXT("Burns3")};
+	const TStaticArray<FFireInSea, 4> Above = Fire.IsValid() ? Fire->InSea() : TStaticArray<FFireInSea, 4>();
+	for (int32 I = 0; I < 4; I++)
+	{
+		Sea->SetVectorParameterValue(Fires[I], FLinearColor(Above[I].At.X, Above[I].At.Y, Above[I].At.Z));
+		Sea->SetVectorParameterValue(Burning[I], FLinearColor(Above[I].Wide, Above[I].Burns, Above[I].At.W));
 	}
 }
 

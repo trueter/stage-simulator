@@ -175,7 +175,7 @@ def sea_material(sand, bumps, painted):
     noise = sheet.picture(painted['Noise'], kinds.SAMPLERTYPE_LINEAR_GRAYSCALE)
     tiles = code('return At.xy / 500;', output.CMOT_FLOAT2, 'Tiles', None, At=at)
     grain = node('TextureSample', (('UVs', tiles),), texture=sand, sampler_type=kinds.SAMPLERTYPE_COLOR)
-    vector = {name: node('VectorParameter', parameter_name=name) for name in ('IsleA', 'IsleB', 'Zenith', 'Near', 'Far', 'SunWay', 'KeyWay', 'Key', *(f'Lamp{i}' for i in range(7)), *(f'Light{i}' for i in range(7)))}
+    vector = {name: node('VectorParameter', parameter_name=name) for name in ('IsleA', 'IsleB', 'Zenith', 'Near', 'Far', 'SunWay', 'KeyWay', 'Key', *(f'Lamp{i}' for i in range(7)), *(f'Light{i}' for i in range(7)), *(f'Fire{i}' for i in range(4)), *(f'Burns{i}' for i in range(4)))}
     own = lambda *names: {name: vector[name] for name in names}
     paint = code('const float2 Here = At.xy / 100;\nreturn SeaPaint(Noise, NoiseSampler, Grain, max(SeaLand(Here, IsleA), SeaLand(Here, IsleB)), Here, Seconds, Away);', output.CMOT_FLOAT4, 'Paint', 'Sea', At=at, Away=away, Seconds=seconds, Noise=noise, Grain=grain, **own('IsleA', 'IsleB'))
     faces = code('return SeaWaves(Noise, NoiseSampler, At.xy / 100, Seconds, Away);', output.CMOT_FLOAT3, 'Waves', 'Sea', At=at, Away=away, Seconds=seconds, Noise=noise)
@@ -184,6 +184,7 @@ def sea_material(sand, bumps, painted):
         'const float3 Up = SeaBounce(normalize(At.xzy - Eye.xzy), Faces), Here = At.xzy / 100;',
         'float3 C = SeaSky(Up, Zenith, Near, Far, SunWay, KeyWay, Key);',
         *(f'C += SeaGlint(Here, Up, Lamp{i}, Light{i});' for i in range(7)),
+        *(f'C += SeaFire(Up, float4(Fire{i}, Burns{i}.z), Burns{i}.x, Burns{i}.y);' for i in range(4)),
         'return C * Mirrors * Candela;')), output.CMOT_FLOAT3, 'Shows', 'Sea', At=at, Eye=eye, Faces=faces, Mirrors=mirrors, Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **own(*(name for name in vector if not name.startswith('Isle'))))
     results = dict(
         base_color=code('return Paint.xyz * (1 - Mirrors);', output.CMOT_FLOAT3, 'Bare', None, Paint=paint, Mirrors=mirrors),
