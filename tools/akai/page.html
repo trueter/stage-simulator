@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Virtual Akai</title>
+<style>
+/* Colours of the stage page, packages/viewer/src/look.ts */
+:root{color-scheme:dark;--ground:#1a0914;--panel:#2b1020;--ink:#ffeadb;--soft:#dcae9d;--line:#5a2a3f;--on:#ff8a2b;--on-ink:#250c02;--good:#7be0a0;--wait:#ffcf5c;--stop:#ff7a6b;--gap:6px}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--ground);color:var(--ink);font:500 15px/1.35 "Familjen Grotesk",system-ui,sans-serif;display:grid;justify-items:center;align-content:start;padding:14px;-webkit-user-select:none;user-select:none}
+main{width:min(100%,620px);display:grid;gap:12px}
+button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+#top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#ways{display:flex;background:var(--panel);border-radius:9px;padding:3px}#ways button,#cable{min-height:34px;padding:0 12px;border-radius:7px;background:none}
+#ways [aria-pressed=true]{background:var(--on);color:var(--on-ink);font-weight:700}#cable{background:var(--panel);margin-left:auto}#cable[aria-pressed=false]{background:var(--wait);color:var(--on-ink);font-weight:700}
+#says{min-height:2.7em;margin:0;color:var(--soft);font-size:14px;-webkit-user-select:text;user-select:text}#says b{color:var(--ink)}#says.bad,#says .bad{color:var(--stop)}
+#device{background:#17141a;border-radius:16px;padding:16px;display:grid;gap:22px;box-shadow:inset 0 0 0 1px #ffffff14,0 12px 40px #0008}
+#pads,#faders{display:grid;grid-template-columns:repeat(8,1fr) 44px;gap:var(--gap)}
+.pad{position:relative;aspect-ratio:1.15;padding:3px;border-radius:5px;background:#2c2830;font-size:11px;line-height:1.1;overflow:hidden;touch-action:none;color:#fff}
+.pad::before{content:"";position:absolute;inset:0;background:var(--lamp,#000);opacity:var(--bright,0);border-radius:inherit}
+.pad span{position:relative;text-shadow:0 0 4px #000,0 0 3px #000}
+.small{align-self:center;justify-self:center;width:30px;height:18px;border-radius:4px;background:#2c2830;touch-action:none;position:relative;font-size:0}
+.small::before{content:"";position:absolute;inset:3px;border-radius:2px;background:var(--lamp,#000);opacity:var(--bright,0)}
+.small.named::after{content:attr(data-name);position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;color:#cfc8d4}
+.down{box-shadow:inset 0 0 0 2px #fff;filter:brightness(1.25)}.kept{box-shadow:inset 0 0 0 2px var(--wait)}
+.pulse::before{animation:pulse 1s infinite alternate ease-in-out}.blink::before{animation:pulse .5s infinite steps(2,jump-none)}@keyframes pulse{to{opacity:.1}}
+.fader{display:grid;justify-items:center;gap:4px;font-size:11px;line-height:1.1;text-align:center;color:#cfc8d4;align-content:start}
+.fader input{writing-mode:vertical-lr;direction:rtl;height:150px;width:30px;margin:0;accent-color:var(--on);touch-action:none;cursor:ns-resize}
+.fader output{font-variant-numeric:tabular-nums;color:#fff}
+#hint{margin:0;color:var(--soft);font-size:13px}kbd{font:inherit;color:var(--ink);background:var(--panel);border-radius:4px;padding:0 5px}
+</style>
+<main>
+  <div id="top">
+    <div id="ways" role="group" aria-label="Where the presses go"><button data-way="stage">Straight to the stage</button><button data-way="madmapper">Through MadMapper</button></div>
+    <button id="cable"></button>
+  </div>
+  <p id="says" role="status">Connecting…</p>
+  <div id="device"><div id="pads"></div><div id="faders"></div></div>
+  <p id="hint">Hold <kbd>Space</kbd> for the blackout. <kbd>Shift</kbd> and a click keeps a pad held until you click it again.</p>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id), keys = new Map(), faders = []
+let socket, known = null, blackout = 0
+const tell = o => { if (socket?.readyState === 1) socket.send(JSON.stringify(o)) }
+const press = (note, on) => tell({ type: 'key', note, on })
+
+function makeKey(note, small, label) {
+  const b = document.createElement('button'), kept = () => b.classList.contains('kept'); b.className = small ? 'small' : 'pad'; b.setAttribute('aria-label', label)
+  if (!small) b.append(document.createElement('span'))
+  const up = () => { if (!kept() && b.dataset.held) { delete b.dataset.held; press(note, false) } }
+  b.onpointerdown = e => { if (e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); if (kept()) { b.classList.remove('kept'); delete b.dataset.held; press(note, false); return } b.dataset.held = 1; if (e.shiftKey) b.classList.add('kept'); press(note, true) }
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = up
+  b.onkeydown = e => { if (e.key === 'Enter' && !e.repeat) { b.dataset.held = 1; press(note, true) } }; b.onkeyup = e => { if (e.key === 'Enter') up() }; b.onblur = up
+  keys.set(note, b); return b
+}
+// As on the device: eight rows of pads, the small buttons at their right and below, then the faders
+for (let row = 7; row >= 0; row--) { for (let x = 0; x < 8; x++) $('pads').append(makeKey(row * 8 + x, false, `Pad ${row * 8 + x}`)); $('pads').append(makeKey(119 - row, true, `Small button ${8 - row} at the right`)) }
+for (let x = 0; x < 8; x++) $('pads').append(makeKey(100 + x, true, `Small button ${x + 1} under the pads`)); $('pads').append(makeKey(122, true, 'Shift')); keys.get(122).dataset.name = 'Shift'; keys.get(122).classList.add('named')
+for (let i = 0; i < 9; i++) {
+  const box = document.createElement('label'), input = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 127, value: 127 }), out = document.createElement('output'), name = document.createElement('span'); box.className = 'fader'
+  input.oninput = () => { out.value = input.value; tell({ type: 'fader', fader: i, value: Number(input.value) }) }; box.append(out, input, name); $('faders').append(box); faders.push({ input, out, name })
+}
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(blackout, true) } })
+addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); press(blackout, false) } })
+addEventListener('blur', () => { for (const [note, b] of keys) if (!b.classList.contains('kept')) { delete b.dataset.held; if (known?.down.includes(note)) press(note, false) } })
+for (const b of document.querySelectorAll('[data-way]')) b.onclick = () => tell({ type: 'way', way: b.dataset.way })
+$('cable').onclick = () => tell({ type: 'cable', on: !known?.plugged })
+
+const line = (text, strong) => { const e = document.createElement(strong ? 'b' : 'span'); e.textContent = text; return e }
+function show(n) {
+  known = n
+  for (const b of document.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', b.dataset.way === n.way)
+  $('cable').setAttribute('aria-pressed', n.plugged); $('cable').textContent = n.plugged ? 'Pull the cable' : 'Put the cable back'
+  for (const [note, b] of keys) { const l = n.lamps[note]; b.style.setProperty('--lamp', l ? '#' + l.colour : '#000'); b.style.setProperty('--bright', l?.bright ? .25 + .75 * l.bright : 0); b.classList.toggle('pulse', l?.moves === 'pulse'); b.classList.toggle('blink', l?.moves === 'blink'); b.classList.toggle('down', n.down.includes(note)); if (!n.down.includes(note) && !b.dataset.held) b.classList.remove('kept') }
+  n.faders.forEach((v, i) => { const { input, out } = faders[i]; if (document.activeElement !== input || !input.matches(':active')) input.value = v; out.value = v })
+  const says = $('says'); says.classList.toggle('bad', !!n.problem)
+  if (n.problem) says.textContent = n.problem
+  else if (!n.plugged) says.replaceChildren(line('The cable is out. ', true), line('Nothing that you press arrives. A pad that was held when you pulled it was never let go.'))
+  else if (n.way === 'stage') says.replaceChildren(line(n.says.dark ? 'Blackout. ' : `${n.says.shows}. `, true), line(`${Math.round(n.says.bpm)} beats a minute. MadMapper is not needed, and should not send light at the same time.`))
+  else says.replaceChildren(line(n.ready ? `MIDI device "${n.name}". ` : 'Making the MIDI device… ', true), line('Choose it in MadMapper. The pads show what MadMapper lights up.'))
+}
+function connect() {
+  socket = new WebSocket(`ws://${location.host}`)
+  socket.onmessage = ({ data }) => {
+    const m = JSON.parse(data); if (m.type === 'now') return show(m)
+    document.title = `Virtual Akai, ${m.stage}`
+    for (const [note, k] of Object.entries(m.keys)) { const b = keys.get(Number(note)); b.setAttribute('aria-label', k.name); b.title = k.name; if (b.firstChild) b.firstChild.textContent = k.name; else { b.dataset.name = k.name; b.classList.add('named') } if (k.does === 'blackout') blackout = Number(note) }
+    m.faders.forEach((name, i) => { faders[i].name.textContent = name })
+  }
+  socket.onclose = () => { $('says').className = 'bad'; $('says').textContent = 'The virtual Akai has stopped. Start it again with "pnpm akai".'; setTimeout(connect, 1500) }
+}
+connect()
+</script>
+</html>
