@@ -77,10 +77,12 @@ You do not need MadMapper, Unreal or any lights for this. The short commands `pn
 | Sizes, parts and lights of Why Not | `events/afrikaburn-2027/stages/why-not/stage.ts` |
 | The measured drawing and its sources | `drawing.ts`, same folder |
 | Light programs and the demo flight | `show.ts`, same folder |
+| What the pads and faders of the Akai do | `desk.ts`, same folder |
 | Pictures and the old show's light list | `reference/`, same folder |
 | The prayer grove | `events/prayer-grove/` |
 | The engine: building a stage, light programs, 3D picture, page | `packages/core`, `lights`, `renderer`, `viewer` |
 | Receiving light data from MadMapper | `tools/bridge` |
+| The virtual Akai, straight to the stage or into MadMapper | `tools/akai` |
 | Testing without a screen: numbers, pictures, before and after | `tools/replay` |
 | The Unreal version, with its own README files | `tools/unreal` |
 | Where the page and the Unreal app may differ | [`docs/web-and-unreal.md`](docs/web-and-unreal.md) |
