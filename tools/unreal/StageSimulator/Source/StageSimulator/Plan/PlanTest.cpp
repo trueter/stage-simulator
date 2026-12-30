@@ -14,6 +14,7 @@
 #include "Misc/Paths.h"
 #include "PlanMode.h"
 #include "SPlanPage.h"
+#include "../Sharp.h"
 #include "../StageCamera.h"
 #include "../StageData.h"
 #include "../StageOverlay.h"
@@ -215,7 +216,8 @@ FPlanTest::FPlanTest(FPlanMode& InMode) : Mode(InMode), Guard(MakeShared<FPlanGu
 		LetSlateMove(true);
 		Size = FIntPoint(GSystemResolution.ResX, GSystemResolution.ResY);
 		Kind = GSystemResolution.WindowMode;
-		FSystemResolution::RequestResolutionChange(1000, 700, EWindowMode::Windowed);
+		const FIntPoint Narrow = Stage::PixelsOf(FIntPoint(1000, 700));
+		FSystemResolution::RequestResolutionChange(Narrow.X, Narrow.Y, EWindowMode::Windowed);
 	}});
 	Steps.Add({TEXT("fitting"), [this]
 	{
