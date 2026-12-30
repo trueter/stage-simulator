@@ -1238,6 +1238,7 @@ void SStageOverlay::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Draggin
 
 FKey SStageOverlay::LetGo()
 {
+	if (Lights) Lights->LetGo(); // nothing here can be held meanwhile, whoever opens Planning
 	const bool bHeld = Dragging.IsValid();
 	const FKey Its = bHeld ? Dragging : Expected;
 	Dragging = Expected = FKey();
