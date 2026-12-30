@@ -19,6 +19,10 @@ namespace Stage
 	{
 		std::lock_guard<std::mutex> Hold(Pen);
 		Asked.push_back({Seconds, With});
+		static LiveNow Live; // as much of a live show as a blackout needs
+		Live.On = With.Live > 0;
+		if (With.Pressed == double(Press::Blackout)) Live.Dark = float(With.Value);
+		std::memcpy(Frame.data() + Frame.size() - sizeof(SoundLot) - sizeof(Choices) - sizeof(Heard) - sizeof(LiveNow), &Live, sizeof(LiveNow));
 		return 0;
 	}
 }
@@ -61,4 +65,33 @@ int main()
 	Player.Hold(false);
 	Player.Play(-1);
 	Wait(100);
+
+	// A blackout is over once it is let go of, also if the rest begins at that moment, or before it
+	const auto IsDark = [&Player]
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(150));
+		std::vector<uint8_t> Frame;
+		Stage::Tent Video;
+		static Stage::LiveNow Live;
+		Stage::Heard Heard;
+		Player.Newest(Frame, Video, Live, Heard);
+		return Live.Dark > 0;
+	};
+	const auto Rest = [&Player](bool bLate)
+	{
+		if (!bLate) Player.Give(Stage::Press::Blackout, 0);
+		Player.Play(-1);
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		if (bLate) Player.Give(Stage::Press::Blackout, 0);
+		Player.Play(0);
+	};
+	Player.PlayLive(true);
+	Player.Play(0);
+	for (const bool bLate : {false, true})
+	{
+		Player.Give(Stage::Press::Blackout, 1);
+		const bool bHeld = IsDark(), bStill = IsDark();
+		Rest(bLate);
+		std::printf("%d %d %d\n", bHeld, bStill, IsDark());
+	}
 }
