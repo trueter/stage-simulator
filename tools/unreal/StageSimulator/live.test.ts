@@ -39,7 +39,7 @@ test('the app limits flashes too, in every light demo', async () => {
 
 test('the app has the buttons of the page for playing live', async () => {
   const { live, flashes } = await looksData(), code = fs.readFileSync(new URL('Source/StageSimulator/DemoScript.h', import.meta.url), 'utf8')
-  const words = /enum class Press : uint8_t \{ (.*) \}/.exec(code)![1].split(', ').map(w => w.toLowerCase()); assert.deepEqual(words, ['nothing', ...PRESSES])
+  const words = /enum class Press : uint8_t \{ (.*) \}/.exec(code)![1].split(', ').map(w => w.toLowerCase()); assert.deepEqual(words, ['nothing', ...PRESSES, 'hit'], 'and the drums of the prayer grove, which the page strikes by itself')
   assert.equal(Number(/HearsSure = ([.\d]+)f/.exec(fs.readFileSync(new URL('Source/StageSimulator/HearsView.cpp', import.meta.url), 'utf8'))![1]), SURE); assert.deepEqual([live.steps, live.zones.length], [STEPS, 8]); assert.deepEqual(live.levels.map(l => l.looks), show.live!.levels.map(l => l.looks.map(k => k.name))); assert.deepEqual(live.moods.map(m => m.name), show.live!.moods.map(m => m.name)); assert.equal(Number(/Flashes = (\d)/.exec(code)![1]), flashes.opens); assert.equal(Number(/Bpm = (\d+)/.exec(code)![1]), live.tempo.opens)
 })
 

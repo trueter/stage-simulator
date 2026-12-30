@@ -18,10 +18,9 @@ import { flightData } from './flight.ts'
 import { openingData } from './opening.ts'
 import { planText } from './plan.ts'
 import type { PackedLight } from './demos.ts'
-import { textilesData, growthData, plainData } from './plain.ts'
+import { textilesData, growthData, NO_STREETS, plainData } from './plain.ts'
 import { png } from './png.ts'
 import { laserData } from './laser.ts'
-import { VIEW_KEYS } from '../../../events/afrikaburn-2027/stages/why-not/stage.ts'
 import { looksData, picture } from './looks.ts'
 import { DUNE } from '../../../events/afrikaburn-2027/stages/why-not/letters.ts'
 import { themes } from '../../../events/afrikaburn-2027/stages/why-not/themes.ts'
@@ -30,6 +29,11 @@ import { tentCloth, tentData } from './tent.ts'
 import { wormsData } from './worms.ts'
 import { mirrorCode, sparkleData, ZONES } from './sparkle.ts'
 import { appVersion } from './version.ts'
+import { HOME, levelName, PLACES } from './places.ts'
+import type { AppPlace, Where } from './places.ts'
+import { places } from '../../../events/afrikaburn-2027/extras/places.ts'
+import { NOTES, RINGS } from '../../../events/prayer-grove/stages/prayer-tree/drum-sound.ts'
+import type { Pad } from '../../../events/prayer-grove/stages/prayer-tree/drums.ts'
 
 const here = import.meta.dirname, PIXELS_PER_UNIVERSE = 170 // 510 channels; a pixel is never split across universes
 
@@ -60,10 +64,15 @@ export function partsData(stage: Stage) {
   return partGroups(stage).flatMap(({ name: group, parts }) => parts.map(name => ({ name, group, meshes: [...new Set([...stage.meshes.filter(m => m.group === name).map(m => m.name), ...(name === 'Floor' ? ['ground'] : []), 'leds_' + name.replace(/\W+/g, '_').toLowerCase()])] })))
 }
 
-export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
-  const { built, patch } = await lightList('afrikaburn-2027', 'why-not'), fixtures = patch.fixtures as (ListedLight & { kind: string })[]
-  const { live, exposure, candelaPerUnit } = JSON.parse(fs.readFileSync(path.join(here, 'StageBuilder/Scene/scene.json'), 'utf8'))
-  const list = path.join(here, '../../../events/afrikaburn-2027/stages/why-not/exports/pixel-positions.json')
+/** The drums that somebody can play, if the stage has any: where they are, how large, in which colour and with which note. */
+const padsData = (stage: Stage) => ((stage.plan as { pads?: Pad[] } | undefined)?.pads ?? []).map(({ centre, r, color }, i) => ({ at: centre.toArray(), r, colour: color, note: NOTES[i], rings: RINGS }))
+
+const sceneFile = (where: Where) => path.join(here, 'StageBuilder', where === HOME ? 'Scene' : `Places/${where.event}`, 'scene.json')
+
+export async function appData(tuning = process.env.STAGE_TUNING ?? '', where: Where = HOME) {
+  const { built, patch } = await lightList(where.event, where.stage), fixtures = patch.fixtures as (ListedLight & { kind: string })[]
+  const { live, exposure, candelaPerUnit } = JSON.parse(fs.readFileSync(sceneFile(where), 'utf8'))
+  const list = path.join(here, '../../../events', where.event, 'stages', where.stage, 'exports/pixel-positions.json')
   const python = spawnSync(process.env.PYTHON || 'python3', ['-B', path.join(here, 'Scripts/lights.py'), list, tuning], { encoding: 'utf8', maxBuffer: 1 << 26 })
   if (python.status !== 0) throw new Error(`lights.py: ${python.stderr || python.error}`)
   const { runs, size } = runsOf(fixtures), { settings, lights, plan } = JSON.parse(python.stdout)
@@ -72,23 +81,23 @@ export async function appData(tuning = process.env.STAGE_TUNING ?? '') {
   const dots: [number, number, number, number][] = []; let out = 0
   for (const f of fixtures) {
     const place = live.places[f.id], count = f.kind === 'machine' ? 0 : f.pixels?.length ?? 1
-    if (!place || place[2] !== count) throw new Error(`${f.id} is not as in StageBuilder/Scene/scene.json. Run prepare.ts again.`)
+    if (!place || place[2] !== count) throw new Error(`${f.id} is not as in ${path.relative(here, sceneFile(where))}. Run prepare.ts again.`)
     if (count && f.kind !== 'laser') dots.push([out, place[0], place[1], count])
     out += f.channels
   }
-  const all = built.def.views ?? {}
+  const all = built.def.views ?? {}, keys = built.def.viewKeys ?? Object.keys(all).slice(0, 9)
   /** high: far above the whole city. home: the camera stays near this place. hide: parts of the stage. */
   const viewOf = (name: string) => {
     const v = all[name]; if (!v) throw new Error(`The stage has no view "${name}".`)
     return { name, at: v.at, look: v.look, fov: v.fov, hour: v.hour ?? -1, high: !!v.aerial, home: v.home ?? [0, 0, 0], hide: v.hide ?? [] }
   }
-  const views = VIEW_KEYS.map(viewOf), moreViews = Object.keys(all).filter(name => !VIEW_KEYS.includes(name)).map(viewOf)
-  return { settings, size, runs, fixtures: fixturesData(built.fixtures), parts: partsData(built), picture: live.picture as [number, number], dots, lights, plan, views, moreViews, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
+  const views = keys.map(viewOf), moreViews = Object.keys(all).filter(name => !keys.includes(name)).map(viewOf)
+  return { settings, size, runs, fixtures: fixturesData(built.fixtures), parts: partsData(built), picture: live.picture as [number, number], dots, lights, plan, views, moreViews, pads: padsData(built), digits: !!built.def.viewKeys, marker: built.def.marker ?? built.def.title, exposure, candelaPerUnit }
 }
 
 /** What the light programs want to know about every pixel, one entry for each light. */
-export async function demoLights() {
-  const { built } = await lightList('afrikaburn-2027', 'why-not'), px = pixelMap(built), { at, size } = channelMap(built, px), round = (v: unknown) => typeof v === 'number' ? Math.abs(v) < .01 ? +v.toPrecision(4) : +v.toFixed(5) : v
+export async function demoLights(where: Where = HOME) {
+  const { built } = await lightList(where.event, where.stage), px = pixelMap(built), { at, size } = channelMap(built, px), round = (v: unknown) => typeof v === 'number' ? Math.abs(v) < .01 ? +v.toPrecision(4) : +v.toFixed(5) : v
   lightPoints(px, built) // gives every pixel its share of the light, for the flash limiter
   const lights = built.fixtures.map((f, n): PackedLight => {
     const mine = px.filter(p => p.f === n), first = mine[0], same: PackedLight['same'] = {}, differ: PackedLight['differ'] = {}
@@ -99,16 +108,16 @@ export async function demoLights() {
 }
 
 /** One script with the light programs and all they need. It leaves an object called demos behind, which has begun already. Windows' own JavaScript engine knows the language of 2017 and no more. */
-export async function demoScript(windows = process.platform === 'win32') {
-  const packed = await build({ configFile: false, logLevel: 'error', build: { write: false, target: windows ? 'es2017' : 'safari17', lib: { entry: path.join(here, 'demos.ts'), formats: ['iife'], name: 'demos' } } })
-  const [out] = [packed].flat() as { output: { type: string; code: string }[] }[], { lights } = await demoLights()
+export async function demoScript(windows = process.platform === 'win32', where: Where = HOME) {
+  const packed = await build({ configFile: false, logLevel: 'error', resolve: { alias: where === HOME ? [] : [{ find: /^.*\/why-not\/show\.ts$/, replacement: path.join(here, '../../../events', where.event, 'stages', where.stage, 'show.ts') }] }, build: { write: false, target: windows ? 'es2017' : 'safari17', lib: { entry: path.join(here, 'demos.ts'), formats: ['iife'], name: 'demos' } } })
+  const [out] = [packed].flat() as { output: { type: string; code: string }[] }[], { lights } = await demoLights(where)
   return `${out.output.find(o => o.type === 'chunk')!.code}\ndemos.begin(${JSON.stringify(lights)});\n`
 }
 
 /** The icons of the page, and the words on the buttons under Fun, as files. White, because the app gives them their colour. */
 export function iconFiles(): Record<string, string> {
   const viewer = path.join(here, '../../../packages/viewer/src')
-  const drawn: [string, string, number][] = [...Object.entries(ICONS).map(([name, its]): [string, string, number] => [name, its, 24]), ...[{ name: 'Dune', letters: DUNE }, ...themes].flatMap(({ name, letters }): [string, string, number][] => letters ? [[picture(name), letters.svg.replaceAll('currentColor', '#ffffff'), letters.wide]] : [])]
+  const drawn: [string, string, number][] = [...Object.entries(ICONS).map(([name, its]): [string, string, number] => [name, its, 24]), ...[{ name: 'Dune', letters: DUNE }, ...places, ...themes].flatMap(({ name, letters }): [string, string, number][] => letters ? [[picture(name), letters.svg.replaceAll('currentColor', '#ffffff'), letters.wide]] : [])]
   return { ...Object.fromEntries(drawn.map(([name, its, wide]) => [`${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="24" viewBox="0 0 ${wide} 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${its}</svg>\n`])), 'icons-license.txt': fs.readFileSync(path.join(viewer, 'icons-license.txt'), 'utf8') }
 }
 
@@ -118,6 +127,20 @@ export async function dataFiles() {
   return { files: { stage, sky: { ...await skyData(), candelaPerUnit: stage.candelaPerUnit }, plain: { ...plain.grass, lamps: plain.lamps }, growth: growthData(), textiles: textiles.list, sparkle, laser: await laserData(), looks: await looksData(), tent: tentData(), flight: await flightData(), opening: openingData(), crowd: await crowdData(), animals: await animalsData(), worms: await wormsData(), fire: fireData() }, plain, textiles: textiles.pictures, string, flame }
 }
 
+/** The same for another stage under Fun, in a folder of its own. What it has no file for, such as fire, is not there. trees: what stands round it many times, by the name of its mesh. */
+export async function placeFiles(place: AppPlace) {
+  const stage = await appData('', place), { string: _, flame: _too, ...sparkle } = await sparkleData(place), { many, exposure } = JSON.parse(fs.readFileSync(sceneFile(place), 'utf8')) as { many: object[]; exposure: number }, { grass, lamps } = await plainData(place)
+  return { stage, sky: { ...await skyData(place), candelaPerUnit: stage.candelaPerUnit }, plain: { ...grass, lamps }, trees: { many }, sparkle, looks: await looksData(place), flight: await flightData(place), crowd: await crowdData(place), exposure }
+}
+/** The colour of its ground, as the model has it: Scripts/level.py tints the sand with it. */
+export function floorOf(place: AppPlace): number[] {
+  const model = fs.readFileSync(sceneFile(place).replace('scene.json', 'stage.glb')), { materials } = JSON.parse(model.toString('utf8', 20, 20 + model.readUInt32LE(12))) as { materials: { name?: string; pbrMetallicRoughness?: { baseColorFactor?: number[] } }[] }
+  const ground = materials.find(m => m.name === 'ground'); if (!ground) throw new Error(`The model of ${place.name} has no ground. Run prepare.ts again.`)
+  return (ground.pbrMetallicRoughness?.baseColorFactor ?? [1, 1, 1]).slice(0, 3)
+}
+/** The list of them, for the buttons under Fun. */
+export const placeList = () => PLACES.map(({ id, name, about, level, drums }) => ({ id, name, about, level, folder: levelName(id), drums, picture: picture(name), wide: places.find(p => p.id === id)!.letters?.wide ?? 0 }))
+
 if (import.meta.main) {
   const { files, plain, textiles, string, flame } = await dataFiles(), data = files.stage, folder = path.join(here, 'Content/Data'), paints = path.join(here, 'Saved/Sky')
   fs.mkdirSync(folder, { recursive: true }); for (const [name, its] of Object.entries(files)) fs.writeFileSync(path.join(folder, name + '.json'), JSON.stringify(its))
@@ -125,8 +148,16 @@ if (import.meta.main) {
   fs.writeFileSync(path.join(paints, 'textiles.json'), JSON.stringify(Object.keys(textiles)))
   fs.writeFileSync(path.join(paints, 'sparkle.json'), JSON.stringify({ zones: ZONES, mirrors: mirrorCode(), string, flame }))
   fs.writeFileSync(path.join(paints, 'tent.json'), JSON.stringify(tentCloth()))
-  for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures, ...textiles, Symbols: shapesPicture() })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels))
+  for (const [name, p] of Object.entries({ ...skyPictures(), ...plain.pictures, ...NO_STREETS, ...textiles, Symbols: shapesPicture() })) fs.writeFileSync(path.join(paints, name + '.png'), png(p.wide, p.high, p.channels, p.pixels))
   fs.copyFileSync(path.join(here, '../../../events/afrikaburn-2027/poster-app.jpg'), path.join(folder, 'start.jpg')) // fills the window while the engine loads
+  fs.writeFileSync(path.join(folder, 'places.json'), JSON.stringify({ places: placeList() }))
+  fs.writeFileSync(path.join(paints, 'places.json'), JSON.stringify(PLACES.map(place => ({ id: place.id, folder: levelName(place.id), floor: floorOf(place) }))))
+  for (const place of PLACES) {
+    const { exposure: _, ...its } = await placeFiles(place), into = path.join(folder, levelName(place.id)); fs.mkdirSync(into, { recursive: true })
+    for (const [name, one] of Object.entries(its)) fs.writeFileSync(path.join(into, name + '.json'), JSON.stringify(one))
+    fs.writeFileSync(path.join(into, 'demos.js'), await demoScript(undefined, place))
+    console.log(`${place.name}: ${its.stage.lights.length} lights, ${its.stage.views.length + its.stage.moreViews.length} views`)
+  }
   const script = await demoScript(); fs.writeFileSync(path.join(folder, 'demos.js'), script)
   for (const font of fs.readdirSync(path.join(here, 'Fonts'))) fs.copyFileSync(path.join(here, 'Fonts', font), path.join(folder, font)) // their license goes with them
   const icons = path.join(folder, 'Icons'); fs.mkdirSync(icons, { recursive: true }); for (const [name, picture] of Object.entries(iconFiles())) fs.writeFileSync(path.join(icons, name), picture)

@@ -6,7 +6,8 @@ import type { Fixture } from '@stage/core'
 import { CHASE, FLASHES, LASER_RANGES, LIGHT_RANGES, PATTERN_MODES, SIGN_MODES, TEMPO, TENT_RANGE } from '@stage/lights'
 import * as z from 'zod/v4'
 import { lightList } from '../bridge/light-list.ts'
-import { ask, Closed, start } from './app.ts'
+import { NOTES } from '../../events/prayer-grove/stages/prayer-tree/drum-sound.ts'
+import { arrival, ask, Closed, start } from './app.ts'
 import { inputSays, lightOf, recordingInShort, recordingSays } from './input.ts'
 import type { Input } from './input.ts'
 import { cancel, restart } from './restart.ts'
@@ -212,6 +213,14 @@ export function addTools(server: McpServer) {
     description: 'Shows the guide that greets people once: a light card with a ring round what it speaks of. Step 1: go anywhere. 2: the modes. 3: who runs the lights. 4: help. A step is tried when the camera, the mode or who runs the lights has changed since it came, also by you, and get_status says so under guide. It goes to Stage, for step 3 to the tab Lights, and ends the demo flight and a pause. A person who has not seen it to its end sees it again at the next start, also after show: false.',
     inputSchema: z.object({ show: z.boolean().optional().describe('false takes it away. Default: true'), step: z.number().int().min(1).max(4).optional().describe('Begins there. Default: 1') }), annotations: CHANGES,
   }, input => answer(async () => say(await ask('guide', input))))
+  server.registerTool('go_to_stage', {
+    description: 'Goes to another stage in the app, as the buttons under Fun do, or back with "Why Not". get_status lists the others under stage, such as "Playground", a party in the courtyard of a finca, and "Prayer grove", a tent of prayer flags between trees with drums. Each has its own views, light demos, parts and demo flight, so call get_status again afterwards. Only Why Not has themes, Live and Autopilot, the laser, the tent video, sandworms, animals, fire, the opening, the guide and plan mode, and check_light and set_light_colours know only its lights. The app loads the other stage, which takes some seconds, and this waits until it is there. Going away takes off the theme.',
+    inputSchema: z.object({ name: z.string().describe('"Why Not" or one of the others that get_status lists') }), annotations: CHANGES,
+  }, ({ name }) => answer(async () => { const { stage } = await ask('place', { name }); return say({ stage: stage.goingTo ? await arrival(stage.goingTo) : stage }) }))
+  server.registerTool('play_drum', {
+    description: 'Hits one of the drums of the prayer grove in the app, as its keys 1 to 6 do. It sounds on this computer while the window of the app is in front, and sends a ring of light in its colour out through the trees, in every light demo but "Lights off". Without a light demo, as with light data or the planned colours, it only sounds. Go there first with go_to_stage. Ends a pause. get_status counts the beats under stage. This only changes the picture: nothing is sent to real lights.',
+    inputSchema: z.object({ number: z.number().int().min(1).max(NOTES.length).describe('1 and 3 are the big ones in front') }), annotations: CHANGES,
+  }, ({ number }) => answer(async () => say(await ask('drum', { number }))))
   server.registerTool('play_dune', {
     description: 'Brings sandworms to the plain around the stage, a joke from the stage page, or sends them away. One is beside the stage: it stands up between second 5 and 11, leaps between 17 and 22, and begins again after 26. A herd is further out. The camera flies there and drifts past them until somebody moves it. Ends the demo flight, a theme such as Thai, and a pause or plan mode; the demo flight sends the worms away. For a picture of one moment: play, second, then set the camera or take_picture with a view or a place.',
     inputSchema: z.object({ play: z.boolean().optional().describe('true lets them come, false sends them away'), second: z.number().min(0).optional().describe('Is there at once, and goes on from there') }), annotations: CHANGES,

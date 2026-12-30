@@ -21,17 +21,20 @@
 #include "StageControl.h"
 #include "StageAnimals.h"
 #include "StageCrowd.h"
+#include "StageDrums.h"
 #include "StageFire.h"
 #include "StageFlight.h"
 #include "StageLaser.h"
 #include "StageLyrics.h"
 #include "StageOpening.h"
 #include "StageOverlay.h"
+#include "StagePlace.h"
 #include "StagePlain.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageSparkle.h"
 #include "StageTent.h"
+#include "StageTrees.h"
 #include "StageUpdate.h"
 #include "StageWorms.h"
 #include "UnrealClient.h"
@@ -46,6 +49,8 @@ AStageGame::AStageGame()
 void AStageGame::BeginPlay()
 {
 	Super::BeginPlay();
+	FStagePlace::Enter(GetWorld());
+	if (FStagePlace::GoAtStart(GetWorld())) return; // the start picture stays until that stage is there
 	if (UGameUserSettings* Settings = GEngine->GetGameUserSettings()) // as measured for an M1 Max: high instead of epic, and two thirds of the resolution
 	{
 		Settings->SetOverallScalabilityLevel(2);
@@ -81,15 +86,31 @@ void AStageGame::BeginPlay()
 	AStageWorms* Worms = GetWorld()->SpawnActor<AStageWorms>();
 	AStageFire* Fire = GetWorld()->SpawnActor<AStageFire>();
 	AStageOpening* Opening = GetWorld()->SpawnActor<AStageOpening>();
-	for (const FString& Missing : {Sky->Begin(), GetWorld()->SpawnActor<AStagePlain>()->Begin(Show, Sky, Sparkle), Sparkle->Begin(Show, Sky, Tent), Laser->Begin(Show, Sky), Tent->Begin(Show, Sky), Crowd->Begin(Show, Sky), Animals->Begin(Show, Sky, Crowd), Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle, Crowd, Animals, Fire}), Worms->Begin(Camera, Sky, Sparkle, Flight, Show), Fire->Begin(Sky), Opening->Begin(Data, Camera, Show, Laser, Flight, Worms)}) // the stage shows without them too
-		if (Problem.IsEmpty()) Problem = Missing;
+	AStageDrums* Drums = GetWorld()->SpawnActor<AStageDrums>();
+	const bool bHome = FStagePlace::IsHome(); // what only Why Not has never begins at another stage: nobody sees it, and IsThere() says that it is not there
+	const auto Need = [&Problem](const FString& Missing) { if (Problem.IsEmpty()) Problem = Missing; }; // the stage shows without them too
+	Need(Sky->Begin());
+	AStagePlain* Plain = GetWorld()->SpawnActor<AStagePlain>();
+	Plain->Mirror(Fire);
+	Need(Plain->Begin(Show, Sky, Sparkle));
+	Need(Sparkle->Begin(Show, Sky, Tent));
+	if (bHome) Need(Laser->Begin(Show, Sky));
+	if (bHome) Need(Tent->Begin(Show, Sky));
+	Need(Crowd->Begin(Show, Sky));
+	if (bHome) Need(Animals->Begin(Show, Sky, Crowd));
+	Need(Flight->Begin(Data, Camera, Show, Sky, Laser, {Sky, Laser, Tent, Sparkle, Crowd, Animals, Fire}));
+	if (bHome) Need(Worms->Begin(Camera, Sky, Sparkle, Flight, Show));
+	if (bHome) Need(Fire->Begin(Sky));
+	if (bHome) Need(Opening->Begin(Data, Camera, Show, Laser, Flight, Worms));
+	else Need(GetWorld()->SpawnActor<AStageTrees>()->Begin(Sky));
+	Drums->Begin(Data, Show);
 	AStageLyrics* Lyrics = GetWorld()->SpawnActor<AStageLyrics>();
-	Lyrics->Begin(Camera, Fire);
-	if (Show && SDevBar::IsOn() && !FLastPicked::Read(FLastPicked::SavedChapters).IsEmpty()) Show->UseSaved(true);
+	if (bHome) Lyrics->Begin(Camera, Fire);
+	if (Show && bHome && SDevBar::IsOn() && !FLastPicked::Read(FLastPicked::SavedChapters).IsEmpty()) Show->UseSaved(true);
 	Update = MakeShared<FStageUpdate>();
-	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Lyrics(Lyrics).Opening(Opening).Update(Update);
+	Overlay = SNew(SStageOverlay, Data, Camera, Show, Sky, Problem).Laser(Laser).Tent(Tent).Crowd(Crowd).Animals(Animals).Flight(Flight).Worms(Worms).Fire(Fire).Lyrics(Lyrics).Opening(Opening).Drums(Drums).Update(Update);
 	GetWorld()->GetGameViewport()->AddViewportWidgetContent(Overlay.ToSharedRef());
-	Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
+	if (bHome) Plan = MakeShared<FPlanMode>(Overlay.ToSharedRef(), Show, Camera);
 	if (Player)
 	{
 		Player->SetInputMode(FInputModeUIOnly().SetWidgetToFocus(Overlay));
@@ -99,20 +120,30 @@ void AStageGame::BeginPlay()
 	bDay = FParse::Param(FCommandLine::Get(), TEXT("StageDay"));
 	if (bDay) GetWorld()->SpawnActor<ADayPictures>()->Begin(Data, Camera, Sky, Laser, Show, Flight, Worms);
 	Began = FPlatformTime::Seconds();
-	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Lyrics, Opening, Overlay.ToSharedRef(), Plan, Update.ToSharedRef());
-	if (AStageOpening::ComesAtStart()) Opening->Play(AStageOpening::IsFirst());
+	Control = MakeShared<FStageControl>(Data, Camera, Show, Sky, Laser, Tent, Crowd, Animals, Flight, Worms, Fire, Lyrics, Opening, Drums, Overlay.ToSharedRef(), Plan, Update.ToSharedRef());
+	if (!bHome) return;
+	if (AStageOpening::ComesAtStart() && (FStagePlace::IsFirstLevel() || AStageOpening::IsFirst())) Opening->Play(AStageOpening::IsFirst()); // not for somebody who only comes back from another stage
 	Overlay->Greet();
 }
 
 void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Control.Reset(); // takes control.json away
+	Plan.Reset();
+	if (UGameViewportClient* View = GetWorld() ? GetWorld()->GetGameViewport() : nullptr) // another stage may come after this one, with an overlay of its own
+	{
+		if (Overlay) View->RemoveViewportWidgetContent(Overlay.ToSharedRef());
+		View->bDisableWorldRendering = false; // a pause ends here
+	}
+	Overlay.Reset();
+	Update.Reset();
 	Super::EndPlay(Reason);
 }
 
 void AStageGame::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	FStagePlace::Tick(GetWorld());
 	// Nobody sees more than that. In a test it would only spoil the numbers
 	const bool bInSight = Stage::IsWindowInSight();
 	bCovered |= !bInSight;

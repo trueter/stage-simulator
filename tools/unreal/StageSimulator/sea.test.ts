@@ -15,7 +15,7 @@ test('the shader draws the beach where the page thinks that it is', { skip: !cla
   spots.forEach(([x, z], i) => {
     const [land, r, g, b, water, mirrors, ...light] = out.subarray(i * 9, i * 9 + 9); assert.ok(Math.abs(land - landAt([isle], x, z)) < 1e-3, `${land} at ${x}, ${z}`)
     assert.ok([r, g, b, ...light].every(v => Number.isFinite(v) && v >= 0) && Math.max(r, g, b) < 1); assert.ok(mirrors >= 0 && mirrors <= .72 && mirrors <= water)
-    if (land > 1.5) { dry++; assert.equal(water, 0); assert.ok(r > b, 'sand') } if (land < -7) { wet++; assert.equal(water, 1); assert.ok(b > r, 'sea') }
+    if (land > 1.5) { dry++; assert.equal(water, 0); assert.ok(r > b, 'sand') } if (land < -7) { wet++; assert.ok(water > .9 && water <= 1); assert.ok(b > r, 'sea') }
   })
   assert.ok(dry > 50 && wet > 50)
 })

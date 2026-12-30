@@ -1,0 +1,11 @@
+{
+  "name": "@tools/akai",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@stage/core": "workspace:*",
+    "@stage/lights": "workspace:*",
+    "@tools/bridge": "workspace:*",
+    "@tools/events": "workspace:*"
+  }
+}

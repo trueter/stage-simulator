@@ -71,6 +71,8 @@ def pictures():
         'StreetsNear': dict(compression_settings=packing.TC_VECTOR_DISPLACEMENTMAP, mip_gen_settings=sizes.TMGS_SIMPLE_AVERAGE, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
         'Symbols': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_NO_MIPMAPS, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
         'StreetsWide': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_SIMPLE_AVERAGE, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
+        'NoStreetsNear': dict(compression_settings=packing.TC_VECTOR_DISPLACEMENTMAP, mip_gen_settings=sizes.TMGS_NO_MIPMAPS),
+        'NoStreetsWide': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_NO_MIPMAPS),
     }.items():
         out[name] = picture(name, srgb=False, **how)  # numbers, not colours
     return out
@@ -130,9 +132,9 @@ class Sheet:
         return self.material
 
 
-def ground_material(sand, bumps, painted, streets):
-    """Shaders/Ground.ush in a material. Everything counts in places on the plain, so that two meshes with it look like one."""
-    sheet = Sheet('M_Ground')
+def ground_material(sand, bumps, painted, streets, name='M_Ground', tint=None):
+    """Shaders/Ground.ush in a material. Everything counts in places on the plain, so that two meshes with it look like one. tint: the colour that another stage gives its ground."""
+    sheet = Sheet(name)
     node, code, kinds, output = sheet.node, sheet.code, unreal.MaterialSamplerType, unreal.CustomMaterialOutputType
     # Unreal keeps places in the world in two parts. Shader code wants ordinary numbers
     at, eye = (node('TruncateLWC', (('', node(kind)),)) for kind in ('WorldPosition', 'CameraPositionWS'))
@@ -141,8 +143,11 @@ def ground_material(sand, bumps, painted, streets):
     paint = code(f'return GroundPaint(Sand, SandSampler, Noise, NoiseSampler, Sharp, SharpSampler, Wide, WideSampler, float2({middle}), float2({size}), At.xy / 100, Away);', output.CMOT_FLOAT4, 'Paint', At=at, Away=away,
                  Sand=sheet.picture(sand, kinds.SAMPLERTYPE_COLOR), Noise=sheet.picture(painted['Noise'], kinds.SAMPLERTYPE_LINEAR_GRAYSCALE),
                  Sharp=sheet.picture(painted['StreetsNear'], kinds.SAMPLERTYPE_LINEAR_COLOR), Wide=sheet.picture(painted['StreetsWide'], kinds.SAMPLERTYPE_LINEAR_GRAYSCALE))
+    base = node('ComponentMask', (('', paint),), r=True, g=True, b=True, a=False)
+    if tint:
+        base = node('Multiply', (('A', base), ('B', node('Constant3Vector', constant=unreal.LinearColor(*tint, 1)))))
     results = dict(
-        base_color=node('ComponentMask', (('', paint),), r=True, g=True, b=True, a=False),
+        base_color=base,
         roughness=node('Constant', r=1),
         specular=node('Constant', r=0))  # dry sand does not mirror the sky. It would look white towards the horizon
     if bumps:
@@ -170,7 +175,7 @@ def sea_material(sand, bumps, painted):
     noise = sheet.picture(painted['Noise'], kinds.SAMPLERTYPE_LINEAR_GRAYSCALE)
     tiles = code('return At.xy / 500;', output.CMOT_FLOAT2, 'Tiles', None, At=at)
     grain = node('TextureSample', (('UVs', tiles),), texture=sand, sampler_type=kinds.SAMPLERTYPE_COLOR)
-    vector = {name: node('VectorParameter', parameter_name=name) for name in ('IsleA', 'IsleB', 'Zenith', 'Near', 'Far', 'SunWay', 'KeyWay', 'Key', *(f'Lamp{i}' for i in range(7)), *(f'Light{i}' for i in range(7)))}
+    vector = {name: node('VectorParameter', parameter_name=name) for name in ('IsleA', 'IsleB', 'Zenith', 'Near', 'Far', 'SunWay', 'KeyWay', 'Key', *(f'Lamp{i}' for i in range(7)), *(f'Light{i}' for i in range(7)), *(f'Fire{i}' for i in range(4)), *(f'Burns{i}' for i in range(4)))}
     own = lambda *names: {name: vector[name] for name in names}
     paint = code('const float2 Here = At.xy / 100;\nreturn SeaPaint(Noise, NoiseSampler, Grain, max(SeaLand(Here, IsleA), SeaLand(Here, IsleB)), Here, Seconds, Away);', output.CMOT_FLOAT4, 'Paint', 'Sea', At=at, Away=away, Seconds=seconds, Noise=noise, Grain=grain, **own('IsleA', 'IsleB'))
     faces = code('return SeaWaves(Noise, NoiseSampler, At.xy / 100, Seconds, Away);', output.CMOT_FLOAT3, 'Waves', 'Sea', At=at, Away=away, Seconds=seconds, Noise=noise)
@@ -179,6 +184,7 @@ def sea_material(sand, bumps, painted):
         'const float3 Up = SeaBounce(normalize(At.xzy - Eye.xzy), Faces), Here = At.xzy / 100;',
         'float3 C = SeaSky(Up, Zenith, Near, Far, SunWay, KeyWay, Key);',
         *(f'C += SeaGlint(Here, Up, Lamp{i}, Light{i});' for i in range(7)),
+        *(f'C += SeaFire(Up, float4(Fire{i}, Burns{i}.z), Burns{i}.x, Burns{i}.y);' for i in range(4)),
         'return C * Mirrors * Candela;')), output.CMOT_FLOAT3, 'Shows', 'Sea', At=at, Eye=eye, Faces=faces, Mirrors=mirrors, Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0), **own(*(name for name in vector if not name.startswith('Isle'))))
     results = dict(
         base_color=code('return Paint.xyz * (1 - Mirrors);', output.CMOT_FLOAT3, 'Bare', None, Paint=paint, Mirrors=mirrors),
@@ -224,6 +230,24 @@ def plain(ground, painted):
     sea_material(sand, bumps, painted)
     growth_material(about['rise'])
     shape('Plane', 'Plain')
+
+
+def place_ground(ground, painted, about):
+    """The ground of a stage under Fun, without the streets of the city. StagePlain.cpp loads it by name for the plain out to the horizon."""
+    sand, bumps = paint_of(ground), texture_of(ground, 'normal')
+    if not sand:
+        raise RuntimeError(f"The ground of {about['folder']} has no painted texture.")
+    with open(os.path.join(PROJECT, 'Saved', 'Sky', 'plain.json')) as f:
+        streets = json.load(f)
+    material = ground_material(sand, bumps, {**painted, 'StreetsNear': painted['NoStreetsNear'], 'StreetsWide': painted['NoStreetsWide']}, streets, f"M_Ground_{about['folder']}", about['floor'])
+    for i in range(ground.get_num_materials()):
+        ground.set_material(i, material)
+
+
+def many_material():
+    """Trees, bushes and grass round a stage under Fun: one shape stands in many places, each kind in one colour. StageTrees.cpp gives it that."""
+    sheet = Sheet('M_Many', two_sided=True, used_with_instanced_static_meshes=True)
+    return sheet.end(base_color=sheet.node('VectorParameter', parameter_name='Paint', default_value=unreal.LinearColor(.2, .2, .1, 1)), roughness=sheet.node('Constant', r=1), specular=sheet.node('Constant', r=0))
 
 
 def sparkle():

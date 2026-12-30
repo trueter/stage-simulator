@@ -22,7 +22,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 5.f);
 	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(StageStyle::Deep, 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
 	Field = StageStyle::Field();
-	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
+	if (!InShow || InShow->Look().Live().Levels.IsEmpty()) return; // the window says why, or this stage has no live show
 
 	const FLivePlan& Plan = InShow->Look().Live();
 	const auto ByHand = [this] { return !IsAutopilot(); };

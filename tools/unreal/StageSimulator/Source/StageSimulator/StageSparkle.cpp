@@ -18,6 +18,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SparklePass.h"
+#include "StagePlace.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageTent.h"
@@ -66,7 +67,7 @@ FString AStageSparkle::Begin(AStageShow* InShow, AStageSky* InSky, AStageTent* I
 
 	FString Text;
 	TSharedPtr<FJsonObject> All;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/sparkle.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/sparkle.json is missing or cannot be read");
+	if (!FFileHelper::LoadFileToString(Text, *FStagePlace::File(TEXT("sparkle.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/sparkle.json is missing or cannot be read");
 	const auto Read = [](const TArray<TSharedPtr<FJsonValue>>& P) { return FVector(P[0]->AsNumber(), P[2]->AsNumber(), P[1]->AsNumber()) * 100; }; // metres with y up to centimetres with z up
 	const auto& Zoned = All->GetArrayField(TEXT("zones"));
 	for (int32 I = 0; I + 3 < Zoned.Num(); I += 4) Runs.push_back({int32(Zoned[I]->AsNumber()), int32(Zoned[I + 1]->AsNumber()), int32(Zoned[I + 2]->AsNumber()), float(Zoned[I + 3]->AsNumber())});

@@ -13,6 +13,7 @@
     "export": "node tools/export/export.ts",
     "check": "node tools/check/check.ts",
     "bridge": "node tools/bridge/bridge.ts",
+    "akai": "node tools/akai/akai.ts",
     "fake-madmapper": "node tools/bridge/fake-madmapper.ts",
     "new": "node tools/new/new.ts",
     "poster": "node tools/poster/poster.ts",

@@ -15,12 +15,12 @@ The app and the stage page work the same, except for [what this list says](../..
 | Shift and drag, or drag with the right button | Moves sideways, up and down |
 | Option and drag, on Windows Alt and drag | Looks around from where you stand |
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
-| 1 to 9, or the buttons at the bottom | Flies to a view. The tab Views has all of them, also those without a key, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
+| 1 to 9, or the buttons at the bottom | Flies to a view. In [the prayer grove](#the-other-stages), 1 to 6 play the drums instead. The tab Views has all of them, also those without a key, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
 | 0, or a double-click | Back to the first view |
 | N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo, with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Command and 1, 2, 3 or 4, on Windows Control | [The modes](#the-modes): Stage, Planning, Wiring and DMX. Control works on a Mac too |
 | M | The tab Lights: [who runs the lights](#who-runs-the-lights). In Live and Autopilot, J taps the beat, U builds, I drops. With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents. X shows the [debug view](#listening-to-music) in Autopilot and developer mode |
-| T | The tab Scene: Fun with [the sandworms](#the-sandworms) and [the themes Thai and Japanese](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
+| T | The tab Scene: Fun with [the sandworms](#the-sandworms), [the themes Thai and Japanese](#the-themes) and [two other stages](#the-other-stages), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | Z | Hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back, and so does a key that opens a panel or the help. Views, light programs and playing live go on working meanwhile, but a click no longer chooses a light. Only the box about an agent at work and the question for a restart still show |
@@ -148,6 +148,8 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `play_opening` | Plays [the opening](#the-opening), or ends it |
+| `go_to_stage` | Goes to [another stage](#the-other-stages) or back to Why Not, and waits until it is there |
+| `play_drum` | Hits a drum of the prayer grove |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
 | `burn_lyrics` | [Lyrics in the sky](#lyrics-in-the-sky): of the song that Spotify plays, or any words once |
@@ -427,7 +429,7 @@ The first time the app starts, the camera comes in from the dark plain to the vi
 
 It does not play while light data arrives, after a restart for an agent, in tests, with `-StageDemo=`, or if the computer is set to less motion. From high above the city there is none either, because no light shows there.
 
-While the engine loads, the window shows a picture of the same first moment instead of black. The module `Source/StageStart` shows it before anything of the stage exists, and `StageOverlay.cpp` fades it out once the stage has been drawn. When a theme is kept, it is black instead, because the picture shows the stage in the desert. The picture is `poster-app.jpg` in the event's folder, taken in the app itself at the first moment of an arrival, without buttons. Take it again when that moment looks different: the stage, the hour, the place of the camera in `show.ts`, the mountain or the fires. `get_status` says under `secondsToStart` how long the start took.
+While the engine loads, the window shows a picture of the same first moment instead of black. The module `Source/StageStart` shows it before anything of the stage exists, and `StageOverlay.cpp` fades it out once the stage has been drawn. When a theme is kept, it is black instead, because the picture shows the stage in the desert. The picture is `poster-app.jpg` in the event's folder, taken in the app itself at the first moment of an arrival, without buttons. Take it again when that moment looks different: the stage, the hour, the place of the camera in `show.ts`, the mountain or the fires. `get_status` says under `secondsToStart` how long the start took, until somebody goes to another stage.
 
 - What comes when, and the way of the camera, are in the stage's `show.ts` under `opening`. The page and the app use the same.
 - The lights are part of the light programs: `packages/lights/src/opening.ts` dims each pixel, and `demos.ts` does that in the app too.
@@ -471,6 +473,22 @@ The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and
 - The two dancers are people of the crowd in rows of their own, with the same joints. `Crowd.h` moves them, and `crowd.test.ts` compares them.
 - Agents change it with `set_theme`.
 
+## The other stages
+
+Play and Grove, also under Fun, open two stages of other events: the Playground, a party in the courtyard of a finca, and the prayer grove, a tent of prayer flags between trees. Another press, or "Back to Why Not" at the bottom, leads back. Each is a level of its own, so everything ends and begins again on the way. The app remembers the view, the light program, the favourites and what is hidden for each stage, but always starts with Why Not. `-StagePlace=playground` or `-StagePlace=prayer-grove` starts there, for tests.
+
+They have what belongs to any stage: their own views, light programs and demo flight, the sky, people, patterns, DMX and pause. The laser, the tent video, Live and Autopilot, themes, sandworms, animals, fire, plan mode, the guide and the opening belong to Why Not and are not there.
+
+The grove has six drums. The keys 1 to 6, the buttons in the tab Lights or a click on a drum play them, and each beat sends light out through the trees. So the digits pick no views there.
+
+- `places.ts` lists them, after `events/afrikaburn-2027/extras/places.ts` of the page. **To add one,** write it there, and make its model with `node tools/unreal/prepare.ts <address> <id>`, which goes into `StageBuilder/Places`. The level also has to be in `Config/DefaultGame.ini`.
+- `StageBuilder/Scripts/build.py` makes a level of each model, and `Scripts/level.py` one for the app, such as `/Game/Show_playground`.
+- `app.ts` writes the data of each into a folder of its own in `Content/Data`, with the same names as for Why Not. `StagePlace` knows which stage shows, finds its files and changes the level. `StageGame` begins only what the stage has.
+- A shape that stands many times, such as a tree, is in the model once. `trees.json` says where they all are, and `StageTrees` puts them there.
+- `StageDrums` makes the sound from the numbers in `events/prayer-grove/stages/prayer-tree/drum-sound.ts`, as the page does. Unreal keeps an app quiet while another window is in front, so a drum that an agent plays then only makes light.
+- `StageControl` hands over to the next one who has the turn and whether agents may get in. Agents have `go_to_stage` and `play_drum`.
+- `places.test.ts` compares the light programs with those of the page, also in the JavaScript of old Windows.
+
 ## The animals
 
 Up to eight cats and eight bunnies are about between the people, stop, dance on the beat and go on. The page has the same ones. The cats fly: half a metre to a metre above the ground between the people, or over their heads. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come, up and down too. Where a cat hovers in one place, it streams out behind it, as far as nobody stands there. The bunnies stay on the ground. They wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. With the Japanese theme they are carps, which fly with petals behind them, and lucky cats. With the Thai theme they are happy coconuts instead: young white ones with a straw fly, and the flag comes out behind them, and brown ones with leaves for hair and a garland of lights hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
@@ -495,7 +513,7 @@ A joke of the stage page: Dune under Fun in the tab Scene, or the tool `play_dun
 
 `worms.test.ts` compares the motion of all worms with the page at many moments, and both shaders for every corner and every cloud of sand.
 
-The other joke of the page is in the tab Scene (T): no moop level but Clean is accepted. It does nothing, so agents have no tool for it.
+The other joke of the page is in the tab Scene (T), only at Why Not: no moop level but Clean is accepted. It does nothing, so agents have no tool for it.
 
 ## The fire
 
