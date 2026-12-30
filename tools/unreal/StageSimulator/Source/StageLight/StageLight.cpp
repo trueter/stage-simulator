@@ -3,12 +3,14 @@
 #include "Modules/ModuleManager.h"
 #include "OldSettings.h"
 #include "ShaderCore.h"
+#include "WindowSize.h"
 
 class FStageLightModule : public IModuleInterface
 {
 	virtual void StartupModule() override
 	{
 		Stage::TakeOldSettings(); // nothing of the app runs earlier
+		Stage::SizeWindowForScreen(); // after that, because the old settings have a size too
 		const FString Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Shaders"));
 		if (FPaths::DirectoryExists(Folder)) AddShaderSourceDirectoryMapping(TEXT("/Stage"), Folder); // the packaged app has them translated already
 	}
