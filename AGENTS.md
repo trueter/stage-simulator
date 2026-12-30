@@ -77,10 +77,12 @@ You do not need MadMapper, Unreal or any lights for this. The short commands `pn
 | Sizes, parts and lights of Why Not | `events/afrikaburn-2027/stages/why-not/stage.ts` |
 | The measured drawing and its sources | `drawing.ts`, same folder |
 | Light programs and the demo flight | `show.ts`, same folder |
+| What the pads and faders of the Akai do | `desk.ts`, same folder |
 | Pictures and the old show's light list | `reference/`, same folder |
 | The prayer grove | `events/prayer-grove/` |
 | The engine: building a stage, light programs, 3D picture, page | `packages/core`, `lights`, `renderer`, `viewer` |
 | Receiving light data from MadMapper | `tools/bridge` |
+| The virtual Akai, straight to the stage or into MadMapper | `tools/akai` |
 | Testing without a screen: numbers, pictures, before and after | `tools/replay` |
 | The Unreal version, with its own README files | `tools/unreal` |
 | Where the page and the Unreal app may differ | [`docs/web-and-unreal.md`](docs/web-and-unreal.md) |
@@ -111,7 +113,7 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 - **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.
 - **The code is MIT, the designs, pictures and traced streets are not.** [NOTICE.md](NOTICE.md) says which is which. What you contribute to the code comes under MIT too. Code, pictures or data from someone else need a license that allows it, and a line in that file.
 - **Keep the [change log](CHANGELOG.md).** A pull request that changes something a user of the app notices adds a line under "Not released yet", in plain words.
-- **The Playground opens only by its own path**, `events/playground/`. Its ideas may be in this repo, but it does not show up by itself (Torsten, 27 December 2026): no button, link or mention in the other pages, the app, the README or the change log. A key without a label or an MCP tool would be fine. [Its README](events/playground/README.md) says more.
+- **No photos, names or venue of the Playground**, `events/playground/`, in this repo. Its ideas may be here, and since 29 December 2026 it has a button under Fun on the page of Why Not (Torsten). [Its README](events/playground/README.md) says more.
 - `packages/` never imports from `events/`. A test checks this.
 - **The web page and the Unreal app stay the same, except for what [docs/web-and-unreal.md](docs/web-and-unreal.md) lists.** Read it before you change what people can see or do in either. Bring the change to both in the same pull request, or add a line there that says how they differ and why. Take the line out when the difference is gone. If you cannot build or try one side, say so in the pull request.
 - **That goes for keys too.** A new key goes into `packages/viewer/src/keys.ts` and `StageOverlay.cpp`, and into both helps. `tools/unreal/StageSimulator/keys.test.ts` fails if they differ.

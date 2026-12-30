@@ -713,7 +713,8 @@ TSharedRef<SWidget> SStageOverlay::Check(const FText& Words, const TArray<FHidea
 		for (const FHideable& One : Its) Shown += One.Is();
 		return Shown == Its.Num() ? ECheckBoxState::Checked : Shown ? ECheckBoxState::Undetermined : ECheckBoxState::Unchecked;
 	};
-	return SNew(SButton).ButtonStyle(&Plain).ContentPadding(FMargin(7, 6)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand)
+	const auto Can = [Its] { return Its.ContainsByPredicate([](const FHideable& One) { return !One.Gone || !One.Gone(); }); };
+	return SNew(SButton).ButtonStyle(&Plain).ContentPadding(FMargin(7, 6)).HAlign(HAlign_Left).IsFocusable(false).Cursor(EMouseCursor::Hand).IsEnabled_Lambda(Can)
 		.OnClicked_Lambda([this, Its, State]
 		{
 			Awake();
@@ -760,7 +761,7 @@ TSharedRef<SWidget> SStageOverlay::Parts()
 			Its.Reset();
 			Name = Show->Parts().Group(I);
 		}
-		Its.Add({Show->Parts().Name(I), [this, I] { return Show.IsValid() && !Show->Parts().IsHidden(I); }, [this, I](bool bIt) { if (Show.IsValid()) Show->Parts().Hide(I, !bIt); }});
+		Its.Add({Show->Parts().Name(I), [this, I] { return Show.IsValid() && !Show->Parts().IsHidden(I); }, [this, I](bool bIt) { if (Show.IsValid()) Show->Parts().Hide(I, !bIt); }, [this, I] { return Show.IsValid() && Show->Parts().IsGone(I); }});
 	}
 	Add(Name, Its);
 	if (Fire.IsValid() && Fire->IsThere())
@@ -777,7 +778,11 @@ void SStageOverlay::BeDeveloper(bool bIt)
 	Awake();
 	if (bIt) return;
 	bDev = bSpeed = false; // nothing of it stays on the picture. A log goes on, because somebody may need it
-	if (Show.IsValid()) Show->bDebugs = false;
+	if (Show.IsValid())
+	{
+		Show->bDebugs = false;
+		Show->UseSaved(false);
+	}
 	if (Lyrics.IsValid()) Lyrics->Turn(false);
 }
 
@@ -811,11 +816,17 @@ TSharedRef<SWidget> SStageOverlay::Developer()
 		{LOCTEXT("DevAgents", "Agents may control the app"), [this] { return HasAgents && HasAgents(); }, [this](bool) { if (OnControl) OnControl(); }},
 		{LOCTEXT("DevShader", "One shader for all LEDs"), [] { return FLedLight::IsOn(); }, [](bool bIt) { FLedLight::TurnOn(bIt); }}};
 	if (AStageLyrics::IsHere()) Switches.Add({LOCTEXT("DevLyrics", "Lyrics from Spotify in the sky"), [this] { return Lyrics.IsValid() && Lyrics->IsOn(); }, [this](bool bIt) { if (Lyrics.IsValid()) Lyrics->Turn(bIt); }});
+	if (AStageLyrics::IsHere()) Switches.Add({LOCTEXT("DevSaved", "Chapters from rekordbox for songs in Spotify"), [this] { return Show.IsValid() && Show->UsesSaved(); }, [this](bool bIt) { if (Show.IsValid()) Show->UseSaved(bIt); }});
 	return SNew(SDevBar).Visibility_Lambda([this] { return bDev && SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		.Button_Lambda([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Frame.Act(Words, MoveTemp(Press), nullptr, MoveTemp(Lit)); })
 		.Check_Lambda([this](const SDevBar::FSwitch& One) { return Check(One.Name, {FHideable{One.Name.ToString(), One.Is, One.Turn}}); })
 		.Switches(MoveTemp(Switches))
-		.Says_Lambda([this] { return Lyrics.IsValid() && Lyrics->IsOn() ? FText::Format(LOCTEXT("LyricsNow", "Lyrics: {0}"), FText::FromString(Lyrics->State())) : FText(); })
+		.Says_Lambda([this]
+		{
+			const FText Sung = Lyrics.IsValid() && Lyrics->IsOn() ? FText::Format(LOCTEXT("LyricsNow", "Lyrics: {0}"), FText::FromString(Lyrics->State())) : FText();
+			const FText Led = Show.IsValid() && Show->UsesSaved() ? FText::Format(LOCTEXT("SavedNow", "Chapters: {0}"), FText::FromString(Show->SavedState())) : FText();
+			return Sung.IsEmpty() ? Led : Led.IsEmpty() ? Sung : FText::Format(LOCTEXT("BothNow", "{0}\n{1}"), Sung, Led);
+		})
 		.Acts({
 			{LOCTEXT("DevGuide", "Show the guide"), [this] { ShowGuide(); }},
 			{LOCTEXT("DevArrive", "Play the arrival"), [this] { PlayOpening(true); }},
@@ -882,7 +893,7 @@ int32 SStageOverlay::LightAt(const FGeometry& Geometry, const FVector2D& Screen)
 	double Shortest = LightWithin;
 	for (int32 I = 0; I < Data->Along.Num(); I++)
 	{
-		if (Show.IsValid() && Show->Parts().IsHidden(Groups[I])) continue;
+		if (Show.IsValid() && (Show->Parts().IsHidden(Groups[I]) || Show->Parts().IsGone(Groups[I]))) continue;
 		const TArray<FVector>& Corners = Data->Along[I];
 		for (int32 K = 0; K < FMath::Max(1, Corners.Num() - 1); K++)
 		{

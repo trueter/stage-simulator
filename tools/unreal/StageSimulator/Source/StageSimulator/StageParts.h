@@ -31,13 +31,20 @@ public:
 	void Hide(int32 Number, bool bIt);
 	/** What the view before has hidden shows again, and these go. */
 	void HideForView(const TArray<FString>& Names);
+	/** The theme takes these off the stage, and the others are back. What a hand or a view hides is kept beside that. */
+	void DoWithout(const TArray<FString>& Names);
+	/** Whether the theme does without it. */
+	bool IsGone(int32 Number) const { return All.IsValidIndex(Number) && All[Number].bGone; }
+	bool IsGone(const TCHAR* Wanted) const { return IsGone(Find(Wanted)); }
 
 private:
 	void Set(int32 Number, bool bIt);
+	struct FPart;
+	static void Draw(const FPart& One);
 	struct FPart
 	{
 		FString Name, Group;
-		bool bHidden = false, bByView = false;
+		bool bHidden = false, bByView = false, bGone = false;
 		TArray<TWeakObjectPtr<AActor>> Its;
 	};
 	TArray<FPart> All;

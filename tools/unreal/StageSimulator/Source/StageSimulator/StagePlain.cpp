@@ -1,5 +1,6 @@
 #include "StagePlain.h"
 
+#include "Async/Async.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
@@ -13,6 +14,7 @@
 #include "MadeMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "MeshDescription.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Packed.h"
@@ -62,6 +64,7 @@ FString AStagePlain::Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* 
 	Show = InShow;
 	Sky = InSky;
 	Sparkle = InSparkle;
+	Sown = Async(EAsyncExecution::ThreadPool, [File = FPaths::ProjectContentDir() / TEXT("Data/growth.json")] { return Sow(File); });
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/Plain.Plain"));
 	Sand = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Ground.M_Ground"));
 	Straw = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Grass.M_Grass"));
@@ -86,6 +89,7 @@ FString AStagePlain::Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* 
 	Grass->SetStaticMesh(Blades);
 	Grass->SetMaterial(0, Straw);
 	Grass->SetCullDistance(GrassShows);
+	if (const FString Problem = Textiles.Begin(GetWorld()); !Problem.IsEmpty()) return Problem;
 	if (Show.IsValid() && Show->Look().Theme() != Wears) Move(); // before the first picture
 	return FString();
 }
@@ -97,6 +101,7 @@ void AStagePlain::Move()
 	bSea = Its && !Its->Isles.IsEmpty();
 	const FString Name = Its ? Its->Name.ToString() : FString();
 	if (Sky.IsValid()) Sky->StandIn(Name);
+	Textiles.Lay(Name);
 	UMaterialInterface* Skin = Sand;
 	if (bSea) Skin = Sea;
 	for (UStaticMeshComponent* Part : Grounds)
@@ -124,6 +129,7 @@ void AStagePlain::Shine()
 	const FVector3f Sun = FVector3f(Now.SunDir.X, Now.SunDir.Y, Now.SunDir.Z).GetSafeNormal(), Key = FVector3f(Now.KeyDir.X, Now.KeyDir.Y, Now.KeyDir.Z).GetSafeNormal();
 	const float Seconds = float(FMath::Fmod(Passed, 5000.));
 	Leaves->SetScalarParameterValue(TEXT("Seconds"), Seconds);
+	Leaves->SetScalarParameterValue(TEXT("Candela"), Sky->Candela());
 	if (!bSea) return;
 	Sea->SetScalarParameterValue(TEXT("Seconds"), Seconds);
 	Sea->SetScalarParameterValue(TEXT("Candela"), Sky->Candela());
@@ -188,21 +194,39 @@ UStaticMesh* AStagePlain::Grow()
 	return MakeMesh(this, Straw, Blades, Order);
 }
 
-UStaticMesh* AStagePlain::Plant(const FString& Theme)
+AStagePlain::FSeeds AStagePlain::Sow(const FString& File)
 {
+	FSeeds Out;
 	FString Text;
 	TSharedPtr<FJsonObject> All;
-	const TSharedPtr<FJsonObject>* Its = nullptr;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/growth.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All || !All->TryGetObjectField(Theme, Its)) return nullptr;
-	TArray<FVector3f> At, Facing;
-	TArray<FVector4f> Paint;
-	if (!Unpack(*Its, TEXT("at"), At) || !Unpack(*Its, TEXT("facing"), Facing) || !Unpack(*Its, TEXT("paint"), Paint) || Facing.Num() != At.Num() || Paint.Num() != At.Num()) return nullptr;
-	TArray<FMadeCorner> Corners;
-	TArray<int32> Order;
-	for (int32 I = 0; I < At.Num(); I++) // metres with y up to centimetres with z up
+	if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return Out;
+	for (const auto& [Theme, Value] : All->Values)
 	{
-		Order.Add(I);
-		Corners.Add(FMadeCorner{FVector3f(At[I].X, At[I].Z, At[I].Y) * 100, FVector3f(Facing[I].X, Facing[I].Z, Facing[I].Y), {FVector2f(Paint[I].X, Paint[I].Y), FVector2f(Paint[I].Z, Paint[I].W)}});
+		const TSharedPtr<FJsonObject> Its = Value->AsObject();
+		TArray<FVector3f> At, Facing;
+		TArray<FVector4f> Paint;
+		if (!Its || !Unpack(Its, TEXT("at"), At) || !Unpack(Its, TEXT("facing"), Facing) || !Unpack(Its, TEXT("paint"), Paint) || Facing.Num() != At.Num() || Paint.Num() != At.Num()) continue;
+		TArray<FMadeCorner> Corners;
+		TArray<int32> Order;
+		Corners.Reserve(At.Num());
+		Order.Reserve(At.Num());
+		for (int32 I = 0; I < At.Num(); I++) // metres with y up to centimetres with z up
+		{
+			Order.Add(I);
+			Corners.Add(FMadeCorner{FVector3f(At[I].X, At[I].Z, At[I].Y) * 100, FVector3f(Facing[I].X, Facing[I].Z, Facing[I].Y), {FVector2f(Paint[I].X, Paint[I].Y), FVector2f(Paint[I].Z, Paint[I].W)}});
+		}
+		Out.Add(FString(*Theme), ShapeOf(Corners, Order));
 	}
-	return MakeMesh(this, Leaves, Corners, Order);
+	return Out;
+}
+
+UStaticMesh* AStagePlain::Plant(const FString& Theme)
+{
+	if (Sown.IsValid()) // waits if it is not ready, as at a start with a theme
+	{
+		Seeds = Sown.Get();
+		Sown.Reset();
+	}
+	TSharedPtr<FMeshDescription> Shape;
+	return Seeds.RemoveAndCopyValue(Theme, Shape) ? MakeMesh(this, Leaves, Shape) : nullptr;
 }

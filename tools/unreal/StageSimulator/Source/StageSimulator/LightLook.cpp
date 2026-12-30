@@ -79,6 +79,8 @@ FString FLightLook::Begin()
 		Its.Laser = One->GetIntegerField(TEXT("laser"));
 		for (const TSharedPtr<FJsonValue>& Isle : One->GetArrayField(TEXT("isles"))) Its.Isles.Add(Three(Isle->AsArray()));
 		for (const TSharedPtr<FJsonValue>& Podium : One->GetArrayField(TEXT("dancers"))) Its.Dancers.Add(Three(Podium->AsArray()));
+		for (const TSharedPtr<FJsonValue>& Stand : One->GetArrayField(TEXT("stands"))) Its.Stands.Add(Three(Stand->AsArray()));
+		for (const TSharedPtr<FJsonValue>& Part : One->GetArrayField(TEXT("without"))) Its.Without.Add(Part->AsString());
 		const TSharedPtr<FJsonObject>* High = nullptr;
 		if (One->TryGetObjectField(TEXT("high"), High))
 		{

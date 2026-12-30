@@ -77,14 +77,14 @@ void AStageLyrics::EndPlay(const EEndPlayReason::Type Reason)
 		Asking->OnProcessRequestComplete().Unbind();
 		Asking->CancelRequest();
 	}
-	Ear.Reset();
+	Ear.reset();
 	Super::EndPlay(Reason);
 }
 
 void AStageLyrics::Turn(bool bIt)
 {
 	bIt &= IsHere();
-	if (bIt != IsOn()) Ear = bIt ? MakeUnique<Stage::NowPlaying>() : nullptr;
+	if (bIt != IsOn()) Ear = bIt ? Stage::NowPlaying::Same() : nullptr;
 	Since.Reset();
 	FLastPicked::Keep(FLastPicked::Lyrics, bIt && SDevBar::IsOn() ? TEXT("yes") : FString()); // without developer mode, nobody would find the switch
 }

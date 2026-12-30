@@ -87,6 +87,9 @@ private:
 	bool bLed = false, bOwnRotation = false;
 	bool bTaken = false; // from the live show, until it ends
 	Stage::LaserRoom Room;
+	std::vector<Stage::LaserBlock> AllBlocks; // Room has those that are there with the theme
+	TArray<FString> PartOf;                   // which part of the stage each belongs to, or empty
+	int32 Wears = 0;                          // the theme that Room is for
 	TArray<FText> PatternNames;
 	TArray<double> Usual; // how each pattern turns, unless somebody has set the rotation
 	TArray<FColour> Known;

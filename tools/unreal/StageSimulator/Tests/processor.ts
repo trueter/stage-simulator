@@ -33,6 +33,6 @@ export function compare(pictures: { name: string; white: number }[], light: Floa
 }
 
 /** What Tests/crowd.cpp reads as "plan", from crowdData(). isle and podiums: where the people live and who dances when a frame says so. */
-export function crowdPlan(d: Awaited<ReturnType<typeof crowdData>>, isle: number[] = [], podiums: number[] = []) {
-  return Buffer.from(new Float64Array([...d.focus, d.most, d.seed, ...[d.busy, d.spots, d.skins, d.hairs, d.tops, d.trousers, d.coats, d.leds, d.stars, d.starsWear, d.show, isle, podiums].flatMap(v => [v.length, ...v])]).buffer)
+export function crowdPlan(d: Awaited<ReturnType<typeof crowdData>>, isle: number[] = [], podiums: number[] = [], stands: number[] = []) {
+  return Buffer.from(new Float64Array([...d.focus, d.most, d.seed, ...[d.busy, d.spots, d.skins, d.hairs, d.tops, d.trousers, d.coats, d.leds, d.stars, d.starsWear, d.show, isle, podiums, stands].flatMap(v => [v.length, ...v])]).buffer)
 }

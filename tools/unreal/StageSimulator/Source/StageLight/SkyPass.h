@@ -10,11 +10,11 @@
 
 class UTexture2D;
 
-/** The mountains round one place: their ranges in the stock, the highest of them, and how green they are. */
+/** The mountains round one place: their ranges in the stock, the highest of them, how green they are, and from how many degrees on there is snow. */
 struct FSkyPlace
 {
 	int32 First = 0, Count = 0;
-	float Highest = 0, Green = 0;
+	float Highest = 0, Green = 0, Snow = 0;
 };
 
 /** What stays the same all day. sky.ts has worked it out, and Shaders/Sky.ush says what each number means. Ranges and Outline: of all places, one after the other. */

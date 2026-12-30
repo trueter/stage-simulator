@@ -34,6 +34,8 @@ struct FStageTheme
 	float Wide = 0;      // of that picture
 	TArray<FVector> Isles;   // it stands on an island in the sea: x, z and radius of each, in metres as on the page. Empty: at the festival
 	TArray<FVector> Dancers; // x, height and z of their podiums
+	TArray<FVector> Stands;  // what people walk round there: x, z and how far it reaches
+	TArray<FString> Without; // the parts of the stage that are not there with it. Their lights are dark in the picture
 	bool bHasHigh = false;
 	FStageView High; // in place of the views from far above the city
 };

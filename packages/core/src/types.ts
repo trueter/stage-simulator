@@ -112,8 +112,6 @@ export interface Mesh {
   fixture?: string;
   /** With a fixture: which of its pixels each corner of the shape glows with, such as the one above each flag on a line. */
   pixels?: ArrayLike<number>;
-  /** With a fixture that is a spiral: every corner glows with the outermost pixel next to it. */
-  rim?: boolean;
   /** A surface for projection mapping, by its name in the stage's atlas. */
   surface?: string;
   /** In the exported model only, not on the page. */
@@ -135,7 +133,8 @@ export interface Mesh {
 }
 
 /** A simple block that shades the sky and stops laser beams. */
-export interface Block { m: Matrix4; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; inv?: number[] }
+/** group: the part of the stage that it belongs to, if a theme can do without it. */
+export interface Block { group?: string; m: Matrix4; x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; inv?: number[] }
 export interface MirrorBall { c: Vector3; r: number; group: string; spots?: boolean }
 
 export interface View {
@@ -243,21 +242,81 @@ export interface Theme {
   place?: Island;
   /** Show dancers on small round podiums: x, the height of the podium and z. At most DANCERS. */
   dancers?: Point3[];
+  /** Other carpets and cloth for the seats, by the material that they have without a theme. */
+  textiles?: Record<string, Textile>;
+  /** Groups of the stage that are not there with it. Their lights are dark in the picture. The light list and the light data stay as they are. */
+  without?: string[];
   /** How its button is written. Without it, by its name. */
   letters?: Letters;
 }
+
+/** The picture of a carpet from above, or of the cloth round a seat. pixels: red, green and blue, each 0 to 255, in rows from the back to the front as the audience sees it. The Unreal app needs both sides to be powers of two. */
+export interface Textile { wide: number; high: number; pixels(): Uint8Array }
 
 /** An island in the sea. Sun, moon and clock stay those of the site, so every hour and the demo mean the same. */
 export interface Island {
   /** Islands and sandbanks as x, z and radius in metres, at most ISLES. The first one is that of the stage, and people come and go over its beach. */
   isles: [x: number, z: number, radius: number][];
   /** Palm trees: x, z, height, and which way they lean (radians). */
-  palms: [x: number, z: number, height: number, leans: number][];
+  palms?: [x: number, z: number, height: number, leans: number][];
+  /** Cherry trees in blossom: x, z, height, and how far their crown reaches from the trunk. */
+  cherries?: [x: number, z: number, height: number, reach: number][];
+  /** Red gates of a shrine: x, z, height, and how far they are turned (radians). They may stand in the water. */
+  gates?: [x: number, z: number, height: number, turned: number][];
+  /** Lanterns that shine by themselves: of stone, two of red paper on a pole, or small ones that float on the sea. x, z, and how far they are turned. */
+  lanterns?: Record<'stone' | 'paper' | 'floating', [x: number, z: number, turned: number][]>;
+  /** Handmade things that stand and hang on it. */
+  crafts?: Crafts;
   /** The sky and what stands on the horizon. */
-  site: Pick<Site, 'skyline' | 'tones' | 'green'>;
+  site: Pick<Site, 'skyline' | 'tones' | 'green' | 'snow'>;
   /** What a view from high above the whole site shows instead. */
   high: View;
 }
+
+/** Handmade things from Isan and the north of Thailand, see crafts.ts. In metres, turned in radians. */
+export interface Crafts {
+  /** Round chairs: x, floor, z, which way somebody in it looks (0 is towards the audience), and whether they have a blue ikat throw or are woven from black and natural reed. */
+  chairs?: [x: number, floor: number, z: number, turned: number, cloth: 'ikat' | 'reed'][];
+  /** Winnowing baskets that hang as a cloud below a grid of bamboo on four poles. */
+  baskets?: { at: [x: number, z: number]; turned: number; size: [wide: number, deep: number]; high: number; count: number }[];
+  /** Paper lanterns with a tail, which shine: x, the height where the string ends, and z. */
+  lanterns?: Point3[];
+  /** Domes woven from bamboo with a bulb inside: x, the middle, z, how wide it is from there to the rim, and the height where the string ends. */
+  lamps?: [x: number, y: number, z: number, radius: number, hook: number][];
+  /** Bamboo poles: x, height, z. */
+  posts?: Point3[];
+  /** Paper lanterns that fly up one after the other, see RISE. Between two distances from the middle of the island. */
+  sky?: { count: number; from: number; to: number };
+  /** Lights of a temple fair, made of coloured tubes that come and go in turn. at: x, the middle of a wheel or the foot of a fan or a row, z. size: from there to its edge. turned: which way it looks, 0 towards the audience. */
+  fair?: { kind: 'wheel' | 'flower' | 'fan' | 'row'; at: Point3; size: number; turned: number }[];
+  /** A small shop that is always open: x, z, and which way it looks. */
+  shop?: [x: number, z: number, turned: number];
+  /** What stands on the tables. Towers of beer with a tap: x, height of the table, z and where the tap points. Full glasses. Plastic boxes with a roll of pink paper inside, as in every simple restaurant: x, height, z, turned and colour. */
+  table?: { towers: [x: number, y: number, z: number, turned: number][]; glasses: Point3[]; tissues: [x: number, y: number, z: number, turned: number, colour: 'pink' | 'blue' | 'green'][] };
+  /** Long-tail boats: where the keel touches the sand, x and z, which way the bow points, and the colour. */
+  boats?: [x: number, z: number, turned: number, hue: 'blue' | 'red' | 'green'][];
+  /** Huts with a thatched roof and two mats for a massage: x, z, and which way the sign looks. */
+  huts?: Point3[];
+  /** Barbecues made of half an oil drum: x, z, turned. The cook stands behind. */
+  grills?: Point3[];
+  /** A cart full of durians: x, z, and which way its sign looks. */
+  cart?: Point3;
+  /** Street dogs that sleep: x, height of the ground, z, turned, their coat, and whether they lie stretched out or rolled up. */
+  dogs?: [x: number, y: number, z: number, turned: number, coat: 'sand' | 'black' | 'white' | 'brown', lies: 'side' | 'curled'][];
+  /** A yadom, the green pot with herbs to smell at, much too big: x, z, which way its label looks, and its height. */
+  inhaler?: [x: number, z: number, turned: number, high: number];
+}
+
+/**
+ * What a key of a controller does. The same for the simulator and for MadMapper, which has to be set up to match.
+ * blackout: dark while it is held, whatever else changes meanwhile. Letting go shows the newest state.
+ * look, moment and safe: begin when pressed and stay. accent: once, and ends by itself. tap: one beat.
+ */
+export type DeskKey = { does: 'blackout' | 'safe' | 'tap' } | { does: 'look'; level: number; look: number } | { does: 'moment'; moment: number } | { does: 'accent'; accent: number }
+/** What a fader does. lights: how bright the lights of these groups and roles are; a role counts before a group. accents: how strong accents are. master: how bright everything is; at zero it is a blackout that stays. */
+export type DeskFader = { name: string } & ({ does: 'lights'; groups?: string[]; roles?: Role[] } | { does: 'accents' | 'master' })
+/** What every pad and fader of a controller does, by the numbers that it sends: notes and controllers (CC). */
+export interface Desk { keys: Record<number, DeskKey>; faders: Record<number, DeskFader> }
 
 export interface Show {
   programs: Program[];
@@ -265,6 +324,8 @@ export interface Show {
   themes?: Theme[];
   /** Without it the stage has no Play live. */
   live?: LivePlan;
+  /** What an Akai APC mini mk2 does. Needs `live`, whose looks and accents its pads start. */
+  desk?: Desk;
   /** The demo: a camera flight through one whole day. */
   flight?(sky: Sky): FlightPlan;
   /** How the page and the app begin. Without it the finished picture is there at once. */
@@ -386,6 +447,8 @@ export interface Site {
   tones?: SkyTone[];
   /** Something green grows on the mountains, 0 to 1. */
   green?: number;
+  /** From this height on there is snow on them, in degrees above the horizon. Without it there is none. */
+  snow?: number;
   /** Clock time at which the page and the app open. Default: OPENS in sky.ts, dusk at Why Not. */
   opens?: number;
   /** Dry grass on the plain. */

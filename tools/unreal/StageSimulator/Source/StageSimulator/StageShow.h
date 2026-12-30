@@ -7,6 +7,8 @@
 #include "LightLook.h"
 #include "LinkIn.h"
 #include "Modes.h"
+#include "NowPlaying.h"
+#include "SavedSongs.h"
 #include "SoundIn.h"
 #include "StageData.h"
 #include "StageShow.generated.h"
@@ -88,6 +90,16 @@ public:
 	bool IsLinked() const { return Link.IsValid() && Hears.Linked > 0; }
 	/** What people should know about Link, and whether something is wrong with it. */
 	FText LinkSays(bool& bWrong) const;
+	/** While Spotify plays a song that rekordbox has analysed, its saved beat and chapters lead the lights, as long as the autopilot listens to the computer or the microphone. For building and testing at home: not in a released version, see AStageLyrics::IsHere. In developer mode it stays as somebody left it.
+	 *  Only while it is on does the app ask Spotify for the song, and look into rekordbox's folder. It changes nothing in either. */
+	void UseSaved(bool bOn);
+	bool UsesSaved() const { return Ears != nullptr; }
+	/** They lead just now. */
+	bool IsSavedLeading() const { return bPlayed && UsesSaved() && Hears.Known > 0; }
+	/** What it does, for people. */
+	FString SavedState() const;
+	/** How many chapters the song that plays now has, or 0. */
+	int32 SavedCount() const { return Player && Asked > 0 ? FMath::Max(0, Player->ChaptersOf(Asked)) : 0; }
 	/** What people should know about the sound, and whether something is wrong with it. */
 	FText SoundSays(bool& bWrong) const;
 	const Stage::Heard& HeardNow() const { return Hears; }
@@ -164,22 +176,37 @@ private:
 	/** What the Player is to play now, or -1. */
 	int32 Plays() const { return bPaused || !DrawsPlayer() ? -1 : FMath::Max(0, Choice); }
 	void Remember();
+	/** Looks which song Spotify plays, and tells the Player where in it. */
+	void FollowSaved();
 
 	const FStageData* Data = nullptr;
 	TUniquePtr<Stage::Receiver> Receiver;
 	TUniquePtr<Stage::DemoPlayer> Player;
 	TUniquePtr<Stage::SoundIn> Sound; // hands what it hears to the Player, so it ends first
 	TUniquePtr<Stage::LinkIn> Link;   // the same
-	std::vector<uint8_t> Newest, Checked; // what plays or arrives, and the same with the check on top
+	std::vector<uint8_t> Newest, Checked; // what plays or arrives, and the same as it shows, with the check on top and without the lights that the theme takes off
 	std::vector<uint8_t> Arrived, Painted; // the last light data, whoever runs the lights, and the colours of an agent
 	Stage::WhoRuns Who;
 	Stage::LightCheck Checks;
 	FStageParts AllParts;
+	struct FRun
+	{
+		int32 From = 0, Num = 0;
+	};
+	TArray<FRun> Dark; // the bytes of a frame that belong to lights which the theme does without
+	int32 Wears = 0;   // the theme that this is for
+	/** The theme takes parts of the stage off, or brings them back. */
+	void Dress();
 	Stage::Tent Video;
 	Stage::LiveNow Playing;
 	Stage::Heard Hears;
 	Stage::SoundFrom Source = Stage::SoundFrom::Nothing, Kept = Stage::SoundFrom::Nothing; // Kept: what the autopilot goes on with after MadMapper
 	bool bKeptLink = false;
+	std::shared_ptr<Stage::NowPlaying> Ears; // knows the song, while the saved chapters are on
+	TUniquePtr<Stage::SavedSongs> Library;
+	Stage::SavedSong::State Has = Stage::SavedSong::State::Looking; // for that song
+	std::string SongId;
+	int32 Song = 0, Asked = 0; // a number for each song, and the one whose files the Player has, or 0
 	FText SoundTrouble;
 	TArray<FHappened> Happened;
 	TArray<FChapter> Story;
@@ -190,7 +217,7 @@ private:
 	uint32 Picking = 0;
 	double LightMs = 0, DarkUntil = 0, TookAt = -100; // the last two in seconds of FPlatformTime
 	bool bLive = false, bPaused = false, bPainted = false; // bLive: light data from outside shows
-	bool bPlayed = false, bChecked = false, bHasData = false; // bChecked: Checked is what shows. bHasData: some light data has arrived since the start
+	bool bPlayed = false, bChecked = false, bHasData = false; // bChecked: Checked is what shows, not Newest. bHasData: some light data has arrived since the start
 	uint32 PatternPicks = 0;
 	TSharedPtr<FLedLight, ESPMode::ThreadSafe> OneShader; // for all lights that throw no shadow
 

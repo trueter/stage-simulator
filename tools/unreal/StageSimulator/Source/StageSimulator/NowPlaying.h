@@ -45,6 +45,14 @@ namespace Stage
 		Song Now() const;
 		/** Why it cannot know, for people, or empty. It goes on trying. */
 		std::string Problem() const;
+		/** One for all who want to know, so that Spotify is asked only once. It ends with the last of them. For one thread. */
+		static std::shared_ptr<NowPlaying> Same()
+		{
+			static std::weak_ptr<NowPlaying> Its;
+			std::shared_ptr<NowPlaying> Out = Its.lock();
+			if (!Out) Its = Out = std::make_shared<NowPlaying>();
+			return Out;
+		}
 
 	private:
 		struct Eye; // of this system

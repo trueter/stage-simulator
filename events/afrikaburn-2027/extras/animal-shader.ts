@@ -119,7 +119,8 @@ vec3 AnimalLamp(sampler2D Table, float Row, vec4 Part)
 	int Stuff = int(Part.y + .5), Stripe = int(Part.w + .5);
 	vec3 Lamp = AnimalCell(Table, Row, 4).xyz;
 	if (Stuff == 7) return Stripe == 0 ? vec3(1., .02, .02) : Stripe == 1 ? vec3(1., .22, 0.) : Stripe == 2 ? vec3(1., .72, .02) : Stripe == 3 ? vec3(.04, .8, .06) : Stripe == 4 ? vec3(0., .3, 1.) : Stripe == 5 ? vec3(.3, .06, 1.) // the rainbow
-		: Stripe == 6 ? vec3(1., .015, .04) : Stripe == 7 ? vec3(.8, .74, .68) : vec3(.02, .06, 1.); // and the flag of Thailand
+		: Stripe == 6 ? vec3(1., .015, .04) : Stripe == 7 ? vec3(.8, .74, .68) : Stripe == 8 ? vec3(.02, .06, 1.) // the flag of Thailand
+		: vec3(1., .16, .3); // and cherry blossom
 	if (Stuff == 5) return Lamp;
 	return Lamp * Part.z * (AnimalPaint(Table, Row, Part.y) * .1 + .03);
 }`

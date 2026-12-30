@@ -20,7 +20,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo, with a slider for [the video on the tent](#the-video-on-the-tent) |
 | Command and 1, 2 or 3, on Windows Control | [The three modes](#the-three-modes): Stage, Planning and DMX. Control works on a Mac too |
 | M | The tab Lights: [who runs the lights](#who-runs-the-lights). In Live and Autopilot, J taps the beat, U builds, I drops. With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents. X shows the [debug view](#listening-to-music) in Autopilot and developer mode |
-| T | The tab Scene: Fun with [the sandworms](#the-sandworms) and [the theme Thai](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
+| T | The tab Scene: Fun with [the sandworms](#the-sandworms) and [the themes Thai and Japanese](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | Z | Hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back, and so does a key that opens a panel or the help. Views, light programs and playing live go on working meanwhile, but a click no longer chooses a light. Only the box about an agent at work and the question for a restart still show |
@@ -75,11 +75,12 @@ The mode Planning. It opens in 3D, from the place where the camera is, and every
 | Hold Option (Alt on Windows) | Takes any point |
 | Hold Shift | Keeps the line straight. In 3D it goes straight up from a spot |
 | Delete, or Command and Z | Removes the last measurement |
-| Escape | Starts again, then closes the card, then goes back to the stage |
+| Escape | Brings back what Z has hidden, starts again, then closes the card, then goes back to the stage |
 | Drag, and two fingers, pinch or mouse wheel | Moves the drawing, or turns it in 3D, and zooms |
 | 1 to 4 | Plan, Front, Side, 3D |
 | M, H | Measuring on and off, its explanation |
 | 0, + and − | Shows all, closer, further away |
+| Z | Leaves only the drawing with its numbers. Z or Escape brings the rest back. The keys go on working meanwhile |
 
 A click on a number or on a line of the list opens its card. The real size, typed there, becomes part of a text for a message: Copy corrections. Measurements and corrections stay in `Saved/Plan.txt` on this computer. The stage is not drawn meanwhile and its light stands still.
 
@@ -143,10 +144,11 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
 | `burn_lyrics` | [Lyrics in the sky](#lyrics-in-the-sky): of the song that Spotify plays, or any words once |
+| `use_saved_chapters` | [Chapters from rekordbox](#chapters-from-rekordbox) for songs that Spotify plays, on or off |
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, as Z does. In DMX it shows or hides the incoming data |
+| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
@@ -406,7 +408,7 @@ It does not come in tests or after an agent has restarted the app, and it stays 
 
 ## Developer mode
 
-A switch at the bottom of the help, or Control and D. It is off at first and stays as you leave it. It adds a wrench at the bottom left with a low bar: debug view, speed, log of slow frames, agents, one shader for all LEDs, [lyrics in the sky](#lyrics-in-the-sky) unless this is a released version, the opening to play again, and what this build and computer are, to copy into a report. While it is off, the keys of these tools only say where to turn it on. Control and K still sends agents away then, because everybody must be able to stop one.
+A switch at the bottom of the help, or Control and D. It is off at first and stays as you leave it. It adds a wrench at the bottom left with a low bar: debug view, speed, log of slow frames, agents, one shader for all LEDs, [lyrics in the sky](#lyrics-in-the-sky) and [chapters from rekordbox](#chapters-from-rekordbox) unless this is a released version, the opening to play again, and what this build and computer are, to copy into a report. While it is off, the keys of these tools only say where to turn it on. Control and K still sends agents away then, because everybody must be able to stop one.
 
 "Like the first time" forgets what the app remembers: last view and light demo, favourites, what is hidden, the flash limit and developer mode itself. Then it plays the first opening. It asks before. The sizes and corrections of plan mode stay. The flash limit goes back at the next start.
 
@@ -452,16 +454,19 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 ## The themes
 
-The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, and the cats and bunnies turn into coconuts where they are. The light demos, playing live, the laser and the video on the tent are red, white and blue. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
+The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, the cats and bunnies turn into coconuts where they are, carpets and seats have other patterns, and woven chairs, racks of baskets, bamboo lamps, paper lanterns, lanterns that fly up, the neon of a temple fair, a small shop, and beer towers and tissue boxes on the tables come with it, as do long-tail boats, huts for a massage, barbecues, a durian cart, sleeping dogs and a huge green pot of yadom. People and coconuts walk round all of that: `stands` in `looks.json` says where it is. The containers, umbrellas, clouds, stars, flowers, light trees, couches, candles and the small lights at the containers are not there meanwhile: their boxes in the bar of the eye can't be ticked, and `get_status` lists them under `parts` as `notInThisTheme`. The light demos, playing live, the laser and the video on the tent are red, white and blue. Japanese is a bay below Mount Fuji, with cherry trees in blossom, lanterns that shine, a torii gate in the water, flying carps and lucky cats, and lights in red, white and pink. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
 
-- `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app, `island.ts` the place and the dancers of Thai, and `letters.ts` its name. `looks.ts` writes them into `Content/Data/looks.json`, `flight.ts` the colour of the laser into `flight.json`, `sky.ts` the light and the horizon of the place into `sky.json`, and `plain.ts` the palms into `growth.json`. `LightLook` knows which theme is worn and hands it to `demos.ts`, which paints the lights.
+- `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app, `island.ts` their places and the dancers of Thai, and `letters.ts` their names. `packages/core/src/island.ts` builds trees, gate, lanterns and podiums from it. `looks.ts` writes them into `Content/Data/looks.json`, `flight.ts` the colour of the laser into `flight.json`, `sky.ts` the light and the horizon of the place into `sky.json`, and `plain.ts` the palms into `growth.json`. `LightLook` knows which theme is worn and hands it to `demos.ts`, which paints the lights.
 - `Shaders/Sea.ush` draws beach and sea for the app and the page. `StagePlain` puts them where the plain was, and hands the sea the lamps that it mirrors. `sea.test.ts` runs the shader and compares the beach with the page.
+- `isan.ts` beside `themes.ts` draws the carpets of Thai and the cloth of its round seats. `plain.ts` writes which mesh gets which into `Content/Data/textiles.json`, `Scripts/ground.py` makes textures of them, and `StageTextiles` puts those into the material that a carpet or a seat already has. It knows the meshes by their names, so two patterns need two names.
+- `without` in `themes.ts` says which parts of the stage a theme takes off. `FStageParts::DoWithout` hides their meshes, `AStageShow` leaves their lights dark in what shows, also when MadMapper sends data for them, and `AStageLaser` lets the beams through where the containers were. The light list and the light data stay as they are.
+- Chairs, baskets, lanterns, neon and the shop are triangles with colours (`crafts.ts` in `packages/core`), in `growth.json` together with the palms. The last number of a corner says what it does (`Growth` in `packages/core/src/island.ts`): it goes with the wind, shines, shines when its turn comes, or flies up as a sky lantern does. The material in `Scripts/ground.py` does that, with the same sums as `materials.ts` of the page, so **the level has to be made again after a change there**.
 - The two dancers are people of the crowd in rows of their own, with the same joints. `Crowd.h` moves them, and `crowd.test.ts` compares them.
 - Agents change it with `set_theme`.
 
 ## The animals
 
-Up to eight cats and eight bunnies are about between the people, stop, dance on the beat and go on. The page has the same ones. The cats fly: half a metre to a metre above the ground between the people, or over their heads. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come, up and down too. Where a cat hovers in one place, it streams out behind it, as far as nobody stands there. The bunnies stay on the ground. They wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. With the Thai theme they are happy coconuts instead: young white ones with a straw fly, and the flag comes out behind them, and brown ones with leaves for hair and a garland of lights hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
+Up to eight cats and eight bunnies are about between the people, stop, dance on the beat and go on. The page has the same ones. The cats fly: half a metre to a metre above the ground between the people, or over their heads. The body of a cat is a doughnut, and a rainbow comes out behind it and follows the way that the cat has come, up and down too. Where a cat hovers in one place, it streams out behind it, as far as nobody stands there. The bunnies stay on the ground. They wear the short jacket and the wide skirt of a hanbok, have lights along their ears, and hop. With the Japanese theme they are carps, which fly with petals behind them, and lucky cats. With the Thai theme they are happy coconuts instead: young white ones with a straw fly, and the flag comes out behind them, and brown ones with leaves for hair and a garland of lights hop. All of it is drawn here: the cat that everybody knows from 2011 belongs to its artist.
 
 - The slider Animals in the tab Scene (T) and the tool `set_animals` for agents say how many of those are out who would be at that hour: all at night, about half at midday. Only at 0 all are gone at once.
 - `events/afrikaburn-2027/extras/animal-shapes.ts` draws them from simple shapes, for the page and the app. `animals.ts` here writes them into `Content/Data/animals.json`. **To add another one,** write a function like `cat()` in the first of them and put it into `WEARS`, once for every theme. Each theme needs as many, and the first, the second and so on of each must have the same step, because they turn into each other. All have their joints in the same places, so every step and every dance works at once. Whoever flies needs the dances for the air, `float`, `swing` and `circle`.
@@ -498,6 +503,20 @@ Four huge symbols burn in the sky: the Eye of Horus, a pentagram, a hamsa and tw
 - Smoke, and heat that bends the picture, are missing. The symbols don't light the plain.
 
 `fire.test.ts` checks the shapes, the beams and the place, and runs the shader on the processor: the lines must be bright and the sky beside them dark.
+
+## Chapters from rekordbox
+
+If rekordbox has analysed a song from Spotify, it keeps the beats and the parts of that song on the computer. While Spotify plays this song, they lead the lights instead of the ear: a chapter changes when the part changes, and the light gathers before a drop because the app knows that it comes. The colours, looks and laser are the same as [when the ear leads](#listening-to-music), which goes on for all other songs. **For testing at home, only on a Mac and not in a released version**, as with [the lyrics](#lyrics-in-the-sky).
+
+Turn on "Chapters from rekordbox for songs in Spotify" in [developer mode](#developer-mode), or use the tool `use_saved_chapters`, and let the autopilot listen to the computer or the microphone: bass, middle and treble still come from the sound. The bar of developer mode says what it does just now, and the debug view says "rekordbox" beside the tempo and names the next chapter. When the song pauses, the ear leads again.
+
+- **Which song, and where in it,** comes from Spotify's app, as for the lyrics. If both are on, it is asked only once. Windows knows no number for a song, so it cannot be found there.
+- **The files** are found by that number. `SavedSongs` looks through rekordbox's folder on a thread of its own, once at first and again when a song is missing. It only reads, and rekordbox may be open. Its database, which is encrypted, is not touched. `tools/rekordbox/song.ts` reads the files, the same code as for the page.
+- A song needs beats and phrases. In rekordbox, choose Phrase in the settings of the analysis, and analyse the song.
+- Spotify sometimes has the same song under several numbers. Then rekordbox may know another one than the one that plays, and the bar says that it has not analysed this song.
+- How much later the sound is heard than Spotify says has not been measured. Loudspeakers over Bluetooth are later in any case.
+
+`app.test.ts` and `live.test.ts` check it with files that are made up. The names of real songs never belong into this repo.
 
 ## Lyrics in the sky
 

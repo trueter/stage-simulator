@@ -122,6 +122,8 @@ export function createSky(site: Site, heading = 90) {
     colours: (alt: number) => skyAt(alt, tones),
     /** How green the mountains are, 0 to 1. */
     green: site.green ?? 0,
+    /** From how many degrees above the horizon on there is snow on them. 0: none. */
+    snow: site.snow ?? 0,
     /** Clock times at which the sun clears the skyline and goes behind it. */
     sunup, sundown,
     /** Clock time in the evening at which the sun has sunk to a height in degrees, or midnight by the sun if it does not get that low. */

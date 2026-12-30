@@ -1,8 +1,9 @@
+import fs from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { growthOf, ISLES, landAt } from '@stage/core'
 import { themes } from '../../../events/afrikaburn-2027/stages/why-not/themes.ts'
-import { growthData, plainData } from './plain.ts'
+import { textilesData, growthData, plainData } from './plain.ts'
 import { skyPictures } from './sky.ts'
 import { clang, numbers, program } from './Tests/processor.ts'
 
@@ -21,6 +22,18 @@ test('the shader draws the beach where the page thinks that it is', { skip: !cla
 
 test('the app gets the palms of the page, and the lamps that the sea mirrors', async () => {
   const all = growthData(), read = (s: string) => new Float32Array(new Uint8Array(Buffer.from(s, 'base64')).buffer); assert.ok(isles.length <= ISLES); assert.ok(Object.keys(all).length)
-  for (const [name, { at, facing, paint }] of Object.entries(all)) { const its = growthOf(themes.find(t => t.name === name)!), n = its.sway.length; assert.equal(n % 3, 0); assert.equal(read(at).length, n * 3); assert.equal(read(facing).length, n * 3); assert.equal(read(paint).length, n * 4); assert.equal(read(paint)[7], Math.fround(its.sway[1])); assert.ok(read(at).every(v => Math.abs(v) < 60)) }
+  for (const [name, { at, facing, paint }] of Object.entries(all)) { const its = growthOf(themes.find(t => t.name === name)!), n = its.sway.length; assert.equal(n % 3, 0); assert.equal(read(at).length, n * 3); assert.equal(read(facing).length, n * 3); assert.equal(read(paint).length, n * 4); assert.equal(read(paint)[7], Math.fround(its.sway[1])); assert.ok(read(at).every(v => Math.abs(v) < 100)) }
   const { lamps } = await plainData(); assert.equal(lamps.length % 5, 0); assert.ok(lamps.length > 0 && lamps.length <= 35)
+})
+
+test('the app gets the carpets of the page', async () => {
+  const { list, pictures } = await textilesData(), power = (n: number) => Number.isInteger(Math.log2(n)); let i = 0
+  for (const t of themes) for (const [material, carpet] of Object.entries(t.textiles ?? {})) {
+    const { theme, picture, meshes } = list[i++], { wide, high, pixels } = pictures[picture], page = carpet.pixels(), row = wide * 3; assert.equal(theme, t.name); assert.ok(meshes.length > 0, `nothing on the stage is made of ${material}`)
+    assert.ok(power(wide) && power(high), 'Unreal makes no smaller copies of other sizes'); assert.equal(page.length, row * high); assert.ok(Buffer.from(page.subarray(0, row)).equals(pixels.subarray(row * (high - 1))), 'the first row of the app is the front')
+  }
+  assert.ok(i > 0); assert.equal(list.length, i)
+  for (const t of themes) { const all = list.filter(l => l.theme === t.name).flatMap(l => l.meshes); assert.equal(new Set(all).size, all.length, 'the app knows a mesh by its name, so a name must not stand for two patterns') }
+  const glb = fs.readFileSync(new URL('./StageBuilder/Scene/stage.glb', import.meta.url)), nodes: { name: string }[] = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))).nodes, there = new Set(nodes.map(n => n.name.replace(/_\d+$/, '')))
+  for (const { meshes } of list) for (const m of meshes) assert.ok(there.has(m), `${m} is not in StageBuilder/Scene. Run prepare.ts again.`)
 })

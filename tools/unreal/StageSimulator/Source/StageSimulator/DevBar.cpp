@@ -10,12 +10,14 @@
 #include "StageData.h"
 #include "StageStyle.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
 #define LOCTEXT_NAMESPACE "DevBar"
 
 static constexpr double AsksFor = 6, SaysFor = 5; // seconds
+static constexpr float RowWide = 860; // of the switches and of what they say. The panel on the right begins about 930 from the left in a window of 1280, and must stay free
 
 static bool& Developer()
 {
@@ -51,8 +53,9 @@ void SDevBar::Construct(const FArguments& Args)
 {
 	Panel = StageStyle::Panel();
 	Says = Args._Says;
-	const TSharedRef<SHorizontalBox> Checks = SNew(SHorizontalBox), Buttons = SNew(SHorizontalBox);
-	for (const FSwitch& One : Args._Switches) Checks->AddSlot().AutoWidth().Padding(0, 0, 10, 0)[Args._Check.Execute(One)];
+	const TSharedRef<SWrapBox> Checks = SNew(SWrapBox).PreferredSize(RowWide).InnerSlotPadding(FVector2D(10, 8));
+	const TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
+	for (const FSwitch& One : Args._Switches) Checks->AddSlot()[Args._Check.Execute(One)];
 	const auto Add = [&](const TAttribute<FText>& Words, TFunction<void()> Do) { Buttons->AddSlot().AutoWidth().Padding(0, 0, 8, 0)[Args._Button.Execute(Words, MoveTemp(Do), nullptr)]; };
 	for (const FAct& One : Args._Acts) Add(One.Name, One.Do);
 	Add(TAttribute<FText>::CreateLambda([this] { return FPlatformTime::Seconds() < AsksUntil ? LOCTEXT("Really", "Forget everything? Press again") : LOCTEXT("First", "Like the first time"); }), [this, Forget = Args._OnForget]
@@ -71,9 +74,9 @@ void SDevBar::Construct(const FArguments& Args)
 		SNew(SBorder).BorderImage(&Panel).Padding(FMargin(8, 8))
 		[
 			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(7, 0, 0, 8)[SNew(STextBlock).Font(StageStyle::Font(12)).WrapTextAt(RowWide).Text_Lambda([this] { return Says.Get(); }).Visibility_Lambda([this] { return Says.Get().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })] // at the top: the bar grows upwards, so the switches stay under the mouse
 			+ SVerticalBox::Slot().AutoHeight()[Checks]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[Buttons]
-			+ SVerticalBox::Slot().AutoHeight().Padding(7, 8, 0, 0)[SNew(STextBlock).Font(StageStyle::Font(12)).Text_Lambda([this] { return Says.Get(); }).Visibility_Lambda([this] { return Says.Get().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })]
 			+ SVerticalBox::Slot().AutoHeight().Padding(7, 8, 0, 0)[SNew(STextBlock).Font(StageStyle::Font(10)).ColorAndOpacity(StageStyle::Soft).Text_Lambda([] { return FText::FromString(ThisBuild()); })]
 		]
 	];

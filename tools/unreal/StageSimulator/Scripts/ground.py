@@ -41,8 +41,28 @@ def fresh(name):
     return path
 
 
+def picture(name, **how):
+    """Makes a texture of a picture that app.ts has painted into Saved/Sky."""
+    fresh(name)
+    task = unreal.AssetImportTask()
+    put(task, filename=os.path.join(PROJECT, 'Saved', 'Sky', name + '.png'), destination_path=HERE, destination_name=name, automated=True, replace_existing=True, save=False)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    texture = unreal.load_asset(f'{HERE}/{name}')
+    if not texture:
+        raise RuntimeError(f'Saved/Sky/{name}.png could not be imported')
+    put(texture, never_stream=True, **how)
+    unreal.EditorAssetLibrary.save_loaded_asset(texture)
+    return texture
+
+
+def textiles():
+    """The carpets of the themes. StageTextiles.cpp loads them by name and gives them to the carpets on the stage."""
+    for name in json.load(open(os.path.join(PROJECT, 'Saved', 'Sky', 'textiles.json'))):
+        picture(name, srgb=True, compression_settings=unreal.TextureCompressionSettings.TC_DEFAULT, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE, lod_group=unreal.TextureGroup.TEXTUREGROUP_WORLD)
+
+
 def pictures():
-    """Makes textures of what app.ts has painted into Saved/Sky. StageSky.cpp loads those of the sky by name."""
+    """The pictures that sky and plain are made of. StageSky.cpp loads those of the sky by name."""
     packing, sizes = unreal.TextureCompressionSettings, unreal.TextureMipGenSettings
     out = {}
     for name, how in {
@@ -52,16 +72,7 @@ def pictures():
         'Symbols': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_NO_MIPMAPS, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
         'StreetsWide': dict(compression_settings=packing.TC_GRAYSCALE, mip_gen_settings=sizes.TMGS_SIMPLE_AVERAGE, address_x=unreal.TextureAddress.TA_CLAMP, address_y=unreal.TextureAddress.TA_CLAMP),
     }.items():
-        fresh(name)
-        task = unreal.AssetImportTask()
-        put(task, filename=os.path.join(PROJECT, 'Saved', 'Sky', name + '.png'), destination_path=HERE, destination_name=name, automated=True, replace_existing=True, save=False)
-        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-        texture = unreal.load_asset(f'{HERE}/{name}')
-        if not texture:
-            raise RuntimeError(f'Saved/Sky/{name}.png could not be imported')
-        put(texture, srgb=False, never_stream=True, **how)  # numbers, not colours
-        unreal.EditorAssetLibrary.save_loaded_asset(texture)
-        out[name] = texture
+        out[name] = picture(name, srgb=False, **how)  # numbers, not colours
     return out
 
 
@@ -178,14 +189,22 @@ def sea_material(sand, bumps, painted):
     sheet.end(**results)
 
 
-def growth_material():
-    """Palm trees and podiums of a theme. StagePlain.cpp puts their colour, and how far a corner goes with the wind, where other meshes have their places on a texture. The wind is that of the page, in packages/renderer/src/materials.ts."""
+def growth_material(rise):
+    """Trees, gates, lanterns and podiums of a theme. The last number of a corner says what it does, see Growth in packages/core/src/island.ts: it goes with the wind, shines, shines when its turn comes, or flies up. rise: how far and how long. StagePlain.cpp puts their colour, and how far a corner goes with the wind, where other meshes have their places on a texture. It moves and shines as on the page, in packages/renderer/src/materials.ts."""
     sheet = Sheet('M_Growth', two_sided=True)
     node, output, at = sheet.node, unreal.CustomMaterialOutputType, sheet.node('PreSkinnedPosition')
     first, second = (node('TextureCoordinate', coordinate_index=i) for i in range(2))
+    clock = node('ScalarParameter', parameter_name='Seconds')
+    far = f"const float Air = Second.y - 2, Along = frac(Air + Seconds / {rise['seconds']});\n"
+    shines = far + '\n'.join((
+        'const float Turn = -Second.y - 2;',
+        'const float Much = Air > -.5f ? smoothstep(0, .03f, Along) * (1 - smoothstep(.75f, 1, Along)) : Turn > -.5f ? .14f + .86f * pow(.5f + .5f * cos(6.28318f * (Turn - Seconds * .3f)), 3) : max(-Second.y, 0);',
+        'return float3(First, Second.x) * Much * 2.2f * Candela;'))
+    flies = f"if (Air > -.5f) return 100 * float3(1.5f * sin(Seconds * .11f + Air * 40), 1.5f * cos(Seconds * .09f + Air * 70), (Along - Air) * {rise['high']});\n"
     sheet.end(
         base_color=sheet.code('return float3(First, Second.x);', output.CMOT_FLOAT3, 'Paint', None, First=first, Second=second),
-        world_position_offset=sheet.code('const float3 P = At / 100;\nreturn Second.y * 100 * float3(.16f * sin(Seconds * .9f + P.x * .5f + P.y * .3f), .12f * sin(Seconds * .7f + P.y * .6f), .07f * sin(Seconds * 2.3f + P.x * 3));', output.CMOT_FLOAT3, 'Wind', None, At=at, Second=second, Seconds=node('ScalarParameter', parameter_name='Seconds')),
+        emissive_color=sheet.code(shines, output.CMOT_FLOAT3, 'Shines', None, First=first, Second=second, Seconds=clock, Candela=node('ScalarParameter', parameter_name='Candela', default_value=10.0)),
+        world_position_offset=sheet.code(far + flies + 'const float3 P = At / 100;\nreturn max(Second.y, 0) * 100 * float3(.16f * sin(Seconds * .9f + P.x * .5f + P.y * .3f), .12f * sin(Seconds * .7f + P.y * .6f), .07f * sin(Seconds * 2.3f + P.x * 3));', output.CMOT_FLOAT3, 'Wind', None, At=at, Second=second, Seconds=clock),
         roughness=node('Constant', r=.8))
 
 
@@ -203,7 +222,7 @@ def plain(ground, painted):
         ground.set_material(i, material)
     grass_material(about['grass'])
     sea_material(sand, bumps, painted)
-    growth_material()
+    growth_material(about['rise'])
     shape('Plane', 'Plain')
 
 

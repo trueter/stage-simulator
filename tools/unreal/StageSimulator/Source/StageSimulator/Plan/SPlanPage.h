@@ -26,6 +26,9 @@ public:
 	void Expect(const FKey& Button);
 	/** Gives away the button that drags the drawing just now, if one is down. */
 	FKey LetGo();
+	/** Only the drawing with its numbers: no sheets, no list, no buttons. A card that is open comes back with the rest. */
+	bool IsBare() const { return bBare; }
+	void SetBare(bool bIt);
 	/** For a test: the drawing takes no notice of the mouse. */
 	void Ignore(bool bMouse);
 	/** Where a place in the drawing, and the field for the real size, are on the desktop. */
@@ -56,6 +59,8 @@ private:
 	TSharedRef<SWidget> Foot();
 	/** Something to press that looks like what is in it. */
 	TSharedRef<SWidget> Press(TFunction<void()> Do, const TSharedRef<SWidget>& Inside);
+	/** Gone while only the drawing shows. */
+	TSharedRef<SWidget> Round(const TSharedRef<SWidget>& Inside);
 	TSharedRef<SWidget> Rule(const FSlateBrush& Color, float Thick = 1);
 
 	void Pick(const std::string& Code);
@@ -67,6 +72,7 @@ private:
 	TSharedPtr<class SPlanPicture> Picture;
 	TSharedPtr<class SEditableTextBox> Typed;
 	std::string Shown;    // the code that the card shows
+	bool bBare = false;
 	bool bFilling = false; // the card changes its own field
 	double CopiedAt = -10;
 

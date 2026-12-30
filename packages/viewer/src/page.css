@@ -65,7 +65,7 @@ body[data-who=live] [data-in]:not([data-in~=live]),body[data-who=auto] [data-in]
    What is on has an outline drawn inside its edge and keeps the weight of its letters, so that nothing moves */
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:2px;border-radius:calc(var(--r) + 2px);background:var(--deep)}
 .seg button{min-height:var(--h);padding:0 5px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 5px;border-radius:var(--r);font-size:var(--small);line-height:1.15;color:var(--soft);user-select:none;touch-action:manipulation}.seg .i{width:15px;height:15px}
-.seg .i.letters{height:20px;width:calc(var(--wide)*.8333px)}#fun button{min-height:calc(var(--h) + 4px);color:var(--ink)}#fun button[aria-pressed=true]{color:var(--on-ink)}
+.seg .i.letters{height:20px;width:calc(var(--wide)*.8333px)}#fun{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}#fun button{min-height:calc(var(--h) + 4px);color:var(--ink)}#fun button[aria-pressed=true]{color:var(--on-ink)}
 .seg button[aria-pressed=true]{background:var(--on);color:var(--on-ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 #who,#v-sources,#gfx{grid-auto-columns:auto}#v-sources button{flex-wrap:nowrap}
 .seg+.seg,.seg+.chips,.chips+.seg,.acts+.acts{margin-top:6px}
@@ -110,7 +110,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--on);margin:0;flex
 small{display:block;font-size:12px;font-weight:500;color:var(--soft)}
 input[type=number]{font:inherit;width:84px;height:var(--h);background:var(--deep);color:var(--ink);border:0;border-radius:var(--r);padding:0 8px;flex:none}
 .checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:0 14px}#groups label{display:flex;align-items:center;gap:8px;min-height:38px;font-size:var(--text);white-space:nowrap;cursor:pointer}
-#groups>div{padding-block:4px}#groups>[role=group]>label{font-weight:700}#groups>[role=group]>.checks{padding-left:28px}
+#groups label:has(:disabled){opacity:.45}#groups>div{padding-block:4px}#groups>[role=group]>label{font-weight:700}#groups>[role=group]>.checks{padding-left:28px}
 p{margin-block:10px 0;color:var(--soft);max-width:60ch}#to-drawing{color:var(--on);text-decoration:none}
 #scale{display:flex;justify-content:space-between;color:var(--soft);font-size:12px;margin-top:-6px;margin-bottom:8px}
 /* Where there is room at the side, the panel stands there, below the modes and the tabs. Without a panel the picture takes the whole width */
@@ -173,7 +173,8 @@ p{margin-block:10px 0;color:var(--soft);max-width:60ch}#to-drawing{color:var(--o
 #pfoot{position:relative;padding-right:310px}#pm-own[hidden]{display:inline!important;visibility:hidden}#pcopy{position:absolute;right:0;bottom:0;min-height:0;height:100%;max-height:44px}}
 [hidden]{display:none!important}
 #stages{pointer-events:auto;display:flex;gap:14px;margin-top:6px}#stages a{color:var(--ink);padding:6px 0}#stages a[aria-current=page]{color:var(--on);text-decoration:none}#stages:empty{display:none}
-.full body{display:block}.full :is(#tabs,.modes,section,h1,#stages,#corner,#tag,#pills,#fold,#grab){display:none!important}/* Only the picture, with Z */
+.full body{display:block}.full :is(#tabs,.modes,section,h1,#stages,#corner,#tag,#pills,#fold,#grab){display:none!important}/* Only the picture, with Z, and in Planning only the drawing */
+#plan.alone{grid-template:minmax(0,1fr)/minmax(0,1fr)!important;padding:0!important}#plan.alone #pdraw{grid-area:1/1/-1/-1}#plan.alone>:not(#pdraw),#plan.alone #pdraw>:not(#pc,#ps,#pml,#ptip){display:none!important}
 .bare{display:block}.bare>:not(#view,#plan),.bare #view>:not(#c,#poster,#wait){display:none!important}.bare #view{position:fixed;inset:0}
 .full #view{position:fixed;inset:0}
 .turned #view{inset:0 auto auto 100%;width:100vh;width:100dvh;height:100vw;transform:rotate(90deg);transform-origin:0 0}.turned #seek{touch-action:none}
