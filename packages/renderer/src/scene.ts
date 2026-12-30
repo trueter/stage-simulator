@@ -291,6 +291,8 @@ export function createScene({ canvas, view, site, sky: atSite, placement, look =
     get lost() { return limiter.lost },
     /** Light of every zone as it reaches the stage. */
     zoneLight: U.uC.value,
+    /** What burns in the sky, for the sea of a theme that mirrors it, at most four: the way to its middle and half its height one metre away, how many half heights it reaches to the side, and how bright it is. */
+    burnAbove(all: { at: number[]; wide: number; burns: number }[]) { sea.burns.value.forEach((v, i) => { v.set(all[i]?.wide ?? 1, all[i]?.burns ?? 0); if (all[i]) sea.fires.value[i].fromArray(all[i].at) }) },
     setClouds(v: number) { skyU.clouds.value = v },
     get stage() { return st }, get pixels() { return px }, get room() { return pixBuf.length / 4 },
     home, get hour() { return hour }, get night() { return colours.night }, get high() { return high }, get sharpness() { return dpr }, get setting() { return setting }, get quality() { return quality },

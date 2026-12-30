@@ -41,8 +41,8 @@ export function createUniforms() {
   const skyU = { ...F, zen: { value: new T.Vector3() }, nearC: { value: new T.Vector3() }, farC: { value: new T.Vector3() }, sunC: { value: new T.Vector3() }, sunD: { value: new T.Vector3(0, 1, 0) }, moonD: { value: new T.Vector3(0, 1, 0) }, sunI: { value: 0 }, night: { value: 0 }, clouds: { value: .55 }, drift: { value: 0 }, toGal: { value: new T.Matrix3() }, milky: { value: 0 }, galT: { value: galaxyTexture() }, clear: { value: 1 }, green: { value: 0 }, snow: { value: 0 }, noiseT: { value: noiseTexture() } }
   F.hazeN.value = skyU.noiseT.value
   const U = { ...F, uFolk: { value: null as T.Texture | null }, uShow: { value: 0 }, uC: { value: Array.from({ length: 8 }, () => new T.Vector3()) }, uPix: { value: null as T.Texture | null }, uGlow: { value: 1 }, uUnder: { value: new T.Color() }, uProj: { value: 0 }, uP: { value: [new T.Color(), new T.Color(), new T.Color()] }, uT: { value: 0 }, uHit: { value: -1 }, uCloth: { value: new T.Vector4(1, 0, 0, 0) }, uCan: { value: new T.Vector3() }, uTurns: { value: 5 }, uBall: { value: [new T.Vector3(), new T.Vector3()] }, uBallC: { value: new T.Vector3() }, uSpin: { value: 0 } }
-  /** The sea round an island: the two islands, sun or moon, and its light. */
-  const sea = { isles: { value: [new T.Vector3(0, 0, -1e6), new T.Vector3(0, 0, -1e6)] }, keyC: { value: new T.Vector3() }, keyD: { value: new T.Vector3(0, 1, 0) } }
+  /** The sea round an island: the two islands, sun or moon, its light, and what burns in the sky: where, how wide and how bright, see SeaFire. */
+  const sea = { isles: { value: [new T.Vector3(0, 0, -1e6), new T.Vector3(0, 0, -1e6)] }, keyC: { value: new T.Vector3() }, keyD: { value: new T.Vector3(0, 1, 0) }, fires: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, 1, 0, 1)) }, burns: { value: [0, 1, 2, 3].map(() => new T.Vector2()) } }
   return { F, skyU, U, sea }
 }
 export type Uniforms = ReturnType<typeof createUniforms>
@@ -66,10 +66,10 @@ export function createMaterials({ skyU, U, sea }: Uniforms, streets: { uniforms:
       if (kind === 'growth') s.fragmentShader = `varying float vShines;\n${s.fragmentShader}`.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vShines*2.2;') // lanterns
       if (kind === 'sea') { // what Shaders/Sea.ush paints and mirrors
         const { noiseT, zen, nearC, farC, sunD } = skyU; Object.assign(s.uniforms, sea, { noiseT, zen, nearC, farC, sunD })
-        s.fragmentShader = `#define saturate(a) clamp(a,0.,1.)\nuniform sampler2D noiseT;uniform vec3 zen,nearC,farC,sunD,isles[2],keyC,keyD;\n${SEA_GLSL}\n${s.fragmentShader}`
+        s.fragmentShader = `#define saturate(a) clamp(a,0.,1.)\nuniform sampler2D noiseT;uniform vec3 zen,nearC,farC,sunD,isles[2],keyC,keyD;uniform vec4 fires[4];uniform vec2 burns[4];\n${SEA_GLSL}\n${s.fragmentShader}`
           .replace('#include <map_fragment>', 'float away=length(vViewPosition);vec4 sea=SeaPaint(noiseT,texture2D(map,vMapUv).rgb,max(SeaLand(vW.xz,isles[0]),SeaLand(vW.xz,isles[1])),vW.xz,uWT,away);vec3 seaWay=normalize(vW-cameraPosition),seaUp=SeaWaves(noiseT,vW.xz,uWT,away);float mirrors=SeaMirrors(seaWay,seaUp)*sea.a;diffuseColor.rgb=sea.rgb*(1.-mirrors);')
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,max(sea.a,smoothstep(7.,34.,away))));')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(mirrors>0.){vec3 up=SeaBounce(seaWay,seaUp),c=SeaSky(up,zen,nearC,farC,sunD,keyD,keyC);for(int i=0;i<8;i++)c+=SeaGlint(vW,up,uHp[i],uHc[i]);totalEmissiveRadiance+=c*mirrors;}')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(mirrors>0.){vec3 up=SeaBounce(seaWay,seaUp),c=SeaSky(up,zen,nearC,farC,sunD,keyD,keyC);for(int i=0;i<8;i++)c+=SeaGlint(vW,up,uHp[i],uHc[i]);for(int i=0;i<4;i++)c+=SeaFire(up,fires[i],burns[i].x,burns[i].y);totalEmissiveRadiance+=c*mirrors;}')
       }
       s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb=min(clean(gl_FragColor.rgb+haze(cameraPosition,vW)),24.);' /* a bump map can give no number or an endless one at the edge of a triangle, and the glow would make a white flash of that one pixel */).replace('#include <common>', `#include <common>
       ${CLEAN}${HAZE}${kind === 'crowd' ? 'varying vec3 vCol,vLamp;' : ''}

@@ -41,7 +41,7 @@ int main(int Count, char** Words)
 		const float4 Paint = SeaPaint(Noise, Sampler, MakeFloat3(.25f, .17f, .11f), Land, At, 3, Away);
 		const float3 Faces = SeaWaves(Noise, Sampler, At, 3, Away), Back = SeaBounce(Way, Faces);
 		const float Mirrors = SeaMirrors(Way, Faces) * Paint.w;
-		const float3 Light = SeaSky(Back, MakeFloat3(.1f, .3f, .8f), MakeFloat3(.9f, .8f, .6f), MakeFloat3(.5f, .6f, .8f), Up, Up, MakeFloat3(4, 4, 3)) + SeaGlint(Here, Back, MakeFloat3(0, 2, 0), MakeFloat3(1, .2f, .1f));
+		const float3 Light = SeaSky(Back, MakeFloat3(.1f, .3f, .8f), MakeFloat3(.9f, .8f, .6f), MakeFloat3(.5f, .6f, .8f), Up, Up, MakeFloat3(4, 4, 3)) + SeaGlint(Here, Back, MakeFloat3(0, 2, 0), MakeFloat3(1, .2f, .1f)) + SeaFire(Back, MakeFloat4(MakeFloat3(0, .3f, -.954f), .1f), 5, 1);
 		const float Out[] = {Land, Paint.x, Paint.y, Paint.z, Paint.w, Mirrors, Light.x, Light.y, Light.z};
 		std::fwrite(Out, sizeof(float), 9, stdout);
 	}
