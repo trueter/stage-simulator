@@ -10,10 +10,12 @@ Settings, as environment variables:
   STAGE_REUSE     1 = use the model that is already imported
   STAGE_KEEP      1 = leave the editor open at the end
 What happened is written to Saved/StageBuilder/<mode>/report.json.
+The stages in Places, which the app shows under Fun, each get a level of their own, /Game/Place_<name>, without lights and pictures.
 """
 import json
 import math
 import os
+import re
 import time
 import traceback
 
@@ -60,26 +62,26 @@ def colour(c):
 
 
 # ---- Model ----
-def import_model():
+def import_model(scene=SCENE, folder='Scene', into=ASSETS):
     lib = unreal.EditorAssetLibrary
-    if os.environ.get('STAGE_REUSE') != '1' and lib.does_directory_exist(ASSETS):
-        lib.delete_directory(ASSETS)
-    if not lib.does_directory_exist(ASSETS):
-        source = unreal.InterchangeManager.create_source_data(os.path.join(PROJECT, 'Scene', 'stage.glb'))
+    if os.environ.get('STAGE_REUSE') != '1' and lib.does_directory_exist(into):
+        lib.delete_directory(into)
+    if not lib.does_directory_exist(into):
+        source = unreal.InterchangeManager.create_source_data(os.path.join(PROJECT, folder, 'stage.glb'))
         options = unreal.ImportAssetParameters()
         put(options, is_automated=True, replace_existing=True)
         start = time.time()
-        unreal.InterchangeManager.get_interchange_manager_scripted().import_asset(ASSETS, source, options)
-        REPORT['import_seconds'] = round(time.time() - start, 1)
+        unreal.InterchangeManager.get_interchange_manager_scripted().import_asset(into, source, options)
+        REPORT.setdefault('import_seconds', {})[folder] = round(time.time() - start, 1)
     meshes = []
-    for path in lib.list_assets(ASSETS, recursive=True):
+    for path in lib.list_assets(into, recursive=True):
         asset = lib.load_asset(path)
         if isinstance(asset, unreal.StaticMesh):
             meshes.append(asset)
-    REPORT['meshes'], REPORT['objects_in_file'] = len(meshes), SCENE['objects']
+    REPORT.setdefault('meshes_and_objects_in_file', {})[folder] = [len(meshes), scene['objects']]
     if not meshes:
-        raise RuntimeError('The import made no meshes.')
-    lib.save_directory(ASSETS)
+        raise RuntimeError(f'The import of {folder} made no meshes.')
+    lib.save_directory(into)
     return meshes
 
 
@@ -97,12 +99,12 @@ def check_axes(meshes):
 
 
 # ---- Scene ----
-def build_level(meshes):
+def build_level(meshes, scene=SCENE, level=LEVEL):
     levels, actors = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem), unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    if unreal.EditorAssetLibrary.does_asset_exist(LEVEL):
+    if unreal.EditorAssetLibrary.does_asset_exist(level):
         levels.load_level('/Engine/Maps/Templates/Template_Default')
-        unreal.EditorAssetLibrary.delete_asset(LEVEL)
-    levels.new_level(LEVEL)
+        unreal.EditorAssetLibrary.delete_asset(level)
+    levels.new_level(level)
     here, full, shadows = unreal.Vector(0, 0, 0), MODE == 'full', int(os.environ.get('STAGE_SHADOWS', '1'))
 
     for mesh in meshes:
@@ -113,7 +115,7 @@ def build_level(meshes):
         if mesh.get_name().startswith('leds_'):  # the lights below already give this light, so the glow must not count twice
             put(part, cast_shadow=False, affect_dynamic_indirect_lighting=False, visible_in_ray_tracing=False)
 
-    for i, light in enumerate(SCENE['lights']):
+    for i, light in enumerate(scene['lights']):
         actor = actors.spawn_actor_from_class(unreal.PointLight, place(light['at']))
         actor.set_actor_label(light['name'])
         actor.set_folder_path('LEDs')
@@ -122,22 +124,22 @@ def build_level(meshes):
         put(part, attenuation_radius=1200.0, source_radius=light['size'] * 100, volumetric_scattering_intensity=1.0, allow_mega_lights=full, cast_shadows=full or i % shadows == 0)
         part.set_intensity(light['candela'])
         part.set_light_color(colour(light['colour']), True)
-    REPORT['lights'] = len(SCENE['lights'])
+    REPORT.setdefault('lights', {})[level] = len(scene['lights'])
 
     moon = actors.spawn_actor_from_class(unreal.DirectionalLight, here)
-    towards = place(SCENE['moon']['towards'])
+    towards = place(scene['moon']['towards'])
     moon.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(towards, here), False)
     part = moon.light_component
     put(part, mobility=unreal.ComponentMobility.MOVABLE, atmosphere_sun_light=False)
-    part.set_intensity(SCENE['moon']['lux'])
-    part.set_light_color(colour(SCENE['moon']['colour']), True)
+    part.set_intensity(scene['moon']['lux'])
+    part.set_light_color(colour(scene['moon']['colour']), True)
 
     # The night sky: an even glow in the simulator's colour, through the sky light's lower and upper half
-    sky, above = actors.spawn_actor_from_class(unreal.SkyLight, here), SCENE['sky']['above']
+    sky, above = actors.spawn_actor_from_class(unreal.SkyLight, here), scene['sky']['above']
     part = sky.light_component
     put(part, mobility=unreal.ComponentMobility.MOVABLE, source_type=unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP, cubemap=unreal.load_asset('/Engine/EngineResources/GrayLightTextureCube'), lower_hemisphere_is_black=False)
     top = max(above)
-    part.set_intensity(top * SCENE['sky']['strength'] * 2)  # the engine's cube map is mid grey
+    part.set_intensity(top * scene['sky']['strength'] * 2)  # the engine's cube map is mid grey
     part.set_light_color(colour([v / top for v in above]))
 
     fog = actors.spawn_actor_from_class(unreal.ExponentialHeightFog, here)
@@ -147,8 +149,8 @@ def build_level(meshes):
     put(volume, unbound=True)
     settings = volume.get_editor_property('settings')
     # The simulator multiplies its light by "exposure". One of its units is candelaPerUnit here, and Unreal divides by 1.2.
-    bias = math.log2(1.2 * SCENE['exposure'] / SCENE['candelaPerUnit']) + float(os.environ.get('STAGE_EXPOSURE', '0'))
-    REPORT['exposure_steps'] = round(bias, 3)
+    bias = math.log2(1.2 * scene['exposure'] / scene['candelaPerUnit']) + float(os.environ.get('STAGE_EXPOSURE', '0'))
+    REPORT.setdefault('exposure_steps', {})[level] = round(bias, 3)
     wanted = dict(
         auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_apply_physical_camera_exposure=False, auto_exposure_bias=bias,
         dynamic_global_illumination_method=unreal.DynamicGlobalIlluminationMethod.LUMEN, reflection_method=unreal.ReflectionMethod.LUMEN,
@@ -160,7 +162,7 @@ def build_level(meshes):
     volume.set_editor_property('settings', settings)
 
     cameras = {}
-    for name, c in SCENE['cameras'].items():
+    for name, c in scene['cameras'].items():
         at = place(c['at'])
         camera = actors.spawn_actor_from_class(unreal.CameraActor, at)
         camera.set_actor_rotation(unreal.MathLibrary.find_look_at_rotation(at, place(c['look'])), False)
@@ -211,12 +213,24 @@ def failed():
     finish()
 
 
+def build_places():
+    root = os.path.join(PROJECT, 'Places')
+    for one in sorted(os.listdir(root)) if os.path.isdir(root) else []:
+        if not os.path.exists(os.path.join(root, one, 'scene.json')):
+            continue
+        with open(os.path.join(root, one, 'scene.json')) as f:
+            scene = json.load(f)
+        name = re.sub(r'\W+', '_', one)  # as levelName in places.ts
+        build_level(import_model(scene, f'Places/{one}', f'/Game/Stage_{name}'), scene, f'/Game/Place_{name}')
+
+
 def main():
     unreal.EditorPythonScripting.set_keep_python_script_alive(True)
     # Python does not know this class by name in 5.9, only by its path, and its property only by the C++ name
     put(unreal.load_object(None, '/Script/UnrealEd.Default__EditorPerformanceSettings'), bThrottleCPUWhenNotForeground=False)
     console('t.IdleWhenNotForeground 0')
     console('r.Lumen.HardwareRayTracing ' + ('1' if MODE == 'full' else '0'))
+    build_places()  # first, because the pictures below are taken in the level that is open
     meshes = import_model()
     check_axes(meshes)
     cameras = build_level(meshes)

@@ -12,6 +12,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "StageCamera.h"
 #include "StageLaser.h"
+#include "StagePlace.h"
 #include "StageShow.h"
 #include "StageSky.h"
 
@@ -35,7 +36,7 @@ FString AStageFlight::Begin(const FStageData& Data, AStageCamera* InCamera, ASta
 	First = Data.Views[0];
 	FString Text;
 	TSharedPtr<FJsonObject> All;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/flight.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/flight.json is missing or cannot be read");
+	if (!FFileHelper::LoadFileToString(Text, *FStagePlace::File(TEXT("flight.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/flight.json is missing or cannot be read");
 
 	const auto Numbers = [](const TArray<TSharedPtr<FJsonValue>>& From)
 	{

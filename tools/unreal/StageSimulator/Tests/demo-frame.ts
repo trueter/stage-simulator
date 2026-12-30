@@ -1,6 +1,7 @@
 // The light demos without the app: asks the script for a frame as Source/StageSimulator/DemoPlayer does.
 import vm from 'node:vm'
 import { demoScript } from '../app.ts'
+import type { Where } from '../places.ts'
 
 export const TENT_BYTES = 44, LIVE_BYTES = 144, HEARD_BYTES = 736, CHOICE_BYTES = 144, SOUND_BYTES = 88 + 8192 * 4 // Tent, LiveNow, Heard, Choices and SoundLot in DemoScript.h
 /** Takes away what JavaScript has learnt since 2017, because the engine of Windows does not know it. */
@@ -16,9 +17,9 @@ const HEARD = ['arrives', 'loud', 'silent', 'bass', 'middle', 'treble', 'kicks',
 /** The next sound, as in SoundLot. from: a place in SoundFrom. */
 export interface Sound { from: number; rate?: number; samples?: Float32Array; ago?: number; /** As in LinkNow: beat -1 for none. */ link?: { programs: number; bpm: number; beat: number; ago?: number }; /** The number of a known song, and where in it. */ song?: [number, number] }
 
-/** old: OLD, or nothing. */
-export async function demoPlayer(size: number, windows = false, old = '') {
-  const demos = vm.runInNewContext(`${old}${await demoScript(windows)};demos`)
+/** old: OLD, or nothing. where: another stage than Why Not. */
+export async function demoPlayer(size: number, windows = false, old = '', where?: Where) {
+  const demos = vm.runInNewContext(`${old}${await demoScript(windows, where)};demos`)
   /** Nothing is chosen but for what is in more, and all clocks are alike. */
   const draw = (choice: number, t: number, more: Partial<Choices> = {}, sound: Sound = { from: 0 }) => {
     const frame = new Uint8Array(size + TENT_BYTES + LIVE_BYTES + HEARD_BYTES + CHOICE_BYTES + SOUND_BYTES), c: Choices = { level: 1, spirals: 0, poles: 0, wireTime: t, turn: .5, logo: 0, logoWay: 1, edge: 0, edgeWay: -1, signTime: t, clock: t, flashes: 3, live: 0, pressed: 0, value: 0, ago: 0, opens: -1, theme: 0, ...more }

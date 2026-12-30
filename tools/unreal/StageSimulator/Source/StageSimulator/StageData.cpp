@@ -6,6 +6,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "StagePlace.h"
 
 /** Metres with y up to centimetres with z up. */
 static FVector Place(const TArray<TSharedPtr<FJsonValue>>& P)
@@ -25,7 +26,7 @@ const FString& FStageData::Version()
 
 FString FStageData::Load()
 {
-	const FString File = FPaths::ProjectContentDir() / TEXT("Data/stage.json");
+	const FString File = FStagePlace::File(TEXT("stage.json"));
 	FString Text;
 	TSharedPtr<FJsonObject> All;
 	if (!FFileHelper::LoadFileToString(Text, *File)) return TEXT("Data/stage.json is missing");
@@ -110,6 +111,18 @@ FString FStageData::Load()
 	}
 	Read(TEXT("views"), Views);
 	Read(TEXT("moreViews"), MoreViews);
+	for (const auto& V : All->GetArrayField(TEXT("pads")))
+	{
+		const TSharedPtr<FJsonObject> O = V->AsObject();
+		const auto Three = [](const TArray<TSharedPtr<FJsonValue>>& P) { return FVector(P[0]->AsNumber(), P[1]->AsNumber(), P[2]->AsNumber()); };
+		FStagePad& Pad = Pads.AddDefaulted_GetRef();
+		Pad.At = Place(O->GetArrayField(TEXT("at")));
+		Pad.Radius = O->GetNumberField(TEXT("r")) * 100;
+		Pad.Colour = FLinearColor(FVector3f(Three(O->GetArrayField(TEXT("colour")))));
+		Pad.Note = O->GetNumberField(TEXT("note"));
+		for (const auto& Ring : O->GetArrayField(TEXT("rings"))) Pad.Rings.Add(Three(Ring->AsArray()));
+	}
+	bDigits = All->GetBoolField(TEXT("digits"));
 	Marker = All->GetStringField(TEXT("marker"));
 	TArray<uint8> Bytes;
 	FBase64::Decode(All->GetStringField(TEXT("plan")), Bytes);

@@ -183,7 +183,7 @@ void AStageLaser::Tick(float Seconds)
 	Super::Tick(Seconds);
 	if (!Pass || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	if (Show.IsValid() && Show->Look().IsThere())
+	if (Show.IsValid() && !Show->Look().Themes().IsEmpty())
 	{
 		const int32 Next = Show->Look().Themes()[Show->Look().Theme()].Laser;
 		if (Next != Usually && Picked == Usually) Dye(Next); // somebody who has picked a colour keeps it

@@ -1,18 +1,17 @@
 // Play the drums: tap one in the picture, use the buttons, or press 1 to 6. Every beat sounds and sends a ring of light out through the trees.
 import { Vector3 } from 'three'
 import type { MakeExtra } from '@stage/viewer'
+import { NOTES, RINGS, struck } from '../stages/prayer-tree/drum-sound.ts'
 import { hit } from '../stages/prayer-tree/show.ts'
 import type { Plan } from '../stages/prayer-tree/stage.ts'
 
-const NOTES = [146.8, 293.7, 110, 164.8, 349.2, 220] // a minor scale, the lowest on the big drums in front
-
 export const playDrums: MakeExtra = () => ({ scene, $, css, box: edges }) => {
   let sound: AudioContext | undefined; const pads = () => (scene.stage.plan as Plan).pads
-  function ring(pad: number) { // a soft metal tone: the note, its octave and the fifth above
+  function ring(pad: number) {
     sound ??= new AudioContext(); void sound.resume(); const t = sound.currentTime + .005
-    for (const [k, loud, long] of [[1, .32, 2.6], [2, .13, 1.7], [3, .06, .9]]) { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.value = NOTES[pad] * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .006); g.gain.exponentialRampToValueAtTime(.0006, t + long); o.connect(g).connect(sound.destination); o.start(t); o.stop(t + long) }
+    for (const [k, loud, long] of RINGS) { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.value = NOTES[pad] * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .006); g.gain.exponentialRampToValueAtTime(.0006, t + long); o.connect(g).connect(sound.destination); o.start(t); o.stop(t + long) }
   }
-  const play = (pad: number) => { const p = pads()[pad]; if (!p) return; hit(pad, p.color.map(c => .12 + .88 * c)); try { ring(pad) } catch { /* no sound on this device: the light still runs */ } }
+  const play = (pad: number) => { const p = pads()[pad]; if (!p) return; hit(pad, struck(p.color)); try { ring(pad) } catch { /* no sound on this device: the light still runs */ } }
 
   css('#drums{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:6px;align-items:center;padding-bottom:4px}#drums span{padding-right:4px}#drums button{min-height:44px;border-radius:12px;font-weight:700;border:2px solid var(--drum);background:color-mix(in srgb,var(--drum) 22%,transparent);touch-action:none}#drums button:active{background:var(--drum);color:#12060d}')
   $('quick').insertAdjacentHTML('beforeend', '<div id="drums" role="group" aria-label="Drums" title="Or tap a drum in the picture, or press 1 to 6"><span>Drums</span></div>')

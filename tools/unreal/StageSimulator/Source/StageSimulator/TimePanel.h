@@ -1,4 +1,4 @@
-// The tab Scene: the time of day with its clock, slider, a button for each moment worth seeing, clouds, haze, people, animals, the joke of the page about moop, where only Clean is accepted, and Fun: the sandworms and the themes.
+// The tab Scene: the time of day with its clock, slider, a button for each moment worth seeing, clouds, haze, people, animals, the joke of the page about moop, where only Clean is accepted, and Fun: the sandworms, the themes and other stages.
 #pragma once
 
 #include "CoreMinimal.h"
