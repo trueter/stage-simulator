@@ -59,19 +59,21 @@ const sent: number[][] = [], cables: string[] = []; let hears = (_: number[]) =>
 const akai = await startAkai({ list, http: 0, sacn: { port: udp.address().port, to: '127.0.0.1' }, plug: (name, h) => { cables.push(`in ${name}`); hears = h; return Promise.resolve({ send(m) { sent.push(m) }, unplug() { cables.push('out') } } satisfies Cable) } })
 after(async () => { await akai.close(); udp.close() })
 const soon = (ms = 150) => new Promise(r => setTimeout(r, ms)), lit = () => [...seen.values()].reduce((n, d) => n + d.reduce((s, v) => s + v, 0), 0)
+/** Waits until it is so. A computer that is busy with other tests needs longer than a fixed time, and then these failed. Only what must not happen gets a fixed time, with soon. */
+async function until(what: string, is: () => boolean) { for (const end = Date.now() + 15_000; !is(); await soon(10)) assert.ok(Date.now() < end, `not after 15 seconds: ${what}`) }
 async function page(origin?: string) { const ws = new WebSocket(`ws://127.0.0.1:${akai.http}`, origin ? { headers: { origin } } as any : undefined), all: any[] = []; ws.onmessage = ({ data }) => { all.push(JSON.parse(data)) }; const open = await new Promise<boolean>(r => { ws.onopen = () => { r(true) }; ws.onerror = () => { r(false) } }); return { ws, all, open, tell: (o: object) => { ws.send(JSON.stringify(o)) } } }
 
 test('straight to the stage: pads reach the light data, and closing the page lets go of what is held', async () => {
-  const p = await page(); p.tell({ type: 'key', note: FULL_STAGE, on: true }); p.tell({ type: 'key', note: FULL_STAGE, on: false }); await soon(600); assert.ok(lit() > 0); assert.equal(p.all[0].keys[0].name, 'Blackout'); assert.equal(p.all[0].faders.length, 9)
-  p.tell({ type: 'key', note: BLACKOUT, on: true }); await soon(); assert.equal(lit(), 0); assert.equal(p.all.at(-1).says.dark, true); assert.deepEqual(sent, [], 'nothing goes to MadMapper')
-  p.ws.close(); await soon(300); assert.ok(lit() > 0)
+  const p = await page(); p.tell({ type: 'key', note: FULL_STAGE, on: true }); p.tell({ type: 'key', note: FULL_STAGE, on: false }); await until('the look of the pad', () => p.all.at(-1)?.says?.shows === 'Full stage' && lit() > 0); assert.equal(p.all[0].keys[0].name, 'Blackout'); assert.equal(p.all[0].faders.length, 9)
+  p.tell({ type: 'key', note: BLACKOUT, on: true }); await until('a blackout', () => lit() === 0 && p.all.at(-1).says.dark === true); assert.deepEqual(sent, [], 'nothing goes to MadMapper')
+  p.ws.close(); await until('light again', () => lit() > 0)
 })
 test('through MadMapper: presses go out as MIDI, its lamps come back, and the stage gets no light from here', async () => {
-  const p = await page(); p.tell({ type: 'way', way: 'madmapper' }); await soon(); seen.clear(); await soon(); assert.equal(seen.size, 0)
-  p.tell({ type: 'key', note: 9, on: true }); p.tell({ type: 'key', note: 9, on: false }); p.tell({ type: 'fader', fader: 8, value: 300 }); p.tell({ type: 'fader', fader: 8, value: 12.4 }); await soon(); assert.deepEqual(sent, [[PRESS, 9, 127], [FREE, 9, 0], [SLIDE, 56, 12]])
-  hears([0x96, 9, 5]); await soon(); assert.equal(p.all.at(-1).lamps[9].colour, 'ff0000')
-  p.tell({ type: 'key', note: 0, on: true }); await soon(); p.tell({ type: 'cable', on: false }); await soon(); p.tell({ type: 'key', note: 0, on: false }); await soon(); assert.deepEqual(sent.slice(3), [[PRESS, 0, 127]], 'a pulled cable never says that the pad was let go'); assert.equal(cables.at(-1), 'out')
-  p.tell({ type: 'cable', on: true }); await soon(); assert.equal(p.all.at(-1).ready, true); p.tell({ type: 'way', way: 'stage' }); await soon(); assert.ok(seen.size > 50); p.ws.close()
+  const p = await page(); p.tell({ type: 'way', way: 'madmapper' }); await until('the other way', () => p.all.at(-1)?.way === 'madmapper'); await soon(); seen.clear(); await soon(); assert.equal(seen.size, 0)
+  p.tell({ type: 'key', note: 9, on: true }); p.tell({ type: 'key', note: 9, on: false }); p.tell({ type: 'fader', fader: 8, value: 300 }); p.tell({ type: 'fader', fader: 8, value: 12.4 }); await until('three messages', () => sent.length >= 3); assert.deepEqual(sent, [[PRESS, 9, 127], [FREE, 9, 0], [SLIDE, 56, 12]])
+  hears([0x96, 9, 5]); await until('a red lamp', () => p.all.at(-1).lamps[9]?.colour === 'ff0000')
+  p.tell({ type: 'key', note: 0, on: true }); await until('a fourth message', () => sent.length >= 4); p.tell({ type: 'cable', on: false }); await until('the cable is out', () => cables.at(-1) === 'out'); p.tell({ type: 'key', note: 0, on: false }); await soon(); assert.deepEqual(sent.slice(3), [[PRESS, 0, 127]], 'a pulled cable never says that the pad was let go')
+  p.tell({ type: 'cable', on: true }); await until('the cable is in', () => p.all.at(-1).ready === true); p.tell({ type: 'way', way: 'stage' }); await until('light from here again', () => seen.size > 50); p.ws.close()
 })
 test('other web sites may not play', async () => { assert.equal((await page('https://example.com')).open, false) })
 test('the MIDI device can be built', { skip: process.platform !== 'darwin' && 'only on a Mac' }, () => { const r = spawnSync('xcrun', ['swiftc', '-typecheck', join(import.meta.dirname, 'midi.swift')], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr) })
