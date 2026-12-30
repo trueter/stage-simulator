@@ -24,7 +24,7 @@ export class Closed extends Error {
 }
 
 /** Where the app writes control.json: StageControl.cpp has the same places. STAGE_CONTROL names another folder, for tests. */
-export const folder = () => process.env.STAGE_CONTROL || (process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? '', 'Stage Simulator') : path.join(os.homedir(), 'Library/Application Support/Stage Simulator'))
+export const folder = () => process.env.STAGE_CONTROL || (process.platform === 'win32' ? path.join(process.env.LOCALAPPDATA ?? '', 'Stage Simulator') : path.join(os.homedir(), process.platform === 'linux' ? '.local/state' : 'Library/Application Support', 'Stage Simulator'))
 
 /** Asks the app one question. Every question has a connection of its own, so it does not matter if the app was started again in between. Door: the file with its address. */
 export async function ask(what: string, more: Record<string, unknown> = {}, file = 'control.json'): Promise<Record<string, any>> {
@@ -49,8 +49,8 @@ export async function leave() { if (holds) await ask('end').catch(() => {}) }
 /** Starts the packaged app with the control on, and waits until it answers. */
 export async function start(): Promise<string> {
   try { await ask('status'); return 'The app runs already.' } catch (e) { if (!(e instanceof NotRunning)) throw e }
-  const mac = process.platform === 'darwin', program = mac ? path.join(APP, 'Stage Simulator.app') : path.join(APP, 'Stage Simulator', 'StageSimulator.exe')
-  if (!mac && process.platform !== 'win32') throw new Error('The app runs on a Mac or on Windows only.')
+  const mac = process.platform === 'darwin', linux = process.platform === 'linux', program = mac ? path.join(APP, 'Stage Simulator.app') : path.join(APP, 'Stage Simulator', `StageSimulator.${linux ? 'sh' : 'exe'}`)
+  if (!mac && !linux && process.platform !== 'win32') throw new Error('The app runs on a Mac, on Windows and on Linux only.')
   if (place() === 'open') throw new Error('The app is open, but lets no agents in, and a newer one is ready. restart_app asks the person for the restart.')
   if (!fs.existsSync(program)) throw new Error(`There is no packaged app yet. Make it with pnpm bundle, or start it from Unreal with "run" and let the person press Control and D for developer mode, if it is off, and then Control and K.`)
   await (mac ? launch('open', ['-n', program, '--args', '-StageControl']) : launch(program, ['-StageControl']))

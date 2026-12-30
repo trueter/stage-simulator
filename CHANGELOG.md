@@ -9,6 +9,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 **New**
 
 - The flowers are eight-sided umbrellas without rays, all 66 cm wide, and have 449 LEDs each instead of 120, so patterns on them are finer. This tries one of several options and is not decided. Most strips have new addresses: import the lights into MadMapper again.
+- Prepared for Linux, for whoever builds the app themselves: nobody has built or started it there yet, and there is no file to download. Lyrics and chapters from rekordbox say that they are not available there.
 - The app is now called Stage Simulator instead of Why Not Stage. At its first start it takes over your settings, favourites and measurements from the old one. The old app can be deleted afterwards. macOS or Windows may ask once more whether it may use the network, and macOS whether it may listen to the music.
 - An opening: the first time you start the app, you arrive on the dark plain and the lights of the stage come on one after the other. Later they only come on in the view you had last, in two seconds. Any key or click skips it. It has no sound, and does not play while light data arrives or if the computer is set to less motion. The web page has it too.
 - While the app starts, its window shows a picture of the dark stage instead of black.

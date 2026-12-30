@@ -6,9 +6,9 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const here = import.meta.dirname, root = path.join(here, '../../..'), mac = process.platform === 'darwin'
+const here = import.meta.dirname, root = path.join(here, '../../..'), mac = process.platform === 'darwin', linux = process.platform === 'linux'
 /** What a person opens, and in it the program itself. */
-export const APP = path.join(here, 'App', mac ? 'Stage Simulator.app' : 'Stage Simulator/StageSimulator.exe')
+export const APP = path.join(here, 'App', mac ? 'Stage Simulator.app' : `Stage Simulator/StageSimulator.${linux ? 'sh' : 'exe'}`)
 const program = mac ? path.join(APP, 'Contents/Info.plist') : APP
 const begun = path.join(here, 'Saved/made-from.json'), note = path.join(here, 'App/made-from.json'), waiting = path.join(here, 'Saved/ready.json'), before = path.join(here, 'Saved/Before')
 /** What is moved as a whole. */
@@ -45,7 +45,7 @@ export function begin() {
 }
 /** Does the packaged app run right now? Then it can't be replaced, and opening it would only show the old one. */
 export function runs() {
-  if (mac) return spawnSync('pgrep', ['-f', `${APP}/Contents/MacOS/`]).status === 0
+  if (mac || linux) return spawnSync('pgrep', ['-f', mac ? `${APP}/Contents/MacOS/` : `${FOLDER}/StageSimulator/Binaries/Linux/`]).status === 0
   const inner = path.join(FOLDER, 'StageSimulator/Binaries/Win64'), programs = [APP, ...fs.existsSync(inner) ? fs.readdirSync(inner).filter(name => name.endsWith('.exe')).map(name => path.join(inner, name)) : []]
   return programs.some(file => { if (!fs.existsSync(file)) return false; try { fs.closeSync(fs.openSync(file, 'r+')); return false } catch { return true } }) // Windows lets nobody write to a program that runs
 }

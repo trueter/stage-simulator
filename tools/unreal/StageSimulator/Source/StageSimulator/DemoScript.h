@@ -1,5 +1,5 @@
 // The light programs of the stage page. They are the same code: app.ts packs them into Data/demos.js, and the JavaScript engine that comes with
-// macOS (JavaScriptCore) or Windows (Chakra) runs that. Knows nothing about Unreal, so Tests/demo.cpp can check it without.
+// macOS (JavaScriptCore) or Windows (Chakra) runs that. Linux takes JavaScriptCore from WebKitGTK. Knows nothing about Unreal, so Tests/demo.cpp can check it without.
 #pragma once
 
 #include <cstddef>

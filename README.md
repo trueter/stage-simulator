@@ -18,6 +18,8 @@ The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs 
 | Mac with an Apple chip, macOS 14 or newer | [Stage-Simulator-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
 | Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Stage-Simulator-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest) | Unpack all of it, then start `Stage Simulator.exe`, not `Update.exe` beside it. Windows warns because the app is not signed |
 
+There is no file for Linux yet. It is prepared, but [nobody has tried it](tools/unreal/StageSimulator/README.md#on-linux).
+
 While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way. The [change log](CHANGELOG.md) says what is new.
 
 From the first release called Stage Simulator on, the app says when there is a newer one, and a button in it puts that in its place. The first update loads the whole app, later ones only what has changed. The other files of a release are for that button.
@@ -34,7 +36,7 @@ Then open the address it prints. `pnpm build afrikaburn-2027` writes a page that
 
 ## Open and bundle
 
-On a Mac and on Windows, anywhere in this folder:
+On a Mac, on Windows and on Linux, anywhere in this folder. The [app on Linux](tools/unreal/StageSimulator/README.md#on-linux) has not been tried yet:
 
 | Command | What it does |
 | --- | --- |
