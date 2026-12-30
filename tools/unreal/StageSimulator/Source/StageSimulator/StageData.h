@@ -39,6 +39,16 @@ struct FStageDots
 	int32 From, Column, Row, Count;
 };
 
+/** A drum that somebody can play. */
+struct FStagePad
+{
+	FVector At = FVector::ZeroVector;
+	double Radius = 0;                  // centimetres
+	FLinearColor Colour = FLinearColor::White; // as in a web colour, 0 to 1
+	double Note = 0;                    // hertz
+	TArray<FVector> Rings;              // the tones of its sound: how many times the note, how loud, how many seconds
+};
+
 struct FStageData
 {
 	int32 Size = 0, Wide = 0, Tall = 0;
@@ -49,6 +59,8 @@ struct FStageData
 	TArray<FStageLight> Lights;
 	TArray<FStagePart> Parts;           // of the stage, which can be hidden
 	TArray<FStageView> Views, MoreViews; // the first nine have keys
+	TArray<FStagePad> Pads;             // none at most stages
+	bool bDigits = true;                // whether the keys 1 to 9 pick the first views. The same as on the page
 	FString Marker;                     // what stands over the stage in a high view
 	std::vector<uint8_t> Plan;          // a frame with every LED in the colour of the light list
 

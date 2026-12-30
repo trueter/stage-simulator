@@ -21,6 +21,7 @@ class AStageOpening;
 class AStageWorms;
 class AStageLaser;
 class AStageCrowd;
+class AStageDrums;
 class AStageAnimals;
 class AStageTent;
 class AStageSky;
@@ -30,7 +31,7 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Lyrics(nullptr), _Opening(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Lyrics(nullptr), _Opening(nullptr), _Drums(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 		SLATE_ARGUMENT(AStageTent*, Tent)
 		SLATE_ARGUMENT(AStageCrowd*, Crowd)
@@ -40,6 +41,7 @@ public:
 		SLATE_ARGUMENT(AStageFire*, Fire)
 		SLATE_ARGUMENT(AStageLyrics*, Lyrics)
 		SLATE_ARGUMENT(AStageOpening*, Opening)
+		SLATE_ARGUMENT(AStageDrums*, Drums)
 		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
 	SLATE_END_ARGS()
 
@@ -205,6 +207,8 @@ private:
 	TSharedRef<SWidget> Tag();
 	/** The light that shows at a place of the window, or -1. */
 	int32 LightAt(const FGeometry& Geometry, const FVector2D& Screen) const;
+	/** The drum at a place of the window, or -1. Not every stage has some. */
+	int32 DrumAt(const FGeometry& Geometry, const FVector2D& Screen) const;
 	/** Whether a panel or a button is there. Between its buttons a panel lets the hand through to the stage, for drags, but a click there means the panel. */
 	bool IsOnPanel(const FVector2D& Screen) const;
 	void Go(int32 Number);
@@ -229,6 +233,7 @@ private:
 	TWeakObjectPtr<AStageFire> Fire;
 	TWeakObjectPtr<AStageLyrics> Lyrics;
 	TWeakObjectPtr<AStageOpening> Opening;
+	TWeakObjectPtr<AStageDrums> Drums;
 	EVisibility CornerWas, BarWas; // before the buttons faded
 	double SkippedAt = -1, There = -1, Waited = 0; // seconds
 	float Cover = 0; // how much of the start picture shows

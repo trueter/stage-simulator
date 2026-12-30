@@ -20,6 +20,7 @@
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "StagePlace.h"
 #include "StageShow.h"
 #include "StageSky.h"
 
@@ -45,7 +46,7 @@ FString AStageCrowd::Begin(AStageShow* InShow, AStageSky* InSky)
 
 	FString Text;
 	TSharedPtr<FJsonObject> All;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/crowd.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/crowd.json is missing or cannot be read");
+	if (!FFileHelper::LoadFileToString(Text, *FStagePlace::File(TEXT("crowd.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return TEXT("Data/crowd.json is missing or cannot be read");
 	const auto Read = [&All](const TCHAR* Name)
 	{
 		std::vector<double> Out;

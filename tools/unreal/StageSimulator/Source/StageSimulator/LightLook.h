@@ -51,7 +51,7 @@ public:
 
 	/** Empty if it worked, otherwise what went wrong. */
 	FString Begin();
-	bool IsThere() const { return !AllThemes.IsEmpty(); }
+	bool IsThere() const { return bThere; }
 
 	/** The demo flight runs the lights, as the page does: every program with its own patterns and at the usual speed. Only the brightness counts. */
 	void Lead(bool bIt) { bLed = bIt; }
@@ -65,6 +65,8 @@ public:
 	/** How often a pattern or a direction was picked, which ends the demo flight. */
 	uint32 Picks() const { return Picking; }
 
+	/** Whether this stage has such lights. The Playground has none of them, the prayer grove only strips round its trees. */
+	bool Has(ELightPlace Place) const { return bHasPlace[int32(Place)]; }
 	const FText& Name(ELightPlace Place) const { return PlaceNames[int32(Place)]; }
 	/** Of spirals and poles together, and of the whole sign. */
 	const FText& Wires() const { return WireName; }
@@ -108,6 +110,7 @@ public:
 
 private:
 	FText PlaceNames[Places], WireName, SignName;
+	bool bHasPlace[Places] = {};
 	TArray<FText> WirePatterns, SignPatterns;
 	FRange Ranges[Parts];
 	double Values[Parts] = {1, 1, 1, .5, 1};
@@ -119,6 +122,7 @@ private:
 	TArray<FStageTheme> AllThemes;
 	FStageTheme Joke;
 	int32 WornNumber = 0;
+	bool bThere = false;
 	double Beats = 0, Opens = -1;
 	int32 FewestAllowed = 1, MostAllowed = 3, MostFlashes = 3;
 };

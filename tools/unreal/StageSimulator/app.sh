@@ -51,7 +51,7 @@ build() { # <target>. Unreal finds out by itself which files have changed
 }
 
 stage() { # imports the model, builds the level and makes the material that shines with live light, as windows.ts does
-  changed stage "$here/StageBuilder/Scene" "$here/StageBuilder/Scripts/build.py" "$here/StageBuilder/Scripts/live.py" "$here/StageBuilder/Scripts/rig.py" "$here/StageBuilder/Scripts/tuning.py" || [ ! -f "$built/StageBuilder.umap" ] || [ ! -f "$built/Stage/M_LiveLight.uasset" ] || return 0
+  changed stage "$here/StageBuilder/Scene" "$here/StageBuilder/Places" "$here/StageBuilder/Scripts/build.py" "$here/StageBuilder/Scripts/live.py" "$here/StageBuilder/Scripts/rig.py" "$here/StageBuilder/Scripts/tuning.py" || [ ! -f "$built/StageBuilder.umap" ] || [ ! -f "$built/Stage/M_LiveLight.uasset" ] || return 0
   stagestate=$now
   for part in simple material; do
     echo "Building the stage ($part), Unreal opens and closes by itself…"
@@ -63,11 +63,11 @@ stage() { # imports the model, builds the level and makes the material that shin
 content() { # the level, and what the app knows about the lights
   [ -f "$here/Config/DefaultEngine.ini" ] && [ ! "$here/Config/DefaultEngine.template.ini" -nt "$here/Config/DefaultEngine.ini" ] || cp "$here/Config/DefaultEngine.template.ini" "$here/Config/DefaultEngine.ini"
   (cd "$here" && $node app.ts)
-  changed level "$built/Stage" "$built/StageBuilder.umap" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/Shaders/Mirror.ush" "$here/Shaders/Candle.ush" "$here/Shaders/Crowd.ush" "$here/Shaders/Animals.ush" "$here/Shaders/Worm.ush" "$here/Shaders/Wood.ush" "$here/StageBuilder/Scripts/tuning.py" "$here/StageBuilder/Scripts/rig.py" "$here/StageBuilder/Scene/scene.json" || return 0
+  changed level "$built"/Stage* "$here/StageBuilder/Places" "$saved/Sky" "$here/Scripts/level.py" "$here/Scripts/ground.py" "$here/Shaders/Ground.ush" "$here/Shaders/Mirror.ush" "$here/Shaders/Candle.ush" "$here/Shaders/Crowd.ush" "$here/Shaders/Animals.ush" "$here/Shaders/Worm.ush" "$here/Shaders/Wood.ush" "$here/StageBuilder/Scripts/tuning.py" "$here/StageBuilder/Scripts/rig.py" "$here/StageBuilder/Scene/scene.json" || return 0
   need_engine
   echo "Making the level…"
-  rm -rf "$here/Content/Stage" "$here/Content/Live" "$here/Content/Sky" "$here/Content/StageBuilder.umap" "$here/Content/Show.umap" "$saved/level.json"
-  cp -R "$built/Stage" "$built/StageBuilder.umap" "$here/Content/"
+  rm -rf "$here/Content"/Stage_* "$here/Content"/Live_* "$here/Content"/Place_* "$here/Content"/Show_* "$here/Content/Stage" "$here/Content/Live" "$here/Content/Sky" "$here/Content/StageBuilder.umap" "$here/Content/Show.umap" "$saved/level.json"
+  cp -R "$built"/Stage* "$built"/Place_* "$here/Content/" # Stage_* and Place_*: the stages under Fun, see places.ts
   "$engine/Binaries/Mac/UnrealEditor-Cmd" "$project" -run=pythonscript -script="$here/Scripts/level.py" -unattended -nosplash -AllowCommandletRendering >"$saved/level.log" 2>&1 </dev/null || true
   [ -f "$saved/level.json" ] || { echo "The level was not made, see $saved/level.log"; exit 1; }
   cat "$saved/level.json"; echo
@@ -85,7 +85,7 @@ package() {
   echo "Packaging…"
   new="$saved/New" # so that the app there is stays until a new one is ready
   rm -rf "$new"
-  "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$project" -platform=Mac -clientconfig="${STAGE_CONFIG:-Shipping}" $code -ubtargs=-NoUBA -cook $1 -stage -pak -iostore -compressed -package -archive -archivedirectory="$new" -map=/Game/Show -nop4 -utf8output -unattended >"$saved/package.log" 2>&1 </dev/null || { grep -iE "error" "$saved/package.log" | head -20; echo "Packaging failed, see $saved/package.log"; exit 1; }
+  "$engine/Build/BatchFiles/RunUAT.sh" BuildCookRun -project="$project" -platform=Mac -clientconfig="${STAGE_CONFIG:-Shipping}" $code -ubtargs=-NoUBA -cook $1 -stage -pak -iostore -compressed -package -archive -archivedirectory="$new" -map="$($node "$here/places.ts")" -nop4 -utf8output -unattended >"$saved/package.log" 2>&1 </dev/null || { grep -iE "error" "$saved/package.log" | head -20; echo "Packaging failed, see $saved/package.log"; exit 1; }
   made=$(find "$new" -maxdepth 3 -name '*.app' -prune | head -1)
   [ -n "$made" ] || { echo "Unreal made no app, see $saved/package.log"; exit 1; }
   now=$codestate; done_with "code-${STAGE_CONFIG:-Shipping}"
