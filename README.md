@@ -119,6 +119,7 @@ Every light has a *role* (what it is, such as `edge` or `flower`; light programs
 | `pnpm export [event] [stage]` | Writes `stage.glb`, the mapping files, the light list, the pixel positions and the lights for MadMapper. For Unity, flip x. |
 | `pnpm check [event] [stage]` | Finds lights without a zone, overlapping addresses, a demo flight that comes too close to something, and exports that no longer match. |
 | `pnpm bridge [event] [stage]` | Receives sACN or Art-Net for the stage page and for Unreal. A test page shows the pixel colours: http://localhost:8090. |
+| `pnpm akai [event] [stage]` | A [virtual Akai APC mini mk2](#the-virtual-akai) on the screen, which plays the stage directly or through MadMapper: http://localhost:8091. |
 | `pnpm fake-madmapper sacn` | Sends test light to the bridge, in place of MadMapper. |
 | `pnpm rekordbox ["part of a name"] [--out songs.json]` | Shows the parts that rekordbox found in the songs on this computer: intro, up, down, chorus, outro, with times and loudness. It only reads. Keep the file it writes out of the repo, it holds the names of your songs. |
 | `pnpm replay <what>` | Tests a stage [without a screen](#testing-without-a-screen): as numbers, pictures or a video, and compares two versions. |
@@ -178,6 +179,34 @@ Then, in DMX, switch on Show what the bridge receives. The LEDs and the light ro
 - The bridge and the page must have the same stage with the same addresses. After a change of sizes under Planning that moves an address, the page shows no live light until the original sizes are back.
 - The bridge can be reached only from the computer it runs on, and only by pages from that computer. For a stage page on the web, name its address: `pnpm bridge afrikaburn-2027 why-not --allow https://stage.example.com`. Some browsers still refuse, or ask first.
 - To try it without MadMapper, on this computer only: `pnpm bridge afrikaburn-2027 why-not --interface 127.0.0.1` and `pnpm fake-madmapper sacn afrikaburn-2027 why-not --interface 127.0.0.1`. Never run `fake-madmapper sacn` without `--interface 127.0.0.1` on a network with real lights: it would light them. With `--blackouts` it goes dark for 9 of every 30 seconds and calls itself MAD. With `--copies 100` every packet comes a second time, 100 ms later.
+
+### The virtual Akai
+
+To practise with pads and faders before there is a real controller. The window looks like an Akai APC mini mk2 and stands beside the app or the page:
+
+    pnpm akai afrikaburn-2027 why-not
+
+What every pad and fader does is written in one place, `desk.ts` beside the stage's `show.ts`. It is a proposal, to be tried. The presses can go two ways, one at a time:
+
+- **Straight to the stage.** The tool follows `desk.ts` itself, with the looks and accents of [playing live](#playing-live), and sends the light as sACN on this computer only. It needs no MadMapper, no license and no Akai. The Unreal app takes the light by itself. The page needs `pnpm bridge` and its switch in DMX, as for [live light data](#live-light-data). Both then say that MadMapper runs the lights, because they cannot tell the difference. The laser stays dark, as with all light data from outside. Close MadMapper meanwhile, or both light the stage.
+- **Through MadMapper.** The same presses go out as MIDI from a device called "APC mini mk2 Control", and MadMapper lights the stage. MadMapper has to be set up to do what `desk.ts` says: nothing reads that file for it. This way shows whether it really does. macOS only, and it needs Xcode's command line tools, which build `midi.swift` the first time.
+
+To set up MadMapper, tried with the demo 6.2.2 on 30 December 2026:
+
+1. Under Preferences > Project > MIDI, tick "APC mini mk2 Control". It was ticked by itself.
+2. Blackout: in the Master tab, right-click Master > Add Control > MIDI. Choose the event type Note and the number 0. Set the target range to 1 on the left and 0 on the right, so that the pad darkens while it is held.
+3. Master fader: the same with DMX Master, as Control Change with the number 56.
+4. Looks: right-click a scene > Add Control > MIDI, as Note with the number of its pad.
+
+Measured there: dark 30 to 43 ms after the press, light about 30 ms after letting go, and no light in between when the scene and the master change meanwhile. Scenes cut, unless they get a transition time, while the looks of the direct way fade. The lamps of the pads do not follow the scenes with these steps. MadMapper's own module for control surfaces was not tried.
+
+Good to know:
+
+- Hold Space for the blackout and click other pads meanwhile. Shift and a click keeps a pad held.
+- **A blackout is dark while it is held**, also when a look or a fader changes. Letting go shows the newest state. The master at zero is a blackout that stays.
+- **Pull the cable** shows what happens when the USB cable comes out. A pad that was held is never let go for the program behind it. To end a blackout that hangs, put the cable back, press the pad and let go. With MadMapper, leave the cable out for ten seconds first: after three seconds it found the device again in two of four tries, after six or more in four of four. MadMapper's own Master slider on the laptop is the second way out. Whether a real Akai does the same is not known.
+- The flash limit counts for looks and accents, not for a hand that taps the blackout.
+- Never compared with a real device: its MIDI name on a Mac, and the notes and colours, which come from people who own one (sources in `tools/akai/apc.ts`).
 
 ### Playing live
 
