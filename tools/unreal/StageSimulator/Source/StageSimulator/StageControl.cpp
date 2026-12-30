@@ -542,7 +542,11 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			ToStage();
 			Overlay->ShowGuide(Step - 1);
 		}
-		else Overlay->Guiding().End(false); // the person has not seen it
+		else
+		{
+			Overlay->Guiding().End(false); // the person has not seen it
+			SStageGuide::Rest(true);
+		}
 		GuideStatus(Out);
 		return FString();
 	});
