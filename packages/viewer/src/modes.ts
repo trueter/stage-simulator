@@ -4,7 +4,7 @@
 export const MODES = [{ id: 'stage', name: 'Stage' }, { id: 'plan', name: 'Planning' }, { id: 'dmx', name: 'DMX' }] as const
 export type Mode = (typeof MODES)[number]['id']
 /** Only Stage has tabs. */
-export const TABS = [{ id: 'lights', name: 'Lights' }, { id: 'scene', name: 'Scene' }] as const
+export const TABS = [{ id: 'lights', name: 'Lights' }, { id: 'scene', name: 'Scene' }, { id: 'views', name: 'Views' }] as const
 /** live: somebody plays by hand. auto: the lights follow the music. demo: built-in programs. mad: light data from outside, for example from MadMapper. */
 export const RUNNERS = [{ id: 'live', name: 'Live' }, { id: 'auto', name: 'Autopilot' }, { id: 'demo', name: 'Demo' }, { id: 'mad', name: 'MadMapper' }] as const
 export type Runner = (typeof RUNNERS)[number]['id']

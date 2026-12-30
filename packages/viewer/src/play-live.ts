@@ -7,7 +7,6 @@ import type { Chapter } from './hears.ts'
 import { icon } from './icons.ts'
 import type { Icon } from './icons.ts'
 import { ACCENTS } from './keys.ts'
-import { hold } from './hold.ts'
 import { hearLink } from './link.ts'
 import { askRekordbox } from './rekordbox.ts'
 import { listen, SoundProblem } from './sound.ts'
@@ -34,7 +33,7 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   const live = createLivePlay(plan, programs), seconds = (e?: Event) => (e ? e.timeStamp : performance.now()) / 1000; const story: Chapter[] = []; let on = false, role: 'live' | 'auto' | null = null, told = '', source = ''
   /** live: a hand plays, and no sound leads. auto: the music picks level, build and drop, and a level that a hand presses holds until the music comes to its next part. null: something else runs the lights. */
   function set(want: 'live' | 'auto' | null) {
-    if (want === role) return; role = want; dark.release(); if (want !== 'auto') { hush(); joinLink(false) }
+    if (want === role) return; role = want; if (want !== 'auto') { hush(); joinLink(false) }
     if (!want) on = false; else { if (!on) { on = true; story.length = 0; live.begin(showing()); live.press('level', LEVEL, seconds()) } live.press('auto', +(want === 'auto'), seconds()); live.follow(want === 'auto', seconds()) } say()
   }
   /** What a button does. Every one but those for the tempo needs the lights. */
@@ -90,9 +89,8 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
   const levels = plan.levels.map((l, i) => choice('v-levels', l.name, l.about, SHIFT + (i + 1), e => press('level', i, e)))
   const build = act('v-moves', 'build', 'Build', 'The light gathers and waits for the drop. Press again to call it off', 'u', e => press('build', +!live.now.building, e)), fill = document.createElement('i'); build.prepend(fill)
   act('v-moves', 'drop', 'Drop', 'Lets go: all lights at once', 'i', e => press('drop', 1, e))
-  plan.accents.forEach((a, i) => { for (const box of ['v-ones', 'v-accents']) act(box, ACCENT_ICONS[a.name] ?? 'star', a.name, a.about, ACCENTS[i] ? SHIFT + ACCENTS[i] : '', e => press('accent', i, e)) }) // in Live beside the blackout, in Autopilot with build and drop
-  const moments = plan.moments.map((m, i) => choice('v-moments', m.name, m.about, '', e => press('moment', i, e))), safe = act('v-hands', 'safe', 'Safe light', 'Steady light to walk and work by, and nothing else', SHIFT + '0', e => press('safe', +!live.now.safe, e))
-  const dark = hold($('v-dark'), (on, e) => press('blackout', +on, e))
+  plan.accents.forEach((a, i) => act('v-accents', ACCENT_ICONS[a.name] ?? 'star', a.name, a.about, ACCENTS[i] ? SHIFT + ACCENTS[i] : '', e => press('accent', i, e)))
+  const moments = plan.moments.map((m, i) => choice('v-moments', m.name, m.about, '', e => press('moment', i, e))), safe = choice('v-moments', 'Safe light', 'Steady light to walk and work by, and nothing else', SHIFT + '0', e => press('safe', +!live.now.safe, e))
   const moods = plan.moods.map((m, i) => { const b = document.createElement('button'), dots = document.createElement('i'); dots.className = 'mood'; b.append(m.name, dots); b.onclick = () => press('mood', i); $('v-moods').append(b); return b })
   /** The buttons show the colours that they give, which are other ones with another theme. */
   const colourMoods = () => { live.moods.forEach((m, i) => { moods[i].title = m.about; (moods[i].lastChild as HTMLElement).style.background = `linear-gradient(90deg,${[m.rest[0], m.play[0], m.play[1], m.peak[0]].map((c, n) => `${webColour(c)} ${n * 25}% ${n * 25 + 25}%`).join(',')})` }) }; colourMoods()
@@ -109,11 +107,11 @@ export function playLive({ $, plan, programs, showing, lights, wants, changed }:
     const { heard } = listener, [words, bad] = arrives(), p = $('v-hears'); if (p.textContent !== words) p.textContent = words; p.className = bad ? 'bad' : ''; $('v-meter').firstChild.style.transform = `scaleX(${heard ? Math.max(0, Math.min(1, 1 + Math.log10(heard.rms + 1e-6) / 3)) : 0})`
     const about = linkProblem || listener.linkSays(seconds()); if ($('v-link-is').textContent !== about) $('v-link-is').textContent = about; $('v-link-is').className = linkProblem ? 'bad' : ''
     const bars = Math.floor(n.since / TEMPO.bar), long = `for ${bars} bar${bars === 1 ? '' : 's'}${n.building ? ', building up' : ''}`; if ($('v-for').textContent !== long) $('v-for').textContent = long
-    const now = JSON.stringify([!!link, listener.linked, asked, n.follows, on, n.level, n.look, n.moment, n.mood, n.building, n.safe, n.dark, n.auto, n.bpm, n.known, n.taps]); if (now === told) return; told = now
-    $('v-link').checked = !!link; $('v-now').firstChild.textContent = n.safe ? 'Safe light' : n.moment >= 0 ? plan.moments[n.moment].name : plan.levels[n.level].name; levels.forEach((b, i) => pressed(b, on && !n.safe && n.moment < 0 && i === n.level)); pressed(build, on && n.building); moments.forEach((b, i) => pressed(b, on && !n.safe && n.moment === i)); moods.forEach((b, i) => pressed(b, on && !n.safe && n.mood === i)); pressed(safe, on && n.safe); pressed($('v-dark'), on && n.dark); for (const b of $('v-sources').children) pressed(b, b.dataset.from === asked)
+    const now = JSON.stringify([!!link, listener.linked, asked, n.follows, on, n.level, n.look, n.moment, n.mood, n.building, n.safe, n.auto, n.bpm, n.known, n.taps]); if (now === told) return; told = now
+    $('v-link').checked = !!link; $('v-now').firstChild.textContent = n.safe ? 'Safe light' : n.moment >= 0 ? plan.moments[n.moment].name : plan.levels[n.level].name; levels.forEach((b, i) => pressed(b, on && !n.safe && n.moment < 0 && i === n.level)); pressed(build, on && n.building); moments.forEach((b, i) => pressed(b, on && !n.safe && n.moment === i)); moods.forEach((b, i) => pressed(b, on && !n.safe && n.mood === i)); pressed(safe, on && n.safe); for (const b of $('v-sources').children) pressed(b, b.dataset.from === asked)
     const looks = $('v-look'); if (looks.dataset.of !== String(n.level)) { looks.dataset.of = String(n.level); looks.replaceChildren(...plan.levels[n.level].looks.map(({ name }, i) => new Option(name, String(i)))) }
     looks.value = n.moment < 0 && !n.safe ? String(n.look) : ''; if (document.activeElement !== $('v-bpm')) $('v-bpm').value = n.bpm.toFixed(1).replace('.0', '')
-    $('v-bpm-is').textContent = `${n.bpm.toFixed(1).replace('.0', '')} a minute`; $('v-hint').textContent = n.taps > 0 && n.taps < 3 ? `Go on tapping: ${3 - n.taps} more.` : n.known ? 'One tap sets where the bar begins. Three or more set the speed.' : `Tap along with the music, or type its speed. Until then it runs at ${TEMPO.opens}.`
+    $('v-hint').textContent = n.taps > 0 && n.taps < 3 ? `Go on tapping: ${3 - n.taps} more.` : n.known ? 'One tap sets where the bar begins. Three or more set the speed.' : `Tap along with the music, or type its speed. Until then it runs at ${TEMPO.opens}.`
   }
   for (const row of dots) for (let i = 0; i < TEMPO.bar; i++) row.append(document.createElement('i')); say()
   /** Which chapters came one after the other, for the debug view. */

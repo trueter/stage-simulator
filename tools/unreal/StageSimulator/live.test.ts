@@ -18,12 +18,12 @@ const press = (what: Press, value = 1, ago = 0) => ({ pressed: PRESSES.indexOf(w
 test('playing live in the app shows what it shows on the page, also in the old engine of Windows', async () => {
   for (const [windows, theme] of [[false, 0], [true, 1]] as const) {
     const drawn = await demoPlayer(size, windows, windows ? OLD : ''), draw = (choice: number, t: number, more: Parameters<typeof drawn>[2] = {}, sound?: Parameters<typeof drawn>[3]) => drawn(choice, t, { theme, ...more }, sound), page = createLivePlay(show.live!, show.programs); page.wear(show.themes![theme]); const buf = new Uint8Array(px.length * 4), spill = new Float32Array(24); let t = 10
-    draw(1, t); page.begin(show.programs[0].name); const presses: [Press, number, number][] = [['level', 1, 0], ['bpm', 128, 0], ['look', 1, 0], ['mood', 2, 0], ['level', 2, 0], ['accent', 1, 0], ['build', 1, 0], ['drop', 1, 0], ['tap', 1, .01], ['tap', 1, .01], ['tap', 1, .01], ['moment', 0, 0], ['safe', 1, 0], ['safe', 0, 0], ['blackout', 1, 0], ['blackout', 0, 0]]
+    draw(1, t); page.begin(show.programs[0].name); const presses: [Press, number, number][] = [['level', 1, 0], ['bpm', 128, 0], ['look', 1, 0], ['mood', 2, 0], ['level', 2, 0], ['accent', 1, 0], ['build', 1, 0], ['drop', 1, 0], ['tap', 1, .01], ['tap', 1, .01], ['tap', 1, .01], ['moment', 0, 0], ['safe', 1, 0], ['safe', 0, 0]]
     presses.forEach(([what, value, ago], i) => {
       t += .025; const first = draw(1, t, { live: 1, ...press(what, value, ago) }); page.press(what, value, t - ago); page.step(t); page.draw(px, 1, buf, spill); assert.equal(first.live.on, 1)
       for (let k = 0; k < 18 + i; k++) { t += .025; page.step(t); if (k < 17 + i) { draw(1, t, { live: 1 }); page.draw(px, 1, buf, spill) } }
       const got = draw(1, t, { live: 1 }), n = page.now; page.draw(px, 1, buf, spill); let other = 0; for (let p = 0; p < px.length; p++) if (at[p] >= 0 && [0, 1, 2].some(c => Math.abs(got.lights[at[p] + c] - buf[p * 4 + c]) > 3)) other++
-      assert.ok(other < px.length * .015, `${what}: ${other} pixels have another colour`); assert.deepEqual([got.live.level, got.live.look, got.live.moment, !!got.live.safe, !!got.live.dark, !!got.live.building], [n.level, n.look, n.moment, n.safe, n.dark, n.building]); assert.ok(Math.abs(got.live.bpm - n.bpm) < .01 && Math.abs(got.live.build - n.build) < 1e-5)
+      assert.ok(other < px.length * .015, `${what}: ${other} pixels have another colour`); assert.deepEqual([got.live.level, got.live.look, got.live.moment, !!got.live.safe, !!got.live.building], [n.level, n.look, n.moment, n.safe, n.building]); assert.ok(Math.abs(got.live.bpm - n.bpm) < .01 && Math.abs(got.live.build - n.build) < 1e-5)
       const l = got.live, near = (a: number[], b: number[]) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) < 1e-3), `${what}: ${a} instead of ${b}`), beam = page.laser(3); assert.equal(l.mood, n.mood); near([l.since, l.red, l.green, l.blue, l.red2, l.green2, l.blue2, l.red3, l.green3, l.blue3], [n.since, ...n.colours.flat()]); assert.equal(l.pattern, beam ? LASER_PATTERNS.indexOf(beam.pattern) : -1)
       if (beam) near([l.beams, l.spread, l.tilt, l.turn, l.moved, l.rate, l.bright, l.laserRed, l.laserGreen, l.laserBlue], [beam.beams, beam.spread, beam.tilt, beam.turn, beam.moved, beam.rate, beam.bright, ...beam.colour.map(asLight)])
     })
@@ -39,7 +39,7 @@ test('the app limits flashes too, in every light demo', async () => {
 
 test('the app has the buttons of the page for playing live', async () => {
   const { live, flashes } = await looksData(), code = fs.readFileSync(new URL('Source/StageSimulator/DemoScript.h', import.meta.url), 'utf8')
-  const words = /enum class Press : uint8_t \{ (.*) \}/.exec(code)![1].split(', ').map(w => w.toLowerCase()); assert.deepEqual(words, ['nothing', ...PRESSES])
+  const words = /enum class Press : uint8_t \{ (.*) \}/.exec(code)![1].split(', ').map(w => w.toLowerCase()); assert.deepEqual(words, ['nothing', ...PRESSES, 'hit'], 'and the drums of the prayer grove, which the page strikes by itself')
   assert.equal(Number(/HearsSure = ([.\d]+)f/.exec(fs.readFileSync(new URL('Source/StageSimulator/HearsView.cpp', import.meta.url), 'utf8'))![1]), SURE); assert.deepEqual([live.steps, live.zones.length], [STEPS, 8]); assert.deepEqual(live.levels.map(l => l.looks), show.live!.levels.map(l => l.looks.map(k => k.name))); assert.deepEqual(live.moods.map(m => m.name), show.live!.moods.map(m => m.name)); assert.equal(Number(/Flashes = (\d)/.exec(code)![1]), flashes.opens); assert.equal(Number(/Bpm = (\d+)/.exec(code)![1]), live.tempo.opens)
 })
 

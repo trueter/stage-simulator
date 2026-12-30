@@ -35,8 +35,6 @@ public:
 	double Begins(int32 Number) const { return Cues.IsValidIndex(Number) ? Way.Parts[size_t(Number)] : 0; }
 	/** The light demo and the laser pattern of a part. */
 	FText Shows(int32 Number) const;
-	/** The same for the part that it is in, but with the laser as it is: somebody may have picked another pattern or turned it off. */
-	FText ShowsNow() const;
 
 	/** Goes on from where it was stopped, or from the beginning after the end. */
 	void Play();
@@ -59,8 +57,6 @@ private:
 	};
 	/** What the laser does in a part, in the colours that the stage wears. */
 	const Stage::LaserSettings& LaserOf(const FCue& Cue) const;
-	/** The light demo of a part, and a pattern of the laser if there is one. */
-	FText Words(int32 Number, int32 Pattern) const;
 	FStageView Here() const;
 	/** The camera is on its way into the flight for so many seconds. */
 	void Join(double Seconds);

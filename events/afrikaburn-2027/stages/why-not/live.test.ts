@@ -41,13 +41,6 @@ test('the safe light is steady, whatever else is pressed, and goes back to what 
   const p = player(); p.press('level', 3); p.press('look', 1); p.step(3); p.press('safe'); p.step(1); const first = buf.slice(); assert.ok(bright(zone('front')) > .1 && bright(zone('centre')) > .02); p.press('accent', 0); p.press('build'); p.step(3, () => assert.deepEqual(buf, first)); p.press('safe', 0); p.step(2); assert.equal(p.live.now.program, 'Great star')
 })
 
-test('the blackout is dark at once for as long as it is held, and the show goes on underneath', () => {
-  const p = player(), q = player(); for (const x of [p, q]) { x.press('level', 2); x.step(3) } assert.ok(whole() > .1); p.press('blackout'); assert.equal(p.live.now.dark, true)
-  p.step(2, () => { assert.ok(buf.every((v, i) => i % 4 === 3 || v === 0)); assert.equal(whole(), 0); assert.equal(p.live.laser(3), null); assert.equal(p.live.draw(px, 1, buf, spill).strength, 0) })
-  p.press('level', 3); p.step(1.5); p.press('blackout', 0); p.step(.1); const after = buf.slice(); q.step(2); q.press('level', 3); q.step(1.6); assert.deepEqual(after, buf.slice(), 'as if it had never been dark')
-  p.press('blackout'); p.live.begin(show.programs[0].name); assert.equal(p.live.now.dark, false, 'a new show begins with light')
-})
-
 test('an accent shows and goes away again', () => {
   plan.accents.forEach((a, i) => { const p = player(), q = player(); for (const x of [p, q]) { x.press('level', 0); x.step(6) } p.press('accent', i); let more = 0; for (let k = 0; k < a.beats / 2 * FPS + 4; k++) { p.step(1 / FPS); const with_ = whole(); q.step(1 / FPS); more = Math.max(more, with_ - whole()) } assert.ok(more > .05, `${a.name}: ${more}`); p.step(.1); const end = buf.slice(); q.step(.1); assert.deepEqual(end, buf.slice()) })
 })

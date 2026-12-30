@@ -1,4 +1,4 @@
-// The settings of the lights, in the tab Lights. Pieces, because not all of them belong to the demos: the brightness of all lights together, the speed of the demos, the patterns of spirals, poles and sign, and the flash limit, which is in the help.
+// The settings of the lights, in the tab Lights. Three pieces, because not all of them belong to the demos: what counts for all lights together, the speed of the demos, and the patterns of spirals, poles and sign.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -11,9 +11,9 @@ class AStageShow;
 class SLooksPanel : public SCompoundWidget
 {
 public:
-	enum class EPiece : uint8 { Bright, Flashes, Speed, Patterns };
+	enum class EPiece : uint8 { Together, Speed, Patterns };
 
-	SLATE_BEGIN_ARGS(SLooksPanel) : _Piece(EPiece::Bright) {}
+	SLATE_BEGIN_ARGS(SLooksPanel) : _Piece(EPiece::Together) {}
 		SLATE_ARGUMENT(FStageUi, Ui)
 		SLATE_ARGUMENT(EPiece, Piece)
 	SLATE_END_ARGS()
@@ -23,7 +23,7 @@ public:
 private:
 	/** What the next press changes: spirals, poles or both of them, and one part of the sign. */
 	enum class EWires : uint8 { Both, Spirals, Poles };
-	TSharedRef<SWidget> Flashes(const FLightLook& Its);
+	TSharedRef<SWidget> Together(const FLightLook& Its);
 	TSharedRef<SWidget> Patterns(const FLightLook& Its);
 	TSharedRef<SWidget> Slider(const FText& Name, ELightPart Part);
 	void PickWires(int32 Pattern);

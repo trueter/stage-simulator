@@ -14,8 +14,6 @@
 #include "StageShow.h"
 #include "StageSky.h"
 
-#define LOCTEXT_NAMESPACE "StageLaser"
-
 /** In the order of ELaserPart. */
 static constexpr double Stage::LaserSettings::* LaserNumbers[AStageLaser::Parts] = {&Stage::LaserSettings::Beams, &Stage::LaserSettings::Spread, &Stage::LaserSettings::Tilt, &Stage::LaserSettings::Rotation, &Stage::LaserSettings::Speed, &Stage::LaserSettings::Bright};
 
@@ -95,7 +93,7 @@ void AStageLaser::EndPlay(const EEndPlayReason::Type Reason)
 
 void AStageLaser::Lead(bool bIt)
 {
-	bLed = bLeads = bIt;
+	bLed = bIt;
 	Cued.bOn = false;
 }
 
@@ -114,15 +112,6 @@ void AStageLaser::Take()
 }
 
 bool AStageLaser::IsPlayed() const { return !bLed && !bTaken && Show.IsValid() && Show->IsPlayedLive(); }
-
-bool AStageLaser::CanFollow() const { return bLeads || (Show.IsValid() && Show->IsPlayedLive()); }
-
-void AStageLaser::Follow(bool bIt)
-{
-	if (!bIt) return Take();
-	bLed = bLeads;
-	bTaken = false;
-}
 
 int32 AStageLaser::PatternNow() const
 {
@@ -168,22 +157,14 @@ void AStageLaser::Set(ELaserPart Part, double Value)
 
 bool AStageLaser::IsAway() const { return Show.IsValid() && Show->Parts().IsHidden(TEXT("Laser")); }
 
-bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsFromOutside() || Show->IsSafeLight() || Show->IsBlackout() || Show->Check().HidesLaser()); }
-
-FText AStageLaser::Dark() const
-{
-	if (IsAway()) return LOCTEXT("Away", "Hidden, under Show and hide");
-	if (!IsHeldBack() || Show->IsBlackout()) return FText(); // words that come and go with every blackout would only push the buttons about
-	if (Show->Check().HidesLaser()) return LOCTEXT("Alone", "Dark while other lights show alone");
-	return Show->IsSafeLight() ? LOCTEXT("Safe", "Dark while the safe light shows") : LOCTEXT("Data", "Dark while light data arrives, which has nothing for the laser");
-}
+bool AStageLaser::IsHeldBack() const { return Its.bOn && Show.IsValid() && (Show->IsFromOutside() || Show->IsSafeLight() || Show->Check().HidesLaser()); }
 
 void AStageLaser::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
 	if (!Pass || !Sky.IsValid()) return;
 	if (GEngine->GameViewport && GEngine->GameViewport->bDisableWorldRendering) return; // a pause
-	if (Show.IsValid() && Show->Look().IsThere())
+	if (Show.IsValid() && !Show->Look().Themes().IsEmpty())
 	{
 		const int32 Next = Show->Look().Themes()[Show->Look().Theme()].Laser;
 		if (Next != Usually && Picked == Usually) Dye(Next); // somebody who has picked a colour keeps it
@@ -245,5 +226,3 @@ void AStageLaser::Tick(float Seconds)
 	}
 	Pass->Show(MoveTemp(Now), Sky->NoisePicture());
 }
-
-#undef LOCTEXT_NAMESPACE

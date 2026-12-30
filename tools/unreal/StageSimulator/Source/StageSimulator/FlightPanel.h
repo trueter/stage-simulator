@@ -1,4 +1,4 @@
-// What steers the demo flight: a slider for its seconds, from part to part, stand still, and whether the camera flies along. At the bottom right above the button that plays and stops it, and only while it flies.
+// The buttons of the demo flight: play and stop, hold it, from part to part, a slider for its seconds, and whether the camera flies along. In the tab Lights while the demo runs them.
 #pragma once
 
 #include "CoreMinimal.h"

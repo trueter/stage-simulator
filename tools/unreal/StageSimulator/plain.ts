@@ -6,6 +6,8 @@ import { hazeLights } from '@stage/renderer/haze'
 import { themes } from '../../../events/afrikaburn-2027/stages/why-not/themes.ts'
 import { lightList } from '../../bridge/light-list.ts'
 import { findStage } from '@tools/events'
+import { HOME } from './places.ts'
+import type { Where } from './places.ts'
 
 /** Paints the streets as packages/renderer/src/roads.ts does it in a browser. Red: how much of a spot is street. Green, only in the sharp picture: how worn it is. */
 function paint({ lines, middle }: Streets, wide: boolean) {
@@ -42,14 +44,17 @@ export async function textilesData() {
   return { pictures, list }
 }
 
-export async function plainData() {
-  const { built } = await lightList('afrikaburn-2027', 'why-not')
-  const { event, placement } = await findStage('afrikaburn-2027', 'why-not'), streets = streetsOf(event.site, placement); if (!streets || !event.site.grass) throw new Error('This site has no streets or no grass.')
-  const { at, facing, shade, tufts } = grass(streets), short = (v: number[]) => v.map(n => +n.toFixed(4))
+/** What stands for the streets at a stage without any: nothing, but in the same form, so that the same material works. */
+export const NO_STREETS = { NoStreetsNear: { wide: 16, high: 16, channels: 3 as const, pixels: new Uint8Array(16 * 16 * 3) }, NoStreetsWide: { wide: 16, high: 16, channels: 1 as const, pixels: new Uint8Array(16 * 16) } }
+
+export async function plainData(where: Where = HOME) {
+  const { built } = await lightList(where.event, where.stage)
+  const { event, placement } = await findStage(where.event, where.stage), streets = streetsOf(event.site, placement)
+  const { at, facing, shade, tufts } = event.site.grass ? grass(streets) : { at: [], facing: [], shade: [], tufts: [] }, short = (v: number[]) => v.map(n => +n.toFixed(4))
   return {
-    pictures: { StreetsNear: paint(streets, false), StreetsWide: paint(streets, true) },
+    pictures: streets ? { StreetsNear: paint(streets, false), StreetsWide: paint(streets, true) } : {} as Record<string, never>,
     /** near and wide: how many metres a picture shows. middle: of the wide one, x and z. */
-    streets: { near: STREET_NEAR.size, wide: STREET_WIDE.size, middle: streets.middle },
+    streets: { near: STREET_NEAR.size, wide: STREET_WIDE.size, middle: streets?.middle ?? [0, 0] },
     /** Whose light the sea mirrors: zone, x, y and z, and how much of the zone it is. */
     lamps: hazeLights(lightPoints(pixelMap(built), built), built.zones).flatMap(l => short([l.zone, l.x, l.y, l.z, l.w])),
     /** One tuft: corners, the direction they face and their shade. Then where every tuft stands: x, z, how far it is turned, its width and its height. */

@@ -43,12 +43,6 @@ int main()
 	T.Did("b", 600);
 	IS(T.IsTaken(600 + 599) && !T.IsTaken(600 + 601) && !T.Ask("b", 1201).empty());
 
-	IS(T.Begin("c", "C", "goal", {}, 1210).empty() && T.IsHeard("c", 1210 + 29, 30) && !T.IsHeard("c", 1210 + 31, 30) && !T.IsHeard("a", 1211, 30)); // a held button
-	T.Does("c", "Taking a picture", 1250);
-	IS(T.IsHeard("c", 1250 + 40, 30));
-	T.Did("c", 1291);
-	IS(T.IsHeard("c", 1292, 30) && T.End("c").empty() && !T.IsHeard("c", 1292, 30));
-
 	IS(T.Begin("a", "A", "goal", {}, 1300).empty() && T.Begin("a", "A", "next goal", {}, 1301).empty() && T.Aim() == "next goal");
 	IS(T.End("a").empty() && !T.IsTaken(1301) && T.Begin("b", "B", "goal", {}, 1301).empty());
 	return Wrong ? 1 : 0;

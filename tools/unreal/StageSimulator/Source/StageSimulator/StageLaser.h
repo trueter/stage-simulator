@@ -42,12 +42,6 @@ public:
 	bool IsLed() const { return bLed; }
 	/** Somebody plays the lights live, and the laser goes with the picture and its colours, until somebody changes it here. On and off and the brightness stay as they are set here. */
 	bool IsPlayed() const;
-	/** The demo flight or the live show could run it now. */
-	bool CanFollow() const;
-	/** One of them does. */
-	bool Follows() const { return IsLed() || IsPlayed(); }
-	/** Gives it back to them, or takes it as it is set here. */
-	void Follow(bool bIt);
 	/** What the flight wants, off for none. Bright: from 0 to 1, of the brightness that is set here. */
 	void Cue(const Stage::LaserSettings& Wanted, double Bright);
 
@@ -58,10 +52,8 @@ public:
 	bool IsThere() const { return Pass.IsValid(); }
 	bool IsOn() const { return Its.bOn; }
 	void TurnOn(bool bOn) { Its.bOn = bOn; }
-	/** It is on, but dark: live light data runs the lights and has nothing to say about the laser, or somebody plays live and shows the safe light or holds the blackout. */
+	/** It is on, but dark: live light data runs the lights and has nothing to say about the laser, or somebody plays live and shows the safe light. */
 	bool IsHeldBack() const;
-	/** Why it is dark although it is on, for people, or empty. */
-	FText Dark() const;
 	/** Somebody has hidden it, with its box. */
 	bool IsAway() const;
 
@@ -92,7 +84,7 @@ private:
 	TWeakObjectPtr<AStageSky> Sky;
 	Stage::LaserSettings Its, Cued;
 	double CuedBright = 0, Opened = 1;
-	bool bLed = false, bLeads = false, bOwnRotation = false; // bLeads: the demo flight is on, whether or not it has the laser
+	bool bLed = false, bOwnRotation = false;
 	bool bTaken = false; // from the live show, until it ends
 	Stage::LaserRoom Room;
 	std::vector<Stage::LaserBlock> AllBlocks; // Room has those that are there with the theme

@@ -5,8 +5,8 @@ import { LASER_TURNS } from '@stage/lights'
 import type { Stage } from '@stage/core'
 
 /** turn: degrees a second, clockwise as the audience sees it. Without it, a pattern turns as it usually does. */
-export interface LaserSettings { on: boolean; pattern: string; color: string; beams: number; spread: number; tilt: number; turn?: number; speed: number; /** How far the pattern has gone on, in place of seconds times speed, for who keeps count of it. */ moved?: number; bright: number }
-export const laserDefaults = (): LaserSettings => ({ on: true, pattern: 'Fan', color: '#30ff60', beams: 14, spread: 70, tilt: -4, speed: .5, bright: .8 })
+export interface LaserSettings { on: boolean; pattern: string; color: string; beams: number; spread: number; tilt: number; turn?: number; speed: number; /** How far the pattern has gone on, in place of seconds times speed, for who keeps count of it. */ moved?: number; bright: number; auto: boolean }
+export const laserDefaults = (): LaserSettings => ({ on: true, pattern: 'Fan', color: '#30ff60', beams: 14, spread: 70, tilt: -4, speed: .5, bright: .8, auto: true })
 export const turnOf = (L: LaserSettings) => L.turn ?? LASER_TURNS[L.pattern] ?? 0
 /** How far a pattern has turned after some seconds, in radians. Without a rotation it goes back to level, the shorter way. */
 export const turnFurther = (turned: number, turn: number, seconds: number) => turn ? (turned + turn * R * seconds) % (2 * Math.PI) : (turned - 2 * Math.PI * Math.floor(turned / (2 * Math.PI) + .5)) * Math.exp(-4 * seconds)

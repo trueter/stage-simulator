@@ -85,11 +85,6 @@ namespace Stage
 					Asked.Ago = std::max(0., std::chrono::duration<double>(T - First.At).count());
 					Pressed.pop_front();
 				}
-				else if (bPlayed && Playing.On > 0 && Playing.Dark > 0 && !bDark) // it was let go of just before a rest or during it. The stage must never stay dark
-				{
-					Asked.Pressed = double(Press::Blackout);
-					Asked.Value = 0;
-				}
 				Sound->From = double(Source);
 				Sound->Rate = WaitingRate;
 				Sound->Count = bHeld ? 0 : double(Waiting.size());
@@ -151,9 +146,8 @@ namespace Stage
 
 	void DemoPlayer::Give(Press What, double Value)
 	{
-		std::lock_guard<std::mutex> Hold(Lock);
-		if (What == Press::Blackout) bDark = Value > 0;
 		if (Choice < 0) return;
+		std::lock_guard<std::mutex> Hold(Lock);
 		Pressed.push_back({What, Value, std::chrono::steady_clock::now()});
 	}
 

@@ -20,22 +20,22 @@
 #include "LedLight.h"
 #include "ProcessorTime.h"
 #include "FixturesPanel.h"
-#include "FlightPanel.h"
 #include "HearsView.h"
 #include "InputView.h"
 #include "LastPicked.h"
 #include "LightsPanel.h"
-#include "LooksPanel.h"
 #include "Sharp.h"
 #include "StageCamera.h"
 #include "StageCheck.h"
 #include "StageData.h"
+#include "StageDrums.h"
 #include "StageFire.h"
 #include "StageFlight.h"
 #include "StageLyrics.h"
 #include "StageGuide.h"
 #include "StageMarks.h"
 #include "StageOpening.h"
+#include "StagePlace.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageStart.h"
@@ -60,7 +60,7 @@
 #define LOCTEXT_NAMESPACE "StageOverlay"
 
 static constexpr double HideAfter = 4; // seconds without a hand on the mouse
-static constexpr float LowGap = 8, ListWide = 660; // units of the window: below the bars at the bottom, and the list of views
+static constexpr float LowGap = 8; // units of the window, below the bars at the bottom left
 static constexpr double TapsWithin = 6, LightWithin = 26; // units of the window: how far a tap may slip, and how far from a light it may be, as on the page
 
 void ToggleFullScreen()
@@ -87,13 +87,14 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	Fire = Args._Fire;
 	Lyrics = Args._Lyrics;
 	Opening = Args._Opening;
+	Drums = Args._Drums;
 	Update = Args._Update;
 	Problem = InProblem;
 	Cover = Stage::StartPicture() ? 1 : 0;
 	bSpeed = FParse::Param(FCommandLine::Get(), TEXT("StageSpeed"));
 	bHelp = false;
 	ViewName = Data->Views.IsEmpty() ? FString() : Data->Views[0].Name;
-	const FString Before = AStageOpening::ComesAtStart() && AStageOpening::IsFirst() ? FString() : FLastPicked::Read(FLastPicked::View); // the first opening ends in the first view
+	const FString Before = FStagePlace::IsHome() && AStageOpening::ComesAtStart() && AStageOpening::IsFirst() ? FString() : FLastPicked::Read(FLastPicked::View); // the first opening ends in the first view
 	for (const TArray<FStageView>* Some : {&Data->Views, &Data->MoreViews})
 		for (const FStageView& View : *Some)
 			if (View.Name == Before && Camera.IsValid())
@@ -221,29 +222,14 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		[
 			SAssignNew(Bar, SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)[Signs()]
-			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)[Strip()]
+			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)[SAssignNew(ViewsRow, SBox)[Strip()]]
 			+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
 			[
-				FStageUi::When([this] { return Mode == Stage::Mode::Stage; }, SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-					[
-						SAssignNew(Beside, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, LowGap)
-						[
-							SNew(SBorder).BorderImage(&Panel).Padding(FMargin(FStageUi::Around)).Visibility_Lambda([this] { return Flies() && Mode == Stage::Mode::Stage ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-							[
-								SNew(SBox).WidthOverride(FStageUi::Wide - 2 * FStageUi::Around)[SNew(SFlightPanel, Args._Flight).Ui(Ui)]
-							]
-						]
-					]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-					[
-						Frame.Act(TAttribute<FText>::CreateLambda([this] { return Flies() ? LOCTEXT("Stop", "Stop the demo") : LOCTEXT("PlayDemo", "Play demo"); }), [this]
-						{
-							ClearView();
-							if (Flight.IsValid()) Flight->Clock().IsOn() ? Flight->Stop() : Flight->Play();
-						}, TEXT("play"), [this] { return Flies(); }, LOCTEXT("PlayDemoTip", "The demo flight through a whole day (Space)"))
-					])
+				Frame.Act(TAttribute<FText>::CreateLambda([this] { return Flies() ? LOCTEXT("Stop", "Stop the demo") : LOCTEXT("PlayDemo", "Play demo"); }), [this]
+				{
+					ClearView();
+					if (Flight.IsValid()) Flight->Clock().IsOn() ? Flight->Stop() : Flight->Play();
+				}, TEXT("play"), [this] { return Flies(); }, LOCTEXT("PlayDemoTip", "The demo flight through a whole day (Space)"))
 			]
 		]
 		+ SOverlay::Slot()[SAssignNew(Guide, SStageGuide)]
@@ -265,7 +251,7 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 		Its.Runner = Show.IsValid() ? int32(Show->Runs().Now()) : 0;
 		return Its;
 	};
-	Guide->Covered = [this] { return bBare || bHelp || bViews || bPaused || bOpens || Flies() || Cover > 0 || (Guide->Now() != 2 && Show.IsValid() && Show->IsFromOutside()); }; // light data: somebody is at work
+	Guide->Covered = [this] { return bBare || bHelp || bPaused || bOpens || Flies() || Cover > 0 || (Guide->Now() != 2 && Show.IsValid() && Show->IsFromOutside()); }; // light data: somebody is at work
 	Guide->Prepare = [this](int32 Step)
 	{
 		if (Step == 2) ShowTab(Stage::Tab::Lights);
@@ -283,8 +269,9 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData& InData, AStageShow* InShow, AStageSky* InSky)
 {
 	static constexpr float Wide = FStageUi::Wide, Around = FStageUi::Around, Rest = 200; // units of the window. Rest: above the content, and below it for the button at the bottom right
-	static const TCHAR* const TabIcons[] = {TEXT("lights"), TEXT("scene")};
-	const TArray<FStageUi::FChoice> Modes = FStageUi::Modes([this](Stage::Mode To) { SetMode(To); }, [this] { return Mode; });
+	static const TCHAR* const TabIcons[] = {TEXT("lights"), TEXT("scene"), TEXT("views")};
+	TArray<FStageUi::FChoice> Modes = FStageUi::Modes([this](Stage::Mode To) { SetMode(To); }, [this] { return Mode; });
+	if (!FStagePlace::IsHome()) Modes.RemoveAt(int32(Stage::Mode::Planning)); // the measured drawing is of Why Not
 	TArray<FStageUi::FChoice> Tabs;
 	for (int32 I = 0; I < Stage::Tabs; I++)
 		Tabs.Add({FText::FromString(Stage::TabNames[I]), [this, I]
@@ -303,7 +290,7 @@ TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[FStageUi::When([this] { return Mode == Stage::Mode::Stage; }, Frame.Group(Tabs, FStageUi::EFace::Framed, true))]
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(SBox).MaxDesiredHeight_Lambda([this] { return FOptionalSize(FMath::Max(120.f, float(GetTickSpaceGeometry().GetLocalSize().Y) - Rest - (Beside && Flies() && Mode == Stage::Mode::Stage ? float(Beside->GetDesiredSize().Y) : 0.f))); })
+				SNew(SBox).MaxDesiredHeight_Lambda([this] { return FOptionalSize(FMath::Max(120.f, float(GetTickSpaceGeometry().GetLocalSize().Y) - Rest)); })
 				.Visibility_Lambda([this] { return bPanel || Mode == Stage::Mode::Dmx ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 				[
 					SAssignNew(Content, SScrollBox).ScrollBarThickness(FVector2D(5, 5)).OnUserScrolled_Lambda([this](float) { Awake(); })
@@ -312,10 +299,11 @@ TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							FStageUi::When(In(Stage::Tab::Lights), SAssignNew(Lights, SLightsPanel, InShow).Ui(Ui).Laser(Args._Laser).Tent(Args._Tent).Programs(DemoList)
+							FStageUi::When(In(Stage::Tab::Lights), SAssignNew(Lights, SLightsPanel, InShow).Ui(Ui).Laser(Args._Laser).Tent(Args._Tent).Flight(Args._Flight).Drums(Args._Drums).Programs(DemoList)
 								.OnData_Lambda([this] { SetMode(Stage::Mode::Dmx); }))
 						]
 						+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(In(Stage::Tab::Scene), SNew(STimePanel, InSky, Args._Crowd, Args._Animals, InShow, Args._Worms).Ui(Ui))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0)[FStageUi::When(In(Stage::Tab::Views), ViewList.ToSharedRef())]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
 							FStageUi::When([this] { return Mode == Stage::Mode::Dmx; }, SAssignNew(Fixtures, SFixturesPanel, InData, InShow).Ui(Ui)
@@ -351,7 +339,7 @@ TSharedRef<SWidget> SStageOverlay::Signs()
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("full"), LOCTEXT("Full", "Full screen (F)"), [] { ToggleFullScreen(); })]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[SAssignNew(HelpSign, SBox)[Frame.Sign(TEXT("help"), LOCTEXT("Help", "Help and settings (H)"), [this] { ShowHelp(!bHelp); }, [this] { return bHelp; })]]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[SAssignNew(HelpSign, SBox)[Frame.Sign(TEXT("help"), LOCTEXT("Help", "Help (H)"), [this] { bHelp = !bHelp; }, [this] { return bHelp; })]]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("pause"), LOCTEXT("Pause", "Pause to save resources (P)"), [this] { TogglePause(); }, [this] { return bPaused; })]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(Gap)[Frame.Sign(TEXT("eye"), LOCTEXT("Parts", "Show and hide"), [this] { Open(bParts); }, Hides)]
 			+ SHorizontalBox::Slot().AutoWidth()[FStageUi::When([] { return SDevBar::IsOn(); }, Frame.Sign(TEXT("wrench"), LOCTEXT("Dev", "Developer tools"), [this] { Open(bDev); }, [this] { return bDev; }))]
@@ -366,31 +354,19 @@ float SStageOverlay::AgentsTop() const
 
 float SStageOverlay::Lifts() const { return Low ? float(Low->GetDesiredSize().Y) : 0; }
 
-/** The views with a key, and which one it is. The list of all of them opens above, without leaving the mode. */
+/** The views with a key, and which one it is. Where the digits play drums, only the name. */
 TSharedRef<SWidget> SStageOverlay::Strip()
 {
 	TArray<FStageUi::FChoice> Digits;
-	for (int32 I = 0; I < Data->Views.Num(); I++) Digits.Add({FText::AsNumber(I + 1), [this, I] { Go(I); }, [this, I] { return ViewName == Data->Views[I].Name; }, nullptr, FText::FromString(Data->Views[I].Name)});
-	const TSharedRef<SWidget> Row = SNew(SBorder).BorderImage(&Panel).Padding(FMargin(4, 3)).Visibility(EVisibility::SelfHitTestInvisible)
+	for (int32 I = 0; Data->bDigits && I < Data->Views.Num(); I++) Digits.Add({FText::AsNumber(I + 1), [this, I] { Go(I); }, [this, I] { return ViewName == Data->Views[I].Name; }, nullptr, FText::FromString(Data->Views[I].Name)});
+	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(4, 3)).Visibility(EVisibility::SelfHitTestInvisible)
 	[
 		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth()[Frame.Group(Digits)]
+		+ SHorizontalBox::Slot().AutoWidth()[Digits.IsEmpty() ? SNullWidget::NullWidget : Frame.Group(Digits)]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0)[SNew(STextBlock).Font(StageStyle::Font(12)).ColorAndOpacity(StageStyle::Ink).Text_Lambda([this] { return FText::FromString(ViewName); })]
-		+ SHorizontalBox::Slot().AutoWidth()[Frame.Act(LOCTEXT("AllViews", "All views"), [this] { Open(bViews); }, nullptr, [this] { return bViews; })]
+		+ SHorizontalBox::Slot().AutoWidth()[Frame.Act(LOCTEXT("AllViews", "All views"), [this] { ShowTab(Stage::Tab::Views); })]
+		+ SHorizontalBox::Slot().AutoWidth()[FStagePlace::IsHome() ? SNullWidget::NullWidget : Frame.Act(LOCTEXT("Home", "Back to Why Not"), [] { FStagePlace::Go(nullptr); })]
 	];
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-		[
-			SAssignNew(Above, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, LowGap)
-			[
-				SNew(SBorder).BorderImage(&Panel).Padding(FMargin(10, 10, 4, 7)).Visibility_Lambda([this] { return bViews ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
-				[
-					SNew(SBox).WidthOverride(ListWide)[ViewList.ToSharedRef()]
-				]
-			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SAssignNew(ViewsRow, SBox)[Row]];
 }
 
 /** Who runs the lights, always. A yellow edge: it waits for a person. */
@@ -446,24 +422,9 @@ SStageOverlay::~SStageOverlay() { UGameViewportClient::OnScreenshotCaptured().Re
 void SStageOverlay::Open(bool& bBar)
 {
 	const bool bOpen = !bBar;
-	bParts = bDev = bViews = false;
+	bParts = bDev = false;
 	bBar = bOpen;
-	bSort |= bViews;
-	if (bOpen)
-	{
-		SetBare(false);
-		bHelp = false; // it would lie over the bar
-	}
-	Awake();
-}
-
-void SStageOverlay::ShowHelp(bool bIt)
-{
-	FStageUi::CloseList(); // one of its own would stay open unseen
-	bHelp = bIt;
-	if (!bHelp) return;
-	SetBare(false);
-	bViews = false;
+	if (bOpen) bHelp = false; // it would lie over the bar
 	Awake();
 }
 
@@ -473,7 +434,6 @@ void SStageOverlay::SetMode(Stage::Mode To)
 	FStageUi::CloseList();
 	SetBare(false);
 	Awake();
-	if (To != Mode && Lights) Lights->LetGo();
 	if (To == Stage::Mode::Planning) // this overlay is not there meanwhile
 	{
 		Guide->SawPlan();
@@ -483,7 +443,7 @@ void SStageOverlay::SetMode(Stage::Mode To)
 	if (To == Mode) return;
 	Mode = To;
 	PauseCheck();
-	bHelp = bViews = false;
+	bHelp = false;
 	Content->ScrollToStart();
 	if (Fixtures && Mode == Stage::Mode::Dmx) Fixtures->Follow();
 }
@@ -491,6 +451,7 @@ void SStageOverlay::SetMode(Stage::Mode To)
 void SStageOverlay::ShowTab(Stage::Tab To)
 {
 	SetMode(Stage::Mode::Stage);
+	bSort |= To == Stage::Tab::Views;
 	bSortDemos |= To == Stage::Tab::Lights;
 	Tab = To;
 	bPanel = true;
@@ -503,7 +464,7 @@ void SStageOverlay::SetBare(bool bIt)
 {
 	if (bIt == bBare) return;
 	bBare = bIt;
-	if (bBare) bHelp = bViews = false;
+	if (bBare) bHelp = false;
 	else Awake();
 }
 
@@ -519,19 +480,17 @@ bool SStageOverlay::Flies() const { return Flight.IsValid() && Flight->Clock().I
 // ---- Favourites ----
 TSharedRef<SWidget> SStageOverlay::Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its)
 {
-	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
-	const TWeakPtr<SWidget> Around = Row;
-	Row->AddSlot().FillWidth(1)[Its];
-	Row->AddSlot().AutoWidth()
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1)[Its]
+		+ SHorizontalBox::Slot().AutoWidth()
 		[
 			SNew(SButton).ButtonStyle(&Look).ContentPadding(FMargin(3, 6)).VAlign(VAlign_Center).IsFocusable(false).Cursor(EMouseCursor::Hand)
 			.ToolTip(FStageUi::Hint(FText::Format(LOCTEXT("Star", "Favourite: {0}"), FText::FromString(Name))))
 			.OnClicked_Lambda([this, Shelf, Name] { Awake(); Star(Shelf, Name, !IsStarred(Shelf, Name)); return FReply::Handled().SetUserFocus(AsShared()); })
 			[
-				SNew(SStageStar).Lit_Lambda([this, Shelf, Name] { return IsStarred(Shelf, Name); }).Shows_Lambda([Around] { const TSharedPtr<SWidget> Of = Around.Pin(); return Of && Of->IsHovered(); })
+				SNew(SStageStar).Lit_Lambda([this, Shelf, Name] { return IsStarred(Shelf, Name); })
 			]
 		];
-	return Row;
 }
 
 void SStageOverlay::Star(EShelf Shelf, const FString& Name, bool bIt)
@@ -556,16 +515,17 @@ TSharedRef<SWidget> SStageOverlay::Line(const FText& Name, TFunction<void()> Pre
 		+ SOverlay::Slot()[SNew(SStageLitFrame).Visibility_Lambda([Lit] { return Lit() ? EVisibility::HitTestInvisible : EVisibility::Hidden; })]; // over the button, so that nothing moves when it lights up
 }
 
-/** In columns, row by row. */
-void SStageOverlay::Shelve(SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All, int32 Columns)
+/** In two columns, row by row. */
+void SStageOverlay::Shelve(SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All)
 {
 	Into.ClearChildren();
-	for (int32 I = 0; I < All.Num(); I += Columns)
-	{
-		const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
-		for (int32 K = 0; K < Columns; K++) Row->AddSlot().FillWidth(1).Padding(K ? 6.f : 0.f, 0, 0, 0)[I + K < All.Num() ? All[I + K] : SNullWidget::NullWidget];
-		Into.AddSlot().AutoHeight().Padding(0, 0, 0, 3)[Row];
-	}
+	for (int32 I = 0; I < All.Num(); I += 2)
+		Into.AddSlot().AutoHeight().Padding(0, 0, 0, 3)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1).Padding(0, 0, 6, 0)[All[I]]
+			+ SHorizontalBox::Slot().FillWidth(1)[I + 1 < All.Num() ? All[I + 1] : SNullWidget::NullWidget]
+		];
 }
 
 void SStageOverlay::FillViews()
@@ -577,10 +537,10 @@ void SStageOverlay::FillViews()
 		{
 			const FStageView* View = I < Keys ? &Data->Views[I] : &Data->MoreViews[I - Keys];
 			if (IsStarred(EShelf::Views, View->Name) != bStars) continue;
-			const FText Name = FText::FromString(View->Name), Words = I < Keys ? FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), Name) : Name;
+			const FText Name = FText::FromString(View->Name), Words = I < Keys && Data->bDigits ? FText::Format(LOCTEXT("View", "{0}  {1}"), FText::AsNumber(I + 1), Name) : Name;
 			All.Add(Starred(EShelf::Views, View->Name, Line(Words, [this, View] { LookFrom(*View); }, [this, View] { return ViewName == View->Name; })));
 		}
-	Shelve(*ViewList, All, 3); // with four, "Runners' mountain" does not fit
+	Shelve(*ViewList, All);
 }
 
 void SStageOverlay::FillDemos()
@@ -594,7 +554,7 @@ void SStageOverlay::FillDemos()
 			const FString Name = Names[I].ToString();
 			if (IsStarred(EShelf::Demos, Name) == bStars) All.Add(Starred(EShelf::Demos, Name, Line(Names[I], [this, I] { PlayDemo(I); }, [this, I] { return Show.IsValid() && Show->Picked() == I; })));
 		}
-	Shelve(*DemoList, All, 2);
+	Shelve(*DemoList, All);
 }
 
 // ---- Light demos ----
@@ -703,7 +663,7 @@ void SStageOverlay::ClearView()
 {
 	Awake();
 	GoOn();
-	bHelp = bViews = false;
+	bHelp = false;
 }
 
 // ---- Pause ----
@@ -845,10 +805,15 @@ void SStageOverlay::StartOver()
 	for (TArray<FString>& Some : Stars) Some.Reset();
 	bSort = bSortDemos = true;
 	ClearView();
-	bParts = bViews = false;
+	bParts = false;
 	ShowTab(Stage::Tab::Lights);
 	if (Show.IsValid() && !Show->Demos().IsEmpty()) Show->Pick(FMath::Min(1, Show->Demos().Num() - 1)); // as AStageShow begins
 	FLastPicked::Forget(); // last, because all this has been written down as if a hand had done it
+	if (!FStagePlace::IsHome())
+	{
+		FStagePlace::Go(nullptr); // the first time begins at Why Not, with the arrival
+		return;
+	}
 	if (Opening.IsValid()) Opening->Play(true);
 	Greet();
 }
@@ -863,6 +828,12 @@ TSharedRef<SWidget> SStageOverlay::Developer()
 		{LOCTEXT("DevShader", "One shader for all LEDs"), [] { return FLedLight::IsOn(); }, [](bool bIt) { FLedLight::TurnOn(bIt); }}};
 	if (AStageLyrics::IsHere()) Switches.Add({LOCTEXT("DevLyrics", "Lyrics from Spotify in the sky"), [this] { return Lyrics.IsValid() && Lyrics->IsOn(); }, [this](bool bIt) { if (Lyrics.IsValid()) Lyrics->Turn(bIt); }});
 	if (AStageLyrics::IsHere()) Switches.Add({LOCTEXT("DevSaved", "Chapters from rekordbox for songs in Spotify"), [this] { return Show.IsValid() && Show->UsesSaved(); }, [this](bool bIt) { if (Show.IsValid()) Show->UseSaved(bIt); }});
+	TArray<SDevBar::FAct> Acts;
+	if (FStagePlace::IsHome()) // they are about Why Not
+		Acts = {
+			{LOCTEXT("DevGuide", "Show the guide"), [this] { ShowGuide(); }},
+			{LOCTEXT("DevArrive", "Play the arrival"), [this] { PlayOpening(true); }},
+			{LOCTEXT("DevLights", "Play the lights coming on"), [this] { PlayOpening(false); }}};
 	return SNew(SDevBar).Visibility_Lambda([this] { return bDev && SDevBar::IsOn() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
 		.Button_Lambda([this](const TAttribute<FText>& Words, TFunction<void()> Press, TFunction<bool()> Lit) { return Frame.Act(Words, MoveTemp(Press), nullptr, MoveTemp(Lit)); })
 		.Check_Lambda([this](const SDevBar::FSwitch& One) { return Check(One.Name, {FHideable{One.Name.ToString(), One.Is, One.Turn}}); })
@@ -873,9 +844,7 @@ TSharedRef<SWidget> SStageOverlay::Developer()
 			const FText Led = Show.IsValid() && Show->UsesSaved() ? FText::Format(LOCTEXT("SavedNow", "Chapters: {0}"), FText::FromString(Show->SavedState())) : FText();
 			return Sung.IsEmpty() ? Led : Led.IsEmpty() ? Sung : FText::Format(LOCTEXT("BothNow", "{0}\n{1}"), Sung, Led);
 		})
-		.Acts({
-			{LOCTEXT("DevArrive", "Play the arrival"), [this] { PlayOpening(true); }},
-			{LOCTEXT("DevLights", "Play the lights coming on"), [this] { PlayOpening(false); }}})
+		.Acts(MoveTemp(Acts))
 		.OnForget_Lambda([this] { StartOver(); });
 }
 
@@ -957,6 +926,28 @@ int32 SStageOverlay::LightAt(const FGeometry& Geometry, const FVector2D& Screen)
 	return Best;
 }
 
+int32 SStageOverlay::DrumAt(const FGeometry& Geometry, const FVector2D& Screen) const
+{
+	if (!Camera.IsValid() || !Drums.IsValid() || Drums->Num() == 0 || (Show.IsValid() && Show->Parts().IsHidden(Show->Parts().Find(TEXT("Drums")))) || Mode != Stage::Mode::Stage) return -1; // in DMX a click chooses the light on it
+	const FVector2D Window(Geometry.GetLocalSize()), Hand = FVector2D(Geometry.AbsoluteToLocal(Screen)) - Window / 2;
+	int32 Best = -1;
+	double Nearest = 1.3; // a little beyond its edge
+	for (int32 I = 0; I < Drums->Num(); I++)
+	{
+		const FStagePad& Pad = Data->Pads[I];
+		FVector2D Middle, East, South;
+		if (!Camera->Sees(Pad.At, Middle) || !Camera->Sees(Pad.At + FVector(Pad.Radius, 0, 0), East) || !Camera->Sees(Pad.At + FVector(0, Pad.Radius, 0), South)) continue;
+		const FVector2D A = (East - Middle) * Window.Y, B = (South - Middle) * Window.Y, To = Hand - Middle * Window.Y; // it lies flat, so that it looks like a slanted ellipse
+		const double Area = FVector2D::CrossProduct(A, B);
+		const double Seen = FMath::Abs(Area) > 1 ? (FMath::Square(FVector2D::CrossProduct(To, B)) + FMath::Square(FVector2D::CrossProduct(A, To))) / FMath::Square(Area) : 1e9;
+		const double Off = FMath::Min(Seen, To.SizeSquared() / FMath::Square(LightWithin / 2)); // one that is far away can still be hit
+		if (Off >= Nearest) continue;
+		Nearest = Off;
+		Best = I;
+	}
+	return Best;
+}
+
 TSharedRef<SWidget> SStageOverlay::Tag()
 {
 	const auto Its = [this] { return Show.IsValid() ? Show->Check().Its() : nullptr; };
@@ -996,14 +987,14 @@ bool SStageOverlay::IsShowRunning() const { return Show.IsValid() && (Show->IsFr
 TSharedRef<SWidget> SStageOverlay::Help()
 {
 	const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox);
-	Lines->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(StageStyle::Font(18, true)).Text(LOCTEXT("Title", "Help and settings"))];
+	Lines->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(StageStyle::Font(18, true)).Text(LOCTEXT("Title", "Look around the stage"))];
 	const TPair<FText, FText> Rows[] = {
 		{LOCTEXT("Turn", "Drag"), LOCTEXT("TurnWhat", "Turn round the stage")},
 		{LOCTEXT("Zoom", "Two fingers up or down, pinch, or the mouse wheel"), LOCTEXT("ZoomWhat", "Closer or further away")},
 		{LOCTEXT("Move", "Shift and drag, or drag with the right button"), LOCTEXT("MoveWhat", "Move sideways, up and down")},
 		{PLATFORM_MAC ? LOCTEXT("Around", "Option and drag") : LOCTEXT("AroundAlt", "Alt and drag"), LOCTEXT("AroundWhat", "Look around from where you stand")},
 		{LOCTEXT("Walk", "Arrow keys or W A S D, and Q E"), LOCTEXT("WalkWhat", "Walk, and go down or up")},
-		{LOCTEXT("Keys", "1 to 9"), LOCTEXT("KeysWhat", "Fly to a view. All views has more of them")},
+		{LOCTEXT("Keys", "1 to 9"), LOCTEXT("KeysWhat", "Fly to a view, as with the cards under Views")},
 		{LOCTEXT("Back", "0 or a double-click"), LOCTEXT("BackWhat", "Back to the first view")},
 		{LOCTEXT("Screen", "F"), LOCTEXT("ScreenWhat", "Full screen and back")},
 		{LOCTEXT("DemoKeys", "N and B"), LOCTEXT("DemoWhat", "Next light program, and the one before")},
@@ -1011,7 +1002,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("LiveKeys", "J, U, I and X"), LOCTEXT("LiveWhat", "In Live and Autopilot: tap the beat, build, drop, debug view")},
 		{LOCTEXT("LiveShiftKeys", "Shift and 1 to 4, 0, Q W E R"), LOCTEXT("LiveShiftWhat", "In Live and Autopilot: levels, safe light, accents")},
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
-		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser, in Live and Demo: patterns, colours, on and off")},
+		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser, in Demo: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
 		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2 or 3") : LOCTEXT("ModeKeys", "Control and 1, 2 or 3"), LOCTEXT("ModeWhat", "The three modes: Stage, Planning with the measured drawing, and DMX")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
@@ -1022,25 +1013,35 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("ShaderKeys", "Control and L"), LOCTEXT("ShaderWhat", "One shader for all LEDs, or Unreal's own lights")},
 		{LOCTEXT("LyricsKeys", "Control and comma or full stop"), AStageLyrics::IsHere() ? LOCTEXT("LyricsWhat", "The lyrics in the sky a quarter of a second earlier or later, for this song") : FText()},
 		{LOCTEXT("BareKey", "Z"), LOCTEXT("BareWhat", "Hide everything but the picture. Z or Escape brings it back")},
-		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help and the settings")},
+		{LOCTEXT("Again", "H"), LOCTEXT("AgainWhat", "Show or hide this help")},
 	};
+	const bool bHome = FStagePlace::IsHome(), bDrums = Drums.IsValid() && Drums->Num() > 0;
+	TArray<FText> Without; // keys that do nothing at this stage
+	if (!Data->bDigits) Without.Add(LOCTEXT("Keys", "1 to 9"));
+	if (!bHome) Without.Append({LOCTEXT("LiveKeys", "J, U, I and X"), LOCTEXT("LiveShiftKeys", "Shift and 1 to 4, 0, Q W E R"), LOCTEXT("LaserKey", "L"), LOCTEXT("LyricsKeys", "Control and comma or full stop")});
+	const FText ModeKeys = PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2 or 3") : LOCTEXT("ModeKeys", "Control and 1, 2 or 3");
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel); // as wide as its longest words, whatever the size of the window makes of the letters
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Rows); I++)
 	{
-		if (Rows[I].Value.IsEmpty()) continue; // this version does not have it
-		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(Rows[I].Key)];
-		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(Rows[I].Value)];
+		if (Rows[I].Value.IsEmpty() || Without.ContainsByPredicate([&Rows, I](const FText& One) { return One.EqualTo(Rows[I].Key); })) continue; // this version or this stage does not have it
+		const bool bTwo = !bHome && Rows[I].Key.EqualTo(ModeKeys);
+		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(bTwo ? (PLATFORM_MAC ? LOCTEXT("TwoModesMac", "Command and 1 or 3") : LOCTEXT("TwoModes", "Control and 1 or 3")) : Rows[I].Key)];
+		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(bTwo ? LOCTEXT("TwoModesWhat", "The two modes: Stage and DMX") : Rows[I].Value)];
+	}
+	if (bDrums)
+	{
+		Table->AddSlot(0, UE_ARRAY_COUNT(Rows)).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(FText::Format(LOCTEXT("DrumKeys", "1 to {0}"), Drums->Num()))];
+		Table->AddSlot(1, UE_ARRAY_COUNT(Rows)).Padding(0, 4)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(LOCTEXT("DrumWhat", "Play the drums. A click on one does the same"))];
 	}
 	Table->SetVisibility(EVisibility::HitTestInvisible);
 	Lines->AddSlot().AutoHeight()[Table];
 	Lines->SetVisibility(EVisibility::SelfHitTestInvisible);
-	if (Show.IsValid()) Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[SNew(SBox).WidthOverride(FStageUi::Wide)[SNew(SLooksPanel, Show.Get()).Ui(Ui).Piece(SLooksPanel::EPiece::Flashes)]];
 	const TSharedRef<SHorizontalBox> Last = SNew(SHorizontalBox).Visibility(EVisibility::SelfHitTestInvisible);
 	Lines->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 12, 0, 0)[Last];
-	Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 20, 0)[Ui.Act(LOCTEXT("ShowGuide", "Show the guide"), [this] { ShowGuide(); })];
+	if (bHome) Last->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 20, 0)[Ui.Act(LOCTEXT("ShowGuide", "Show the guide"), [this] { ShowGuide(); })];
 	Last->AddSlot().AutoWidth().VAlign(VAlign_Center)[Check(LOCTEXT("DevSwitch", "Developer mode"), {FHideable{FString(), [] { return SDevBar::IsOn(); }, [this](bool bIt) { BeDeveloper(bIt); }}})];
 	return SNew(SBorder).BorderImage(&Panel).Padding(FMargin(28, 22)).ColorAndOpacity(StageStyle::Ink)
-		.Visibility_Lambda([this] { return bHelp ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage, except for what can be set
+		.Visibility_Lambda([this] { return bHelp ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Lines]; // the hand goes through it to the stage, except for the switch
 }
 
 void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const float Seconds)
@@ -1049,11 +1050,6 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	const bool bDebugs = IsDebugging();
 	if (bDebugs && !bDebugged) bHelp = false; // also when an agent opens it
 	bDebugged = bDebugs;
-	if (Lights && Lights->IsHolding()) // also with a hand that does not move. But only for as long as there can be a hand
-	{
-		if (bBare || bPaused || !FSlateApplication::Get().IsActive() || !Show.IsValid() || Show->Runs().Now() != Stage::Runner::Live) Lights->LetGo();
-		else Awake();
-	}
 	Idle = bHelp || (Guide->IsOn() && !Guide->Covered()) ? 0 : Idle + Seconds;
 	WatchOpening();
 	Uncover(Seconds);
@@ -1104,6 +1100,11 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 		bSortDemos = false;
 		FillDemos();
 	}
+	if (FStagePlace::IsLeaving())
+	{
+		StateNow = {FText::Format(LOCTEXT("Goes", "Going to {0} ..."), FText::FromString(FStagePlace::NameNext())), FText(), false, false};
+		return;
+	}
 	Asked += Seconds;
 	if (Asked < .5) return;
 	Asked = 0;
@@ -1112,7 +1113,7 @@ void SStageOverlay::Tick(const FGeometry& Geometry, const double Now, const floa
 	else if (Show.IsValid()) StateNow = Show->State(FlightWords());
 }
 
-FText SStageOverlay::FlightWords() const { return Flies() ? Flight->ShowsNow() : FText(); }
+FText SStageOverlay::FlightWords() const { return Flies() ? Flight->Shows(Flight->Part()) : FText(); }
 
 /** Frames a second, how much of the whole processor this app takes, and how much of a frame's time the graphics chip needs for it. Once a second. */
 void SStageOverlay::Measure(double Now)
@@ -1159,7 +1160,7 @@ void SStageOverlay::Go(int32 Number)
 
 void SStageOverlay::LookFrom(const FStageView& View, bool bAtOnce)
 {
-	bHelp = bViews = false;
+	bHelp = false;
 	GoOn();
 	if (!Camera.IsValid()) return;
 	Camera->GoTo(View, bAtOnce);
@@ -1190,7 +1191,7 @@ bool SStageOverlay::IsOnPanel(const FVector2D& Screen) const
 {
 	if (bBare) return false;
 	if (Guide->IsOnCard(Screen)) return true;
-	for (const TSharedPtr<SWidget>& Column : {Notes, Corner, Low, Above, Beside})
+	for (const TSharedPtr<SWidget>& Column : {Notes, Corner, Low})
 	{
 		FChildren* const All = Column->GetChildren();
 		for (int32 I = 0; I < All->Num(); I++)
@@ -1206,9 +1207,8 @@ FReply SStageOverlay::OnMouseButtonDown(const FGeometry& Geometry, const FPointe
 	const bool bListed = FStageUi::CloseList();
 	Touched = FVector2D(Event.GetScreenSpacePosition());
 	if (Guide->IsOnCard(Touched)) return FReply::Handled().SetUserFocus(AsShared()); // the stage behind the card stays still
-	bTaps = !bListed && !bHelp && !bPaused && !bBare && !bViews && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
-	if (!bListed) bHelp = false; // the press has only closed a dropdown
-	if (!IsOnPanel(Touched)) bViews = false;
+	bTaps = !bListed && !bHelp && !bPaused && !bBare && Event.GetEffectingButton() == EKeys::LeftMouseButton && !IsOnPanel(Touched);
+	bHelp = false;
 	Expected = FKey();
 	Dragging = Event.GetEffectingButton();
 	return FReply::Handled().CaptureMouse(AsShared()).SetUserFocus(AsShared());
@@ -1219,6 +1219,13 @@ FReply SStageOverlay::OnMouseButtonDoubleClick(const FGeometry& Geometry, const 
 	bTaps = false;
 	if (FPlatformTime::Seconds() - SkippedAt < 1) return FReply::Handled(); // its first click has only ended the opening
 	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || IsOnPanel(FVector2D(Event.GetScreenSpacePosition()))) return FReply::Handled();
+	if (const int32 Drum = DrumAt(Geometry, FVector2D(Event.GetScreenSpacePosition())); Drum >= 0) // two quick beats
+	{
+		Awake();
+		GoOn();
+		Drums->Hit(Drum);
+		return FReply::Handled();
+	}
 	if (Show.IsValid()) Show->Check().Choose(-1); // its first click may have chosen one
 	Go(0);
 	return FReply::Handled();
@@ -1229,7 +1236,8 @@ FReply SStageOverlay::OnMouseButtonUp(const FGeometry& Geometry, const FPointerE
 	Expected = FKey();
 	if (Event.GetEffectingButton() != Dragging) return FReply::Handled();
 	Dragging = FKey();
-	if (bTaps) ChooseLight(LightAt(Geometry, FVector2D(Event.GetScreenSpacePosition())));
+	if (const int32 Drum = bTaps ? DrumAt(Geometry, FVector2D(Event.GetScreenSpacePosition())) : -1; Drum >= 0) Drums->Hit(Drum);
+	else if (bTaps) ChooseLight(LightAt(Geometry, FVector2D(Event.GetScreenSpacePosition())));
 	bTaps = false;
 	return FReply::Handled().ReleaseMouseCapture();
 }
@@ -1238,7 +1246,6 @@ void SStageOverlay::OnMouseCaptureLost(const FCaptureLostEvent& Event) { Draggin
 
 FKey SStageOverlay::LetGo()
 {
-	if (Lights) Lights->LetGo(); // nothing here can be held meanwhile, whoever opens Planning
 	const bool bHeld = Dragging.IsValid();
 	const FKey Its = bHeld ? Dragging : Expected;
 	Dragging = Expected = FKey();
@@ -1275,7 +1282,7 @@ FReply SStageOverlay::OnMouseWheel(const FGeometry& Geometry, const FPointerEven
 {
 	if (SkipOpening()) return FReply::Handled();
 	Awake();
-	bHelp = bViews = false;
+	bHelp = false;
 	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetWheelDelta()), -5., 5.));
 	return FReply::Handled();
 }
@@ -1286,7 +1293,7 @@ FReply SStageOverlay::OnTouchGesture(const FGeometry& Geometry, const FPointerEv
 	if (Event.GetGestureType() != EGestureEvent::Magnify) return FReply::Unhandled();
 	if (SkipOpening()) return FReply::Handled();
 	Awake();
-	bHelp = bViews = false;
+	bHelp = false;
 	if (Camera.IsValid() && !bPaused) Camera->Zoom(FMath::Clamp(double(Event.GetGestureDelta().X) * 10, -5., 5.));
 	return FReply::Handled();
 }
@@ -1391,7 +1398,12 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::Comma) ChangeTime(-.1); // again and again while it is held
 	if (Key == EKeys::Period) ChangeTime(.1);
 	if (Event.IsRepeat()) return FReply::Handled();
-	if (const int32 Digit = DigitOnKey(Key); Digit >= 0) Go(FMath::Max(0, Digit - 1));
+	if (const int32 Digit = DigitOnKey(Key); Digit == 0 || (Digit > 0 && Data->bDigits)) Go(FMath::Max(0, Digit - 1));
+	else if (Digit > 0 && Drums.IsValid() && Digit <= Drums->Num())
+	{
+		GoOn(); // a pause would swallow its light
+		Drums->Hit(Digit - 1);
+	}
 	if (Key == EKeys::Home) Go(0);
 	if (Key == EKeys::F) ToggleFullScreen();
 	if (Key == EKeys::N) StepDemo(1);
@@ -1409,7 +1421,7 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::L)
 	{
 		ShowTab(Stage::Tab::Lights);
-		if (const TSharedPtr<SWidget> Its = Lights->OpenLaser()) Content->ScrollDescendantIntoView(Its, false, EDescendantScrollDestination::TopOrLeft);
+		if (Show.IsValid() && Show->Runs().Now() == Stage::Runner::Demo && Lights->LaserPart()) Content->ScrollDescendantIntoView(Lights->LaserPart(), false, EDescendantScrollDestination::TopOrLeft);
 	}
 	if (HasLiveKeys()) // the hand is on the music
 	{
@@ -1419,13 +1431,16 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 		if (Key == EKeys::I) Show->Press(Stage::Press::Drop);
 		if (Key == EKeys::X && Show->Runs().Now() == Stage::Runner::Autopilot && DevHint.Allows()) Show->bDebugs = !Show->bDebugs;
 	}
-	if (Key == EKeys::H) ShowHelp(!bHelp);
+	if (Key == EKeys::H)
+	{
+		SetBare(false);
+		bHelp = !bHelp;
+	}
 	if (Key == EKeys::Z) SetBare(!bBare);
 	if (Key == EKeys::Escape)
 	{
 		const UGameUserSettings* Settings = GEngine->GetGameUserSettings();
 		if (bBare) SetBare(false);
-		else if (bViews) bViews = false;
 		else if (bHelp) bHelp = false;
 		else if (Guide->IsOn() && !Guide->Covered()) Guide->End();
 		else if (Settings && Settings->GetFullscreenMode() != EWindowMode::Windowed) ToggleFullScreen();
