@@ -1,4 +1,4 @@
-// The tab Scene: Fun, which are the sandworms and the themes, the time of day with its clock, slider, a button for each moment worth seeing, clouds, haze, people, animals, and the joke of the page about moop: only Clean is accepted.
+// The tab Scene: Fun, which are the sandworms, the themes and other stages, the time of day with its clock, slider, a button for each moment worth seeing, clouds, haze, people, animals, and the joke of the page about moop: only Clean is accepted.
 #pragma once
 
 #include "CoreMinimal.h"

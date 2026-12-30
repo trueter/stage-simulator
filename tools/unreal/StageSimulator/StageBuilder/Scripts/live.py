@@ -57,7 +57,7 @@ if os.environ.get('STAGE_STEPS'):
 
 
 def led_material():
-    """Shines with the colour that a place has in the LED picture. A strip shines on its own (Own), painted cloth lets light through (Through), a cloud shines from below (Below)."""
+    """Shines with the colour that a place has in the LED picture. A strip shines on its own (Own), painted cloth lets light through (Through), a cloud shines from below (Below), printed ink keeps its own colours (Grey)."""
     library, path = unreal.MaterialEditingLibrary, '/Game/Stage/M_LiveLight'
     if unreal.EditorAssetLibrary.does_asset_exist(path):
         return unreal.load_asset(path)
@@ -89,7 +89,10 @@ def led_material():
     under = two('Add', two('Multiply', two('Multiply', down, down), node('Constant', r=1.1)), node('Constant', r=.04))
     where = node('LinearInterpolate', (('A', node('Constant', r=1)), ('B', under), ('Alpha', number('Below', 0))))
     share = two('Add', two('Multiply', paint, number('Through', 0)), number('Own', 1))
-    light = two('Multiply', two('Multiply', leds, number('Glow', SCENE['live']['glow'])), two('Multiply', share, where))
+    # Printed ink keeps its own colours (Grey 1): only how bright the light is counts
+    red, green, blue = (node('ComponentMask', (('', leds),), r=c == 0, g=c == 1, b=c == 2, a=False) for c in range(3))
+    seen = node('LinearInterpolate', (('A', leds), ('B', two('Max', two('Max', red, green), blue)), ('Alpha', number('Grey', 0))))
+    light = two('Multiply', two('Multiply', seen, number('Glow', SCENE['live']['glow'])), two('Multiply', share, where))
     library.connect_material_property(light, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     library.connect_material_property(paint, '', unreal.MaterialProperty.MP_BASE_COLOR)
     library.recompile_material(material)
