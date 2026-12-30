@@ -12,6 +12,6 @@ namespace Stage
 	FIntPoint PixelsOf(const FIntPoint& Units);
 	/** The 3D picture gets one pixel for each unit of the window. Does something only if the window has come to another kind of screen, so call it as often as you like. */
 	void KeepPictureSmall();
-	/** Only on a Mac: opens the window as large as it was the last time, and remembers its size from then on. Call it with every frame. */
+	/** Only on a Mac: remembers the size of the window. At the start it repairs that size if WindowSize.cpp in StageLight could not know it, such as on a second screen of another kind. Call it with every frame. */
 	void KeepWindowSize();
 }

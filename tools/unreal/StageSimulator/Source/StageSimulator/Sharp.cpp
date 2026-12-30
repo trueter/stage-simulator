@@ -59,7 +59,7 @@ void Stage::KeepWindowSize()
 	{
 		bFitted = true;
 		FIntPoint Units;
-		if (!GConfig->GetInt(Section, TEXT("Wide"), Units.X, GGameUserSettingsIni) || !GConfig->GetInt(Section, TEXT("High"), Units.Y, GGameUserSettingsIni) || Units.X < 1 || Units.Y < 1) Units = FIntPoint(1600, 900); // not the size that Unreal has kept: nobody knows whether those are units or pixels
+		if (!GConfig->GetInt(Section, TEXT("Wide"), Units.X, GGameUserSettingsIni) || !GConfig->GetInt(Section, TEXT("High"), Units.Y, GGameUserSettingsIni) || Units.X < 1 || Units.Y < 1) Units = FIntPoint(1600, 900); // started in full screen, so WindowSize.cpp has left everything as it was
 		Keep(Units);
 		const FIntPoint Wanted = PixelsOf(Units);
 		if (Window->GetWindowMode() == EWindowMode::Windowed && (FMath::Abs(Pixels.X - Wanted.X) > 2 || FMath::Abs(Pixels.Y - Wanted.Y) > 2))
