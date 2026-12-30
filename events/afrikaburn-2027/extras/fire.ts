@@ -81,12 +81,13 @@ export const fire: MakeExtra = (scene, noise) => {
   const show = () => { sky.visible = lit.symbols && ready; for (const o of [wood, ground, flames, sparks]) o.visible = lit.heart }
   function draw() { if (ready || !strips.next().done) return; const t = new T.DataTexture(picture, SHAPES.pixels * 2, SHAPES.pixels * 2, T.RedFormat); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; U.shapesT.value = t; ready = true; show() }
 
+  const above = symbols().map(at => ({ at, wide: 1, burns: 0 }))
   return ({ scene: s, canHide, calm }) => {
     const part = (key: keyof typeof lit) => (shown: boolean) => { lit[key] = shown; show() }
     canHide('Fire', { 'Symbols in the sky': part('symbols'), 'Heart on the playa': part('heart') })
     return {
       fire: { lit, show, U },
-      update(dt) { draw(); U.glow.value = (1 + 1.7 * s.night) / 2.7; if (!calm) U.time.value = (U.time.value + dt) % AGAIN },
+      update(dt) { draw(); U.glow.value = (1 + 1.7 * s.night) / 2.7; for (const it of above) it.burns = sky.visible ? .7 * U.glow.value * (.1 + .9 * s.night) : 0; s.burnAbove(above); /* as in InSea in StageFire.cpp */ if (!calm) U.time.value = (U.time.value + dt) % AGAIN },
       quality(q) { const steps = q.crowd < 1 ? 8 : 14; for (const o of [sky, flames]) { const m = o.material as T.ShaderMaterial, { defines } = m; if (defines.STEPS !== steps) { defines.STEPS = steps; m.needsUpdate = true } } },
     }
   }
