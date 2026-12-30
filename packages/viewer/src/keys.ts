@@ -59,12 +59,12 @@ export function helpRows({ views, flight, live, laser, plan, more }: Has, mac: b
   const rows: ([string, string] | false | null)[] = [
     ['Drag', 'Turn round the stage'], ['Two fingers up or down, pinch, or the mouse wheel', 'Closer or further away'], ['Shift and drag, or drag with the right button', 'Move sideways, up and down'],
     [mac ? 'Option and drag' : 'Alt and drag', 'Look around from where you stand'], ['Arrow keys or W A S D, and Q E', 'Walk, and go down or up'],
-    views > 0 && [`1 to ${views}`, 'Fly to a view, as with the cards under Views'], ['0 or a double-click', 'Back to the first view'], ['F', 'Full screen and back'],
+    views > 0 && [`1 to ${views}`, 'Fly to a view. All views has more of them'], ['0 or a double-click', 'Back to the first view'], ['F', 'Full screen and back'],
     ['N and B', 'Next light program, and the one before'], ['M', 'Lights, and who runs them'], live && ['J, U, I and X', 'In Live and Autopilot: tap the beat, build, drop, debug view'],
     live && [`Shift and 1 to ${live.levels}, 0, ${ACCENTS.slice(0, live.accents).join(' ').toUpperCase()}`, 'In Live and Autopilot: levels, safe light, accents'],
-    flight && ['Space', 'The demo flight through a whole day. Again: it stands still, or goes on'], laser && ['L', 'The laser, in Demo: patterns, colours, on and off'],
+    flight && ['Space', 'The demo flight through a whole day. Again: it stands still, or goes on'], laser && ['L', 'The laser, in Live and Demo: patterns, colours, on and off'],
     ['T, comma and full stop', 'Time of day, a little earlier, a little later'], [`${mac ? 'Option' : 'Alt'} and 1, 2 or 3`, `The three modes: Stage, ${plan ? 'Planning with the measured drawing' : 'Planning with its sizes'}, and DMX`], ...more,
-    ['P', 'Pause the scene to save resources, and go on'], ['Z', 'Hide everything but the picture. Z or Escape brings it back'], ['H', 'Show or hide this help'],
+    ['P', 'Pause the scene to save resources, and go on'], ['Z', 'Hide everything but the picture. Z or Escape brings it back'], ['H', 'Show or hide this help and the settings'],
   ]
   return rows.filter(r => !!r)
 }

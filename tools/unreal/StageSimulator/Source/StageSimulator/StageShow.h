@@ -130,6 +130,8 @@ public:
 	bool bDebugs = false;
 	/** The steady light to walk and work by shows. The laser is dark meanwhile, as on the stage page. */
 	bool IsSafeLight() const { return bPlayed && Playing.Safe > 0; }
+	/** Somebody holds the blackout: everything is dark, also the laser, and the show goes on unseen. */
+	bool IsBlackout() const { return bPlayed && Playing.Dark > 0; }
 	/** The light that somebody checks, and what of it shows, on top of everything else. */
 	Stage::LightCheck& Check() { return Checks; }
 	const Stage::LightCheck& Check() const { return Checks; }

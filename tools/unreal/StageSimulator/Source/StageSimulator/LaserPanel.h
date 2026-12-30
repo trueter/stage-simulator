@@ -1,4 +1,4 @@
-// The laser, in the tab Lights while the demo runs them: on or off, its pattern and colour, and behind a press on their names its beams and how it moves.
+// The laser, in the tab Lights in Live and Demo: on or off, whether it goes with the show, its pattern and colour, and behind a press on their names its beams and how it moves.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -17,9 +17,7 @@ public:
 
 private:
 	TSharedRef<SWidget> Slider(const FText& Name, ELaserPart Part, TFunction<FText(double)> Say);
-	/** Why it is dark, or who runs it, or empty. */
-	FText Says() const;
-	bool IsFree() const { return Laser.IsValid() && !Laser->IsLed() && !Laser->IsPlayed(); }
+	bool IsFree() const { return Laser.IsValid() && !Laser->Follows(); }
 
 	TWeakObjectPtr<AStageLaser> Laser;
 	FStageUi Ui;
