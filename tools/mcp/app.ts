@@ -43,6 +43,15 @@ export async function ask(what: string, more: Record<string, unknown> = {}, file
   return answer
 }
 
+/** Waits until the app shows that stage. Meanwhile it lets nobody in, because everything ends with the old stage. */
+export async function arrival(name: string): Promise<Record<string, any>> {
+  for (const until = Date.now() + 60_000; Date.now() < until;) {
+    await wait(300)
+    try { const { stage } = await ask('status'); if (stage?.now === name) return stage } catch (e) { if (!(e instanceof NotRunning || e instanceof Closed || (e as NodeJS.ErrnoException).code === 'ECONNRESET')) throw e }
+  }
+  throw new Error(`The app does not show ${name} after a minute. Look at its window.`)
+}
+
 /** Gives up control when the agent is gone without finish_work. */
 export async function leave() { if (holds) await ask('end').catch(() => {}) }
 

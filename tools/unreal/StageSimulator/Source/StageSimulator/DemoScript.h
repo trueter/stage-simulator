@@ -17,8 +17,8 @@ namespace Stage
 		float Strength = 0, Speed = 0;
 	};
 
-	/** What somebody who plays live can press. In the order of PRESSES in packages/lights/src/live-play.ts, which says what the number with each of them means. */
-	enum class Press : uint8_t { Nothing, Level, Look, Moment, Accent, Build, Drop, Safe, Tap, Bpm, Times, Auto, Follow, Mood };
+	/** What somebody who plays live can press. In the order of PRESSES in packages/lights/src/live-play.ts, which says what the number with each of them means. Hit is not one of those: somebody hits a drum, which demos.ts knows by its number, and nobody has to play live for that. */
+	enum class Press : uint8_t { Nothing, Level, Look, Moment, Accent, Build, Drop, Safe, Tap, Bpm, Times, Auto, Follow, Mood, Hit };
 
 	/** How playing live stands. demos.ts writes it behind the Tent, in this order. */
 	struct LiveNow

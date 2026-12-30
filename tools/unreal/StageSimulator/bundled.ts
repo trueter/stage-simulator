@@ -21,11 +21,12 @@ const event = 'events/afrikaburn-2027', unreal = 'tools/unreal'
 const PLACES = [
   `${unreal}/StageSimulator`,
   `${event}/event.ts`, `${event}/poster-app.jpg`, `${event}/extras`, `${event}/site`, `${event}/stages`,
+  'events/playground/event.ts', 'events/playground/site', 'events/playground/stages', 'events/prayer-grove/event.ts', 'events/prayer-grove/site', 'events/prayer-grove/stages', // under Fun, see places.ts
   'packages/core/src', 'packages/lights/src', 'packages/renderer/src', 'packages/viewer/src/icons.ts', 'packages/viewer/src/icons-license.txt', 'packages/viewer/src/playback.ts', 'packages/viewer/src/snap.ts',
   'tools/bridge/light-list.ts', 'tools/events/src', 'tools/rekordbox/song.ts',
 ]
 /** In those places, but not in the app: tests, texts, pictures, the page's own files, and the scripts that build and start it. */
-const NOT = /\.test\.ts$|\/StageBuilder\/(?!Scene\/|Scripts\/(?:build|live|rig|tuning)\.py$)|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageSimulator\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|launch\.ts|icon\.svg)$/
+const NOT = /\.test\.ts$|\/StageBuilder\/(?!Scene\/|Places\/|Scripts\/(?:build|live|rig|tuning)\.py$)|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageSimulator\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|launch\.ts|icon\.svg)$/
 
 /** Every file that the app is made from, with a fingerprint. Nothing if this folder is not from git. */
 export function sources(): Record<string, string> | undefined {

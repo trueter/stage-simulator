@@ -19,6 +19,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { begin, done, OPEN, swap } from './bundled.ts'
 import { findEngine } from './engine.ts'
+import { levelName, levels, PLACES } from './places.ts'
 
 const here = import.meta.dirname, at = (...parts: string[]) => path.join(here, ...parts), project = at('StageSimulator.uproject'), saved = at('Saved'), app = at('App', 'Stage Simulator')
 const stage = at('StageBuilder'), built = path.join(stage, 'Content'), config = process.env.STAGE_CONFIG || 'Shipping'
@@ -64,7 +65,7 @@ function settings(folder: string) {
 
 /** What StageBuilder/run.sh does on a Mac: imports the model, builds the level and makes the material that shines with live light. */
 function makeStage(editor: string) {
-  const scripts = path.join(stage, 'Scripts'), now = print(path.join(stage, 'Scene'), ...['build.py', 'live.py', 'rig.py', 'tuning.py'].map(name => path.join(scripts, name)))
+  const scripts = path.join(stage, 'Scripts'), now = print(path.join(stage, 'Scene'), path.join(stage, 'Places'), ...['build.py', 'live.py', 'rig.py', 'tuning.py'].map(name => path.join(scripts, name)))
   if (isMade('stage', now) && fs.existsSync(path.join(built, 'StageBuilder.umap')) && fs.existsSync(path.join(built, 'Stage', 'M_LiveLight.uasset'))) return
   settings(stage); remove(built)
   for (const [script, mode, result, what] of [['build', 'simple', 'report', 'Building the stage, Unreal opens and closes by itself. The first time takes long…'], ['live', 'material', 'live', 'Making the material for live light…']]) {
@@ -84,12 +85,13 @@ function makeLevel(engine: string) {
   const python = ['.', ...fs.readdirSync(pythons)].map(version => path.join(pythons, version, 'Win64', 'python.exe')).find(file => fs.existsSync(file))
   const data = spawnSync(process.execPath, [at('app.ts')], { stdio: 'inherit', env: { ...process.env, PYTHONUTF8: '1', PYTHON: process.env.PYTHON || python } })
   if (data.status !== 0) stop('The data about the lights was not made.')
-  const now = print(path.join(built, 'Stage'), path.join(built, 'StageBuilder.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), at('Shaders', 'Mirror.ush'), at('Shaders', 'Candle.ush'), at('Shaders', 'Crowd.ush'), at('Shaders', 'Animals.ush'), at('Shaders', 'Worm.ush'), at('Shaders', 'Wood.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'))
-  if (isMade('level', now) && fs.existsSync(at('Content', 'Show.umap'))) return
+  const folders = PLACES.map(({ id }) => levelName(id)) // the stages under Fun
+  const now = print(path.join(built, 'Stage'), path.join(built, 'StageBuilder.umap'), path.join(saved, 'Sky'), at('Scripts', 'level.py'), at('Scripts', 'ground.py'), at('Shaders', 'Ground.ush'), at('Shaders', 'Mirror.ush'), at('Shaders', 'Candle.ush'), at('Shaders', 'Crowd.ush'), at('Shaders', 'Animals.ush'), at('Shaders', 'Worm.ush'), at('Shaders', 'Wood.ush'), path.join(stage, 'Scripts', 'tuning.py'), path.join(stage, 'Scripts', 'rig.py'), path.join(stage, 'Scene', 'scene.json'), ...PLACES.map(({ id }) => path.join(stage, 'Places', id, 'scene.json')), ...folders.map(name => path.join(built, `Stage_${name}`)))
+  if (isMade('level', now) && ['Show', ...folders.map(name => `Show_${name}`)].every(name => fs.existsSync(at('Content', `${name}.umap`)))) return
   console.log('Making the level…')
   const report = path.join(saved, 'level.json'), log = path.join(saved, 'level.log')
-  remove(at('Content', 'Stage'), at('Content', 'Live'), at('Content', 'Sky'), at('Content', 'StageBuilder.umap'), at('Content', 'Show.umap'), report)
-  fs.cpSync(path.join(built, 'Stage'), at('Content', 'Stage'), { recursive: true }); fs.copyFileSync(path.join(built, 'StageBuilder.umap'), at('Content', 'StageBuilder.umap'))
+  remove(at('Content', 'Stage'), at('Content', 'Live'), at('Content', 'Sky'), at('Content', 'StageBuilder.umap'), at('Content', 'Show.umap'), ...folders.flatMap(name => [`Stage_${name}`, `Live_${name}`, `Place_${name}.umap`, `Show_${name}.umap`].map(one => at('Content', one))), report)
+  for (const name of ['Stage', 'StageBuilder.umap', ...folders.flatMap(one => [`Stage_${one}`, `Place_${one}.umap`])]) fs.cpSync(path.join(built, name), at('Content', name), { recursive: true })
   run(path.join(engine, 'Binaries', 'Win64', 'UnrealEditor-Cmd.exe'), [`"${project}"`, '-run=pythonscript', `-script="${at('Scripts', 'level.py')}"`, '-unattended', '-nosplash', '-AllowCommandletRendering'], log)
   if (!fs.existsSync(report)) failed('The level was not made', log)
   const text = fs.readFileSync(report, 'utf8'); console.log(text); if (JSON.parse(text).error) process.exit(1)
@@ -111,7 +113,7 @@ function pack(engine: string, system: 'Windows' | 'Linux', starts: string, words
   const fresh = path.join(saved, system === 'Windows' ? 'New' : `New${system}`), log = path.join(saved, 'package.log'), made = path.join(fresh, system)
   remove(fresh); console.log('Packaging…')
   const status = run(path.join(engine, 'Build', 'BatchFiles', 'RunUAT.bat'), ['BuildCookRun', `-project="${project}"`, `-platform=${system === 'Windows' ? 'Win64' : system}`, `-clientconfig=${config}`, '-cook',
-    ...fs.existsSync(path.join(saved, 'Cooked', system)) ? ['-cookincremental'] : [], '-stage', '-pak', '-iostore', '-compressed', '-nodebuginfo', '-package', '-archive', `-archivedirectory="${fresh}"`, '-map=/Game/Show', '-nop4', '-utf8output', '-unattended', ...words], log)
+    ...fs.existsSync(path.join(saved, 'Cooked', system)) ? ['-cookincremental'] : [], '-stage', '-pak', '-iostore', '-compressed', '-nodebuginfo', '-package', '-archive', `-archivedirectory="${fresh}"`, `-map=${levels()}`, '-nop4', '-utf8output', '-unattended', ...words], log)
   if (status !== 0) failed('Packaging failed', log)
   if (!fs.existsSync(path.join(made, starts))) stop(`Unreal made no app, see ${log}`)
   return made

@@ -1,4 +1,5 @@
 // What somebody picked last, kept until the app opens again, as the page keeps it in the browser: the view, the light demo, the most flashes in a second, the theme, the favourites and what is hidden.
+// The stages under Fun keep their own views, demos, favourites and hidden parts, see StagePlace.h.
 #pragma once
 
 #include "CoreMinimal.h"

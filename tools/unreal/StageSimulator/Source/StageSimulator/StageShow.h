@@ -35,6 +35,8 @@ public:
 	const Stage::WhoRuns& Runs() const { return Who; }
 	/** Somebody chooses who does. A hand always wins, also over light data that arrives. Without any data yet, MadMapper leaves the light as it was. */
 	void Run(Stage::Runner To);
+	/** Whether this stage can be played live. A stage under Fun has only its programs. */
+	bool HasLive() const;
 	/** Gives the lights back to who had them before the data came. */
 	void TakeBack();
 	/** Whether light data takes the lights by itself when it arrives. */
@@ -79,6 +81,8 @@ public:
 	bool IsPlayedLive() const { return bPlayed; }
 	/** Passes on what is pressed. What changes the light begins Live if nobody plays yet, what is about the tempo does not. The light answers a few frames later. */
 	void Press(Stage::Press What, double Value = 1);
+	/** Somebody hits a drum, counted from 0. The light demos of such a stage answer it with light, all but "Lights off". Without a demo it only sounds. */
+	void Hit(int32 Drum);
 	const Stage::LiveNow& PlayNow() const { return Playing; }
 	/** Lets the lights follow the music that comes from there: that is the autopilot. Nothing: they go on with the beat as it was. */
 	void Listen(Stage::SoundFrom From);
