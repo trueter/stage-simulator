@@ -64,6 +64,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **Repaired**
 
+- On a Mac with a Retina display the letters, icons and buttons are sharp. Before, macOS enlarged them from half the resolution.
 - When an agent takes back its question for a restart, the question no longer comes back by itself now and then.
 - People also dance on the carpets in front of the DJ. Before, the middle stayed empty, because the demo's camera flies through there. Now they step aside for it.
 - On Windows the buttons now fade while the mouse rests over the window. Before, they stayed.
