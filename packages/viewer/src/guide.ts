@@ -11,7 +11,7 @@ export interface Step {
 }
 export const STEPS: Step[] = [
   { title: 'Go anywhere', says: 'Drag the picture to turn round the stage. Press 1 to 9 to fly to a view.', touch: 'Drag the picture to turn round the stage. Two fingers bring you closer.', done: 'That is it. 0 brings you back to the first view.' },
-  { title: 'A mode for each job', says: 'Stage is for the show. Planning has every size, and many are still estimates. DMX has the channels of the lights. Open one.', done: 'Press Stage to go back to the show.' },
+  { title: 'One stage, three modes', says: 'Stage is for the show. Planning has every size, and many are still estimates. DMX has the channels of the lights. Open one.', done: 'Press Stage to go back to the show.' },
   { title: 'Choose who runs the lights', says: 'You, the music, a demo or MadMapper. Try another one.', done: 'What is below changes with it, so you only see what works right now.' },
   { title: 'Have a look around', says: 'H shows every key, and this guide again.', touch: 'The question mark brings this guide back.' },
 ]

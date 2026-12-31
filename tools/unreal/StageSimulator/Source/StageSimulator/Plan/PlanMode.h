@@ -1,10 +1,9 @@
-// Plan mode over the stage, which is the modes Planning and Wiring: opens and closes it, and keeps what was measured and corrected for the next time.
+// Plan mode over the stage: opens and closes it, and keeps what was measured and corrected for the next time.
 #pragma once
 
 #include "CoreMinimal.h"
 #include "UObject/WeakObjectPtr.h"
 
-#include "../Modes.h"
 #include "PlanBoard.h"
 
 class AStageCamera;
@@ -30,10 +29,6 @@ public:
 	/** From the next frame on, because whatever was pressed wants its focus back first. It opens in 3D, with everything at the place where the stage shows it now.
 	 *  On the way back the stage shows it from where a hand has turned the drawing to meanwhile. A drag goes on in both directions. */
 	void SetOpen(bool bIt);
-	/** Opens Planning or Wiring, or goes from one to the other, with everything round it. */
-	void GoTo(Stage::Mode To);
-	/** Which of the two is open, or would be. */
-	Stage::Mode Which() const { return Board->IsWiring() ? Stage::Mode::Wiring : Stage::Mode::Planning; }
 	/** The place on the stage that the 3D drawing is seen from. */
 	static FStageView ViewOf(const Stage::Plan::Stand& Place);
 	/** The drawing, or nothing if it could not be loaded. */

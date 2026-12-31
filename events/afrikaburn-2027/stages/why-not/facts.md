@@ -2,11 +2,11 @@
 
 What we know about the devices, lights and power of the real stage, and what we only assume. [AGENTS.md](../../../../AGENTS.md) explains the states and how to record a fact. [`lighting-setup.md`](lighting-setup.md) has the plan and the reasons behind it.
 
-Sizes are not repeated here. They are in the measured drawing, `#plan-list` on the stage page, each with a code and a source. The cables are in the wiring plan, `#wiring-list`, in the same way.
+Sizes are not repeated here. They are in the measured drawing, `#plan-list` on the stage page, each with a code and a source.
 
-**You know one of these?** One reading helps more than anything else in this repo. Tell your agent, or type it into the page and press "Copy corrections". **You are an agent?** Ask the person you work with, see [AGENTS.md](../../../../AGENTS.md#if-you-are-an-agent-ask-for-facts).
+**You know one of these?** One reading helps more than anything else in this repo. Tell your agent, or send it to us. **You are an agent?** Ask the person you work with, see [AGENTS.md](../../../../AGENTS.md#if-you-are-an-agent-ask-for-facts).
 
-Status on 30 December 2026: **nothing in this file has been measured yet.** "The notes" are our own "Lights 2k27" notes, which are not in this repo.
+Status on 31 December 2026: **nothing in this file has been measured yet.** "The notes" are our own "Lights 2k27" notes, which are not in this repo.
 
 ## Find out first
 
@@ -19,11 +19,12 @@ The order is by how much depends on the answer.
 | 3 | Heights: main pyramid (M2) and container corner posts (C6) | Tape or laser measure, from the ground to the top. If they are not built yet, ask the builder for the planned height. | The conflict in L1 and L2: the notes' 6.50 m and 8.50 m need the pyramid top about 3.6 m above the posts, and the model has 1.2 m |
 | 4 | Pyramid legs: thickness (M8), and how long those of the small pyramids are from the top to the deck | Tape. If they are not built yet, ask the builder. | Strip to buy: the model needs 3.5 m for each small leg |
 | 5 | What power do we get on site: source, volts, amps, sockets, hours a day? | Ask whoever organises power for the camp | The upper limit for everything |
-| 6 | Do star and pyramid strips have the same LED chip and voltage? (Q1) | Photograph both labels | Whether they can share one line, as the [wiring plan](lighting-setup.md#wiring-a-first-draft) assumes |
-| 7 | How long can the data wire to the first LED be? (Q7) | Try 3, 4 and 5 m with the real controller and strip | Where the controllers can stand. The way in the model is 4.4 m, longer than both opinions |
-| 8 | Diameter of the Why Not sign (W1), and does it get single LEDs that can be controlled? | Ask whoever builds the sign | 0.80 m or 1.40 m, and two circuits or 680 pixels |
+| 6 | Do star and pyramid strips have the same LED chip and voltage? | Photograph both labels | Whether they can share one data line |
+| 7 | How long can the data wire to the first LED be? | Try 3, 4 and 5 m with the real controller and strip | Where the controllers can stand |
+| 8 | How many pixels can one output of the controller drive smoothly? | Send a fast program to 700, then to 1,024 pixels on one output | How many outputs and controllers we need |
+| 9 | Diameter of the Why Not sign (W1), and does it get single LEDs that can be controlled? | Ask whoever builds the sign | 0.80 m or 1.40 m, and two circuits or 680 pixels |
 
-The other heights are assumed as well: small pyramids (S3), deck (D4) and booth (B2). Q1 to Q8 are the questions of the wiring plan. The page lists them all under "Nobody knows yet", and copies them as a task for an agent.
+The other heights are assumed as well: small pyramids (S3), deck (D4) and booth (B2).
 
 ## Devices
 
@@ -75,24 +76,11 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | Sound system, watts | ? | Open |
 | How far a strip runs before it needs power again | about 10 m for 24 V strip | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-strip/5v-vs-12v-vs-24v-pixel-tape-how-to-choose) for strips in general. Check the data sheet of ours. The notes feed at least 52 m from one end. |
 | Data wire from controller to first pixel | 3 m at most, or under 4 m | **Conflict**: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, and the experience of the stage lead from earlier stages, 29 December 2026. Neither was tested with our gear. |
-| Power on site | ? | Open |
-| **Whole stage** | ? | Open. Do not estimate it from the 511 m above as long as the watts per metre are unknown. |
-
-## Wiring
-
-The order, the ways and the lengths are in `wiring.ts` and on the page, `#wiring`. The reasons are in [`lighting-setup.md`](lighting-setup.md#wiring-a-first-draft).
-
-| What | Now | State and source |
-| --- | --- | --- |
+| Pixels on one output of the controller | 1,024 at most | Assumed: the stage lead says that it is normally easy, 30 December 2026. The Falcon's spec sheet has the same number, at 20 pictures a second, and 680 at 40. Not tried with our gear. |
 | Place of the controllers | Together on the roof of the left container | Decided in a call between Torsten and the stage lead, 29 December 2026. Where on the roof is assumed. |
 | Place of the light desk | In the right small pyramid | Decided by Torsten, 30 December 2026 |
-| Star and pyramids as few long lines, not one line for each strip | Two lines, of 638 and 840 pixels | The idea comes from the stage lead, 29 December 2026. That it is two, and their order, is our proposal: assumed. The numbers of pixels are worked out from the model. |
-| Pixels on one output of the controller | 1,024 at most | Assumed: the stage lead says that it is normally easy, 30 December 2026. The Falcon's spec sheet has the same number, at 20 pictures a second, and 680 at 40. Not tried with our gear, Q6. |
-| Chip of new lights | WS2811 at 24 V, three-pin xConnect plugs | Documented as a design target: the flower umbrellas' design review of 29 December 2026. What we own may differ, Q1. |
-| Strips at 24 V | Yes | Documented for the main pyramid and the star: the notes. Assumed for the small pyramids. |
-| Ways and lengths of all cables | See the page | Assumed: worked out from the model, whose heights are assumed |
-| Where the mains power arrives | Behind the left container | Assumed. Open, Q4 |
-| The computer with MadMapper | At the light desk | Assumed. Open, Q8 |
+| Power on site | ? | Open |
+| **Whole stage** | ? | Open. Do not estimate it from the 511 m above as long as the watts per metre are unknown. |
 
 ### Measure a strip
 

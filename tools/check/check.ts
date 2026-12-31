@@ -23,7 +23,7 @@ export function factMistakes(rows: DrawingRow[]) {
   const kinds = new Map(rows.map(([code, , kind]) => [code, kind])), problems: string[] = []
   for (const [code, name, kind, why = ''] of rows) {
     if (kind !== 'given' || why.startsWith('Measured')) continue
-    const said = `Size ${code}, "${name}", counts as known ('given'), but`, guess = GUESSED.exec(why)?.[0], unsure = /worked out from ([^.]*)/i.exec(why)?.[1].match(/\b[A-Z]+\d+\b/g)?.filter(from => kinds.get(from) !== 'given') ?? []
+    const said = `Size ${code}, "${name}", counts as known ('given'), but`, guess = GUESSED.exec(why)?.[0], unsure = /worked out from ([^.]*)/i.exec(why)?.[1].match(/\b[A-Z]\d+\b/g)?.filter(from => kinds.get(from) !== 'given') ?? []
     if (!why.trim()) problems.push(`${said} has no source.`)
     if (guess) problems.push(`${said} its source says "${guess}". Then it is 'est', or the source is an old one.`)
     if (unsure.length) problems.push(`${said} it is worked out from ${unsure.join(' and ')}, which ${unsure.length === 1 ? 'is' : 'are'} not.`)
@@ -89,8 +89,8 @@ export async function exportMistakes(st: Stage, { event, placement, exportsDir }
 }
 
 export async function checkStage(found: Found) {
-  const { placement, event } = found, st = buildStage(placement.stage), plan = placement.stage.show?.flight?.(createSky(event.site, placement.heading)), { drawing, wiring } = placement.stage
-  return [...zoneMistakes(st), ...addressMistakes(st), ...factMistakes([drawing, wiring].flatMap(d => d ? d.measure(st, st.sizes) : [])), ...(plan ? flightMistakes(plan, st) : []), ...await exportMistakes(st, found)]
+  const { placement, event } = found, st = buildStage(placement.stage), plan = placement.stage.show?.flight?.(createSky(event.site, placement.heading)), { drawing } = placement.stage
+  return [...zoneMistakes(st), ...addressMistakes(st), ...(drawing ? factMistakes(drawing.measure(st, st.sizes)) : []), ...(plan ? flightMistakes(plan, st) : []), ...await exportMistakes(st, found)]
 }
 
 if (main(import.meta)) {

@@ -23,26 +23,6 @@ namespace Stage::Plan
 		Changed();
 	}
 
-	void Board::Show(bool bIt)
-	{
-		if (bIt == bWiring || !HasWiring()) return;
-		std::swap(About, Other); // everything else holds on to About itself
-		bWiring = bIt;
-		Chosen.clear();
-		bDown = false;
-		Ruler.Restart();
-		Ruler.Leave();
-		Changed();
-	}
-
-	bool Board::Reach(const std::string& Code)
-	{
-		if (About.Find(Code)) return true;
-		if (!Other.Find(Code)) return false;
-		Show(!bWiring);
-		return true;
-	}
-
 	void Board::GoTo(const Stand& Place)
 	{
 		Go(Sheet::Solid);
@@ -256,14 +236,9 @@ namespace Stage::Plan
 		Changed();
 	}
 
-	size_t Board::Fixes() const
-	{
-		return size_t(std::count_if(About.Readings.begin(), About.Readings.end(), [this](const Reading& R) { return Fixed(R.Code) > 0; }));
-	}
-
 	std::string Board::Letter() const
 	{
-		std::string Out = "Corrections to the " + About.Title + " " + About.Called + " of " + About.Date;
+		std::string Out = "Corrections to the " + About.Title + " stage drawing of " + About.Date;
 		for (const Reading& R : About.Readings)
 		{
 			const double V = Fixed(R.Code);
@@ -297,7 +272,7 @@ namespace Stage::Plan
 			double V = 0;
 			Sheet S = Sheet::Plan;
 			Vec A, B;
-			if (Is == "fix" && In >> V && V > 0 && (About.Find(Id) || Other.Find(Id))) Sizes[Id] = V; // a measurement that neither drawing has any more is dropped
+			if (Is == "fix" && In >> V && V > 0 && About.Find(Id)) Sizes[Id] = V; // a measurement that the drawing no longer has is dropped
 			else if (Is == "measured" && SheetOf(Id, S) && In >> A.X >> A.Y >> A.Z >> B.X >> B.Y >> B.Z) Ruler.Add(S, A, B);
 			else if (Is == "help") bHelp = Id != "no";
 		}

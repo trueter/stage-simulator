@@ -14,16 +14,6 @@ namespace Stage::Plan
 
 		/** False if the drawing cannot be read. */
 		bool Load(const std::string& Text) { return About.Load(Text); }
-		/** The cables of the same stage. Places, corrections and what was measured by hand count for both, and no code is in both. */
-		bool LoadWiring(const std::string& Text) { return Other.Load(Text); }
-		bool HasWiring() const { return !Other.Readings.empty(); }
-		/** Whether the wiring is open, and not the measured drawing. */
-		bool IsWiring() const { return bWiring; }
-		/** Goes to the other one, on the same sheet and seen from the same place. */
-		void Show(bool bIt);
-		/** Goes to the one that has this code. False if neither does. */
-		bool Reach(const std::string& Code);
-		/** The one that is open. */
 		const Drawing& Get() const { return About; }
 
 		Sheet On() const { return Open; }
@@ -73,9 +63,8 @@ namespace Stage::Plan
 		double Fixed(const std::string& Code) const; // 0: not corrected
 		/** Takes what somebody typed. */
 		void Fix(const std::string& Code, const std::string& Typed);
-		/** How many the open drawing has. */
-		size_t Fixes() const;
-		/** Its corrections, as a text to send. */
+		size_t Fixes() const { return Sizes.size(); }
+		/** All corrections, as a text to send. */
 		std::string Letter() const;
 
 		// ---- To keep for the next time ----
@@ -97,8 +86,7 @@ namespace Stage::Plan
 
 		void Changed();
 
-		Drawing About, Other; // the open one and the other, which change places
-		bool bWiring = false;
+		Drawing About;
 		View Eye;
 		Measuring Ruler;
 		Sheet Open = Sheet::Plan;

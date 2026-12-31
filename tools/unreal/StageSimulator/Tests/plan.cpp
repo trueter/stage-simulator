@@ -1,4 +1,4 @@
-// Runs plan mode without Unreal: plan <plan.txt> [wiring.txt]   Reads orders, one a line, and prints what came of them. plan.test.ts uses it.
+// Runs plan mode without Unreal: plan <plan.txt>   Reads orders, one a line, and prints what came of them. plan.test.ts uses it.
 #include "plain-output.h"
 #include <cstdio>
 #include <fstream>
@@ -17,15 +17,6 @@ int main(int Count, char** Values)
 	Text << File.rdbuf();
 	Board Plan;
 	if (!Plan.Load(Text.str())) return std::puts("The drawing cannot be read"), 1;
-	const auto AddWiring = [Count, Values](Board& To)
-	{
-		if (Count < 3) return true;
-		std::ifstream Second(Values[2]);
-		std::stringstream Words;
-		Words << Second.rdbuf();
-		return To.LoadWiring(Words.str());
-	};
-	if (!AddWiring(Plan)) return std::puts("The wiring cannot be read"), 1;
 	double Wide = 1, High = 1, Scale = 1;
 	std::vector<Room> Taken;
 	std::optional<Room> Window;
@@ -127,21 +118,13 @@ int main(int Count, char** Values)
 			In >> Id;
 			std::printf("%s\n", Plan.Remove(Id) ? "removed" : "not there");
 		}
-		else if (Order == "wiring")
-		{
-			bool bIt = false;
-			In >> bIt;
-			Plan.Show(bIt);
-			std::printf("%s, %s, %zu\n", Plan.IsWiring() ? "wiring" : "stage", Plan.Get().Called.c_str(), Plan.Fixes());
-		}
-		else if (Order == "task") std::printf("%s\n", Plan.Get().Task.c_str());
 		else if (Order == "letter") std::printf("%s\n\n", Plan.Letter().c_str());
 		else if (Order == "keep") std::printf("%s\n", Plan.Keep().c_str());
 		else if (Order == "again") // as if the app had been closed and opened
 		{
 			const std::string Kept = Plan.Keep();
 			Board Other;
-			if (!Other.Load(Text.str()) || !AddWiring(Other)) return 1;
+			if (!Other.Load(Text.str())) return 1;
 			Other.Restore(Kept);
 			std::printf("%s\n", Other.Keep() == Kept ? "same" : "different");
 		}

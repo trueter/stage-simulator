@@ -12,7 +12,7 @@ export const POSTERS = { wide: { file: 'poster-wide.webp', width: 1440, height: 
 const HEAD = `<style>.away :is(#view picture,h1){visibility:hidden}</style>
 <script>
 if(new URLSearchParams(location.search).has('place'))document.documentElement.classList.add('away');
-if(/^#(plan|wiring)(-|$)/.test(location.hash))document.documentElement.classList.add('planning');
+if(/^#plan(-|$)/.test(location.hash))document.documentElement.classList.add('planning');
 addEventListener('error',e=>{if(e.target.tagName==='SCRIPT'){document.getElementById('wait').className='failed';document.getElementById('doing').textContent='The stage could not be loaded. Check the connection and reload the page.'}},true);
 </script>`
 

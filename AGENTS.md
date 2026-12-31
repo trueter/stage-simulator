@@ -14,8 +14,7 @@ Start here:
 
 1. [`facts.md`](events/afrikaburn-2027/stages/why-not/facts.md): what is known about devices, lights and power, what is only assumed, and **what to find out first**.
 2. The measured drawing: run `pnpm dev afrikaburn-2027` and add `#plan-list` to the address. It lists every size with a code such as M2, and says where the number comes from.
-3. The wiring plan of the lights: the same page with `#wiring-list`. It is a first draft, and at its end it lists the questions that nobody can answer yet, Q1 to Q8.
-4. [`lighting-setup.md`](events/afrikaburn-2027/stages/why-not/lighting-setup.md): open questions and the next steps for the real light setup.
+3. [`lighting-setup.md`](events/afrikaburn-2027/stages/why-not/lighting-setup.md): open questions and the next steps for the real light setup.
 
 ### How sure are we
 
@@ -33,7 +32,7 @@ A measurement of the real thing beats a data sheet or a plan, and those beat a p
 ### Rules for facts
 
 - **Every fact has a source and a date**: who or what, how, and when. "Measured with a tape, 12 January 2027" or a link to the data sheet. Use a role such as "the builder" instead of a full name, because the repo is public.
-- **Never present a guess as a fact.** If you need a number that nobody knows, write down that it is assumed and what would settle it. This goes for agents above all: do not fill a gap with a likely number and leave it unmarked. For the measured drawing and the wiring plan, `pnpm check` fails if a size is `given` while its source speaks of a guess, or is worked out from a size that is not `given`.
+- **Never present a guess as a fact.** If you need a number that nobody knows, write down that it is assumed and what would settle it. This goes for agents above all: do not fill a gap with a likely number and leave it unmarked. For the measured drawing, `pnpm check` fails if a size is `given` while its source speaks of a guess, or is worked out from a size that is not `given`.
 - **Write down the raw reading**, not only the result: 24.1 V and 3.2 A, not just 77 W.
 - **A result is only as sure as its weakest input.** Watts per metre can be measured while the length is assumed. Then the total is assumed.
 - **Do not settle a conflict by picking a side.** Keep both numbers with their sources until a measurement decides.
@@ -44,7 +43,7 @@ A measurement of the real thing beats a data sheet or a plan, and those beat a p
 
 The people who own the gear, build the stage or stand next to it know things that no file here says. You are the one who talks to them, so **producing facts is part of your job here, whatever you were asked to do.**
 
-1. **Read the open items first**: "Find out first" in `facts.md`, and the questions Q1 to Q8 in `events/afrikaburn-2027/stages/why-not/wiring.ts`. With `pnpm dev afrikaburn-2027` they are on the page under `#wiring-list`, and the button "Copy as a task for your agent" copies them in one piece. Over MCP, `list_sizes` gives them as `please_find_out`.
+1. **Read the open items first**: "Find out first" in `facts.md`, and the list "Questions to answer first" in `lighting-setup.md`.
 2. **Ask early, one thing at a time.** Pick the item that this person can most likely answer, say what we assume today and what the answer would change. "Do you have the reel of the star strip at hand? Its label settles whether star and pyramids can share a line." Do the work they asked for as well: do not make it wait for an answer.
 3. **Make it easy to answer.** A photo of a label, a tape reading or "I have not got it" are all good. If they do not know, ask who does, and leave the item open.
 4. **Ask for the raw reading**, its unit, how it was taken and when. Offer the steps under "Measure a strip" for watts.
@@ -67,13 +66,11 @@ Before you work on sizes, devices, wiring or power, read `facts.md`.
 5. Run `mise run check`. If only "the lights for Unreal" still fails, look at `tools/unreal/StageSimulator/StageBuilder/Scripts/test_tuning.py`: some of its expected counts belong to the stage as it was. Change them only when you understand why they moved.
 6. If the number of pixels changed, update the tables in `lighting-setup.md` and `facts.md`. Addresses may have moved as well, so say in the pull request that the lights must be imported into MadMapper again.
 
-The page labels every `given` size "Known". The source text says whether it was measured or comes from a plan.
+The page still labels every `given` size "From the plan", also a measured one. The source text says which it is.
 
 **The prayer grove** has no such file yet. Almost all its sizes were read off one picture. Only the flags follow a drawing, and its place is not known. Add a `facts.md` to `events/prayer-grove/stages/prayer-tree/` with the first fact.
 
-**A cable of Why Not**, or an answer to Q1 to Q8: `wiring.ts` works out most lengths from the stage. If the real way is different, change the way there, and its state and source in the row with the code. An answered question leaves the list `questions`, and its answer goes into `facts.md` with source and date. Then do steps 3 to 5 as far as they apply.
-
-**No time for the code?** Send the reading anyway. On `#plan-list` or `#wiring-list`, open a size, type the right number and press "Copy corrections". You get a text to send. Corrections stay in your own browser until someone enters them here.
+**No time for the code?** Send the reading anyway. On `#plan-list`, open a size, type the right number and press "Copy corrections". You get a text to send. Corrections stay in your own browser until someone enters them here.
 
 ## Get it running
 
@@ -93,7 +90,6 @@ You do not need MadMapper, Unreal or any lights for this. The short commands `pn
 | --- | --- |
 | Sizes, parts and lights of Why Not | `events/afrikaburn-2027/stages/why-not/stage.ts` |
 | The measured drawing and its sources | `drawing.ts`, same folder |
-| The wiring plan, its lines and open questions | `wiring.ts`, same folder |
 | Light programs and the demo flight | `show.ts`, same folder |
 | What the pads and faders of the Akai do | `desk.ts`, same folder |
 | Pictures and the old show's light list | `reference/`, same folder |

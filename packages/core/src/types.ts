@@ -352,13 +352,7 @@ export type DrawingRow = [code: string, name: string, kind?: 'given' | 'est' | '
 /** Side: -1 left, 1 right, 0 both. The side view leaves out the left. */
 export interface DrawingSolid { geo: BufferGeometry; tone: string; side?: number; width?: number }
 export interface DrawingLine { points: number[]; width: number; color: number; dash?: number }
-/** Something that nobody knows yet: the question, what the drawing assumes meanwhile, and how to find out. */
-export interface OpenQuestion { code: string; ask: string; assumed: string; how: string }
-/** Words written on a sheet, each at a place of the stage. */
-export type DrawingNames = Partial<Record<DrawingSheet, [text: string, x: number, y: number, z: number][]>>
 export interface Drawing {
-  /** What it is, in a sentence: "stage drawing" without it. */
-  called?: string;
   date: string;
   measure(stage: Stage, sizes: Sizes): DrawingRow[];
   /** Codes of the measurements to check first. */
@@ -369,11 +363,8 @@ export interface Drawing {
   parts: [name: RegExp, tone: string, whole?: 'whole'][];
   solids?(stage: Stage, sizes: Sizes): DrawingSolid[];
   lines?(stage: Stage, sizes: Sizes): DrawingLine[];
-  names: DrawingNames | ((stage: Stage, sizes: Sizes) => DrawingNames);
-  /** What the colours of the lines mean. */
-  legend?: { name: string; color: number; dash?: boolean }[];
-  /** What to find out, the most important first. */
-  questions?: OpenQuestion[];
+  /** Words written on a sheet. */
+  names: Partial<Record<DrawingSheet, [text: string, x: number, y: number, z: number][]>>;
   /** What each sheet shows at first: left, right, bottom, top in metres. The list shows the plan beside it. */
   box: Record<DrawingSheet, number[]>;
 }
@@ -404,8 +395,6 @@ export interface StageDefinition<P = any> {
   show?: Show;
   /** The measured drawing for the builder. */
   drawing?: Drawing;
-  /** The same for the cables: which strip follows which, data, network and power. Its codes are not in the measured drawing, so that a code always means one thing. */
-  wiring?: Drawing;
   /** What the page calls this stage's lights that have patterns along the wire, and the parts of its round sign. */
   words?: Partial<Words>;
   /** Names under which the page keeps changed sizes and corrections in the browser. */

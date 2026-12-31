@@ -281,13 +281,13 @@ void SStageOverlay::Construct(const FArguments& Args, const FStageData& InData, 
 	};
 }
 
-/** The column on the right: the modes, and what belongs to the one that is on. */
+/** The column on the right: the three modes, and what belongs to the one that is on. */
 TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData& InData, AStageShow* InShow, AStageSky* InSky)
 {
 	static constexpr float Wide = FStageUi::Wide, Around = FStageUi::Around, Rest = 200; // units of the window. Rest: above the content, and below it for the button at the bottom right
 	static const TCHAR* const TabIcons[] = {TEXT("lights"), TEXT("scene")};
 	TArray<FStageUi::FChoice> Modes = FStageUi::Modes([this](Stage::Mode To) { SetMode(To); }, [this] { return Mode; });
-	if (!FStagePlace::IsHome()) Modes.RemoveAt(int32(Stage::Mode::Planning), 2); // the measured drawing and the wiring are of Why Not
+	if (!FStagePlace::IsHome()) Modes.RemoveAt(int32(Stage::Mode::Planning)); // the measured drawing is of Why Not
 	TArray<FStageUi::FChoice> Tabs;
 	for (int32 I = 0; I < Stage::Tabs; I++)
 		Tabs.Add({FText::FromString(Stage::TabNames[I]), [this, I]
@@ -478,10 +478,10 @@ void SStageOverlay::SetMode(Stage::Mode To)
 	SetBare(false);
 	Awake();
 	if (To != Mode && Lights) Lights->LetGo();
-	if (Stage::IsDrawing(To)) // this overlay is not there meanwhile
+	if (To == Stage::Mode::Planning) // this overlay is not there meanwhile
 	{
 		Guide->SawPlan();
-		if (OnPlan) OnPlan(To);
+		if (OnPlan) OnPlan();
 		return;
 	}
 	if (To == Mode) return;
@@ -1048,7 +1048,7 @@ TSharedRef<SWidget> SStageOverlay::Help()
 		{LOCTEXT("FlightKey", "Space"), LOCTEXT("FlightWhat", "The demo flight through a whole day. Again: it stands still, or goes on")},
 		{LOCTEXT("LaserKey", "L"), LOCTEXT("LaserWhat", "The laser, in Live and Demo: patterns, colours, on and off")},
 		{LOCTEXT("TimeKeys", "T, comma and full stop"), LOCTEXT("TimeWhat", "Time of day, a little earlier, a little later")},
-		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2, 3 or 4") : LOCTEXT("ModeKeys", "Control and 1, 2, 3 or 4"), LOCTEXT("ModeWhat", "The modes: Stage, Planning, Wiring and DMX")},
+		{PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2 or 3") : LOCTEXT("ModeKeys", "Control and 1, 2 or 3"), LOCTEXT("ModeWhat", "The three modes: Stage, Planning with the measured drawing, and DMX")},
 		{LOCTEXT("PauseKey", "P"), LOCTEXT("PauseWhat", "Pause the scene to save resources, and go on")},
 		{LOCTEXT("DevKeys", "Control and D"), LOCTEXT("DevWhat", "Developer mode, for the keys with Control below, X and more tools")},
 		{LOCTEXT("SpeedKeys", "Control and R"), LOCTEXT("SpeedWhat", "Show or hide the speed: frames a second, CPU and GPU")},
@@ -1063,13 +1063,13 @@ TSharedRef<SWidget> SStageOverlay::Help()
 	TArray<FText> Without; // keys that do nothing at this stage
 	if (!Data->bDigits) Without.Add(LOCTEXT("Keys", "1 to 9"));
 	if (!bHome) Without.Append({LOCTEXT("LiveKeys", "J, U, I and X"), LOCTEXT("LiveShiftKeys", "Shift and 1 to 4, 0, Q W E R"), LOCTEXT("LaserKey", "L"), LOCTEXT("LyricsKeys", "Control and comma or full stop")});
-	const FText ModeKeys = PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2, 3 or 4") : LOCTEXT("ModeKeys", "Control and 1, 2, 3 or 4");
+	const FText ModeKeys = PLATFORM_MAC ? LOCTEXT("ModeKeysMac", "Command and 1, 2 or 3") : LOCTEXT("ModeKeys", "Control and 1, 2 or 3");
 	const TSharedRef<SGridPanel> Table = SNew(SGridPanel); // as wide as its longest words, whatever the size of the window makes of the letters
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Rows); I++)
 	{
 		if (Rows[I].Value.IsEmpty() || Without.ContainsByPredicate([&Rows, I](const FText& One) { return One.EqualTo(Rows[I].Key); })) continue; // this version or this stage does not have it
 		const bool bTwo = !bHome && Rows[I].Key.EqualTo(ModeKeys);
-		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(bTwo ? (PLATFORM_MAC ? LOCTEXT("TwoModesMac", "Command and 1 or 4") : LOCTEXT("TwoModes", "Control and 1 or 4")) : Rows[I].Key)];
+		Table->AddSlot(0, I).Padding(0, 4, 24, 4)[SNew(STextBlock).Font(StageStyle::Font(13, true)).Text(bTwo ? (PLATFORM_MAC ? LOCTEXT("TwoModesMac", "Command and 1 or 3") : LOCTEXT("TwoModes", "Control and 1 or 3")) : Rows[I].Key)];
 		Table->AddSlot(1, I).Padding(0, 4)[SNew(STextBlock).Font(StageStyle::Font(13)).Text(bTwo ? LOCTEXT("TwoModesWhat", "The two modes: Stage and DMX") : Rows[I].Value)];
 	}
 	if (bDrums)

@@ -15,7 +15,7 @@ public:
 	DECLARE_DELEGATE_OneParam(FTo, Stage::Mode);
 
 	SLATE_BEGIN_ARGS(SPlanPage) {}
-		/** Somebody wants another mode than the one that is open. */
+		/** Somebody wants another mode than Planning. */
 		SLATE_EVENT(FTo, OnMode)
 	SLATE_END_ARGS()
 
@@ -55,12 +55,6 @@ private:
 	TSharedRef<SWidget> KeyRow(const FText& Key, TFunction<FText()> What);
 	TSharedRef<SWidget> Card();
 	TSharedRef<SWidget> Side();
-	/** What nobody knows yet, and a button that copies it as a task. */
-	TSharedRef<SWidget> Questions();
-	/** The list and the last line belong to one drawing. */
-	void Renew();
-	/** Planning or Wiring. */
-	Stage::Mode Open() const;
 	TSharedRef<SWidget> Row(const Stage::Plan::Reading& R, bool bWithPart);
 	TSharedRef<SWidget> Foot();
 	/** Something to press that looks like what is in it. */
@@ -71,7 +65,6 @@ private:
 
 	void Pick(const std::string& Code);
 	void Copy();
-	void CopyTask();
 	bool IsTyping() const;
 
 	TSharedPtr<Stage::Plan::Board> Board;
@@ -81,10 +74,7 @@ private:
 	std::string Shown;    // the code that the card shows
 	bool bBare = false;
 	bool bFilling = false; // the card changes its own field
-	bool bWired = false;   // the list is the one of the wiring
-	double CopiedAt = -10, TaskAt = -10;
-	TSharedPtr<class SBox> SideBox, FootBox;
-	TSet<int32> Unfolded;  // questions that show their answer so far
+	double CopiedAt = -10;
 
 	FSlateBrush White, Ink, Light, Pale, Blue, PaleBlue, Green, Framed, Cap, WhiteCap, Tags[3], None;
 	FButtonStyle Quiet;

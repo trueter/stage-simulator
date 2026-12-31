@@ -13,7 +13,7 @@ namespace Stage
 	};
 	inline constexpr GuideStep GuideSteps[] = {
 		{"Go anywhere", "Drag the picture to turn round the stage. Press 1 to 9 to fly to a view.", "That is it. 0 brings you back to the first view."},
-		{"A mode for each job", "Stage is for the show. Planning has every size, and many are still estimates. DMX has the channels of the lights. Open one.", "Press Stage to go back to the show."},
+		{"One stage, three modes", "Stage is for the show. Planning has every size, and many are still estimates. DMX has the channels of the lights. Open one.", "Press Stage to go back to the show."},
 		{"Choose who runs the lights", "You, the music, a demo or MadMapper. Try another one.", "What is below changes with it, so you only see what works right now."},
 		{"Have a look around", "H shows every key, and this guide again. The buttons fade while the mouse rests. Move it and they come back.", ""},
 	};

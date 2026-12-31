@@ -35,7 +35,6 @@ FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InS
 		FPlatformMisc::RequestExit(false);
 		return;
 	}
-	if (const FString Cables = TEXT("Data/wiring.txt"); !Board->LoadWiring(PlanBytes(FPaths::ProjectContentDir() / Cables))) Overlay->Report(Cables + TEXT(" is missing, so there is no wiring"));
 	FString Sheet;
 	if (bTest) Test = MakeShared<FPlanTest>(*this); // leaves alone what somebody has measured
 	else
@@ -47,15 +46,10 @@ FPlanMode::FPlanMode(const TSharedRef<SStageOverlay>& InOverlay, AStageShow* InS
 	bHelp = Board->bHelp;
 	Page = SNew(SPlanPage, Board).OnMode_Lambda([this](Stage::Mode To)
 	{
-		if (Stage::IsDrawing(To))
-		{
-			GoTo(To);
-			return;
-		}
 		Overlay->SetMode(To);
 		SetOpen(false);
 	});
-	Overlay->OnPlan = [this](Stage::Mode To) { GoTo(To); };
+	Overlay->OnPlan = [this] { SetOpen(true); };
 	if (Stage::Plan::Sheet At = Stage::Plan::Sheet::Plan; FParse::Value(FCommandLine::Get(), TEXT("StagePlan="), Sheet) && Stage::Plan::SheetOf(TCHAR_TO_UTF8(*Sheet), At)) // -StagePlan=front begins there
 	{
 		SetOpen(true);
@@ -93,13 +87,6 @@ void FPlanMode::SetOpen(bool bIt)
 	if (!bIt && bOpen && bWanted && Camera.IsValid() && Board->HasGone() && !Overlay->IsPaused()) Camera->Join(ViewOf(*Board->Standing()));
 	if (bIt && !bWanted) SetBare(false);
 	bWanted = bIt;
-}
-
-void FPlanMode::GoTo(Stage::Mode To)
-{
-	Board->Show(To == Stage::Mode::Wiring);
-	if (bWanted) SetBare(false);
-	else SetOpen(true);
 }
 
 bool FPlanMode::IsBare() const { return Page && Page->IsBare(); }

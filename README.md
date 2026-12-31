@@ -58,7 +58,6 @@ Both copy the smallest working stage, one box with one LED strip, from `events/s
 - `show.ts`: its own light programs and a demo flight. Without it, a stage uses the general programs. A demo is one whole day without a cut, from sunset to sunset. A little more than half of it is night, and every light program and laser pattern has its hour.
 - `look.ts`: painted textures and special materials. Hand it over in the event's `main.ts`.
 - `drawing.ts`: the measured drawing for the builder.
-- `wiring.ts`: the cables of the lights, drawn into the same place, and the questions that nobody can answer yet. A stage without it has no mode Wiring.
 - A laser, a crowd, projection surfaces.
 
 Every light takes as many DMX channels as it needs, and says what they do. A strip has red, green and blue for every pixel, a single light has them once. For anything else, `uses` names the channels in the order of the device's manual, in the mode it is set to, and `channels` says how many it takes in all. Name only what you know: the page shows the rest as "not decided". A device that gives no light, such as a smoke machine, is a `kit.machine()`:
@@ -80,7 +79,7 @@ In the measured drawing (`#plan`), anyone can measure by hand: click two points.
 The Why Not page and [the Unreal app](tools/unreal/StageSimulator/README.md) work the same, except for [what this list says](docs/web-and-unreal.md).
 
 - **Keys and mouse** do the same as in the app. H, or the question mark beside full screen, shows them all. Keys with Control stay with the browser, so speed, the log and the like are only in the app. The keys are in `packages/viewer/src/keys.ts`, and a test compares them with the app's.
-- **Modes**, at the top right: Stage with the tabs Lights and Scene, Planning with the measured drawing, sizes and files, Wiring with [the cables of the lights](events/afrikaburn-2027/stages/why-not/lighting-setup.md#wiring-a-first-draft) and what nobody knows yet about them, and DMX with the light data and the fixtures. Alt (Option on a Mac) and 1, 2, 3 or 4 change between them.
+- **Three modes**, at the top right: Stage with the tabs Lights and Scene, Planning with the measured drawing, sizes and files, and DMX with the light data and the fixtures. Alt (Option on a Mac) and 1, 2 or 3 change between them.
 - **Who runs the lights**: always one of Live, Autopilot, Demo and MadMapper. Light data that arrives takes the lights by itself, and Take back returns them.
 - **Panels.** The tab that is open closes with a second tap, and on a wide screen also with the handle between picture and panel. Without a panel the picture has all the room. On an upright phone the panel is a sheet: pull its handle up for more, down for less.
 - **The opening.** The first time somebody opens the page, the camera arrives from the plain while the lights come on. Later only the lights come on, in the last view. Any key, click or turn of the wheel skips it. Only for a stage whose `show.ts` has an `opening`, such as Why Not, and not for people who asked their device for less motion.

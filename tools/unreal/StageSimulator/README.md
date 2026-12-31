@@ -18,7 +18,7 @@ The app and the stage page work the same, except for [what this list says](../..
 | 1 to 9, or the buttons at the bottom | Flies to a view. In [the prayer grove](#the-other-stages), 1 to 6 play the drums instead. "All views" beside them opens the whole list above, in Stage and in DMX, also with those without a key, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
 | 0, or a double-click | Back to the first view |
 | N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo. "Fine-tune" below it has their speed, [the video on the tent](#the-video-on-the-tent), the laser and the patterns. A star shows beside a name while the mouse is there and makes it a favourite |
-| Command and 1, 2, 3 or 4, on Windows Control | [The modes](#the-modes): Stage, Planning, Wiring and DMX. Control works on a Mac too |
+| Command and 1, 2 or 3, on Windows Control | [The three modes](#the-three-modes): Stage, Planning and DMX. Control works on a Mac too |
 | M | The tab Lights: [who runs the lights](#who-runs-the-lights). In Live and Autopilot, J taps the beat, U builds, I drops. With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents. X shows the [debug view](#listening-to-music) in Autopilot and developer mode |
 | T | The tab Scene: the clock with buttons for the best moments from sunrise to night, clouds, haze, how many [people](#the-people) and [animals](#the-animals) are out, and Fun with [the sandworms](#the-sandworms), [the themes Thai and Japanese](#the-themes) and [two other stages](#the-other-stages) |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
@@ -40,13 +40,12 @@ The app and the stage page work the same, except for [what this list says](../..
 
 If the computer asks for less motion (Reduce motion on a Mac, Animation effects off on Windows), nothing moves by itself: the camera is at once where it is to go, the demo flight leaves it where it is, people, animals and fire stand still, light demos wait until you give them a speed under Demo, and one flash a second is the most until you pick another number. Light data always plays as it arrives. The app asks once, at the start; `-StageLessMotion` tries it on any computer.
 
-## The modes
+## The three modes
 
 The switch at the top right, the same as on the page. No mode shows what belongs to another.
 
 - **Stage**: the picture, with the tabs Lights and Scene. A second press on a tab closes its panel, and the picture has all the room.
 - **Planning**: [the measured drawing](#plan-mode).
-- **Wiring**: [the same drawing with the cables of the lights](#wiring).
 - **DMX**: which light data arrives, and [finding and checking a light](#checking-the-patch).
 
 At the top left the app always says who runs the lights. The buttons there and everywhere else go away while the mouse rests. A message that waits for somebody stays, with a yellow edge.
@@ -84,12 +83,6 @@ The mode Planning. It opens in 3D, from the place where the camera is, and every
 | Z | Leaves only the drawing with its numbers. Z or Escape brings the rest back. The keys go on working meanwhile |
 
 A click on a number or on a line of the list opens its card. The real size, typed there, becomes part of a text for a message: Copy corrections. Measurements and corrections stay in `Saved/Plan.txt` on this computer. The stage is not drawn meanwhile and its light stands still.
-
-### Wiring
-
-The mode Wiring is plan mode with another drawing: where the controllers stand, in which order the strips are connected, and the ways of data, network, 24 V and mains, each with its length and how sure it is. Everything else is the same, also the hand and the keys. Going from Planning to Wiring keeps the sheet, the place and the measurements drawn by hand, and each of the two has its own corrections.
-
-Its list ends with what nobody knows yet. Press a question to see what we assume until then and how to find out. "Copy as a task for your agent" copies all of them, for the people who can answer them. The plan is a first draft, see [`lighting-setup.md`](../../../events/afrikaburn-2027/stages/why-not/lighting-setup.md#wiring-a-first-draft).
 
 ## Checking the patch
 
@@ -157,15 +150,15 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning, Wiring or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning and Wiring but the drawing, as Z does. `views` and `help` open or close the list of all views and the help. In DMX it shows or hides the incoming data |
+| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. `views` and `help` open or close the list of all views and the help. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
 | `engine_setting` | Reads or changes any setting of Unreal, such as `stage.LedShader`. On purpose without limits, for finding out what makes the app faster. A change lasts until the app closes |
-| `plan_mode`, `draw_measurement`, `correct_size` | Opens [plan mode](#plan-mode), with the measured drawing or [the wiring](#wiring), on a sheet or with the card of a size, draws a measurement into it, and writes down a real size. What people have measured and corrected stays |
+| `plan_mode`, `draw_measurement`, `correct_size` | Opens [plan mode](#plan-mode) on a sheet or with the card of a size, draws a measurement into it, and writes down a real size. What people have measured and corrected stays |
 | `mark_favourite` | Marks a view or a light demo as a favourite, or takes that away |
 | `show_parts` | Hides parts of the stage, or shows them again |
-| `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes and cables with how sure they are. `list_sizes` also lists what nobody knows yet, so that agents ask for it. They work without the app |
+| `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
 
 - It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Stage Simulator`, on Windows in `%LOCALAPPDATA%\Stage Simulator`, on Linux in `~/.local/state/Stage Simulator`.
 - It never sends anything to real lights. Colours are refused while light data arrives, because that would take over at once.
@@ -290,7 +283,7 @@ Only the app from a release can replace itself. One that you have packaged with 
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageSimulator/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The colours of the video on the tent come after the channels in the same frame, and behind them is what people have chosen in the [light settings](#the-light-settings). The laser is not part of it.
 - `WindowSight` (one each in `Mac`, `Windows` and `Linux`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
-- `plan.ts` writes `Content/Data/plan.txt` and `wiring.txt`, the two drawings for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageSimulator/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
+- `plan.ts` writes `Content/Data/plan.txt`, the drawing for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageSimulator/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
 
 ## Speed
@@ -444,7 +437,7 @@ rekordbox, Ableton Live, MadMapper and many others share their tempo and beat ov
 
 ## The guide
 
-After the first opening, a card shows three things, each beside its place on the screen: go anywhere, the modes, and who runs the lights. It waits until you have tried a thing, or press Next. A last card speaks of the help. It comes by itself until somebody has gone to its end or pressed Skip, and "Show the guide" in the help brings it back. The app opens no help by itself any more.
+After the first opening, a card shows three things, each beside its place on the screen: go anywhere, three modes, and who runs the lights. It waits until you have tried a thing, or press Next. A last card speaks of the help. It comes by itself until somebody has gone to its end or pressed Skip, and "Show the guide" in the help brings it back. The app opens no help by itself any more.
 
 It does not come in tests or after an agent has restarted the app, and it stays away while light data arrives, except for its third card. The words are in `Guide.h` and, for the page, in `packages/viewer/src/guide.ts`; `guide.test.ts` compares them.
 

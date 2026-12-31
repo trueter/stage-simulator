@@ -1,39 +1,33 @@
 // The planning drawing: the bare structure with its measurements, for the people who build it.
-// It opens at #plan (also #plan-front, #plan-side, #plan-3d, #plan-list). The mode Wiring is the same page with the cables, at #wiring and so on, for a stage that has them drawn. A place, a card's correction and what was measured by hand are the same in both. It always shows the shared sizes, whatever the Setup sliders say.
+// It opens at #plan (also #plan-front, #plan-side, #plan-3d, #plan-list). It always shows the shared sizes, whatever the Setup sliders say.
 import * as T from 'three'
 import type { Vector3 } from 'three'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { buildStage, defaults, drawnParts, namesOf, readings, taskText, midSentence, SHEETS as VIEWS, V } from '@stage/core'
-import type { DrawingNames, DrawingSheet, Reading, StageDefinition } from '@stage/core'
+import { buildStage, defaults, drawnParts, readings, SHEETS as VIEWS, V } from '@stage/core'
+import type { DrawingSheet, Reading, StageDefinition } from '@stage/core'
 import { measuring } from './measure.ts'
 import type { SnapPoint } from './measure.ts'
 import { CLOSEST, facing, Sight, standing } from './sight.ts'
 import type { Stand, Standing } from './sight.ts'
 import { isTyping } from './keys.ts'
-import { MODES } from './modes.ts'
 import { esc } from './page.ts'
 
-const SHEETS = { ...VIEWS, list: { name: 'List', hint: '' } }, KIND = { given: 'Known', est: 'Estimate', clash: 'Sources differ' }
+const SHEETS = { ...VIEWS, list: { name: 'List', hint: '' } }, KIND = { given: 'From the plan', est: 'Estimate', clash: 'Sources differ' }
 type Sheet = keyof typeof SHEETS
-/** The measured drawing, or the wiring. */
-export type Which = 'plan' | 'wiring'
-type Part = { o: T.Object3D; x?: number; only?: Sheet[]; points?: SnapPoint[] }
 type Spot = [x: number, y: number]
 interface Place { k: number; x: number; y: number; moved?: boolean }
 interface Dim extends Omit<Reading, 'kind' | 'at'> { kind: Reading['kind'] | 'own'; at: Partial<Record<Sheet, [Vector3, Vector3, Vector3]>>; id?: number }
 
 /** Fills the drawing pages of one stage. */
 export function drawingPage(def: StageDefinition, title: string, key: string) {
-  const KEY = def.storage?.fixes ?? key, $ = (id: string) => document.getElementById(id) as any, root = document.documentElement
-  let which: Which = 'plan', plan = def.drawing!, sheet: Sheet = 'plan', ready = false
-  /** What has been built of each. */
-  const built: Partial<Record<Which, { scene: T.Scene; dims: Dim[]; parts: Part[]; names: DrawingNames }>> = {}
+  const plan = def.drawing!, KEY = def.storage?.fixes ?? key, $ = (id: string) => document.getElementById(id) as any, root = document.documentElement
+  let sheet: Sheet = 'plan', ready = false
 
   // ---- The drawing ----
   const DIRS: Partial<Record<Sheet, [Vector3, Vector3]>> = { plan: [V(1, 0, 0), V(0, 0, -1)], front: [V(1, 0, 0), V(0, 1, 0)], side: [V(0, 0, 1), V(0, 1, 0)] }
-  const view: Partial<Record<Sheet, Place>> = {}, turn = { az: -.62, el: .5 }; let shifted: [Place, number] | null = null, stand: Standing | null = null, fits = [1, 1], gl: T.WebGLRenderer, scene: T.Scene, cam: T.OrthographicCamera, eye: T.PerspectiveCamera, dims: Dim[], parts: Part[], names: DrawingNames, size = [1, 1], drawn = 0, open: Dim | null = null, fixes: Record<string, number> = {}, tool: ReturnType<typeof measuring>
+  const view: Partial<Record<Sheet, Place>> = {}, turn = { az: -.62, el: .5 }; let shifted: [Place, number] | null = null, stand: Standing | null = null, fits = [1, 1], gl: T.WebGLRenderer, scene: T.Scene, cam: T.OrthographicCamera, eye: T.PerspectiveCamera, dims: Dim[], parts: { o: T.Object3D; x?: number; only?: Sheet[]; points?: SnapPoint[] }[], size = [1, 1], drawn = 0, open: Dim | null = null, fixes: Record<string, number> = {}, tool: ReturnType<typeof measuring>
   try { fixes = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch {}
   const axes = (): [Vector3, Vector3] => { const flat = DIRS[sheet]; if (flat) return flat; const [r, u] = facing(turn.az, turn.el); return [r, u] }
   /** Only the drawing with its numbers: no sheets, no list, no buttons. A card that is open comes back with the rest. */
@@ -41,18 +35,18 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) return; if (!leaving) setBare(false); leaving = false }) // Escape, which the browser keeps for itself
   /** What the 3D drawing is seen from, if someone came from the stage. */
   const stands = () => sheet === '3d' ? stand : null
-  /** Builds the drawing that is open now, the first time. */
   function make() {
-    const S = defaults(def), st = buildStage(def, S); dims = readings(plan.measure(st, S)); names = namesOf(plan, st, S); scene = new T.Scene(); scene.background = new T.Color(0xffffff); parts = []; built[which] = { scene, dims, parts, names }; cam ??= new T.OrthographicCamera(-1, 1, 1, -1, .1, 300); eye ??= new T.PerspectiveCamera(); gl ??= new T.WebGLRenderer({ canvas: $('pc'), antialias: true })
+    const S = defaults(def), st = buildStage(def, S); dims = readings(plan.measure(st, S)); scene = new T.Scene(); scene.background = new T.Color(0xffffff); cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 300); eye = new T.PerspectiveCamera()
+    gl = new T.WebGLRenderer({ canvas: $('pc'), antialias: true }); parts = []
     const tint = (n: string, c: number) => { const m = new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2, toneMapped: false }); m.name = n; return m }
     const mats = Object.fromEntries(Object.entries(plan.tones).map(([name, color]) => [name, tint(name, color)]))
     const line = (pts: ArrayLike<number>, width: number, color: number, dash?: number) => { const g = new LineSegmentsGeometry(); g.setPositions(pts as Float32Array); const o = new LineSegments2(g, new LineMaterial({ color, linewidth: width, dashed: !!dash, dashSize: dash || 1, gapSize: dash ? dash * .7 : 1, toneMapped: false })); if (dash) o.computeLineDistances(); o.frustumCulled = false; scene.add(o); return o }
     // where a measurement by hand can snap to: the ends of every edge, and the middle of the longer ones
     const ends = (pts: ArrayLike<number>) => { const out: SnapPoint[] = []; for (let i = 0; i < pts.length; i += 6) { const a = V(pts[i], pts[i + 1], pts[i + 2]), b = V(pts[i + 3], pts[i + 4], pts[i + 5]); out.push({ p: a, kind: 'corner' }, { p: b, kind: 'corner' }); if (a.distanceTo(b) > .3) out.push({ p: a.clone().lerp(b, .5), kind: 'middle' }) } return out }
-    const all = drawnParts(def, st, S, plan)
+    const all = drawnParts(def, st, S)
     for (const { geo, tone, side: x, width, edges } of all.solids) { const m = new T.Mesh(geo, mats[tone]); m.frustumCulled = false; scene.add(m); parts.push({ o: m, x }, { o: line(edges, width, 0x20262c), x, points: ends(edges) }) }
     for (const { points, width, color, dash, only, snaps } of all.lines) parts.push({ o: line(points, width, color, dash), only, points: snaps ? ends(points) : undefined })
-    if (ready) return; const shown = (at: Sheet) => parts.filter(p => inSheet(p, at))
+    const shown = (at: Sheet) => parts.filter(p => inSheet(p, at))
     tool = measuring({ el: $('ps'), key: KEY + '-measured', redraw: draw, solids: at => shown(at).flatMap(p => p.o instanceof T.Mesh && !(p.o instanceof LineSegments2) ? [p.o] : []), points: at => [...shown(at).flatMap(p => p.points ?? []), ...dims.flatMap(d => d.at[at]?.slice(0, 2).map((p): SnapPoint => ({ p, kind: 'mark' })) ?? [])] })
     gestures(); ready = true
   }
@@ -104,7 +98,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
       if (best) { taken.push(...best[2]); tags.push(`<g class="dim ${cls}" data-c="${d.code}"><g transform="translate(${f1(best[0])} ${f1(best[1])}) rotate(${f1(Math.atan2(ty, tx) * 57.2958)})"><rect x="${-w / 2}" y="-8.500" width="${w}" height="17" rx="2"/>${d.id ? `<text x="-10" y="4.500">${txt} m</text><path class="t" d="M${w / 2 - 17} -3.500l7 7m0 -7l-7 7"/><rect class="x" data-x="${d.id}" x="${w / 2 - 26}" y="-14" width="28" height="28"><title>Remove this measurement</title></rect>` : `<text y="4.500"><tspan class="c">${d.code}</tspan> ${txt}</text>`}</g></g>`) }
       else if (A[0] + B[0] > 0 && A[0] + B[0] < 2 * W && A[1] + B[1] > 0 && A[1] + B[1] < 2 * H) hidden++; out.push(g + '</g>')
     }
-    for (const [t, x, y, z] of names[at] ?? []) { if (!L.shows(V(x, y, z))) continue; const [X, Y] = P(V(x, y, z)), c = hits(X, Y, 1, 0, t.length * 7 + 10); if (free(c)) { taken.push(...c); out.unshift(`<text class="n" x="${f1(X)}" y="${f1(Y + 4)}">${esc(t)}</text>`) } }
+    for (const [t, x, y, z] of plan.names[at] ?? []) { if (!L.shows(V(x, y, z))) continue; const [X, Y] = P(V(x, y, z)), c = hits(X, Y, 1, 0, t.length * 7 + 10); if (free(c)) { taken.push(...c); out.unshift(`<text class="n" x="${f1(X)}" y="${f1(Y + 4)}">${esc(t)}</text>`) } }
     $('ps').setAttribute('viewBox', `0 0 ${W} ${H}`); $('ps').innerHTML = out.join('') + tags.join('')
     $('pbar').hidden = L.deep; const m = [1, 2, 5, 10].find(m => m * k > 44) ?? 10; $('pbar').style.width = m * k + 'px'; $('pbar').textContent = m + ' m'; $('pmore').hidden = !hidden; $('pmore').textContent = `Zoom in for ${hidden} more`
   }
@@ -122,7 +116,7 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
     const middle = (f: number) => { const r = el.getBoundingClientRect(); zoom(f, r.left + r.width / 2, r.top + r.height / 2) }, back = () => { location.hash = 'stage' }
     addEventListener('keydown', e => {
       if (!root.classList.contains('planning')) return; if (isTyping(e)) { if (e.key === 'Escape') show(null); return }
-      const key = e.key.toLowerCase(), n = /^Digit(\d)$/.exec(e.code)?.[1] ?? key; if (e.altKey && MODES[+n - 1]?.id === which) setBare(false) // the mode that is on already
+      const key = e.key.toLowerCase(), n = /^Digit(\d)$/.exec(e.code)?.[1] ?? key; if (e.altKey && n === '2') setBare(false) // the mode that is on already
       if (e.ctrlKey || e.metaKey || e.altKey) return
       if (key === '+' || key === '=') return middle(1.25); if (key === '-') return middle(1 / 1.25); if (e.repeat) return
       const at = (Object.keys(VIEWS) as Sheet[])[+n - 1]
@@ -137,52 +131,39 @@ export function drawingPage(def: StageDefinition, title: string, key: string) {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(fixes)) } catch {} }
   function show(code: string | null) {
     open = dims.find(d => d.code === code) ?? null; $('pcard').hidden = !open; for (const b of $('plist').querySelectorAll('button[data-c]')) b.setAttribute('aria-pressed', b.dataset.c === code); if (shifted) { shifted[0].y = shifted[1]; shifted = null } draw(); if (!open) return
-    $('pc-t').textContent = `${open.code} · ${open.part}: ${midSentence(open.name)}`; $('pc-v').textContent = open.text + ' m'; $('pc-k').textContent = KIND[open.kind as keyof typeof KIND]; $('pc-k').className = 'tagk ' + open.kind; $('pc-w').textContent = open.why; $('pc-i').value = fixes[open.code] ?? ''
+    $('pc-t').textContent = `${open.code} · ${open.part}: ${open.name.toLowerCase().replace('dj', 'DJ')}`; $('pc-v').textContent = open.text + ' m'; $('pc-k').textContent = KIND[open.kind as keyof typeof KIND]; $('pc-k').className = 'tagk ' + open.kind; $('pc-w').textContent = open.why; $('pc-i').value = fixes[open.code] ?? ''
     const at = open.at[sheet]; if (!at || innerWidth >= 900 || stands()) return // the card covers the bottom of a phone screen, so slide the drawing up to keep this line in sight
     const v = place(), U = axes()[1], y = Math.min(...[at[0], at[1]].map(p => p.clone().add(at[2]).dot(U))), H = $('ps').getBoundingClientRect().height, lift = H / 2 - (y - v.y) * v.k + 24 - (H - $('pcard').offsetHeight); if (lift > 0) { shifted = [v, v.y]; v.y -= lift / v.k; draw() }
   }
-  function fixed() { const n = dims.filter(d => fixes[d.code]).length; $('pcopy').hidden = !n; $('pcopy').textContent = n === 1 ? 'Copy 1 correction' : `Copy ${n} corrections`; for (const e of $('plist').querySelectorAll('[data-f]')) { const v = fixes[e.dataset.f]; e.textContent = v ? '→ ' + (+v).toFixed(2) : '' } draw() }
+  function fixed() { const n = Object.keys(fixes).length; $('pcopy').hidden = !n; $('pcopy').textContent = n === 1 ? 'Copy 1 correction' : `Copy ${n} corrections`; for (const e of $('plist').querySelectorAll('[data-f]')) { const v = fixes[e.dataset.f]; e.textContent = v ? '→ ' + (+v).toFixed(2) : '' } draw() }
   function list() {
-    const row = (d: Dim, first?: unknown) => `<li><button data-c="${d.code}"><b>${d.code}</b><span>${esc(first === true ? `${d.part}: ${midSentence(d.name)}` : d.name)}</span><span class="v ${d.kind}"><span>${d.text}</span><i data-f="${d.code}"></i></span></button></li>`, parts = [...new Set(dims.map(d => d.part))], questions = plan.questions ?? []
-    const asks = questions.length ? `<h2>Nobody knows yet</h2><p>If you can answer one of these, you help the most.</p><ul class="asks">${questions.map(q => `<li><details><summary><b>${q.code}</b><span>${esc(q.ask)}</span></summary><p>Assumed until then: ${esc(q.assumed)}</p><p>How to find out: ${esc(q.how)}</p></details></li>`).join('')}</ul><button id="ptask">Copy as a task for your agent</button>` : ''
-    $('plist').innerHTML = asks + `<h2>Please check these first</h2><p>They are estimates that decide the most, or sources that differ.</p><ul>${plan.first.map(c => row(dims.find(d => d.code === c)!, true)).join('')}</ul>` + parts.map(p => `<h2>${esc(p)}</h2><ul>${dims.filter(d => d.part === p).map(row).join('')}</ul>`).join('')
-    $('plist').onclick = (e: any) => { const b = e.target.closest('button'); if (b?.id === 'ptask') return void copyTask(b); if (!b) return; const d = dims.find(q => q.code === b.dataset.c)!, other = Object.keys(d.at)[0] as Sheet | undefined; if (innerWidth >= 900 && !d.at[sheet] && other) location.hash = name(other); show(b.dataset.c) }
+    const row = (d: Dim, first?: unknown) => `<li><button data-c="${d.code}"><b>${d.code}</b><span>${esc(first === true ? `${d.part}: ${d.name.toLowerCase()}` : d.name)}</span><span class="v ${d.kind}"><span>${d.text}</span><i data-f="${d.code}"></i></span></button></li>`, parts = [...new Set(dims.map(d => d.part))]
+    $('plist').innerHTML = `<h2>Please check these first</h2><p>They are estimates that decide the most, or sources that differ.</p><ul>${plan.first.map(c => row(dims.find(d => d.code === c)!, true)).join('')}</ul>` + parts.map(p => `<h2>${esc(p)}</h2><ul>${dims.filter(d => d.part === p).map(row).join('')}</ul>`).join('')
+    $('plist').onclick = (e: any) => { const b = e.target.closest('button[data-c]'); if (!b) return; const d = dims.find(q => q.code === b.dataset.c)!, other = Object.keys(d.at)[0] as Sheet | undefined; if (innerWidth >= 900 && !d.at[sheet] && other) location.hash = name(other); show(b.dataset.c) }
   }
-  const copyTask = async (b: HTMLElement) => { const text = taskText(plan, title); let ok = true; try { await navigator.clipboard.writeText(text) } catch { ok = false } $('ptext').hidden = ok; $('ptext').value = text; if (!ok) $('ptext').select(); const was = b.textContent; b.textContent = ok ? 'Copied, paste it to your agent' : 'Copy the text at the bottom'; setTimeout(() => { b.textContent = was; if (ok) $('ptext').value = '' }, 3000) }
   $('pc-x').onclick = () => show(null)
   $('pc-i').oninput = (e: any) => { const v = parseFloat(e.target.value.replace(',', '.')); if (v > 0 && v < 100) fixes[open!.code] = v; else delete fixes[open!.code]; save(); fixed() }
   $('pc-i').onkeydown = (e: KeyboardEvent) => { if (e.key === 'Enter') show(null) }
-  $('pcopy').onclick = async () => { const text = `Corrections to the ${title} ${plan.called ?? 'stage drawing'} of ${plan.date}\n` + dims.filter(d => fixes[d.code]).map(d => `${d.code} (${d.part}: ${midSentence(d.name)}) is ${(+fixes[d.code]).toFixed(2)} m. The drawing says ${d.text} m.`).join('\n'); let ok = true; try { await navigator.clipboard.writeText(text) } catch { ok = false } $('ptext').hidden = ok; $('ptext').value = text; if (!ok) $('ptext').select(); $('pcopy').textContent = ok ? 'Copied, paste it in a message' : 'Select the text above and copy it'; setTimeout(fixed, 3000) }
+  $('pcopy').onclick = async () => { const text = `Corrections to the ${title} stage drawing of ${plan.date}\n` + dims.filter(d => fixes[d.code]).map(d => `${d.code} (${d.part}: ${d.name.toLowerCase().replace('dj', 'DJ')}) is ${(+fixes[d.code]).toFixed(2)} m. The drawing says ${d.text} m.`).join('\n'); let ok = true; try { await navigator.clipboard.writeText(text) } catch { ok = false } $('ptext').hidden = ok; $('ptext').value = text; if (!ok) $('ptext').select(); $('pcopy').textContent = ok ? 'Copied, paste it in a message' : 'Select the text above and copy it'; setTimeout(fixed, 3000) }
 
   // ---- Opening and closing ----
-  const name = (s: string, of = which) => s === 'plan' ? of : `${of}-${s}`
-  /** What the frame says about the drawing that is open. */
-  function frame() {
-    for (const b of document.querySelectorAll<HTMLElement>('#phead .modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === which))
-    $('psheets').innerHTML = Object.entries(SHEETS).map(([k, t]) => `<a href="#${name(k)}" data-s="${k}">${t.name}</a>`).join('') + (which === 'plan' ? '<a href="#sizes" data-s="sizes">Sizes</a>' : ''); $('pdate').textContent = plan.date; $('pwhat').textContent = `${title}, ${which === 'plan' ? 'stage' : 'wiring'}`
-    $('plegend').innerHTML = (plan.legend ?? []).map(l => `<span><svg><line x2="26" y1="5" y2="5" stroke="#${l.color.toString(16).padStart(6, '0')}"${l.dash ? ' stroke-dasharray="5 3"' : ''}/></svg>${esc(l.name)}</span>`).join('')
-  }
+  const name = (s: string) => s === 'plan' ? 'plan' : 'plan-' + s
   function route() {
-    const [, of, part = 'plan'] = /^#(plan|wiring)(?:-(\w+))?$/.exec(location.hash) ?? [], s = (of && part in SHEETS && (of === 'plan' || def.wiring) ? part : null) as Sheet | null, was = root.classList.contains('planning'); root.classList.toggle('planning', !!s)
+    const h = location.hash.slice(1), s = (h === 'plan' ? 'plan' : h.startsWith('plan-') && h.slice(5) in SHEETS ? h.slice(5) : null) as Sheet | null, was = root.classList.contains('planning'); root.classList.toggle('planning', !!s)
     if (!s) { setBare(false); if (was) dispatchEvent(new Event('stage-shown')); return }
-    if (of !== which) { which = of as Which; plan = which === 'plan' ? def.drawing! : def.wiring!; open = null; $('pcard').hidden = true; frame(); const old = built[which]; if (old) { ({ scene, dims, parts, names } = old); list(); fixed() } }
     sheet = s; root.dataset.sheet = s; for (const a of $('psheets').children) a.setAttribute('aria-current', a.dataset.s === s ? 'page' : 'false')
     $('phint').textContent = SHEETS[s].hint
-    if (!built[which]) { try { make(); list(); fixed() } catch (e) { console.error(e); $('phint').textContent = 'The drawing could not start on this device.'; return } } if (open && !open.at[s] && s !== 'list') show(null); draw()
+    if (!ready) { try { make(); list(); fixed() } catch (e) { console.error(e); $('phint').textContent = 'The drawing could not start on this device.'; return } } if (open && !open.at[s] && s !== 'list') show(null); draw()
   }
-  frame()
+  $('psheets').innerHTML = Object.entries(SHEETS).map(([k, t]) => `<a href="#${name(k)}" data-s="${k}">${t.name}</a>`).join('') + '<a href="#sizes" data-s="sizes">Sizes</a>'; $('pdate').textContent = plan.date
   addEventListener('hashchange', route); route(); void document.fonts?.ready.then(draw)
   Object.assign(window, { drawing: { paint, show, dims: () => dims, view, turn, measured: () => tool?.made, standing: () => stand } })
   return {
     /** Opens the 3D drawing as the camera of the stage sees the stage. window: where its picture is on the screen. */
-    from(place: Stand, window: DOMRect, to: Which) {
+    from(place: Stand, window: DOMRect) {
       root.classList.add('planning'); root.dataset.sheet = '3d'; const r = $('pc').parentElement!.getBoundingClientRect(); fits = [r.width, r.height]
-      stand = standing(place, { left: window.left - r.left, right: window.right - r.left, top: window.top - r.top, bottom: window.bottom - r.top }); location.hash = name('3d', to)
+      stand = standing(place, { left: window.left - r.left, right: window.right - r.left, top: window.top - r.top, bottom: window.bottom - r.top }); location.hash = name('3d')
     },
-    /** Which one is open, or was the last time. */
-    get which() { return which },
-    /** From one to the other, on the same sheet and at the same place. */
-    turnTo(to: Which) { if (to !== which) location.hash = name(sheet, to) },
     /** Where the 3D drawing is seen from by now, if a hand has moved it since. */
     moved: () => stand?.gone ? stand.now() : null,
   }

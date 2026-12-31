@@ -13,7 +13,7 @@ const named = (text: string) => [...new Set([...text.matchAll(/EKeys::(\w+)/g)].
 const down = between('FReply SStageOverlay::OnKeyDown', 'FReply SStageOverlay::OnKeyUp'), plain = down.slice(down.indexOf('Held.Add(Key)')), live = plain.slice(plain.indexOf('the hand is on the music'), plain.indexOf('Key == EKeys::H)'))
 
 /** The browser needs these for its tabs, so the page has Alt instead. */
-const APP_MODES = 'Control and 1, 2, 3 or 4'
+const APP_MODES = 'Control and 1, 2 or 3'
 
 test('the same keys on the page and in the app', () => {
   assert.deepEqual(named(live), Object.keys(LIVE_KEYS).toSorted())
@@ -23,7 +23,7 @@ test('the same keys on the page and in the app', () => {
   for (const [, key, n] of accents) assert.deepEqual(actionOf({ key, code: `Key${key}`, shiftKey: true, ctrlKey: false, metaKey: false, altKey: false }, true), { do: 'accent', n: +n })
 })
 test('the same keys in both helps', () => {
-  const app = [...between('Rows[] = {', '\n\t};').matchAll(/LOCTEXT\("(\w+)", "([^"]+)"\), LOCTEXT/g)].map(m => m[2]).filter(k => !k.startsWith('Control and') || k === APP_MODES).map(k => k === APP_MODES ? 'Alt and 1, 2, 3 or 4' : k) // the others are about the app itself
-  const page = helpRows({ views: VIEW_KEYS.length, flight: true, live: { levels: 4, accents: 4 }, laser: true, wiring: true, more: [] }, false).map(([key]) => key)
+  const app = [...between('Rows[] = {', '\n\t};').matchAll(/LOCTEXT\("(\w+)", "([^"]+)"\), LOCTEXT/g)].map(m => m[2]).filter(k => !k.startsWith('Control and') || k === APP_MODES).map(k => k === APP_MODES ? 'Alt and 1, 2 or 3' : k) // the others are about the app itself
+  const page = helpRows({ views: VIEW_KEYS.length, flight: true, live: { levels: 4, accents: 4 }, laser: true, plan: true, more: [] }, false).map(([key]) => key)
   assert.deepEqual(page.toSorted(), app.toSorted())
 })

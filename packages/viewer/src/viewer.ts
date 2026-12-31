@@ -15,7 +15,7 @@ import { inputView } from './input-view.ts'
 import { fullScreen } from './full.ts'
 import { TAP, watchGrip } from './grip.ts'
 import { actionOf, helpRows, isTyping, watchTabs } from './keys.ts'
-import { createRunner, MODES, modesOf } from './modes.ts'
+import { createRunner, MODES } from './modes.ts'
 import type { Mode, Runner } from './modes.ts'
 import { createGuide } from './guide.ts'
 import { createOpening } from './opening.ts'
@@ -55,7 +55,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   const placement = event.stages.find(p => p.stage.id === new URLSearchParams(location.search).get('stage')) ?? event.stages[0], def = placement.stage
   const words = wordsOf(def), root = document.documentElement
   root.classList.remove('away')
-  if (def.drawing && (def.wiring ? /^#(plan|wiring)(-|$)/ : /^#plan(-|$)/).test(location.hash)) root.classList.add('planning')
+  if (def.drawing && /^#plan(-|$)/.test(location.hash)) root.classList.add('planning')
   document.title = event.title; if (document.body.dataset.stage !== `${event.id}/${def.id}`) { document.body.innerHTML = page(event, def); document.body.classList.add('loading') } // else index.html brought the page along
   const $ = (id: string) => document.getElementById(id) as any
   if (event.stages.length > 1) $('stages').innerHTML = event.stages.map(p => `<a href="?stage=${encodeURIComponent(p.stage.id)}"${p === placement ? ' aria-current="page"' : ''}>${esc(p.stage.title)}</a>`).join('')
@@ -65,10 +65,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   const drawing = def.drawing && drawingPage(def, event.title, `${event.id}/${def.id}/corrections`)
 
   const planning = () => root.classList.contains('planning')
-  if (drawing && planning()) { // opened on the drawing: the show waits until someone asks for it, but the way there is open
-    for (const b of document.querySelectorAll<HTMLElement>('#phead .modes button')) { b.inert = false; b.onclick = () => { const to = b.dataset.mode as Mode; if (to === 'plan' || to === 'wiring') drawing.turnTo(to); else location.hash = to } }
-    await new Promise(r => addEventListener('stage-shown', r, { once: true }))
-  }
+  if (planning()) await new Promise(r => addEventListener('stage-shown', r, { once: true })) // opened on the drawing: the show waits until someone asks for it
   const progress = (k: number, doing?: string) => { $('wait').className = 'here'; $('view').style.setProperty('--done', k.toFixed(3)); if (doing) $('doing').textContent = doing }
   progress(.35, 'Building the stage…'); await pause()
 
@@ -208,9 +205,9 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   /** Opens a panel of Stage, whatever the mode was. */
   function tab(id: string) { setBare(false); if (mode !== 'stage' || planning()) { last = id; setMode('stage') } else if (open !== id) panel(id) }
   const markMode = (m: Mode) => { mode = m; document.body.dataset.mode = m; for (const b of document.querySelectorAll<HTMLElement>('.modes button')) b.setAttribute('aria-pressed', String(b.dataset.mode === m)); if (m !== 'dmx') $('hears').hidden = !$('v-debug').checked; else $('hears').hidden = true; inputUi() }
-  /** Stage, Planning, Wiring or DMX. Planning is the drawing, if the stage has one, and otherwise the sizes. */
+  /** Stage, Planning or DMX. Planning is the drawing, if the stage has one, and otherwise the sizes. */
   function setMode(m: Mode, sizes = false) {
-    goOn(); setBare(false); help(false); if (drawing && (m === 'wiring' || m === 'plan' && !sizes)) { if (planning()) drawing.turnTo(m); else void toPlan(m); return } const drawn = planning(); markMode(m); if (drawn) location.hash = m === 'plan' ? 'sizes' : m; else if (location.hash) history.replaceState(null, '', `#${m === 'plan' ? 'sizes' : m}`); if (open !== panelOf(m)) panel(panelOf(m))
+    goOn(); setBare(false); help(false); if (m === 'plan' && drawing && !sizes) { if (!planning()) void toPlan(); return } const drawn = planning(); markMode(m); if (drawn) location.hash = m === 'plan' ? 'sizes' : m; else if (location.hash) history.replaceState(null, '', `#${m === 'plan' ? 'sizes' : m}`); if (open !== panelOf(m)) panel(panelOf(m))
   }
   for (const b of document.querySelectorAll<HTMLButtonElement>('.modes button')) b.onclick = () => { const m = b.dataset.mode as Mode; if (m === mode && !planning() && !roomy.matches && open === panelOf(m)) panel(null); else setMode(m) }
   /** On an upright screen a panel is a sheet at the bottom that can be pulled up, which turns the row of cards into a grid. */
@@ -372,13 +369,13 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function demoKey() { if (!playback) return; const only = still; goOn(); help(false); if (!playback.on) play(true); else if (!only) $('d-pause').onclick() }
   function keys() {
     const mac = /Mac|iP(hone|ad)/.test(navigator.platform), own = watchTabs(), playing = () => mode === 'stage' && (runner.now === 'live' || runner.now === 'auto')
-    const rows = helpRows({ views: viewKeys.length, flight: !!flight, live: plays ? { levels: plays.levels.length, accents: plays.accents.length } : null, laser: !$('laser').hidden, wiring: !!def.wiring, more: extras.flatMap(x => x.keys ?? []) }, mac)
-    $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); document.querySelectorAll<HTMLElement>('.modes button').forEach(b => { const n = MODES.findIndex(m => m.id === b.dataset.mode); b.title = `${MODES[n].name} (${mac ? 'Option' : 'Alt'} ${n + 1})` }); $('help').onclick = (e: MouseEvent) => { if (!(e.target as Element).closest('#settings')) help(false) }
+    const rows = helpRows({ views: viewKeys.length, flight: !!flight, live: plays ? { levels: plays.levels.length, accents: plays.accents.length } : null, laser: !$('laser').hidden, plan: !!def.drawing, more: extras.flatMap(x => x.keys ?? []) }, mac)
+    $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); document.querySelectorAll('.modes kbd').forEach((k, i) => { k.textContent = `${mac ? '⌥' : 'Alt '}${i % MODES.length + 1}` }); $('help').onclick = (e: MouseEvent) => { if (!(e.target as Element).closest('#settings')) help(false) }
     for (const type of ['pointerdown', 'wheel']) gl.domElement.addEventListener(type, () => { help(false); listViews(false) }, { passive: true })
     let mouse = false; $('view').addEventListener('pointerdown', (e: PointerEvent) => { mouse = e.pointerType === 'mouse' }, true); $('view').addEventListener('dblclick', (e: MouseEvent) => { if (mouse && e.target === gl.domElement) { fixtures.select(null); pickView(home) } })
     document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (bare && !planning()) { setBare(false); e.stopPropagation() } else if (!$('viewlist').hidden) { listViews(false); e.stopPropagation() } else if (!$('help').hidden) { help(false); e.stopPropagation() } else if (guide.on && !planning() && !full.on) guide.end(); else if (mode !== 'stage' && !planning() && !full.on) setMode('stage') }) // before the page leaves full screen
     addEventListener('keydown', e => {
-      const a = e.defaultPrevented ? null : actionOf(e, playing()); if (a?.do === 'mode') { const to = MODES[a.n]; if (!modesOf(def).includes(to)) return; e.preventDefault(); setBare(false); if (!e.repeat && (to.id !== mode || planning() !== (mode === 'plan' || mode === 'wiring'))) setMode(to.id); return }
+      const a = e.defaultPrevented ? null : actionOf(e, playing()); if (a?.do === 'mode') { e.preventDefault(); setBare(false); if (!e.repeat && (MODES[a.n].id !== mode || planning() !== (mode === 'plan'))) setMode(MODES[a.n].id); return }
       if (!a || planning() || isTyping(e) || own(e)) return
       if (a.do === 'view' && !viewKeys[a.n]) return // an extra may use these
       e.preventDefault(); if (a.do === 'earlier') return later(-.1); if (a.do === 'later') return later(.1); if (e.repeat) return // the time runs on while its key is held
@@ -416,12 +413,12 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   $('save').onclick = async () => { const say = (t: string) => { $('filenote').textContent = t }; say('Preparing the files…'); try { const data = new Blob([await zipAll()]); await saveAs(`${def.id}-files.zip`, data); say('Saved. The files use the sizes set on this page.') } catch (e: any) { say(e?.code === 'declined' ? 'Not saved.' : 'The files could not be saved from here.') } }
 
   // ---- The plan: it opens in 3D from where one stands, and the stage shows it from where a hand has turned it to meanwhile ----
-  async function toPlan(to: 'plan' | 'wiring' = 'plan') {
+  async function toPlan() {
     if (!drawing) return; await full.set(false)
-    drawing.from({ at: cam.position, target: ctl.target, fov: cam.fov, high: scene.high, home: scene.home }, $('view').getBoundingClientRect(), to)
+    drawing.from({ at: cam.position, target: ctl.target, fov: cam.fov, high: scene.high, home: scene.home }, $('view').getBoundingClientRect())
   }
   $('to-drawing').onclick = (e: MouseEvent) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); void toPlan() } }
-  const place = () => { if (planning()) markMode(drawing ? drawing.which : 'plan'); else if (location.hash === '#sizes') { if (mode !== 'plan' || open !== 'p-plan') setMode('plan', true) } else if (location.hash === '#dmx') { if (mode !== 'dmx') setMode('dmx') } else if (mode !== 'stage' && location.hash === '#stage') setMode('stage') }
+  const place = () => { if (planning()) markMode('plan'); else if (location.hash === '#sizes') { if (mode !== 'plan' || open !== 'p-plan') setMode('plan', true) } else if (location.hash === '#dmx') { if (mode !== 'dmx') setMode('dmx') } else if (mode !== 'stage' && location.hash === '#stage') setMode('stage') }
   addEventListener('hashchange', place)
   addEventListener('stage-shown', () => { const to = drawing?.moved(); if (!to) return; steer.stop(); release(); cam.position.copy(to.at); ctl.target.copy(to.target); ctl.update() })
 

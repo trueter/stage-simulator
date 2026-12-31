@@ -1,21 +1,12 @@
 // What a stage's measured drawing consists of, ready to draw. The page and the Unreal app draw the same.
 import * as T from 'three'
 import { defaults } from './build.ts'
-import type { Drawing, DrawingRow, DrawingSheet, Stage, StageDefinition } from './types.ts'
+import type { DrawingRow, DrawingSheet, Stage, StageDefinition } from './types.ts'
 
 /** The sheets of the drawing, with what they say about themselves. */
 export const SHEETS: Record<DrawingSheet, { name: string; hint: string }> = {
   plan: { name: 'Plan', hint: 'From above, audience at the bottom' }, front: { name: 'Front', hint: 'Seen from the audience' },
   side: { name: 'Side', hint: 'Cut down the middle, audience on the right' }, '3d': { name: '3D', hint: 'Drag to turn' },
-}
-/** The words of a drawing, each with its place. */
-export const namesOf = (plan: Drawing, st: Stage, S = st.sizes) => typeof plan.names === 'function' ? plan.names(st, S) : plan.names
-/** The open questions as a task, to paste into a message or to an agent that works in this repo. */
-export function taskText(plan: Drawing, title: string) {
-  return [`Please help to replace assumptions with facts in the ${plan.called ?? 'stage drawing'} of ${title}, ${plan.date}.`, '',
-    ...(plan.questions ?? []).flatMap(q => [`${q.code}. ${q.ask}`, `Assumed until then: ${q.assumed}`, `How to find out: ${q.how}`, '']),
-    'For an agent: ask the person you work with which of these they can answer now, one at a time, the first one first. Ask for the raw reading with its unit, how it was taken and when. A photo of a label counts. Never fill a gap with a likely number.',
-    'Record every answer as AGENTS.md in the repo says, with its source and date, search the repo for the old assumption, and open a pull request, even for a single fact.'].join('\n')
 }
 /** Edges between faces that meet at a smaller angle than this, in degrees, are not drawn. */
 const CREASE = 28
@@ -35,9 +26,9 @@ export interface DrawnSolid { geo: T.BufferGeometry; tone: string; side: number;
 /** Lines as pairs of points in one long list. only: the sheets that have them. snaps: measuring by hand can catch their ends. */
 export interface DrawnLines { points: ArrayLike<number>; width: number; color: number; dash?: number; only?: DrawingSheet[]; snaps?: boolean }
 
-/** Everything there is to draw, apart from the measurements. plan: the measured drawing, or the wiring. */
-export function drawnParts(def: StageDefinition, st: Stage, S = defaults(def), plan: Drawing = def.drawing!): { solids: DrawnSolid[]; lines: DrawnLines[] } {
-  const solids: DrawnSolid[] = [], lines: DrawnLines[] = []
+/** Everything there is to draw, apart from the measurements. */
+export function drawnParts(def: StageDefinition, st: Stage, S = defaults(def)): { solids: DrawnSolid[]; lines: DrawnLines[] } {
+  const plan = def.drawing!, solids: DrawnSolid[] = [], lines: DrawnLines[] = []
   const solid = (geo: T.BufferGeometry, tone: string, side: number, width = 1.3) => solids.push({ geo, tone, side, width, edges: new T.EdgesGeometry(geo, CREASE).attributes.position.array })
   for (const { geo, tone, side, width } of plan.solids?.(st, S) ?? []) solid(geo, tone, side ?? 0, width)
   for (const m of st.meshes) { const part = plan.parts.find(([name]) => name.test(m.name)); if (!part) continue; m.geo.computeBoundingBox(); const b = m.geo.boundingBox!; solid(m.geo, part[1], b.max.x < -.3 && part[2] !== 'whole' ? -1 : b.min.x > .3 ? 1 : 0) }
@@ -47,6 +38,3 @@ export function drawnParts(def: StageDefinition, st: Stage, S = defaults(def), p
   for (const l of plan.lines?.(st, S) ?? []) lines.push({ ...l, snaps: true })
   return { solids, lines }
 }
-
-/** A name in the middle of a sentence: small at the beginning, but DJ stays, and so does line A. */
-export const midSentence = (name: string) => /^[A-Z](?![A-Z])/.test(name) ? name[0].toLowerCase() + name.slice(1) : name

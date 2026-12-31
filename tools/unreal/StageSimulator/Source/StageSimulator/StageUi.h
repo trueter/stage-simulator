@@ -25,7 +25,7 @@ struct FStageUi
 		TFunction<bool()> Lit;
 		const TCHAR* Icon = nullptr; // a name from packages/viewer/src/icons.ts
 		TAttribute<FText> Tip;
-		int32 Digit = 0; // with Command, or Control on Windows, it does the same, and the tooltip says so
+		int32 Digit = 0; // with Command, or Control on Windows, it does the same, and it says so
 		float Wide = 0;  // more than 0: Icon is the name itself as a picture, 24 high and so wide, and stands in its place
 	};
 	enum class EFace : uint8
@@ -33,7 +33,7 @@ struct FStageUi
 		Filled, // orange while it is the one
 		Framed, // an orange edge, as the tabs
 		White,  // the modes, the first level of all
-		Paper   // the same on the white page of Planning and Wiring
+		Paper   // the same on the white page of Planning
 	};
 
 	FReply Done() const;
@@ -41,7 +41,7 @@ struct FStageUi
 	static bool CloseList();
 	/** One of a few, in one row. */
 	TSharedRef<SWidget> Group(const TArray<FChoice>& All, EFace Face = EFace::Filled, bool bStacked = false) const;
-	/** The modes, for Group. */
+	/** The three modes, for Group. */
 	static TArray<FChoice> Modes(TFunction<void(Stage::Mode)> Go, TFunction<Stage::Mode()> Now);
 	/** One of many short ones, which takes as many rows as it needs. */
 	TSharedRef<SWidget> Chips(const TArray<FChoice>& All) const;
