@@ -76,7 +76,7 @@ function show(n) {
   const says = $('says'); says.classList.toggle('bad', !!n.problem)
   if (n.problem) says.textContent = n.problem
   else if (!n.plugged) says.replaceChildren(line('The cable is out. ', true), line('Nothing that you press arrives. A pad that was held when you pulled it was never let go.'))
-  else if (n.way === 'stage') says.replaceChildren(line(n.says.dark ? 'Blackout. ' : `${n.says.shows}. `, true), line(`${Math.round(n.says.bpm)} beats a minute. MadMapper is not needed, and should not send light at the same time.`))
+  else if (n.way === 'stage') says.replaceChildren(line(n.says.dark ? 'Blackout. ' : `${n.says.shows}${n.says.colours && `, ${n.says.colours}`}. `, true), line(`${Math.round(n.says.bpm)} beats a minute. MadMapper is not needed, and should not send light at the same time.`))
   else says.replaceChildren(line(n.ready ? `MIDI device "${n.name}". ` : 'Making the MIDI device… ', true), line('Choose it in MadMapper. The pads show what MadMapper lights up.'))
 }
 function connect() {
