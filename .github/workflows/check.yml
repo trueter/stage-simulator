@@ -55,3 +55,6 @@ jobs:
       - name: Build every event
         if: ${{ !cancelled() }}
         run: node tools/check/build.ts
+      - name: Press every button
+        if: ${{ !cancelled() && runner.os == 'Linux' }} # the page is the same on every system
+        run: node tools/check/press.ts
