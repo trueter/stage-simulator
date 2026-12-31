@@ -6,9 +6,9 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const here = import.meta.dirname, root = path.join(here, '../../..'), mac = process.platform === 'darwin'
+const here = import.meta.dirname, root = path.join(here, '../../..'), mac = process.platform === 'darwin', linux = process.platform === 'linux'
 /** What a person opens, and in it the program itself. */
-export const APP = path.join(here, 'App', mac ? 'Stage Simulator.app' : 'Stage Simulator/StageSimulator.exe')
+export const APP = path.join(here, 'App', mac ? 'Stage Simulator.app' : `Stage Simulator/StageSimulator.${linux ? 'sh' : 'exe'}`)
 const program = mac ? path.join(APP, 'Contents/Info.plist') : APP
 const begun = path.join(here, 'Saved/made-from.json'), note = path.join(here, 'App/made-from.json'), waiting = path.join(here, 'Saved/ready.json'), before = path.join(here, 'Saved/Before')
 /** What is moved as a whole. */
@@ -21,11 +21,12 @@ const event = 'events/afrikaburn-2027', unreal = 'tools/unreal'
 const PLACES = [
   `${unreal}/StageSimulator`,
   `${event}/event.ts`, `${event}/poster-app.jpg`, `${event}/extras`, `${event}/site`, `${event}/stages`,
+  'events/playground/event.ts', 'events/playground/site', 'events/playground/stages', 'events/prayer-grove/event.ts', 'events/prayer-grove/site', 'events/prayer-grove/stages', // under Fun, see places.ts
   'packages/core/src', 'packages/lights/src', 'packages/renderer/src', 'packages/viewer/src/icons.ts', 'packages/viewer/src/icons-license.txt', 'packages/viewer/src/playback.ts', 'packages/viewer/src/snap.ts',
   'tools/bridge/light-list.ts', 'tools/events/src', 'tools/rekordbox/song.ts',
 ]
 /** In those places, but not in the app: tests, texts, pictures, the page's own files, and the scripts that build and start it. */
-const NOT = /\.test\.ts$|\/StageBuilder\/(?!Scene\/|Scripts\/(?:build|live|rig|tuning)\.py$)|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageSimulator\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|launch\.ts|icon\.svg)$/
+const NOT = /\.test\.ts$|\/StageBuilder\/(?!Scene\/|Places\/|Scripts\/(?:build|live|rig|tuning)\.py$)|\.md$|\.css$|\/\.gitignore$|\/Tests\/|\/reference\/|\/site\/.*\.py$|\/exports\/(?!pixel-positions\.json$)|\/StageSimulator\/(app\.sh|windows\.ts|engine\.ts|bundled\.ts|start\.ts|launch\.ts|icon\.svg)$/
 
 /** Every file that the app is made from, with a fingerprint. Nothing if this folder is not from git. */
 export function sources(): Record<string, string> | undefined {
@@ -45,7 +46,7 @@ export function begin() {
 }
 /** Does the packaged app run right now? Then it can't be replaced, and opening it would only show the old one. */
 export function runs() {
-  if (mac) return spawnSync('pgrep', ['-f', `${APP}/Contents/MacOS/`]).status === 0
+  if (mac || linux) return spawnSync('pgrep', ['-f', mac ? `${APP}/Contents/MacOS/` : `${FOLDER}/StageSimulator/Binaries/Linux/`]).status === 0
   const inner = path.join(FOLDER, 'StageSimulator/Binaries/Win64'), programs = [APP, ...fs.existsSync(inner) ? fs.readdirSync(inner).filter(name => name.endsWith('.exe')).map(name => path.join(inner, name)) : []]
   return programs.some(file => { if (!fs.existsSync(file)) return false; try { fs.closeSync(fs.openSync(file, 'r+')); return false } catch { return true } }) // Windows lets nobody write to a program that runs
 }

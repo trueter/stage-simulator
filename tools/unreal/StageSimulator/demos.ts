@@ -1,28 +1,35 @@
 // The light programs of the stage page, for the app: app.ts packs this file and everything it needs into Content/Data/demos.js, and Source/StageSimulator/DemoPlayer runs it in the JavaScript engine of macOS or Windows.
 import { ALL_IN_TURN, applyOpening, asLight, BANDS, createLimiter, createListener, createLivePlay, createTestBeat, inTurn, LASER_PATTERNS, PATTERN_MODES, planSong, PRESSES, run, SIGN_MODES, smooth, tentVideo, turnAt } from '@stage/lights'
 import type { Note, Pixel, SongParts } from '@stage/lights'
+import type { LivePlan, Program, Show } from '@stage/core'
 import { readSong } from '../../rekordbox/song.ts'
-import { show } from '../../../events/afrikaburn-2027/stages/why-not/show.ts'
+import { struck } from '../../../events/prayer-grove/stages/prayer-tree/drum-sound.ts'
+import * as stage from '../../../events/afrikaburn-2027/stages/why-not/show.ts' // app.ts puts that of another stage here for the stages under Fun
 
 /** One light: what all its pixels have in common, and lists of what differs. at: the red channel of each pixel in a frame, or -1. */
 export interface PackedLight { count: number; same: Record<string, unknown>; differ: Record<string, number[]>; at: number[] }
 
+const show: Show = stage.show
+/** What somebody can do with their hands at a stage, such as play a drum. */
+const { hit } = stage as { hit?(which: number, colour: number[]): void }
+/** For a stage that nobody plays live. The app has no buttons for it there. */
+const NO_LIVE: LivePlan = { levels: [], moments: [], accents: [], moods: [], safe: show.programs[0] } as unknown as LivePlan, plan = show.live ?? NO_LIVE
 const FADE = 2.5 // seconds that one program takes to turn into the next
-const programs = show.programs, order = inTurn(programs)
+const programs: Program[] = show.programs, order = inTurn(programs)
 
 export const names = [ALL_IN_TURN, ...programs.map(p => p.name)]
 
 let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to = 0, since = -Infinity, last = -Infinity
 const spill = new Float32Array(24)
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer) // what Tent in DemoScript.h holds
-const now = new Float32Array(35), nowBytes = new Uint8Array(now.buffer) // LiveNow
+const now = new Float32Array(36), nowBytes = new Uint8Array(now.buffer) // LiveNow
 const heard = new Float32Array(17 + BANDS + 8 + 7), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 3 * LONGEST + 2 * SIGN // Heard: numbers, then words
 const look = new Float64Array(18), lookBytes = new Uint8Array(look.buffer) // and what Choices holds, in the same order
 const lot = new Float64Array(11), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
-const limiter = createLimiter(), live = createLivePlay(show.live!, programs); let wasLive = false
+const limiter = createLimiter(), live = createLivePlay(plan, programs); let wasLive = false
 
 const notes: Note[] = []; let told = 0, hits = 0, off = 0, source = 0, beatFrom = 0, song: ReturnType<typeof createTestBeat> | null = null
-const listener = createListener(show.live!, live, n => { notes.push(n) }, between => { hits++; if (between) off++ })
+const listener = createListener(plan, live, n => { notes.push(n) }, between => { hits++; if (between) off++ })
 /** Where sound comes from, in the order of SoundFrom in DemoScript.h. */
 const SOURCES = ['', 'this computer', 'the microphone', 'the test beat'], MIC = 2, TEST = 3, RATE = 48_000
 
@@ -78,21 +85,24 @@ export function begin(lights: PackedLight[]) {
   notes.length = 0; buf = new Uint8Array(px.length * 4); from = to = 0; since = -Infinity; wasLive = false
 }
 
+/** Somebody hits a drum. Its pixels know which one it is, and its colour. */
+function strike(pad: number) { const its = px.map(p => p.data as { pad?: number; color?: number[] } | undefined).find(d => d?.pad === pad); if (its?.color) hit?.(pad, struck(its.color)) }
+
 /** Fills a frame, with the channels as tools/bridge sends them, and after them what shows on the tent, how far playing live has come and what it hears. Behind that it finds what people have chosen, and new sound. choice: a number from names. t: seconds for the programs, which only go up or stand still. Gives back which program shows. */
 export function draw(choice: number, t: number, frame: Uint8Array): number {
-  const end = frame.length - LOT - lookBytes.length - HEARD; lookBytes.set(frame.subarray(end + HEARD, end + HEARD + lookBytes.length)); const [level, spirals, poles, wires, spread, logo, logoWay, edge, edgeWay, sign, clock, flashes, playing, pressed, value, ago, opens, theme] = look, worn = show.themes![theme] // clock: real seconds, however fast the programs run
-  live.wear(worn); if (playing > 0 && !wasLive) live.begin(programs[to].name)
+  const end = frame.length - LOT - lookBytes.length - HEARD; lookBytes.set(frame.subarray(end + HEARD, end + HEARD + lookBytes.length)); const [level, spirals, poles, wires, spread, logo, logoWay, edge, edgeWay, sign, clock, flashes, playing, pressed, value, ago, opens, theme] = look, worn = show.themes ? show.themes[theme] : undefined // clock: real seconds, however fast the programs run
+  if (worn) live.wear(worn); if (playing > 0 && !wasLive) live.begin(programs[to].name)
   if (playing > 0) hear(frame, frame.length - LOT, clock); else if (wasLive) { listener.end(); listener.takeLink(false, clock); song = null; source = leads = 0 }
-  if (pressed > 0) listener.press(PRESSES[pressed - 1], value, clock - ago)
+  if (pressed > PRESSES.length) strike(value); else if (pressed > 0) listener.press(PRESSES[pressed - 1], value, clock - ago)
   const next = choice > 0 ? choice - 1 : turnAt(order, clock); let video
   if (playing > 0) { live.step(clock); video = live.draw(px, level, buf, spill); from = to; since = clock - FADE } else {
     if (since === -Infinity) { from = to = next; since = clock - FADE } else if (next !== to) { from = to; to = next; since = clock === last ? clock - FADE : clock } // no time to fade while it stands still
-    const k = Math.min(1, (clock - since) / FADE), m = k * k * (3 - 2 * k); video = tentVideo(programs[from], programs[to], m, t, worn.paint)
-    run(px, programs[from], programs[to], m, t, level, buf, spill, { spirals: PATTERN_MODES[spirals], poles: PATTERN_MODES[poles], t: wires, spread, sign: [{ mode: SIGN_MODES[logo], dir: logoWay }, { mode: SIGN_MODES[edge], dir: edgeWay }], signT: sign, paint: worn.paint })
+    const k = Math.min(1, (clock - since) / FADE), m = k * k * (3 - 2 * k); video = tentVideo(programs[from], programs[to], m, t, worn?.paint)
+    run(px, programs[from], programs[to], m, t, level, buf, spill, { spirals: PATTERN_MODES[spirals], poles: PATTERN_MODES[poles], t: wires, spread, sign: [{ mode: SIGN_MODES[logo], dir: logoWay }, { mode: SIGN_MODES[edge], dir: edgeWay }], signT: sign, paint: worn?.paint })
     if (opens >= 0 && show.opening) { applyOpening(px, show.opening, opens, buf, spill); video.strength *= smooth(...show.opening.tent, opens) }
   }
   last = clock; wasLive = playing > 0; video.strength *= limiter.apply(px, buf, spill, clock, flashes)
-  const n = live.now; now.set([playing, n.level, n.look, n.moment, n.build, +n.building, +n.safe, +n.auto, n.bpm, +n.known, n.taps, n.beat, limiter.held, n.mood, n.since]); n.colours.forEach((c, i) => now.set(c, 15 + i * 3)); const L = playing > 0 ? live.laser(flashes) : null; now.set(L ? [LASER_PATTERNS.indexOf(L.pattern), L.beams, L.spread, L.tilt, L.turn, L.moved, L.rate, L.bright, ...L.colour.map(asLight)] : [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 24); frame.set(nowBytes, end - nowBytes.length)
+  const n = live.now; now.set([playing, n.level, n.look, n.moment, n.build, +n.building, +n.safe, +n.auto, n.bpm, +n.known, n.taps, n.beat, limiter.held, n.mood, n.since]); n.colours.forEach((c, i) => now.set(c, 15 + i * 3)); const L = playing > 0 ? live.laser(flashes) : null; now.set(L ? [LASER_PATTERNS.indexOf(L.pattern), L.beams, L.spread, L.tilt, L.turn, L.moved, L.rate, L.bright, ...L.colour.map(asLight)] : [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 24); now[35] = +(playing > 0 && n.dark); frame.set(nowBytes, end - nowBytes.length)
   tent.set(video.colours); tent[9] = video.strength; tent[10] = video.speed; frame.set(tentBytes, end - nowBytes.length - tentBytes.length); tell(frame, end, clock)
   for (let i = 0; i < px.length; i++) { const a = at[i]; if (a >= 0) { frame[a] = buf[i * 4]; frame[a + 1] = buf[i * 4 + 1]; frame[a + 2] = buf[i * 4 + 2] } }
   return to + 1

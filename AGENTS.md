@@ -32,7 +32,7 @@ A measurement of the real thing beats a data sheet or a plan, and those beat a p
 ### Rules for facts
 
 - **Every fact has a source and a date**: who or what, how, and when. "Measured with a tape, 12 January 2027" or a link to the data sheet. Use a role such as "the builder" instead of a full name, because the repo is public.
-- **Never present a guess as a fact.** If you need a number that nobody knows, write down that it is assumed and what would settle it. This goes for agents above all: do not fill a gap with a likely number and leave it unmarked.
+- **Never present a guess as a fact.** If you need a number that nobody knows, write down that it is assumed and what would settle it. This goes for agents above all: do not fill a gap with a likely number and leave it unmarked. For the measured drawing, `pnpm check` fails if a size is `given` while its source speaks of a guess, or is worked out from a size that is not `given`.
 - **Write down the raw reading**, not only the result: 24.1 V and 3.2 A, not just 77 W.
 - **A result is only as sure as its weakest input.** Watts per metre can be measured while the length is assumed. Then the total is assumed.
 - **Do not settle a conflict by picking a side.** Keep both numbers with their sources until a measurement decides.
@@ -68,6 +68,8 @@ The page still labels every `given` size "From the plan", also a measured one. T
     pnpm install
     pnpm dev afrikaburn-2027
 
+In a cloud session of an agent, mise's own site is often blocked. This gets everything that the checks need another way, in about a minute: `bash tools/cloud/setup.sh`.
+
 You do not need MadMapper, Unreal or any lights for this. The short commands `pnpm web`, `pnpm app` and `pnpm bundle` are in the [README](README.md#open-and-bundle). The [README](README.md) explains the page, the commands, and how to add a stage.
 
 ## Where things are
@@ -77,10 +79,13 @@ You do not need MadMapper, Unreal or any lights for this. The short commands `pn
 | Sizes, parts and lights of Why Not | `events/afrikaburn-2027/stages/why-not/stage.ts` |
 | The measured drawing and its sources | `drawing.ts`, same folder |
 | Light programs and the demo flight | `show.ts`, same folder |
+| What the pads and faders of the Akai do | `desk.ts`, same folder |
 | Pictures and the old show's light list | `reference/`, same folder |
 | The prayer grove | `events/prayer-grove/` |
 | The engine: building a stage, light programs, 3D picture, page | `packages/core`, `lights`, `renderer`, `viewer` |
 | Receiving light data from MadMapper | `tools/bridge` |
+| The virtual Akai, straight to the stage or into MadMapper | `tools/akai` |
+| What `mise run check` looks at in the stages and pages | `tools/check` |
 | Testing without a screen: numbers, pictures, before and after | `tools/replay` |
 | The Unreal version, with its own README files | `tools/unreal` |
 | Where the page and the Unreal app may differ | [`docs/web-and-unreal.md`](docs/web-and-unreal.md) |
@@ -106,7 +111,8 @@ If a feature makes no sense for an agent, such as dragging with the mouse, say s
 ## Rules
 
 - **After a change to the lights or the page, look at what it changed** with `pnpm replay`, which needs no app and no screen. [How it works](README.md#testing-without-a-screen). Say in the pull request which of the differences are meant.
-- **Run `mise run check` before every push.** It checks types, tests, exports and builds, and runs the linter. GitHub runs the same for every pull request, on Linux, Mac and Windows (`.github/workflows/check.yml`). That is free because the repo is public, as long as it uses only GitHub's standard machines. Never connect a computer of your own to this repo as a runner: a stranger's pull request could run code on it. A change to Markdown files alone does not need it.
+- **Run `mise run check` before every push.** It checks types, tests, exports and builds, and runs the linter. It also presses the buttons of every built page in Chrome and fails if one throws an error. It says NOT CHECKED if there is no Chrome. GitHub runs the same for every pull request, on Linux, Mac and Windows (`.github/workflows/check.yml`). That is free because the repo is public, as long as it uses only GitHub's standard machines. Never connect a computer of your own to this repo as a runner: a stranger's pull request could run code on it. A change to Markdown files alone does not need it.
+- **Green checks do not cover the Unreal app's C++.** Only parts of it are compiled there. After a change to it, a build on the PC or the Mac is the check: set the label `needs: PC test` until one has run.
 - **Work on a branch and open a pull request against `main`.** Say what became a fact, with its source, and what is still assumed.
 - **The repo is public.** No passwords, private addresses, phone numbers or photos whose owner has not agreed.
 - **The code is MIT, the designs, pictures and traced streets are not.** [NOTICE.md](NOTICE.md) says which is which. What you contribute to the code comes under MIT too. Code, pictures or data from someone else need a license that allows it, and a line in that file.

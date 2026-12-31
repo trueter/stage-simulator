@@ -64,6 +64,14 @@ std::vector<Stage::FProgram> Stage::OtherPrograms()
 #include <mach/mach.h>
 #include <mach/mach_time.h>
 #include <unistd.h>
+#else
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <sstream>
+#include <system_error>
+#include <unistd.h>
 #endif
 
 double Stage::ProcessorTime()
@@ -101,10 +109,43 @@ std::vector<Stage::FProgram> Stage::OtherPrograms()
 	return Out;
 }
 
-#else // only for the tests
+#else // Linux, which has it all in files
 
-void Stage::ComputerTicks(uint64_t&, uint64_t&) {}
-std::vector<Stage::FProgram> Stage::OtherPrograms() { return {}; }
+void Stage::ComputerTicks(uint64_t& Busy, uint64_t& All)
+{
+	std::ifstream In("/proc/stat");
+	std::string Name;
+	uint64_t Parts[8] = {}; // user, nice, system, idle, waiting for a disk, two kinds of interrupts, and what another virtual computer took
+	if (!(In >> Name) || Name != "cpu") return;
+	for (uint64_t& Part : Parts)
+		if (!(In >> Part)) return;
+	All = 0;
+	for (const uint64_t Part : Parts) All += Part;
+	Busy = All - Parts[3] - Parts[4];
+}
+
+std::vector<Stage::FProgram> Stage::OtherPrograms()
+{
+	std::vector<FProgram> Out;
+	std::error_code Wrong;
+	const double Second = double(sysconf(_SC_CLK_TCK));
+	for (std::filesystem::directory_iterator At("/proc", Wrong), End; !Wrong && At != End; At.increment(Wrong))
+	{
+		const std::string Number = At->path().filename().string();
+		const uint32_t Id = uint32_t(std::strtoul(Number.c_str(), nullptr, 10)); // 0 for all that is not a program
+		if (!Id || Id == uint32_t(getpid())) continue;
+		std::ifstream In(At->path() / "stat");
+		const std::string Line((std::istreambuf_iterator<char>(In)), std::istreambuf_iterator<char>());
+		const size_t From = Line.find('('), To = Line.rfind(')'); // the name stands between them, and may have spaces and brackets itself
+		if (From == std::string::npos || To == std::string::npos || To < From) continue; // it has ended meanwhile
+		std::istringstream Rest(Line.substr(To + 1));
+		std::string Skipped;
+		for (int I = 0; I < 11; I++) Rest >> Skipped;
+		double Own = 0, System = 0;
+		if (Rest >> Own >> System) Out.push_back({Id, Line.substr(From + 1, To - From - 1), (Own + System) / Second});
+	}
+	return Out;
+}
 
 #endif
 

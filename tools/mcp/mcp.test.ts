@@ -39,6 +39,19 @@ test('the app knows every question that a tool asks, and the other way round', (
   assert.ok(app.length > 5); assert.deepEqual(tools, app)
 })
 
+test('an agent waits until the app shows the other stage', async t => {
+  const folder = newFolder(t), client = await agent(t, folder); let now = 'Why Not', left = 0
+  const asked = await fakeApp(t, folder, ask => {
+    if (ask.do === 'place') return { ok: true, stage: ask.name === now ? { now } : { now, goingTo: ask.name } }
+    left++; if (left === 1) return { ok: true, stage: { now, goingTo: 'Playground' } }
+    if (left === 2) return undefined // the old stage ends, and the door with it
+    now = 'Playground'; return { ok: true, stage: { now } }
+  })
+  const go = () => client.callTool({ name: 'go_to_stage', arguments: { name: 'Playground' } })
+  assert.match(text(await go()), /"now": ?"Playground"/); assert.deepEqual(asked.map(a => a.do), ['place', 'status', 'status', 'status'])
+  asked.length = 0; assert.match(text(await go()), /Playground/); assert.deepEqual(asked, [{ do: 'place', name: 'Playground' }], 'it is there already')
+})
+
 test('an agent can use the app through the MCP server', async t => {
   const folder = newFolder(t), client = await agent(t, folder), call = (name: string, args = {}) => client.callTool({ name, arguments: args })
   const { tools } = await client.listTools(); assert.ok(tools.every(tool => tool.description)); assert.ok(tools.some(tool => tool.name === 'take_picture'))
@@ -71,6 +84,7 @@ test('an agent can use the app through the MCP server', async t => {
   await call('demo_flight', { play: true, second: 40, still: true }); assert.deepEqual(asked.pop(), { do: 'flight', play: true, second: 40, still: true })
   await call('play_opening', { arrive: false }); assert.deepEqual(asked.pop(), { do: 'opening', arrive: false }); await call('play_opening'); assert.deepEqual(asked.pop(), { do: 'opening' })
   await call('play_dune', { play: true, second: 19 }); assert.deepEqual(asked.pop(), { do: 'dune', play: true, second: 19 }); assert.equal((await call('play_dune', { second: -1 })).isError, true)
+  await call('play_drum', { number: 3 }); assert.deepEqual(asked.pop(), { do: 'drum', number: 3 }); assert.equal((await call('play_drum', { number: 7 })).isError, true)
   await call('set_fire', { heart: false }); assert.deepEqual(asked.pop(), { do: 'fire', heart: false }); assert.equal((await call('set_fire', { heart: 'big' })).isError, true)
   await call('burn_lyrics', { say: 'Sand and stars', seconds: 5 }); assert.deepEqual(asked.pop(), { do: 'lyrics', say: 'Sand and stars', seconds: 5 }); await call('burn_lyrics', { on: true, later: -.5 }); assert.deepEqual(asked.pop(), { do: 'lyrics', on: true, later: -.5 }); for (const no of [{}, { seconds: 3 }, { later: 60 }]) assert.equal((await call('burn_lyrics', no)).isError, true)
   await call('use_saved_chapters', { on: true }); assert.deepEqual(asked.pop(), { do: 'saved', on: true }); assert.equal((await call('use_saved_chapters', {})).isError, true)

@@ -3,7 +3,7 @@
 import { read, write } from './prefs.ts'
 
 /** The token only lets somebody send. PostHog makes it to be public. Empty: nothing is counted, in the page or in the app. */
-export const USAGE = { token: '', address: 'https://eu.i.posthog.com/batch/' }
+export const USAGE = { token: 'phc_vVPHDjzBgtGbAhU3MvbXGEPVLrSg8sgxD6wcVox2s5UY', address: 'https://eu.i.posthog.com/batch/' }
 export const EVENTS = { opened: 'stage opened', mode: 'mode opened', who: 'lights run by', theme: 'theme chosen', demo: 'demo started', speed: 'picture speed' } as const
 /** After how many seconds the frames are counted, and for how long. The first ones are slow everywhere. */
 /** slow: a frame that takes longer than this many milliseconds is felt as a jerk. */

@@ -1,4 +1,4 @@
-// Other events under Fun. Each is a stage of its own and is loaded only when somebody goes there. The Unreal app does not have them, see docs/web-and-unreal.md.
+// Other events under Fun. Each is a stage of its own and is loaded only when somebody goes there. The Unreal app has them too, see tools/unreal/StageSimulator/places.ts.
 import type { Place } from '@stage/viewer'
 import { GROVE, PLAY } from '../stages/why-not/letters.ts'
 

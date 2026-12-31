@@ -5,6 +5,7 @@ import path from 'node:path'
 
 /** What starts it. On Windows a program that is started directly also gets the output of pnpm and mise, and whoever reads that, as agents do, would wait until the program is closed. Start-Process does not hand it on. */
 export function starter(program: string, words: string[], system: NodeJS.Platform = process.platform): { file: string; args: string[]; env?: NodeJS.ProcessEnv } {
+  if (system === 'linux' && program.endsWith('.sh')) return { file: 'sh', args: [program, ...words] } // a package made on Windows comes without the right to be started
   if (system !== 'win32') return { file: program, args: words }
   const line = words.map(word => /\s/.test(word) ? `"${word}"` : word).join(' ')
   return { // as variables, so that nothing in them can be taken for a command

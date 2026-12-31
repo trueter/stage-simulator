@@ -1,5 +1,6 @@
 #include "LooksPanel.h"
 
+#include "StagePlace.h"
 #include "StageShow.h"
 #include "StageStyle.h"
 #include "Widgets/Layout/SBox.h"
@@ -14,20 +15,27 @@ void SLooksPanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Ui = Args._Ui;
 	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
 	const FLightLook& Its = InShow->Look();
-	ChildSlot[Args._Piece == EPiece::Together ? Together(Its) : Args._Piece == EPiece::Speed ? Slider(LOCTEXT("Speed", "Speed"), ELightPart::Speed) : Patterns(Its)];
+	switch (Args._Piece)
+	{
+	case EPiece::Bright: ChildSlot[Slider(LOCTEXT("Bright", "Brightness"), ELightPart::Bright)]; break;
+	case EPiece::Flashes: ChildSlot[Flashes(Its)]; break;
+	case EPiece::Speed: ChildSlot[Slider(LOCTEXT("Speed", "Speed"), ELightPart::Speed)]; break;
+	case EPiece::Patterns: ChildSlot[Patterns(Its)]; break;
+	}
 }
 
-TSharedRef<SWidget> SLooksPanel::Together(const FLightLook& Its)
+TSharedRef<SWidget> SLooksPanel::Flashes(const FLightLook& Its)
 {
 	TArray<FText> Limits;
 	const int32 Fewest = Its.FewestFlashes();
 	for (int32 I = Fewest; I <= Its.HighestFlashes(); I++) Limits.Add(FText::Format(LOCTEXT("Limit", "{0} a second"), FText::AsNumber(I)));
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Bright", "Brightness"), ELightPart::Bright)]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			Ui.Drop(LOCTEXT("Flashes", "Flashes, at most"), Limits, [this, Fewest] { return Show.IsValid() ? Show->Look().Flashes() - Fewest : INDEX_NONE; }, [this, Fewest](int32 I) { if (Show.IsValid()) Show->Look().PickFlashes(Fewest + I); })
-		];
+			Ui.Drop(LOCTEXT("Flashes", "Flash limit"), Limits, [this, Fewest] { return Show.IsValid() ? Show->Look().Flashes() - Fewest : INDEX_NONE; }, [this, Fewest](int32 I) { if (Show.IsValid()) Show->Look().PickFlashes(Fewest + I); })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[FStageUi::Words(FStagePlace::IsHome() ? LOCTEXT("LimitWhy", "No part of the stage flashes more often than this. Flashes that come faster can cause seizures. The laser, the fires and light data from outside are not limited.")
+			: LOCTEXT("LimitAway", "No part of the stage flashes more often than this. Flashes that come faster can cause seizures. Light data from outside is not limited."))];
 }
 
 TSharedRef<SWidget> SLooksPanel::Patterns(const FLightLook& Its)
@@ -44,8 +52,9 @@ TSharedRef<SWidget> SLooksPanel::Patterns(const FLightLook& Its)
 	for (const bool bWay : {true, false})
 		Ways.Add({bWay ? LOCTEXT("Clockwise", "Clockwise") : LOCTEXT("Counterclockwise", "Counterclockwise"), [this, bWay] { if (Show.IsValid()) Show->Look().SetClockwise(SignPart, bWay); }, [this, bWay] { return Show.IsValid() && !IsLed() && Show->Look().IsClockwise(SignPart) == bWay; }, nullptr, FText()});
 
+	const bool bSpirals = Its.Has(ELightPlace::Spirals), bPoles = Its.Has(ELightPlace::Poles);
 	const TSharedRef<SWidget> OnWire = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Ui.Group(Whose)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, bSpirals && bPoles ? 6 : 0)[bSpirals && bPoles ? Ui.Group(Whose) : SNullWidget::NullWidget]
 		+ SVerticalBox::Slot().AutoHeight()[Ui.Chips(Wire)]
 		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("WireSpeed", "Speed"), ELightPart::WireSpeed)]
 		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("Turn", "In turn"), ELightPart::Turn)];
@@ -55,8 +64,8 @@ TSharedRef<SWidget> SLooksPanel::Patterns(const FLightLook& Its)
 		+ SVerticalBox::Slot().AutoHeight()[Ui.Group(Ways)]
 		+ SVerticalBox::Slot().AutoHeight()[Slider(LOCTEXT("SignSpeed", "Speed"), ELightPart::SignSpeed)];
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Ui.Fold(LOCTEXT("Wires", "Patterns along the wire"), [this] { return Says(ELightPlace::Spirals, ELightPlace::Poles); }, OnWire)]
-		+ SVerticalBox::Slot().AutoHeight()[Ui.Fold(Its.Sign(), [this] { return Says(ELightPlace::Logo, ELightPlace::Edge); }, OnSign)];
+		+ SVerticalBox::Slot().AutoHeight()[!bSpirals && !bPoles ? SNullWidget::NullWidget : Ui.Fold(LOCTEXT("Wires", "Patterns along the wire"), [this] { return Says(ELightPlace::Spirals, ELightPlace::Poles); }, OnWire)]
+		+ SVerticalBox::Slot().AutoHeight()[!Its.Has(ELightPlace::Logo) ? SNullWidget::NullWidget : Ui.Fold(Its.Sign(), [this] { return Says(ELightPlace::Logo, ELightPlace::Edge); }, OnSign)];
 }
 
 FText SLooksPanel::Says(ELightPlace First, ELightPlace Second) const
@@ -64,6 +73,7 @@ FText SLooksPanel::Says(ELightPlace First, ELightPlace Second) const
 	if (!Show.IsValid() || IsLed()) return FText();
 	const FLightLook& Its = Show->Look();
 	const FText A = Its.Patterns(First)[Its.Pattern(First)], B = Its.Patterns(Second)[Its.Pattern(Second)];
+	if (!Its.Has(First) || !Its.Has(Second)) return Its.Has(First) ? A : B;
 	return A.EqualTo(B) ? A : FText::Format(LOCTEXT("Two", "{0}, {1}"), A, B);
 }
 

@@ -4,6 +4,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformTime.h"
+#include "LaserPanel.h"
 #include "StageShow.h"
 #include "StageStyle.h"
 #include "Widgets/Images/SImage.h"
@@ -22,7 +23,7 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	Dot = FSlateRoundedBoxBrush(FLinearColor::White, 5.f);
 	Meter.SetBackgroundImage(FSlateRoundedBoxBrush(StageStyle::Deep, 3.f)).SetFillImage(FSlateRoundedBoxBrush(FLinearColor::White, 3.f)).SetMarqueeImage(FSlateNoResource());
 	Field = StageStyle::Field();
-	if (!InShow || !InShow->Look().IsThere()) return; // the window says why
+	if (!InShow || InShow->Look().Live().Levels.IsEmpty()) return; // the window says why, or this stage has no live show
 
 	const FLivePlan& Plan = InShow->Look().Live();
 	const auto ByHand = [this] { return !IsAutopilot(); };
@@ -31,14 +32,17 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	for (int32 L = 0; L < Plan.Levels.Num(); L++) Levels.Add({Plan.Levels[L].Name, [this, L] { Give(Stage::Press::Level, L); }, [this, L] { return Shines(L, -1); }, nullptr, Plan.Levels[L].About});
 	for (int32 I = 0; I < Plan.Moods.Num(); I++) Moods.Add({Plan.Moods[I].Name, [this, I] { Give(Stage::Press::Mood, I); }, [this, I] { return Now().On > 0 && Now().Safe <= 0 && int32(Now().Mood) == I; }, nullptr, TAttribute<FText>::CreateLambda([this, I] { return Show.IsValid() ? Show->Look().Themes()[Show->Look().Theme()].Moods[I] : FText(); })});
 	for (int32 I = 0; I < Plan.Moments.Num(); I++) Moments.Add({Plan.Moments[I].Name, [this, I] { Give(Stage::Press::Moment, I); }, [this, I] { return Shines(-1, I); }, nullptr, Plan.Moments[I].About});
-	Moments.Add({LOCTEXT("Safe", "Safe light"), [this] { Give(Stage::Press::Safe, Now().Safe > 0 ? 0 : 1); }, [this] { return Now().On > 0 && Now().Safe > 0; }, nullptr, LOCTEXT("SafeTip", "Steady light to walk and work by, and nothing else (Shift 0)")});
+	const TSharedRef<SWidget> Hands = Ui.Row({
+		Ui.Hold(LOCTEXT("Blackout", "Blackout"), [this](bool bIt) { Hold(bIt); }, TEXT("dark"), [this] { return Now().On > 0 && Now().Dark > 0; }, LOCTEXT("BlackoutTip", "Dark while you hold it. The show goes on underneath")),
+		Ui.Act(LOCTEXT("Safe", "Safe light"), [this] { Give(Stage::Press::Safe, Now().Safe > 0 ? 0 : 1); }, TEXT("safe"), [this] { return Now().On > 0 && Now().Safe > 0; }, LOCTEXT("SafeTip", "Steady light to walk and work by, and nothing else (Shift 0)"))});
 
 	static const TMap<FString, const TCHAR*> Pictures = {{TEXT("Pulse"), TEXT("pulse")}, {TEXT("Star"), TEXT("star")}, {TEXT("Sign"), TEXT("sign")}, {TEXT("Flowers"), TEXT("flower")}}; // as on the page
-	TArray<TSharedRef<SWidget>> Accents;
-	for (int32 I = 0; I < Plan.Accents.Num(); I++)
+	TArray<TSharedRef<SWidget>> Accents[2]; // in Live beside the blackout, in Autopilot with build and drop
+	for (int32 I = 0; I < 2 * Plan.Accents.Num(); I++)
 	{
-		const TCHAR* const* const Its = Pictures.Find(Plan.Accents[I].Name.ToString());
-		Accents.Add(Ui.Act(Plan.Accents[I].Name, [this, I] { Give(Stage::Press::Accent, I); }, Its ? *Its : TEXT("star"), nullptr, Plan.Accents[I].About));
+		const int32 Number = I % Plan.Accents.Num();
+		const TCHAR* const* const Its = Pictures.Find(Plan.Accents[Number].Name.ToString());
+		Accents[I / Plan.Accents.Num()].Add(Ui.Act(Plan.Accents[Number].Name, [this, Number] { Give(Stage::Press::Accent, Number); }, Its ? *Its : TEXT("star"), nullptr, Plan.Accents[Number].About));
 	}
 	const TSharedRef<SWidget> Moves = Ui.Row({
 		Ui.Act(TAttribute<FText>::CreateLambda([this]
@@ -65,11 +69,13 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 	ChildSlot
 	[
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(ByHand, FStageUi::Words(LOCTEXT("You", "You play. The lights do what you press, and keep the beat that the autopilot found last.")))]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When([this] { return IsAutopilot(); }, Hearing())]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			FStageUi::When(ByHand, SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Hands", "Blackout, accents, safe light"))]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Hands]
+				+ SVerticalBox::Slot().AutoHeight()[Ui.Row(Accents[0])]
 				+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Level", "Level"))]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)[Ui.Group(Levels)]
 				+ SVerticalBox::Slot().AutoHeight()
@@ -89,14 +95,17 @@ void SLivePanel::Construct(const FArguments& Args, AStageShow* InShow)
 		]
 		+ SVerticalBox::Slot().AutoHeight()[Ui.Group(Moods)]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(ByHand, Beat())]
-		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Moves", "Build, drop and accents"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)[Moves]
-		+ SVerticalBox::Slot().AutoHeight()[Ui.Row(Accents)]
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(ByHand, FStageUi::Heading(LOCTEXT("ByHand", "Build and drop")))]
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::When([this] { return IsAutopilot(); }, FStageUi::Heading(LOCTEXT("Moves", "Build, drop and accents")))]
+		+ SVerticalBox::Slot().AutoHeight()[Moves]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::When([this] { return IsAutopilot(); }, Ui.Row(Accents[1]))]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			FStageUi::When(ByHand, SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Moments", "Moments"))]
-				+ SVerticalBox::Slot().AutoHeight()[Ui.Group(Moments)])
+				+ SVerticalBox::Slot().AutoHeight()[Ui.Group(Moments)]
+				+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Laser", "Laser"))]
+				+ SVerticalBox::Slot().AutoHeight()[SAssignNew(Laser, SLaserPanel, Args._Laser).Ui(Ui)])
 		]
 	];
 }
@@ -177,19 +186,16 @@ TSharedRef<SWidget> SLivePanel::Hearing()
 		];
 }
 
-/** The tempo by hand. */
+/** Tap, and behind a press on its name the tempo by hand. */
 TSharedRef<SWidget> SLivePanel::Beat()
 {
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Beat", "Beat"))]
+	const TSharedRef<SWidget> Tempo = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1)[Ui.Act(LOCTEXT("Tap", "Tap"), [this] { Give(Stage::Press::Tap); }, TEXT("tap"), nullptr, LOCTEXT("TapTip", "On the beat of the music (J)"))]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 5, 0)[Dots()]
-			+ SHorizontalBox::Slot().AutoWidth()
+			+ SHorizontalBox::Slot().FillWidth(1)
 			[
-				SNew(SBox).WidthOverride(72)
+				SNew(SBox)
 				[
 					SAssignNew(Typed, SEditableTextBox).Style(&Field).Font(StageStyle::Font(12, true)).SelectAllTextWhenFocused(true).ToolTip(FStageUi::Hint(LOCTEXT("Beats", "Beats a minute")))
 					.Text_Lambda([this] { return FText::FromString(FString::Printf(TEXT("%.1f"), Now().Bpm)); })
@@ -222,6 +228,25 @@ TSharedRef<SWidget> SLivePanel::Beat()
 					: Now().Known > 0 ? LOCTEXT("Known", "One tap sets where the bar begins. Three or more set the speed.") : LOCTEXT("Unknown", "Tap along with the music, or type its speed. Until then it runs at 120.");
 			}))
 		];
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Beat", "Beat"))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1)[Ui.Act(LOCTEXT("Tap", "Tap"), [this] { Give(Stage::Press::Tap); }, TEXT("tap"), nullptr, LOCTEXT("TapTip", "On the beat of the music (J)"))]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 5, 0)[Dots()]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+		[
+			Ui.Fold(LOCTEXT("ByHandTempo", "Tempo by hand"), [this] { return FText::Format(LOCTEXT("AMinute", "{0} a minute"), FText::FromString(FString::Printf(TEXT("%.1f"), Now().Bpm).Replace(TEXT(".0"), TEXT("")))); }, Tempo)
+		];
+}
+
+void SLivePanel::Hold(bool bIt)
+{
+	if (bIt == bHolds) return;
+	bHolds = bIt;
+	Give(Stage::Press::Blackout, bIt ? 1 : 0);
 }
 
 void SLivePanel::Give(Stage::Press What, double Value)

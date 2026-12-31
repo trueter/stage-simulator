@@ -7,6 +7,7 @@
     "@stage/lights": "workspace:*",
     "@tools/events": "workspace:*",
     "@tools/export": "workspace:*",
+    "playwright-core": "^1.56.0",
     "three": "catalog:",
     "@types/three": "catalog:"
   }

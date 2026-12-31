@@ -79,7 +79,7 @@ To measure again: `run.sh live-test`, about 15 minutes, and **leave the Unreal w
 ## Folders
 
 - `StageSimulator/`: the stage as an app of its own, without the editor and with simpler camera controls. It has its own [README](StageSimulator/README.md).
-- `StageSimulator/StageBuilder/`: an Unreal project of its own that builds the stage for the app. `Scene/` holds the model and the list of lights, both made by `prepare.ts`.
+- `StageSimulator/StageBuilder/`: an Unreal project of its own that builds the stage for the app. `Scene/` holds the model and the list of lights, both made by `prepare.ts`. `Places/` holds the same for the two stages under Fun.
 - `pictures/`: the same three views from our own page and from Unreal, and what the speed tests of each day found.
 - `prepare.ts`, `page.ts`: make both again after the stage has changed. This needs Playwright, which is not part of this repo.
 

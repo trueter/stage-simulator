@@ -18,9 +18,10 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "StageData.h"
+#include "StagePlace.h"
 
 static constexpr double AskAfter = 60; // seconds: first people look at the stage
-static const TCHAR* const System = PLATFORM_MAC ? TEXT("Mac") : TEXT("Windows");
+static const TCHAR* const System = PLATFORM_MAC ? TEXT("Mac") : PLATFORM_LINUX ? TEXT("Linux") : TEXT("Windows");
 
 FStageUsage::FStageUsage()
 {
@@ -71,7 +72,7 @@ void FStageUsage::Tick(TFunctionRef<FNow()> Look)
 	{
 		Watch = MakeUnique<Stage::UsageWatch>(Now.Using);
 		const TSharedRef<FJsonObject> About = MakeShared<FJsonObject>();
-		About->SetNumberField(TEXT("seconds"), FMath::RoundToDouble(Now.ThereAfter * 10) / 10);
+		if (FStagePlace::IsFirstLevel()) About->SetNumberField(TEXT("seconds"), FMath::RoundToDouble(Now.ThereAfter * 10) / 10);
 		About->SetStringField(TEXT("mode"), UTF8_TO_TCHAR(Now.Using.Mode.c_str()));
 		About->SetStringField(TEXT("who"), UTF8_TO_TCHAR(Now.Using.Who.c_str()));
 		About->SetStringField(TEXT("theme"), UTF8_TO_TCHAR(Now.Using.Theme.c_str()));
@@ -116,7 +117,7 @@ void FStageUsage::AddComputer(FJsonObject& About)
 void FStageUsage::Send(const char* Event, const TSharedRef<FJsonObject>& About)
 {
 	About->SetStringField(TEXT("from"), TEXT("app"));
-	About->SetStringField(TEXT("stage"), TEXT("Why Not"));
+	About->SetStringField(TEXT("stage"), FStagePlace::NameNow());
 	About->SetStringField(TEXT("version"), FStageData::Version());
 	About->SetStringField(TEXT("system"), System);
 	About->SetStringField(TEXT("systemVersion"), UTF8_TO_TCHAR(Stage::UsageSystemVersion(PLATFORM_WINDOWS, TCHAR_TO_UTF8(*FPlatformMisc::GetOSVersion())).c_str()));

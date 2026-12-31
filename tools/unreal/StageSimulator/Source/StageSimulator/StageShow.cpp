@@ -17,6 +17,7 @@
 #include "Misc/Parse.h"
 #include "RHITypes.h"
 #include "StageLyrics.h"
+#include "StagePlace.h"
 
 #define LOCTEXT_NAMESPACE "StageShow"
 
@@ -101,7 +102,7 @@ void AStageShow::Begin(const FStageData& InData)
 	Receiver = MakeUnique<Stage::Receiver>(Data->Runs, Data->Size, Options);
 
 	FString Script, Demo;
-	FFileHelper::LoadFileToString(Script, *(FPaths::ProjectContentDir() / TEXT("Data/demos.js")));
+	FFileHelper::LoadFileToString(Script, *FStagePlace::File(TEXT("demos.js")));
 	Player = MakeUnique<Stage::DemoPlayer>(TCHAR_TO_UTF8(*Script), Data->Size);
 	const bool bGiven = FParse::Value(FCommandLine::Get(), TEXT("StageDemo="), Demo); // a number, or "off" for the planned colours
 	Pick(!bGiven ? 1 : // the first program, as on the page, until the overlay knows what was picked last
@@ -212,8 +213,11 @@ const TArray<FText>& AStageShow::Demos()
 // ---- Who runs the lights ----
 static constexpr double TellsFor = 20; // seconds that the window says that light data has just taken the lights
 
+bool AStageShow::HasLive() const { return !Looks.Live().Levels.IsEmpty(); }
+
 void AStageShow::Run(Stage::Runner To)
 {
+	if (!HasLive() && (To == Stage::Runner::Live || To == Stage::Runner::Autopilot)) return; // a stage under Fun has only its programs
 	const Stage::Runner Was = Who.Now();
 	Who.Pick(To);
 	if (Who.Now() == Was) return;
@@ -256,6 +260,7 @@ void AStageShow::BeginPlaying(bool bByItself)
 		Player->Play(Plays());
 		Player->Give(Stage::Press::Level, FMath::Min(1, Looks.Live().Levels.Num() - 1)); // the second level, as on the page
 	}
+	if (bByItself && IsBlackout()) Player->Give(Stage::Press::Blackout, 0); // its button is only in Live
 	if (!bByItself) // no sound leads any more, and nothing changes that a hand does not change
 	{
 		Listen(Stage::SoundFrom::Nothing);
@@ -284,7 +289,7 @@ void AStageShow::StopPlaying()
 
 void AStageShow::Listen(Stage::SoundFrom From)
 {
-	if (!Player) return;
+	if (!Player || (From != Stage::SoundFrom::Nothing && !HasLive())) return;
 	if (From != Stage::SoundFrom::Nothing) Run(Stage::Runner::Autopilot);
 	Sound.Reset();
 	SoundTrouble = FText();
@@ -296,7 +301,7 @@ void AStageShow::Listen(Stage::SoundFrom From)
 
 void AStageShow::UseLink(bool bOn)
 {
-	if (!Player || bOn == UsesLink()) return;
+	if (!Player || bOn == UsesLink() || (bOn && !HasLive())) return;
 	Link.Reset();
 	if (bOn) Run(Stage::Runner::Autopilot);
 	Player->UseLink(bOn);
@@ -396,10 +401,16 @@ FText AStageShow::SoundSays(bool& bWrong) const
 
 void AStageShow::Press(Stage::Press What, double Value)
 {
-	if (!Player) return;
+	if (!Player || !HasLive()) return;
 	const bool bOfTheBeat = What == Stage::Press::Tap || What == Stage::Press::Bpm || What == Stage::Press::Times || What == Stage::Press::Auto || What == Stage::Press::Follow;
+	if (!bPlayed && What == Stage::Press::Blackout && Value <= 0) return; // it is over anyway, and must not begin anything
 	if (!bPlayed && !bOfTheBeat) Run(Stage::Runner::Live);
 	Player->Give(What, Value);
+}
+
+void AStageShow::Hit(int32 Drum)
+{
+	if (Player) Player->Give(Stage::Press::Hit, Drum);
 }
 
 void AStageShow::Pick(int32 Demo)

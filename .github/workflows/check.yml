@@ -36,10 +36,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
-      # Without these, the tests of the app's Windows code and of its shaders are left out or can't be compiled
+      # Without these, the tests of the app's Windows and Linux code and of its shaders are left out or can't be compiled. app.test.ts fails here if one is missing
+      # The last two are what the app looks for on Linux: the JavaScript engine for the light programs, and a sound server to listen to. Unreal itself can't be had here, so this is no build of the app
       - name: Get what the tests on Linux need
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++-mingw-w64-x86-64-posix wine wine64 xvfb xauth
+        run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends g++-mingw-w64-x86-64-posix wine wine64 xvfb xauth libjavascriptcoregtk-4.1-0 pulseaudio
       - name: Get what the tests on Windows need
         if: runner.os == 'Windows' # the clang++ that is there is too old for the Visual Studio that is there
         run: |
@@ -55,3 +56,6 @@ jobs:
       - name: Build every event
         if: ${{ !cancelled() }}
         run: node tools/check/build.ts
+      - name: Press every button
+        if: ${{ !cancelled() && runner.os == 'Linux' }} # the page is the same on every system
+        run: node tools/check/press.ts

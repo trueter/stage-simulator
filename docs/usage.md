@@ -4,8 +4,8 @@ The published web page and the released app can count how they are used, so that
 
 | When | What is sent |
 | --- | --- |
-| The stage has opened | How many seconds that took, and which mode, theme and kind of light it opened with |
-| You open a mode for the first time since the start | Its name: Stage, Planning or DMX |
+| The stage has opened | How many seconds that took (in the app only for the first stage), and which mode, theme and kind of light it opened with |
+| You open a mode for the first time since the stage opened | Its name: Stage, Planning or DMX |
 | Something else runs the lights for the first time | Live, Autopilot, Demo or MadMapper |
 | You choose a theme for the first time | Its name, such as Thai |
 | You start the demo flight for the first time | Only that |
@@ -14,7 +14,7 @@ The published web page and the released app can count how they are used, so that
 Each of these says also whether it comes from the page or the app, its version, which stage it is, and the time. With that goes the kind of computer, so that we know what has to work and why something is slow:
 
 - **Web page**: system and browser with its main number, such as "Mac" and "Safari 26". Your browser tells this to every website. The page does not look up your screen, graphics chip or memory.
-- **App**: Mac or Windows with its main number, such as "Windows" and "11". When the stage has opened, and with the frames, also the graphics chip and what draws with it, such as "Apple M4 Pro" and "Metal", and the memory as the nearest usual size, such as 16 GB.
+- **App**: Mac, Windows or Linux with its main number, such as "Windows" and "11". When the stage has opened, and with the frames, also the graphics chip and what draws with it, such as "Apple M4 Pro" and "Metal", and the memory as the nearest usual size, such as 16 GB.
 
 **Never sent:** names, a number for you or your computer, language, time zone, songs, what you type, light data, sizes and corrections, your files, pictures or recordings of the screen, where you click, and the page you came from.
 

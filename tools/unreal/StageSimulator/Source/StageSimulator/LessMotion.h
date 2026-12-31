@@ -1,4 +1,4 @@
-// Whether the computer asks for less motion, as the page asks its browser. Mac/MotionSetting.mm and Windows/MotionSetting.cpp find out.
+// Whether the computer asks for less motion, as the page asks its browser. Mac/MotionSetting.mm and Windows/MotionSetting.cpp find out. On Linux only -StageLessMotion says so.
 #pragma once
 
 namespace Stage

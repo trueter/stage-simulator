@@ -7,6 +7,7 @@
 #include "StageTextiles.h"
 #include "StagePlain.generated.h"
 
+class AStageFire;
 class AStageShow;
 class AStageSky;
 class AStageSparkle;
@@ -25,13 +26,15 @@ public:
 	AStagePlain();
 	/** Empty if it worked, otherwise what went wrong. */
 	FString Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* InSparkle);
+	/** What burns in the sky, for the sea. */
+	void Mirror(AStageFire* InFire) { Fire = InFire; }
 	virtual void Tick(float Seconds) override;
 	/** Whether the stage stands on an island. */
 	bool IsAtSea() const { return bSea; }
 
 private:
-	/** One mesh with every blade, or nothing. */
-	UStaticMesh* Grow();
+	/** One mesh with every blade, or nothing if there is none. Whether it could be read. */
+	bool Grow(UStaticMesh*& Out);
 	/** What stands on the islands, by the name of the theme. */
 	using FSeeds = TMap<FString, TSharedPtr<FMeshDescription>>;
 	/** Reads all of it from Data/growth.json. That takes longer than a picture may, so it runs beside them. */
@@ -54,6 +57,7 @@ private:
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageSky> Sky;
 	TWeakObjectPtr<AStageSparkle> Sparkle;
+	TWeakObjectPtr<AStageFire> Fire;
 	FStageTextiles Textiles;
 	int32 Wears = 0; // the theme
 	bool bSea = false;

@@ -11,7 +11,7 @@
 namespace Stage
 {
 	/** Only lets somebody send. PostHog makes it to be public. Empty: nothing is counted, and nobody is asked. */
-	inline constexpr const char* UsageToken = "";
+	inline constexpr const char* UsageToken = "phc_vVPHDjzBgtGbAhU3MvbXGEPVLrSg8sgxD6wcVox2s5UY";
 	inline constexpr const char* UsageAddress = "https://eu.i.posthog.com/batch/";
 
 	inline constexpr const char* UsageOpened = "stage opened";

@@ -15,19 +15,19 @@ The app and the stage page work the same, except for [what this list says](../..
 | Shift and drag, or drag with the right button | Moves sideways, up and down |
 | Option and drag, on Windows Alt and drag | Looks around from where you stand |
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
-| 1 to 9, or the buttons at the bottom | Flies to a view. The tab Views has all of them, also those without a key, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
+| 1 to 9, or the buttons at the bottom | Flies to a view. In [the prayer grove](#the-other-stages), 1 to 6 play the drums instead. "All views" beside them opens the whole list above, in Stage and in DMX, also with those without a key, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
 | 0, or a double-click | Back to the first view |
-| N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo, with a slider for [the video on the tent](#the-video-on-the-tent) |
+| N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo. "Fine-tune" below it has their speed, [the video on the tent](#the-video-on-the-tent), the laser and the patterns. A star shows beside a name while the mouse is there and makes it a favourite |
 | Command and 1, 2 or 3, on Windows Control | [The three modes](#the-three-modes): Stage, Planning and DMX. Control works on a Mac too |
 | M | The tab Lights: [who runs the lights](#who-runs-the-lights). In Live and Autopilot, J taps the beat, U builds, I drops. With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents. X shows the [debug view](#listening-to-music) in Autopilot and developer mode |
-| T | The tab Scene: Fun with [the sandworms](#the-sandworms) and [the themes Thai and Japanese](#the-themes), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
+| T | The tab Scene: the clock with buttons for the best moments from sunrise to night, clouds, haze, how many [people](#the-people) and [animals](#the-animals) are out, and Fun with [the sandworms](#the-sandworms), [the themes Thai and Japanese](#the-themes) and [two other stages](#the-other-stages) |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | Z | Hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back, and so does a key that opens a panel or the help. Views, light programs and playing live go on working meanwhile, but a click no longer chooses a light. Only the box about an agent at work and the question for a restart still show |
-| Escape | Brings back what Z has hidden, closes the help or the guide, leaves full screen, or goes back to Stage, one after the other |
-| F, H | Full screen, help |
-| Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. Its parts are in the tab Lights, under Demo |
-| L | [The laser](#the-laser), in the tab Lights under Demo: on or off, pattern, colour and how it moves |
+| Escape | Brings back what Z has hidden, closes the list of views, the help or the guide, leaves full screen, or goes back to Stage, one after the other |
+| F, H | Full screen, help and settings: the keys, [the flash limit](#the-light-settings) and developer mode |
+| Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. While it flies, what steers it is above that button |
+| L | [The laser](#the-laser), in the tab Lights under Live or Demo: on or off, pattern, colour and how it moves |
 | A click on a light | Names it, with a way to [its details](#checking-the-patch) in DMX: where its address begins and ends, what its channels do, only this one, a pixel that runs along it, and whether its light data arrives |
 | The eye at the bottom left | Show and hide: hides parts of the stage, such as the trees, the tent or the people, and [the fire](#the-fire), and shows them again. A low bar has a checkbox for each part, and one above them for the whole group. What is hidden stays hidden when the app opens again |
 | The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the next time it opens. They stay when the app opens again |
@@ -44,7 +44,7 @@ If the computer asks for less motion (Reduce motion on a Mac, Animation effects 
 
 The switch at the top right, the same as on the page. No mode shows what belongs to another.
 
-- **Stage**: the picture, with the tabs Lights, Scene and Views. A second press on a tab closes its panel, and the picture has all the room.
+- **Stage**: the picture, with the tabs Lights and Scene. A second press on a tab closes its panel, and the picture has all the room.
 - **Planning**: [the measured drawing](#plan-mode).
 - **DMX**: which light data arrives, and [finding and checking a light](#checking-the-patch).
 
@@ -136,11 +136,13 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
 | `set_light_settings` | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
-| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments and the safe light. Lets the lights [listen to music](#listening-to-music) or follow [Ableton Link](#ableton-link), and opens the debug view |
+| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments, the safe light and the blackout. Lets the lights [listen to music](#listening-to-music) or follow [Ableton Link](#ableton-link), and opens the debug view |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
 | `play_opening` | Plays [the opening](#the-opening), or ends it |
+| `go_to_stage` | Goes to [another stage](#the-other-stages) or back to Why Not, and waits until it is there |
+| `play_drum` | Hits a drum of the prayer grove |
 | `play_dune` | Lets [the sandworms](#the-sandworms) come or go, or shows them at a second |
 | `set_fire` | [The symbols in the sky and the heart on the playa](#the-fire), each on or off |
 | `burn_lyrics` | [Lyrics in the sky](#lyrics-in-the-sky): of the song that Spotify plays, or any words once |
@@ -149,7 +151,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `stop_usage_numbers` | Turns [usage numbers](#usage-numbers) off. Only a person can turn them on |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. In DMX it shows or hides the incoming data |
+| `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. `views` and `help` open or close the list of all views and the help. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
@@ -159,7 +161,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `show_parts` | Hides parts of the stage, or shows them again |
 | `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
 
-- It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Stage Simulator`, on Windows in `%LOCALAPPDATA%\Stage Simulator`.
+- It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Stage Simulator`, on Windows in `%LOCALAPPDATA%\Stage Simulator`, on Linux in `~/.local/state/Stage Simulator`.
 - It never sends anything to real lights. Colours are refused while light data arrives, because that would take over at once.
 - One agent controls the app at a time. Another one is told who has it, and can only look meanwhile: the status, a picture of what is on the screen, a setting. Control ends when the agent does. After two minutes of silence the next agent may take over. Agents that share one MCP server, such as subagents of one session, count as one.
 - `Source/StageSimulator/ControlDoor` takes the connections and knows nothing about Unreal, so `tools/mcp/mcp.test.ts` checks it without. So does `ControlTurn`, which knows whose turn it is. `SControlBox` is the box. `StageControl` answers the questions, `tools/mcp/tools.ts` has the tools. New features need both, see [AGENTS.md](../../../AGENTS.md#agents-and-the-app).
@@ -178,7 +180,7 @@ The app always listens for this one question on this computer, also when agents 
 
 ## Two ways to run it
 
-Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`). The first time, and when `StageBuilder/Scene` has changed, `app.sh` builds the stage as well: Unreal's window opens and closes by itself.
+This is for a Mac. [Windows](#on-windows) and [Linux](#on-linux) come after it. Both ways need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`). The first time, and when `StageBuilder/Scene` has changed, `app.sh` builds the stage as well: Unreal's window opens and closes by itself.
 
 For daily use there are [short commands](../../../README.md#open-and-bundle): `pnpm app` opens the packaged app, `pnpm bundle` packages it. All the others:
 
@@ -232,6 +234,39 @@ A release asks once, a minute after the start, whether it may send usage numbers
 - Builds between two releases neither ask nor send, and neither does an app that agents may control. Without a token in `Usage.h` no app does.
 - To try it with any build: `-StageUsage=http://127.0.0.1:8099` asks and sends there, also while agents have access. `node tools/usage/listen.ts` shows what arrives.
 
+## On Linux
+
+**Nobody has built or started the app on Linux yet** (30 December 2026). The code and the commands for it are there. GitHub's checks compile the parts that need no Unreal and run them on Ubuntu 24.04: the light data, the light programs, listening to a sound server, how busy the computer is. They also run `app.sh`, with an Unreal that is only pretended. Unknown are therefore: whether the rest of the code compiles, how our shaders look with Vulkan, the speed, and the window with its mouse and keys.
+
+What this Linux needs, from [Epic's page for 5.9](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-requirements-for-unreal-engine):
+
+- to run the app, a graphics card for Vulkan with shader model 6: NVIDIA with driver 570 or newer, or AMD with RADV 24.2.8 or newer
+- to build it, Ubuntu 22.04 or Rocky Linux 8, Node 26 and pnpm (`mise install`, `pnpm install`), [Unreal Engine 5.9 for Linux](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-quickstart-for-unreal-engine), and the toolchain v26 (clang 20.1.8) from Epic's page, set up with `Engine/Build/BatchFiles/Linux/SetupToolchain.sh`. Unpack Unreal into `~/dev/unreal/UE_5.9`. Anywhere else, `UNREAL_ENGINE` has to say where its folder `Engine` is
+
+Two packages that most desktops have already. The app starts without them, and says which one is missing:
+
+- `libjavascriptcoregtk-4.1-0` for the light demos and playing live
+- `libpulse0` to listen to music. It works with PulseAudio and PipeWire
+
+Then the same commands as on a Mac:
+
+    ./app.sh run     # builds what has changed and starts it at once
+    ./app.sh         # packages the folder App/Stage Simulator, which needs no Unreal
+    ./app.sh test    # measures the speed and takes pictures
+
+**From Windows** it can be built too, but not from a Mac. In the Epic Games Launcher, add Linux under the options of Unreal 5.9, and install Epic's cross toolchain v26, which its page links too. Then `node tools/unreal/StageSimulator/windows.ts linux` packages `App\Stage Simulator for Linux`. Files from Windows have no right to be started, so on Linux the first start is `sh StageSimulator.sh`.
+
+What Linux does not have. For the first one, the app says so:
+
+- lyrics in the sky and chapters from rekordbox, because nobody asks Spotify for the song there, and rekordbox does not exist for Linux
+- the button "Update", because Velopack only knows AppImages there. "Download" opens the releases, which have no file for Linux yet
+- the setting for less motion: start the app with `-StageLessMotion` instead
+- fewer frames while the window is covered: it always counts as seen
+
+MadMapper does not exist for Linux either. It has to run on another computer in the same network.
+
+The parts are in `Source/StageSimulator/Linux`. `LightSockets.cpp` is the same as on a Mac, `ProcessorTime.cpp` reads `/proc`, and `DemoScript.cpp` uses the same JavaScript engine as on a Mac, from WebKitGTK.
+
 ## New versions
 
 Three seconds after the start the app asks GitHub for the newest release. If that is newer than the app, a message at the top left says so, with three buttons. "Update" loads the new version while the app goes on, and then becomes "Restart now", which closes the app and starts the new one with the same settings on its command line. "What is new" opens the list of changes in the browser. "Not now" takes the message away until the next start. Nothing is loaded or changed until somebody presses the button.
@@ -252,10 +287,10 @@ Only the app from a release can replace itself. One that you have packaged with 
 
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `StageBuilder/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageBuilder` into the one of the app.
-- `Source/StageSimulator/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
+- `Source/StageSimulator/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux). `app-sh.test.ts` runs `app.sh` as on Linux and as on a Mac, with an Unreal that is only pretended.
 - `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds), [the sky](#the-sky-and-the-time-of-day), [mirror balls and candles](#mirror-balls-and-candles), [the laser](#the-laser) and [the people](#the-people).
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageSimulator/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The colours of the video on the tent come after the channels in the same frame, and behind them is what people have chosen in the [light settings](#the-light-settings). The laser is not part of it.
-- `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
+- `WindowSight` (one each in `Mac`, `Windows` and `Linux`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `plan.ts` writes `Content/Data/plan.txt`, the drawing for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageSimulator/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
@@ -342,7 +377,7 @@ Six mirror balls hang over the booth. Each of their small mirrors shows what it 
 
 ## The laser
 
-Behind the sign, as on the page: five patterns of single beams and two that are one sheet of light, in eight colours. It is on when the app starts. Its part of the tab Lights (L) and the tool `set_laser` for agents change the same things.
+Behind the sign, as on the page: five patterns of single beams and two that are one sheet of light, in eight colours. It is on when the app starts. The part Laser of the tab Lights, in Live and in Demo (L), and the tool `set_laser` for agents change the same things.
 
 - `Source/StageLight/LaserBeams.h` has the patterns and finds out what stops each beam: the ground, any part of the stage, or the tent. Where a beam lands, there is a spot. `laser.ts` writes what the beams can hit into `Content/Data/laser.json`, together with the patterns, colours and limits of the page, whose own code for this is `packages/renderer/src/laser-beams.ts`.
 - `Shaders/Laser.ush` is the light of a beam in drifting dust, brightest when it comes towards you. `Source/StageLight/LaserPass.cpp` draws everything in one step after Unreal's haze. Before it, the haze would dim a beam by whatever is far behind it.
@@ -370,7 +405,7 @@ What the page has in its Lights panel, for all light demos: brightness and speed
 - Brightness is for the LEDs of the stage. The laser, the video on the tent and what people wear stay as they are, as on the page.
 - Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles, the video on the tent and the beat that people dance to. All demos still come in turn every 24 seconds. The clouds go on at their own speed, as on the page.
 - During [the demo flight](#the-demo-flight) every program has its own patterns at the usual speed, and only the brightness counts. Whoever picks a pattern or a direction ends the flight.
-- Flashes a second, at most: no part of the stage flashes more often, whatever a demo does. One, two or three, and it cannot be turned off. The laser, the fires and live light data are not limited. [How it counts](../../../README.md#playing-live).
+- Flash limit, in the help (H): no part of the stage flashes more often, whatever a demo does. One, two or three, and it cannot be turned off. The laser, the fires and live light data are not limited. [How it counts](../../../README.md#playing-live).
 - `looks.ts` writes the names and limits of the page into `Content/Data/looks.json`. `LightLook` knows what is chosen, and `LooksPanel` has the buttons. `DemoPlayer` keeps the clocks and hands everything to `demos.ts` in the frame itself, behind the video on the tent.
 
 `looks.test.ts` compares the colours with those of the page for several choices, and tries the clocks.
@@ -382,7 +417,7 @@ Live, as on the page, with the same levels, looks, colours, accents and moments,
 - Choosing Live or Autopilot begins it and ends [the demo flight](#the-demo-flight). Choosing Demo, a light program, a pattern or the flight ends it, and the program from before comes back.
 - Light data may take the lights in the middle of it. See [who runs the lights](#who-runs-the-lights).
 - The page and the app run the same code, `packages/lights/src/live-play.ts`. [How it works](../../../README.md#playing-live).
-- The show runs the laser as well, in its own colours and dark in calm parts. Whoever picks a pattern, a colour, a direction, a speed or a rotation for the laser has it until playing live ends. On and off and the brightness always count.
+- The show runs the laser as well, in its own colours and dark in calm parts. Whoever picks a pattern, a colour, a direction, a speed or a rotation for the laser has it until playing live ends, or until "Follows the show" gives it back. The demo flight does the same. On and off and the brightness always count.
 - `LivePanel` has the buttons, and `looks.ts` writes their names into `Content/Data/looks.json`. `DemoPlayer` hands on one press with each frame and says how long ago it was, so a tap counts at its own moment and not at that of the frame. `demos.ts` writes back how things stand, behind the video on the tent.
 
 `live.test.ts` compares the app with the page after every button, also without what the JavaScript engine of Windows does not know.
@@ -398,7 +433,7 @@ Autopilot listens, as on the page: it finds the tempo and the chapters of a song
 - Nothing is saved, and nothing leaves the computer. Playing a music file is only on the page.
 - With `./app.sh run` on a Mac only the test beat works: macOS lets a program listen only if its Info.plist says what for, and there that is the one of the editor.
 
-`SoundIn` gets the sound, through a tap of Core Audio on a Mac (`Mac/SoundIn.mm`) and WASAPI on Windows (`Windows/SoundIn.cpp`). `DemoPlayer` puts it into the next frame for `demos.ts`, which runs the page's own code, `packages/lights/src/listen.ts`, and writes back what `HearsView` draws. `Tests/sound.cpp` listens without Unreal and prints what came. The limits were set with made-up music; how it does with real songs is not known yet.
+`SoundIn` gets the sound, through a tap of Core Audio on a Mac (`Mac/SoundIn.mm`), WASAPI on Windows (`Windows/SoundIn.cpp`), and PulseAudio or PipeWire on Linux (`Linux/SoundIn.cpp`). `DemoPlayer` puts it into the next frame for `demos.ts`, which runs the page's own code, `packages/lights/src/listen.ts`, and writes back what `HearsView` draws. `Tests/sound.cpp` listens without Unreal and prints what came. The limits were set with made-up music; how it does with real songs is not known yet.
 
 ### Ableton Link
 
@@ -429,7 +464,7 @@ The first time the app starts, the camera comes in from the dark plain to the vi
 
 It does not play while light data arrives, after a restart for an agent, in tests, with `-StageDemo=`, or if the computer is set to less motion. From high above the city there is none either, because no light shows there.
 
-While the engine loads, the window shows a picture of the same first moment instead of black. The module `Source/StageStart` shows it before anything of the stage exists, and `StageOverlay.cpp` fades it out once the stage has been drawn. When a theme is kept, it is black instead, because the picture shows the stage in the desert. The picture is `poster-app.jpg` in the event's folder, taken in the app itself at the first moment of an arrival, without buttons. Take it again when that moment looks different: the stage, the hour, the place of the camera in `show.ts`, the mountain or the fires. `get_status` says under `secondsToStart` how long the start took.
+While the engine loads, the window shows a picture of the same first moment instead of black. The module `Source/StageStart` shows it before anything of the stage exists, and `StageOverlay.cpp` fades it out once the stage has been drawn. When a theme is kept, it is black instead, because the picture shows the stage in the desert. The picture is `poster-app.jpg` in the event's folder, taken in the app itself at the first moment of an arrival, without buttons. Take it again when that moment looks different: the stage, the hour, the place of the camera in `show.ts`, the mountain or the fires. `get_status` says under `secondsToStart` how long the start took, until somebody goes to another stage.
 
 - What comes when, and the way of the camera, are in the stage's `show.ts` under `opening`. The page and the app use the same.
 - The lights are part of the light programs: `packages/lights/src/opening.ts` dims each pixel, and `demos.ts` does that in the app too.
@@ -437,7 +472,7 @@ While the engine loads, the window shows a picture of the same first moment inst
 
 ## The demo flight
 
-One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the page: every light program and every laser pattern has its hour. The panel has play, back and next for its parts, a slider for its seconds, Stand still and Fly along.
+One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the page: every light program and every laser pattern has its hour. While it flies, a small panel above the button at the bottom right has a slider for its seconds, Back and Next for its parts, Stand still and Fly along.
 
 - Whoever moves the camera, or picks a view, has it from then on, while the day and the lights go on. Fly along gives it back. Whoever picks a pattern, a colour, a direction or a rotation for the laser has the laser. A light demo, a pattern from the [light settings](#the-light-settings) or a time of day that somebody picks ends the flight, and what shows just then stays.
 - Live light data goes first here too. The camera and the day go on meanwhile, and the light demo comes back when the data ends.
@@ -463,7 +498,7 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 ## The themes
 
-The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, the cats and bunnies turn into coconuts where they are, carpets and seats have other patterns, and woven chairs, racks of baskets, bamboo lamps, paper lanterns, lanterns that fly up, the neon of a temple fair, a small shop, and beer towers and tissue boxes on the tables come with it, as do long-tail boats, huts for a massage, barbecues, a durian cart, sleeping dogs and a huge green pot of yadom. People and coconuts walk round all of that: `stands` in `looks.json` says where it is. The containers, umbrellas, clouds, stars, flowers, light trees, couches, candles and the small lights at the containers are not there meanwhile: their boxes in the bar of the eye can't be ticked, and `get_status` lists them under `parts` as `notInThisTheme`. The light demos, playing live, the laser and the video on the tent are red, white and blue. Japanese is a bay below Mount Fuji, with cherry trees in blossom, lanterns that shine, a torii gate in the water, flying carps and lucky cats, and lights in red, white and pink. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
+The tab Scene (T) ends with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, the cats and bunnies turn into coconuts where they are, carpets and seats have other patterns, and woven chairs, racks of baskets, bamboo lamps, paper lanterns, lanterns that fly up, the neon of a temple fair, a small shop, and beer towers and tissue boxes on the tables come with it, as do long-tail boats, huts for a massage, barbecues, a durian cart, sleeping dogs and a huge green pot of yadom. People and coconuts walk round all of that: `stands` in `looks.json` says where it is. The containers, umbrellas, clouds, stars, flowers, light trees, couches, candles and the small lights at the containers are not there meanwhile: their boxes in the bar of the eye can't be ticked, and `get_status` lists them under `parts` as `notInThisTheme`. The light demos, playing live, the laser and the video on the tent are red, white and blue. Japanese is a bay below Mount Fuji, with cherry trees in blossom, lanterns that shine, a torii gate in the water, flying carps and lucky cats, and lights in red, white and pink. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
 
 - `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app, `island.ts` their places and the dancers of Thai, and `letters.ts` their names. `packages/core/src/island.ts` builds trees, gate, lanterns and podiums from it. `looks.ts` writes them into `Content/Data/looks.json`, `flight.ts` the colour of the laser into `flight.json`, `sky.ts` the light and the horizon of the place into `sky.json`, and `plain.ts` the palms into `growth.json`. `LightLook` knows which theme is worn and hands it to `demos.ts`, which paints the lights.
 - `Shaders/Sea.ush` draws beach and sea for the app and the page. `StagePlain` puts them where the plain was, and hands the sea the lamps that it mirrors. `sea.test.ts` runs the shader and compares the beach with the page.
@@ -472,6 +507,22 @@ The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and
 - Chairs, baskets, lanterns, neon and the shop are triangles with colours (`crafts.ts` in `packages/core`), in `growth.json` together with the palms. The last number of a corner says what it does (`Growth` in `packages/core/src/island.ts`): it goes with the wind, shines, shines when its turn comes, or flies up as a sky lantern does. The material in `Scripts/ground.py` does that, with the same sums as `materials.ts` of the page, so **the level has to be made again after a change there**.
 - The two dancers are people of the crowd in rows of their own, with the same joints. `Crowd.h` moves them, and `crowd.test.ts` compares them.
 - Agents change it with `set_theme`.
+
+## The other stages
+
+Play and Grove, also under Fun, open two stages of other events: the Playground, a party in the courtyard of a finca, and the prayer grove, a tent of prayer flags between trees. Another press, or "Back to Why Not" at the bottom, leads back. Each is a level of its own, so everything ends and begins again on the way. The app remembers the view, the light program, the favourites and what is hidden for each stage, but always starts with Why Not. `-StagePlace=playground` or `-StagePlace=prayer-grove` starts there, for tests.
+
+They have what belongs to any stage: their own views, light programs and demo flight, the sky, people, patterns, DMX and pause. The laser, the tent video, Live and Autopilot, themes, sandworms, animals, fire, plan mode, the guide and the opening belong to Why Not and are not there.
+
+The grove has six drums. The keys 1 to 6, the buttons in the tab Lights or a click on a drum play them, and each beat sends light out through the trees. So the digits pick no views there.
+
+- `places.ts` lists them, after `events/afrikaburn-2027/extras/places.ts` of the page. **To add one,** write it there, and make its model with `node tools/unreal/prepare.ts <address> <id>`, which goes into `StageBuilder/Places`. The level also has to be in `Config/DefaultGame.ini`.
+- `StageBuilder/Scripts/build.py` makes a level of each model, and `Scripts/level.py` one for the app, such as `/Game/Show_playground`.
+- `app.ts` writes the data of each into a folder of its own in `Content/Data`, with the same names as for Why Not. `StagePlace` knows which stage shows, finds its files and changes the level. `StageGame` begins only what the stage has.
+- A shape that stands many times, such as a tree, is in the model once. `trees.json` says where they all are, and `StageTrees` puts them there.
+- `StageDrums` makes the sound from the numbers in `events/prayer-grove/stages/prayer-tree/drum-sound.ts`, as the page does. Unreal keeps an app quiet while another window is in front, so a drum that an agent plays then only makes light.
+- `StageControl` hands over to the next one who has the turn and whether agents may get in. Agents have `go_to_stage` and `play_drum`.
+- `places.test.ts` compares the light programs with those of the page, also in the JavaScript of old Windows.
 
 ## The animals
 
@@ -497,7 +548,7 @@ A joke of the stage page: Dune under Fun in the tab Scene, or the tool `play_dun
 
 `worms.test.ts` compares the motion of all worms with the page at many moments, and both shaders for every corner and every cloud of sand.
 
-The other joke of the page is in the tab Scene (T): no moop level but Clean is accepted. It does nothing, so agents have no tool for it.
+The other joke of the page is in the tab Scene (T), only at Why Not: no moop level but Clean is accepted. It does nothing, so agents have no tool for it.
 
 ## The fire
 

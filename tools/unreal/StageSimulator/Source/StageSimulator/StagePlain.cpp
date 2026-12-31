@@ -20,6 +20,8 @@
 #include "Packed.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "StageFire.h"
+#include "StagePlace.h"
 #include "StageShow.h"
 #include "StageSky.h"
 #include "StageSparkle.h"
@@ -64,9 +66,10 @@ FString AStagePlain::Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* 
 	Show = InShow;
 	Sky = InSky;
 	Sparkle = InSparkle;
-	Sown = Async(EAsyncExecution::ThreadPool, [File = FPaths::ProjectContentDir() / TEXT("Data/growth.json")] { return Sow(File); });
+	if (FStagePlace::IsHome()) Sown = Async(EAsyncExecution::ThreadPool, [File = FPaths::ProjectContentDir() / TEXT("Data/growth.json")] { return Sow(File); });
 	UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Sky/Plain.Plain"));
-	Sand = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Ground.M_Ground"));
+	const FString Own = FStagePlace::Here() ? TEXT("M_Ground_") + FStagePlace::Here()->Folder : FString(TEXT("M_Ground")); // see place_ground in Scripts/ground.py
+	Sand = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Sky/%s.%s"), *Own, *Own));
 	Straw = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Grass.M_Grass"));
 	UMaterialInterface* Water = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Sea.M_Sea"));
 	UMaterialInterface* Leaf = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Sky/M_Growth.M_Growth"));
@@ -84,11 +87,14 @@ FString AStagePlain::Begin(AStageShow* InShow, AStageSky* InSky, AStageSparkle* 
 		if (Part->GetStaticMesh() && Part->GetStaticMesh()->GetName().StartsWith(TEXT("ground"))) Grounds.Add(Part);
 	}
 
-	UStaticMesh* Blades = Grow();
-	if (!Blades) return TEXT("Data/plain.json is missing or cannot be read");
-	Grass->SetStaticMesh(Blades);
-	Grass->SetMaterial(0, Straw);
-	Grass->SetCullDistance(GrassShows);
+	UStaticMesh* Blades = nullptr;
+	if (!Grow(Blades)) return TEXT("Data/plain.json is missing or cannot be read");
+	if (Blades) // a stage under Fun has trees and bushes instead, see StageTrees.h
+	{
+		Grass->SetStaticMesh(Blades);
+		Grass->SetMaterial(0, Straw);
+		Grass->SetCullDistance(GrassShows);
+	}
 	if (const FString Problem = Textiles.Begin(GetWorld()); !Problem.IsEmpty()) return Problem;
 	if (Show.IsValid() && Show->Look().Theme() != Wears) Move(); // before the first picture
 	return FString();
@@ -147,6 +153,13 @@ void AStagePlain::Shine()
 		Sea->SetVectorParameterValue(Places[I], FLinearColor(float(At.X), float(At.Y), float(At.Z)));
 		Sea->SetVectorParameterValue(Lights[I], bThere ? Sparkle->Zone(Lamps[I].Zone) * Lamps[I].Share : FLinearColor(0, 0, 0));
 	}
+	static const FName Fires[] = {TEXT("Fire0"), TEXT("Fire1"), TEXT("Fire2"), TEXT("Fire3")}, Burning[] = {TEXT("Burns0"), TEXT("Burns1"), TEXT("Burns2"), TEXT("Burns3")};
+	const TStaticArray<FFireInSea, 4> Above = Fire.IsValid() ? Fire->InSea() : TStaticArray<FFireInSea, 4>();
+	for (int32 I = 0; I < 4; I++)
+	{
+		Sea->SetVectorParameterValue(Fires[I], FLinearColor(Above[I].At.X, Above[I].At.Y, Above[I].At.Z));
+		Sea->SetVectorParameterValue(Burning[I], FLinearColor(Above[I].Wide, Above[I].Burns, Above[I].At.W));
+	}
 }
 
 void AStagePlain::Tick(float Seconds)
@@ -167,20 +180,21 @@ void AStagePlain::Tick(float Seconds)
 	}
 }
 
-UStaticMesh* AStagePlain::Grow()
+bool AStagePlain::Grow(UStaticMesh*& Out)
 {
 	FString Text;
 	TSharedPtr<FJsonObject> All;
-	if (!FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Data/plain.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return nullptr;
+	if (!FFileHelper::LoadFileToString(Text, *FStagePlace::File(TEXT("plain.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), All) || !All) return false;
 	const auto Numbers = [&All](const TCHAR* Name)
 	{
-		std::vector<float> Out;
-		for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(Name)) Out.push_back(float(V->AsNumber()));
-		return Out;
+		std::vector<float> Found;
+		for (const TSharedPtr<FJsonValue>& V : All->GetArrayField(Name)) Found.push_back(float(V->AsNumber()));
+		return Found;
 	};
 	const std::vector<float> Lit = Numbers(TEXT("lamps"));
 	for (size_t I = 0; I + 4 < Lit.size(); I += 5) Lamps.Add({int32(Lit[I]), FVector(Lit[I + 1], Lit[I + 2], Lit[I + 3]), Lit[I + 4]});
 	const std::vector<Stage::GrassCorner> Corners = Stage::GrassOf(Numbers(TEXT("at")), Numbers(TEXT("facing")), Numbers(TEXT("shade")), Numbers(TEXT("tufts")));
+	if (Corners.empty()) return true;
 	TArray<FMadeCorner> Blades;
 	TArray<int32> Order;
 	for (const Stage::GrassCorner& C : Corners)
@@ -191,7 +205,8 @@ UStaticMesh* AStagePlain::Grow()
 		One.Face = FVector3f(C.FaceX, C.FaceY, C.FaceZ);
 		One.More[0] = FVector2f(C.Shade, 0); // M_Grass reads it there
 	}
-	return MakeMesh(this, Straw, Blades, Order);
+	Out = MakeMesh(this, Straw, Blades, Order);
+	return Out != nullptr;
 }
 
 AStagePlain::FSeeds AStagePlain::Sow(const FString& File)

@@ -26,8 +26,10 @@ public:
 	virtual void Tick(float Seconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
-	/** False in a released version, which has nothing of this. */
+	/** False in a released version, which has nothing of this, and on Linux, where the app cannot ask Spotify yet. */
 	static bool IsHere();
+	/** Why not, for people. */
+	static FString WhyNotHere();
 	bool IsOn() const { return Ear != nullptr; }
 	/** Only while it is on does the app ask Spotify for the song, and lrclib.net for its words. In developer mode it stays as somebody left it. */
 	void Turn(bool bIt);

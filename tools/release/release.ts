@@ -41,7 +41,7 @@ async function github<T>(where: string, token?: string, method = 'GET', body?: s
   return (answer.status === 204 ? undefined : await answer.json()) as T
 }
 
-const [wanted, how] = process.argv.slice(2), system = systemOf(process.platform) ?? stop('The app can be built on a Mac or on Windows.')
+const [wanted, how] = process.argv.slice(2), system = systemOf(process.platform) ?? stop('Releases are made on a Mac and on Windows. There are none for Linux yet: pnpm bundle makes the app there.')
 if (wanted && !versionOf(wanted) || how && !['build', 'upload', 'try'].includes(how)) stop('node tools/release/release.ts [version such as 0.1.0] [build, upload or try]')
 let release: Release | undefined
 const releases = await github<Release[]>('releases?per_page=30')

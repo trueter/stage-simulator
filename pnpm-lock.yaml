@@ -171,6 +171,21 @@ importers:
         specifier: 'catalog:'
         version: 0.180.0
 
+  tools/akai:
+    dependencies:
+      '@stage/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@stage/lights':
+        specifier: workspace:*
+        version: link:../../packages/lights
+      '@tools/bridge':
+        specifier: workspace:*
+        version: link:../bridge
+      '@tools/events':
+        specifier: workspace:*
+        version: link:../events
+
   tools/bridge:
     dependencies:
       '@stage/core':
@@ -197,6 +212,9 @@ importers:
       '@types/three':
         specifier: 'catalog:'
         version: 0.180.0
+      playwright-core:
+        specifier: ^1.56.0
+        version: 1.66.1
       three:
         specifier: 'catalog:'
         version: 0.180.0

@@ -22,6 +22,7 @@ class AStageOpening;
 class AStageWorms;
 class AStageLaser;
 class AStageCrowd;
+class AStageDrums;
 class AStageAnimals;
 class AStageTent;
 class AStageSky;
@@ -31,7 +32,7 @@ struct FStageView;
 class SStageOverlay : public SCompoundWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Lyrics(nullptr), _Opening(nullptr) {}
+	SLATE_BEGIN_ARGS(SStageOverlay) : _Laser(nullptr), _Tent(nullptr), _Crowd(nullptr), _Animals(nullptr), _Flight(nullptr), _Worms(nullptr), _Fire(nullptr), _Lyrics(nullptr), _Opening(nullptr), _Drums(nullptr) {}
 		SLATE_ARGUMENT(AStageLaser*, Laser) // Slate takes no more than five without a name
 		SLATE_ARGUMENT(AStageTent*, Tent)
 		SLATE_ARGUMENT(AStageCrowd*, Crowd)
@@ -41,6 +42,7 @@ public:
 		SLATE_ARGUMENT(AStageFire*, Fire)
 		SLATE_ARGUMENT(AStageLyrics*, Lyrics)
 		SLATE_ARGUMENT(AStageOpening*, Opening)
+		SLATE_ARGUMENT(AStageDrums*, Drums)
 		SLATE_ARGUMENT(TSharedPtr<FStageUpdate>, Update)
 		SLATE_ARGUMENT(TSharedPtr<FStageUsage>, Usage)
 	SLATE_END_ARGS()
@@ -66,6 +68,12 @@ public:
 	Stage::Tab TabNow() const { return Tab; }
 	bool HasPanel() const { return bPanel; }
 	void ShowTab(Stage::Tab To);
+	/** The list of all views, above their numbers. */
+	bool HasViews() const { return bViews; }
+	void ShowViews(bool bIt) { if (bIt != bViews) Open(bViews); }
+	/** The keys, and what is set once: the flash limit and developer mode. */
+	bool HasHelp() const { return bHelp; }
+	void ShowHelp(bool bIt);
 	/** The view of the light data that arrives, which only DMX has. */
 	bool HasIncoming() const { return bIncoming; }
 	void ShowIncoming(bool bIt) { bIncoming = bIt; }
@@ -169,7 +177,7 @@ private:
 	TSharedRef<SWidget> Gauges();
 	/** One of a list, with a frame while it is the one that is on. */
 	TSharedRef<SWidget> Line(const FText& Name, TFunction<void()> Press, TFunction<bool()> Lit);
-	static void Shelve(class SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All);
+	static void Shelve(class SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All, int32 Columns);
 	/** The debug view shows: only on the stage, and only for the autopilot. */
 	bool IsDebugging() const;
 	bool HasLiveKeys() const;
@@ -190,9 +198,9 @@ private:
 	/** A low bar with all groups side by side. */
 	TSharedRef<SWidget> Parts();
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
-	/** Opens a bar at the bottom left and closes the other one, or closes it if it is open. */
+	/** Opens one of the bars at the bottom and closes the others, or closes it if it is open. */
 	void Open(bool& bBar);
-	/** With a star beside it. */
+	/** With a star beside it, which shows while the mouse is there. */
 	TSharedRef<SWidget> Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its);
 	/** The names come a moment after the start. */
 	void ListDemos();
@@ -213,6 +221,8 @@ private:
 	TSharedRef<SWidget> Tag();
 	/** The light that shows at a place of the window, or -1. */
 	int32 LightAt(const FGeometry& Geometry, const FVector2D& Screen) const;
+	/** The drum at a place of the window, or -1. Not every stage has some. */
+	int32 DrumAt(const FGeometry& Geometry, const FVector2D& Screen) const;
 	/** Whether a panel or a button is there. Between its buttons a panel lets the hand through to the stage, for drags, but a click there means the panel. */
 	bool IsOnPanel(const FVector2D& Screen) const;
 	void Go(int32 Number);
@@ -237,6 +247,7 @@ private:
 	TWeakObjectPtr<AStageFire> Fire;
 	TWeakObjectPtr<AStageLyrics> Lyrics;
 	TWeakObjectPtr<AStageOpening> Opening;
+	TWeakObjectPtr<AStageDrums> Drums;
 	EVisibility CornerWas, BarWas; // before the buttons faded
 	double SkippedAt = -1, There = -1, Waited = 0; // seconds
 	float Cover = 0; // how much of the start picture shows
@@ -254,7 +265,7 @@ private:
 	Stage::Tab Tab = Stage::Tab::Lights;
 	FButtonStyle Look, Plain; // of a name in a list, and of one with a box to tick
 	FSlateBrush Panel, Asks, Dot;
-	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, NewsBox, UsageBox;
+	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, Above, Beside, NewsBox, UsageBox; // Above: over the numbers of the views. Beside: over the button at the bottom right
 	TSharedPtr<class SVerticalBox> DemoList, ViewList;
 	TSharedPtr<class SScrollBox> Content;
 	TArray<FString> Stars[2]; // in the order of EShelf
@@ -282,7 +293,7 @@ private:
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bDebugged = false; // the debug view was open in the last frame
-	bool bHelp = true, bSpeed = false, bPaused = false, bPanel = true, bIncoming = true, bParts = false, bDev = false, bSort = false, bSortDemos = false;
+	bool bHelp = true, bSpeed = false, bPaused = false, bPanel = true, bIncoming = true, bParts = false, bDev = false, bViews = false, bSort = false, bSortDemos = false;
 };
 
 /** Between a window and the whole screen. */
