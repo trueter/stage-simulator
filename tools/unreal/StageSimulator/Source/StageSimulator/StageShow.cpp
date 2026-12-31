@@ -260,6 +260,7 @@ void AStageShow::BeginPlaying(bool bByItself)
 		Player->Play(Plays());
 		Player->Give(Stage::Press::Level, FMath::Min(1, Looks.Live().Levels.Num() - 1)); // the second level, as on the page
 	}
+	if (bByItself && IsBlackout()) Player->Give(Stage::Press::Blackout, 0); // its button is only in Live
 	if (!bByItself) // no sound leads any more, and nothing changes that a hand does not change
 	{
 		Listen(Stage::SoundFrom::Nothing);
@@ -402,6 +403,7 @@ void AStageShow::Press(Stage::Press What, double Value)
 {
 	if (!Player || !HasLive()) return;
 	const bool bOfTheBeat = What == Stage::Press::Tap || What == Stage::Press::Bpm || What == Stage::Press::Times || What == Stage::Press::Auto || What == Stage::Press::Follow;
+	if (!bPlayed && What == Stage::Press::Blackout && Value <= 0) return; // it is over anyway, and must not begin anything
 	if (!bPlayed && !bOfTheBeat) Run(Stage::Runner::Live);
 	Player->Give(What, Value);
 }

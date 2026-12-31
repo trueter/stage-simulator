@@ -5,6 +5,7 @@
 
 int32 SStageStar::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Around, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
 {
+	if (!Shows.Get()) return Layer;
 	const bool bIs = Lit.Get();
 	const FVector2f Middle = FVector2f(Geometry.GetLocalSize()) / 2;
 	TArray<FVector2f> Points;
