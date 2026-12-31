@@ -24,11 +24,12 @@ test('what people choose for the light demos shows as on the page', async () => 
 })
 
 test('the light demos run at the speed that people choose', { skip: !clang && 'needs clang++', timeout: 60_000 }, t => {
-  const { run } = program(t, 'player'), [usual, fast, still, held, dimmed, rest] = run([]).toString().trim().split('\n').map(line => line.split(' ').map(Number)), same = (a: number, b: number, about: string) => assert.ok(Math.abs(a - b) < 1e-5, `${about}: ${a} instead of ${b}`)
+  const { run } = program(t, 'player'), [usual, fast, still, held, dimmed, rest, ...blackouts] = run([]).toString().trim().split('\n').map(line => line.split(' ').map(Number)), same = (a: number, b: number, about: string) => assert.ok(Math.abs(a - b) < 1e-5, `${about}: ${a} instead of ${b}`)
   assert.ok(usual[3] > .15, `${usual[3]} seconds have passed`); for (const k of [0, 1, 2]) same(usual[k], usual[3], 'all clocks alike')
   assert.ok(fast[3] > .15); same(fast[0], fast[3] * 2, 'the programs'); same(fast[1], fast[3] * .5, 'along the wire'); same(fast[2], fast[3] * 3, 'the sign')
   assert.ok(still[3] > .15, 'the next program still comes in turn'); assert.deepEqual(still.slice(0, 3), [0, 0, 0], 'speed 0 stops the patterns too'); assert.equal(still[5], .5)
   assert.deepEqual(held.slice(0, 5), [0, 0, 0, 0, 0], 'time stands still, and nothing is drawn'); assert.equal(dimmed[5], .25, 'but a new choice shows'); assert.equal(dimmed[3], 0); assert.equal(rest[4], 0, 'nothing is drawn during a rest')
+  assert.deepEqual(blackouts, [[1, 1, 0], [1, 1, 0]], 'a blackout is dark while it is held, and over when it was let go of just before the stage was hidden, or meanwhile')
 })
 
 test('the app can wear what the page can', async () => {

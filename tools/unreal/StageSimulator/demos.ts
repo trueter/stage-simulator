@@ -22,7 +22,7 @@ export const names = [ALL_IN_TURN, ...programs.map(p => p.name)]
 let px: Pixel[] = [], at: number[] = [], buf = new Uint8Array(0), from = 0, to = 0, since = -Infinity, last = -Infinity
 const spill = new Float32Array(24)
 const tent = new Float32Array(11), tentBytes = new Uint8Array(tent.buffer) // what Tent in DemoScript.h holds
-const now = new Float32Array(35), nowBytes = new Uint8Array(now.buffer) // LiveNow
+const now = new Float32Array(36), nowBytes = new Uint8Array(now.buffer) // LiveNow
 const heard = new Float32Array(17 + BANDS + 8 + 7), heardBytes = new Uint8Array(heard.buffer), LONGEST = 160, SIGN = 16, HEARD = heardBytes.length + 3 * LONGEST + 2 * SIGN // Heard: numbers, then words
 const look = new Float64Array(18), lookBytes = new Uint8Array(look.buffer) // and what Choices holds, in the same order
 const lot = new Float64Array(11), lotBytes = new Uint8Array(lot.buffer), samples = new Float32Array(8192), sampleBytes = new Uint8Array(samples.buffer), LOT = lotBytes.length + sampleBytes.length // SoundLot
@@ -102,7 +102,7 @@ export function draw(choice: number, t: number, frame: Uint8Array): number {
     if (opens >= 0 && show.opening) { applyOpening(px, show.opening, opens, buf, spill); video.strength *= smooth(...show.opening.tent, opens) }
   }
   last = clock; wasLive = playing > 0; video.strength *= limiter.apply(px, buf, spill, clock, flashes)
-  const n = live.now; now.set([playing, n.level, n.look, n.moment, n.build, +n.building, +n.safe, +n.auto, n.bpm, +n.known, n.taps, n.beat, limiter.held, n.mood, n.since]); n.colours.forEach((c, i) => now.set(c, 15 + i * 3)); const L = playing > 0 ? live.laser(flashes) : null; now.set(L ? [LASER_PATTERNS.indexOf(L.pattern), L.beams, L.spread, L.tilt, L.turn, L.moved, L.rate, L.bright, ...L.colour.map(asLight)] : [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 24); frame.set(nowBytes, end - nowBytes.length)
+  const n = live.now; now.set([playing, n.level, n.look, n.moment, n.build, +n.building, +n.safe, +n.auto, n.bpm, +n.known, n.taps, n.beat, limiter.held, n.mood, n.since]); n.colours.forEach((c, i) => now.set(c, 15 + i * 3)); const L = playing > 0 ? live.laser(flashes) : null; now.set(L ? [LASER_PATTERNS.indexOf(L.pattern), L.beams, L.spread, L.tilt, L.turn, L.moved, L.rate, L.bright, ...L.colour.map(asLight)] : [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 24); now[35] = +(playing > 0 && n.dark); frame.set(nowBytes, end - nowBytes.length)
   tent.set(video.colours); tent[9] = video.strength; tent[10] = video.speed; frame.set(tentBytes, end - nowBytes.length - tentBytes.length); tell(frame, end, clock)
   for (let i = 0; i < px.length; i++) { const a = at[i]; if (a >= 0) { frame[a] = buf[i * 4]; frame[a + 1] = buf[i * 4 + 1]; frame[a + 2] = buf[i * 4 + 2] } }
   return to + 1

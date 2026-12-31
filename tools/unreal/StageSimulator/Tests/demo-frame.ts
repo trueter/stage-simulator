@@ -3,14 +3,14 @@ import vm from 'node:vm'
 import { demoScript } from '../app.ts'
 import type { Where } from '../places.ts'
 
-export const TENT_BYTES = 44, LIVE_BYTES = 140, HEARD_BYTES = 736, CHOICE_BYTES = 144, SOUND_BYTES = 88 + 8192 * 4 // Tent, LiveNow, Heard, Choices and SoundLot in DemoScript.h
+export const TENT_BYTES = 44, LIVE_BYTES = 144, HEARD_BYTES = 736, CHOICE_BYTES = 144, SOUND_BYTES = 88 + 8192 * 4 // Tent, LiveNow, Heard, Choices and SoundLot in DemoScript.h
 /** Takes away what JavaScript has learnt since 2017, because the engine of Windows does not know it. */
 export const OLD = `for (const [its, names] of [[Array.prototype, 'flat flatMap at findLast findLastIndex toSorted toReversed toSpliced with'], [Object, 'fromEntries hasOwn groupBy'], [String.prototype, 'at matchAll replaceAll trimStart trimEnd'], [Object.getPrototypeOf(Uint8Array.prototype), 'at findLast findLastIndex toSorted toReversed with'], [Promise, 'allSettled any withResolvers']]) for (const name of names.split(' ')) delete its[name];`
 
 /** In the order of Choices in DemoScript.h. */
 export interface Choices { level: number; spirals: number; poles: number; wireTime: number; turn: number; logo: number; logoWay: number; edge: number; edgeWay: number; signTime: number; clock: number; flashes: number; live: number; pressed: number; value: number; ago: number; opens: number; /** A place in themes. */ theme: number }
 /** In the order of LiveNow. */
-const LIVE = ['on', 'level', 'look', 'moment', 'build', 'building', 'safe', 'auto', 'bpm', 'known', 'taps', 'beat', 'held', 'mood', 'since', 'red', 'green', 'blue', 'red2', 'green2', 'blue2', 'red3', 'green3', 'blue3', 'pattern', 'beams', 'spread', 'tilt', 'turn', 'moved', 'rate', 'bright', 'laserRed', 'laserGreen', 'laserBlue'] as const
+const LIVE = ['on', 'level', 'look', 'moment', 'build', 'building', 'safe', 'auto', 'bpm', 'known', 'taps', 'beat', 'held', 'mood', 'since', 'red', 'green', 'blue', 'red2', 'green2', 'blue2', 'red3', 'green3', 'blue3', 'pattern', 'beams', 'spread', 'tilt', 'turn', 'moved', 'rate', 'bright', 'laserRed', 'laserGreen', 'laserBlue', 'dark'] as const
 
 /** In the order of Heard, up to the bands. */
 const HEARD = ['arrives', 'loud', 'silent', 'bass', 'middle', 'treble', 'kicks', 'bpm', 'sure', 'strength', 'loudness', 'low', 'high', 'gap', 'follows', 'moves', 'lost'] as const

@@ -92,14 +92,26 @@ FString AStageFlight::Begin(const FStageData& Data, AStageCamera* InCamera, ASta
 
 const Stage::LaserSettings& AStageFlight::LaserOf(const FCue& Cue) const { return Cue.Lasers[FMath::Min(Show->Look().Theme(), Cue.Lasers.Num() - 1)]; }
 
+FText AStageFlight::Words(int32 Number, int32 Pattern) const
+{
+	const TArray<FText>& Demos = Show->Demos();
+	const int32 Demo = Cues[Number].Demo;
+	const FText Name = Demos.IsValidIndex(Demo) ? Demos[Demo] : FText(); // the names come a moment after the start
+	return Laser->Patterns().IsValidIndex(Pattern) ? FText::Format(LOCTEXT("WithLaser", "{0}, laser: {1}"), Name, Laser->Patterns()[Pattern]) : Name;
+}
+
 FText AStageFlight::Shows(int32 Number) const
 {
 	if (!IsThere() || !Cues.IsValidIndex(Number)) return FText();
-	const FCue& Cue = Cues[Number];
-	const TArray<FText>& Demos = Show->Demos();
-	const FText Name = Demos.IsValidIndex(Cue.Demo) ? Demos[Cue.Demo] : FText(); // the names come a moment after the start
-	const int32 Pattern = int32(LaserOf(Cue).Pattern);
-	return LaserOf(Cue).bOn && Laser->Patterns().IsValidIndex(Pattern) ? FText::Format(LOCTEXT("WithLaser", "{0}, laser: {1}"), Name, Laser->Patterns()[Pattern]) : Name;
+	const Stage::LaserSettings& Beams = LaserOf(Cues[Number]);
+	return Words(Number, Beams.bOn ? int32(Beams.Pattern) : INDEX_NONE);
+}
+
+FText AStageFlight::ShowsNow() const
+{
+	if (!IsThere() || !Cues.IsValidIndex(Part())) return FText();
+	if (!Laser->IsOn()) return Words(Part(), INDEX_NONE);
+	return Laser->Follows() ? Shows(Part()) : Words(Part(), Laser->Pattern());
 }
 
 // ---- Buttons ----

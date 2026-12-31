@@ -136,6 +136,7 @@ private:
 	TMap<FString, FKnown> Known;
 	TUniquePtr<Stage::ControlDoor> Door;
 	Stage::ControlTurn Turn;
+	std::string DarkBy;                   // the agent that holds the blackout, or nothing
 	TSharedPtr<SControlBox> Box;
 
 	TUniquePtr<Stage::ControlDoor> RestartDoor;

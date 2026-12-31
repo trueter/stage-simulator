@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import * as T from 'three'
 import { buildStage, createFlight, createSky, exportFiles } from '@stage/core'
-import type { Fixture, FlightPlan, Stage } from '@stage/core'
+import type { DrawingRow, Fixture, FlightPlan, Stage } from '@stage/core'
 import { allStages, main, stop } from '@tools/events'
 import type { Found } from '@tools/events'
 import '@tools/export/file-reader'
@@ -14,6 +14,21 @@ const CLEARANCE = .7
 export function zoneMistakes({ fixtures, zones }: Stage) {
   const known = new Set(zones.map(z => z.id))
   return fixtures.filter(f => f.px && !known.has(f.zone)).map(f => f.zone ? `Light "${f.id}" is in the zone "${f.zone}", which this stage does not have.` : `Light "${f.id}" has no zone.`)
+}
+
+/** Words of a guess. A picture shows no size either, so what was read off one is a guess too. */
+const GUESSED = /\b(?:assum\w*|guess\w*|estimat\w*|by eye|read off [^.]*(?:picture|perspective)\w*)/i
+/** Sizes in the measured drawing that count as known, although their source says that they are not. A text that starts with "Measured" may tell what was assumed before. */
+export function factMistakes(rows: DrawingRow[]) {
+  const kinds = new Map(rows.map(([code, , kind]) => [code, kind])), problems: string[] = []
+  for (const [code, name, kind, why = ''] of rows) {
+    if (kind !== 'given' || why.startsWith('Measured')) continue
+    const said = `Size ${code}, "${name}", counts as known ('given'), but`, guess = GUESSED.exec(why)?.[0], unsure = /worked out from ([^.]*)/i.exec(why)?.[1].match(/\b[A-Z]+\d+\b/g)?.filter(from => kinds.get(from) !== 'given') ?? []
+    if (!why.trim()) problems.push(`${said} has no source.`)
+    if (guess) problems.push(`${said} its source says "${guess}". Then it is 'est', or the source is an old one.`)
+    if (unsure.length) problems.push(`${said} it is worked out from ${unsure.join(' and ')}, which ${unsure.length === 1 ? 'is' : 'are'} not.`)
+  }
+  return problems
 }
 
 /** The addresses a light takes, as [universe, first, last]. */
@@ -74,8 +89,8 @@ export async function exportMistakes(st: Stage, { event, placement, exportsDir }
 }
 
 export async function checkStage(found: Found) {
-  const { placement, event } = found, st = buildStage(placement.stage), plan = placement.stage.show?.flight?.(createSky(event.site, placement.heading))
-  return [...zoneMistakes(st), ...addressMistakes(st), ...(plan ? flightMistakes(plan, st) : []), ...await exportMistakes(st, found)]
+  const { placement, event } = found, st = buildStage(placement.stage), plan = placement.stage.show?.flight?.(createSky(event.site, placement.heading)), { drawing, wiring } = placement.stage
+  return [...zoneMistakes(st), ...addressMistakes(st), ...factMistakes([drawing, wiring].flatMap(d => d ? d.measure(st, st.sizes) : [])), ...(plan ? flightMistakes(plan, st) : []), ...await exportMistakes(st, found)]
 }
 
 if (main(import.meta)) {

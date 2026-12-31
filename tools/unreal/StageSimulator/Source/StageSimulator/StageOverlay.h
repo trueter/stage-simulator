@@ -66,6 +66,12 @@ public:
 	Stage::Tab TabNow() const { return Tab; }
 	bool HasPanel() const { return bPanel; }
 	void ShowTab(Stage::Tab To);
+	/** The list of all views, above their numbers. */
+	bool HasViews() const { return bViews; }
+	void ShowViews(bool bIt) { if (bIt != bViews) Open(bViews); }
+	/** The keys, and what is set once: the flash limit and developer mode. */
+	bool HasHelp() const { return bHelp; }
+	void ShowHelp(bool bIt);
 	/** The view of the light data that arrives, which only DMX has. */
 	bool HasIncoming() const { return bIncoming; }
 	void ShowIncoming(bool bIt) { bIncoming = bIt; }
@@ -165,7 +171,7 @@ private:
 	TSharedRef<SWidget> Gauges();
 	/** One of a list, with a frame while it is the one that is on. */
 	TSharedRef<SWidget> Line(const FText& Name, TFunction<void()> Press, TFunction<bool()> Lit);
-	static void Shelve(class SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All);
+	static void Shelve(class SVerticalBox& Into, const TArray<TSharedRef<SWidget>>& All, int32 Columns);
 	/** The debug view shows: only on the stage, and only for the autopilot. */
 	bool IsDebugging() const;
 	bool HasLiveKeys() const;
@@ -186,9 +192,9 @@ private:
 	/** A low bar with all groups side by side. */
 	TSharedRef<SWidget> Parts();
 	TSharedRef<SWidget> Gauge(int32 Figure, const FText& Name);
-	/** Opens a bar at the bottom left and closes the other one, or closes it if it is open. */
+	/** Opens one of the bars at the bottom and closes the others, or closes it if it is open. */
 	void Open(bool& bBar);
-	/** With a star beside it. */
+	/** With a star beside it, which shows while the mouse is there. */
 	TSharedRef<SWidget> Starred(EShelf Shelf, const FString& Name, const TSharedRef<SWidget>& Its);
 	/** The names come a moment after the start. */
 	void ListDemos();
@@ -250,7 +256,7 @@ private:
 	Stage::Tab Tab = Stage::Tab::Lights;
 	FButtonStyle Look, Plain; // of a name in a list, and of one with a box to tick
 	FSlateBrush Panel, Asks, Dot;
-	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, NewsBox;
+	TSharedPtr<SWidget> Note, Notes, Corner, Bar, Low, Above, Beside, NewsBox; // Above: over the numbers of the views. Beside: over the button at the bottom right
 	TSharedPtr<class SVerticalBox> DemoList, ViewList;
 	TSharedPtr<class SScrollBox> Content;
 	TArray<FString> Stars[2]; // in the order of EShelf
@@ -278,7 +284,7 @@ private:
 	double MeasuredAt = 0, Processor = 0; // seconds, and seconds of processor time until then
 	uint64 FramesUntil = 0;
 	bool bDebugged = false; // the debug view was open in the last frame
-	bool bHelp = true, bSpeed = false, bPaused = false, bPanel = true, bIncoming = true, bParts = false, bDev = false, bSort = false, bSortDemos = false;
+	bool bHelp = true, bSpeed = false, bPaused = false, bPanel = true, bIncoming = true, bParts = false, bDev = false, bViews = false, bSort = false, bSortDemos = false;
 };
 
 /** Between a window and the whole screen. */

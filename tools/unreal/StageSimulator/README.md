@@ -15,19 +15,19 @@ The app and the stage page work the same, except for [what this list says](../..
 | Shift and drag, or drag with the right button | Moves sideways, up and down |
 | Option and drag, on Windows Alt and drag | Looks around from where you stand |
 | Arrow keys or W A S D, and Q E | Walks, and goes down or up |
-| 1 to 9, or the buttons at the bottom | Flies to a view. In [the prayer grove](#the-other-stages), 1 to 6 play the drums instead. The tab Views has all of them, also those without a key, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
+| 1 to 9, or the buttons at the bottom | Flies to a view. In [the prayer grove](#the-other-stages), 1 to 6 play the drums instead. "All views" beside them opens the whole list above, in Stage and in DMX, also with those without a key, such as Streets from 1,500 metres up. From there the same hand turns, moves and zooms over the whole city. It also has Burning sky and Burning heart |
 | 0, or a double-click | Back to the first view |
-| N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo, with a slider for [the video on the tent](#the-video-on-the-tent) |
+| N and B | Next light program, or the one before. The list of them is in the tab Lights, under Demo. "Fine-tune" below it has their speed, [the video on the tent](#the-video-on-the-tent), the laser and the patterns. A star shows beside a name while the mouse is there and makes it a favourite |
 | Command and 1, 2, 3 or 4, on Windows Control | [The modes](#the-modes): Stage, Planning, Wiring and DMX. Control works on a Mac too |
 | M | The tab Lights: [who runs the lights](#who-runs-the-lights). In Live and Autopilot, J taps the beat, U builds, I drops. With Shift, 1 to 4 pick the level, 0 is the safe light, and Q W E R are the accents. X shows the [debug view](#listening-to-music) in Autopilot and developer mode |
-| T | The tab Scene: Fun with [the sandworms](#the-sandworms), [the themes Thai and Japanese](#the-themes) and [two other stages](#the-other-stages), clock, clouds, haze and how many [people](#the-people) and [animals](#the-animals) are out, and buttons for the best moments from sunrise to night |
+| T | The tab Scene: the clock with buttons for the best moments from sunrise to night, clouds, haze, how many [people](#the-people) and [animals](#the-animals) are out, and Fun with [the sandworms](#the-sandworms), [the themes Thai and Japanese](#the-themes) and [two other stages](#the-other-stages) |
 | Comma and full stop | A little earlier, a little later. Hold them to let the day pass |
 | P | Pauses the scene and goes on. The last picture stays, in grey, and the graphics chip has nothing to do |
 | Z | Hides everything but the picture: buttons, panels, compass and messages. Z or Escape brings it all back, and so does a key that opens a panel or the help. Views, light programs and playing live go on working meanwhile, but a click no longer chooses a light. Only the box about an agent at work and the question for a restart still show |
-| Escape | Brings back what Z has hidden, closes the help or the guide, leaves full screen, or goes back to Stage, one after the other |
-| F, H | Full screen, help |
-| Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. Its parts are in the tab Lights, under Demo |
-| L | [The laser](#the-laser), in the tab Lights under Demo: on or off, pattern, colour and how it moves |
+| Escape | Brings back what Z has hidden, closes the list of views, the help or the guide, leaves full screen, or goes back to Stage, one after the other |
+| F, H | Full screen, help and settings: the keys, [the flash limit](#the-light-settings) and developer mode |
+| Space, or Play demo | [The demo flight](#the-demo-flight) through a whole day. Space again holds it, and goes on. While it flies, what steers it is above that button |
+| L | [The laser](#the-laser), in the tab Lights under Live or Demo: on or off, pattern, colour and how it moves |
 | A click on a light | Names it, with a way to [its details](#checking-the-patch) in DMX: where its address begins and ends, what its channels do, only this one, a pixel that runs along it, and whether its light data arrives |
 | The eye at the bottom left | Show and hide: hides parts of the stage, such as the trees, the tent or the people, and [the fire](#the-fire), and shows them again. A low bar has a checkbox for each part, and one above them for the whole group. What is hidden stays hidden when the app opens again |
 | The star beside a view or a light demo | Makes it a favourite. Favourites come first in their list: the next time it opens. They stay when the app opens again |
@@ -44,7 +44,7 @@ If the computer asks for less motion (Reduce motion on a Mac, Animation effects 
 
 The switch at the top right, the same as on the page. No mode shows what belongs to another.
 
-- **Stage**: the picture, with the tabs Lights, Scene and Views. A second press on a tab closes its panel, and the picture has all the room.
+- **Stage**: the picture, with the tabs Lights and Scene. A second press on a tab closes its panel, and the picture has all the room.
 - **Planning**: [the measured drawing](#plan-mode).
 - **Wiring**: [the same drawing with the cables of the lights](#wiring).
 - **DMX**: which light data arrives, and [finding and checking a light](#checking-the-patch).
@@ -143,7 +143,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `take_picture` | A picture from a view or from any place, or of plan mode. The buttons are in it only on request |
 | `set_camera`, `play_demo`, `pause` | As with the keys. `play_demo` also sets how bright the video on the tent is |
 | `set_light_settings` | [Brightness, speed, patterns and the flash limit](#the-light-settings) of all light demos |
-| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments and the safe light. Lets the lights [listen to music](#listening-to-music) or follow [Ableton Link](#ableton-link), and opens the debug view |
+| `play_live` | [Plays the lights live](#playing-live): tempo, taps, level, look, build, drop, accents, moments, the safe light and the blackout. Lets the lights [listen to music](#listening-to-music) or follow [Ableton Link](#ableton-link), and opens the debug view |
 | `set_time_of_day` | Clock time or a moment such as Sunset, clouds and haze |
 | `set_people` | How many [people](#the-people) are out |
 | `demo_flight` | Plays, stops or holds [the demo flight](#the-demo-flight), goes to a part or a second of it, and gives the camera to it or takes it back |
@@ -157,7 +157,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
-| `set_mode` | Goes to Stage, Planning, Wiring or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning and Wiring but the drawing, as Z does. In DMX it shows or hides the incoming data |
+| `set_mode` | Goes to Stage, Planning, Wiring or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning and Wiring but the drawing, as Z does. `views` and `help` open or close the list of all views and the help. In DMX it shows or hides the incoming data |
 | `run_lights` | [Who runs the lights](#who-runs-the-lights), and whether light data may take them by itself |
 | `press_key`, `click`, `type_text` | The keyboard and the mouse, for testing the app itself. They only reach this app |
 | `log_slow_frames` | Starts or ends the [log of slow frames](#frame-drops), and gives back the slow ones |
@@ -342,7 +342,7 @@ Six mirror balls hang over the booth. Each of their small mirrors shows what it 
 
 ## The laser
 
-Behind the sign, as on the page: five patterns of single beams and two that are one sheet of light, in eight colours. It is on when the app starts. Its part of the tab Lights (L) and the tool `set_laser` for agents change the same things.
+Behind the sign, as on the page: five patterns of single beams and two that are one sheet of light, in eight colours. It is on when the app starts. The part Laser of the tab Lights, in Live and in Demo (L), and the tool `set_laser` for agents change the same things.
 
 - `Source/StageLight/LaserBeams.h` has the patterns and finds out what stops each beam: the ground, any part of the stage, or the tent. Where a beam lands, there is a spot. `laser.ts` writes what the beams can hit into `Content/Data/laser.json`, together with the patterns, colours and limits of the page, whose own code for this is `packages/renderer/src/laser-beams.ts`.
 - `Shaders/Laser.ush` is the light of a beam in drifting dust, brightest when it comes towards you. `Source/StageLight/LaserPass.cpp` draws everything in one step after Unreal's haze. Before it, the haze would dim a beam by whatever is far behind it.
@@ -370,7 +370,7 @@ What the page has in its Lights panel, for all light demos: brightness and speed
 - Brightness is for the LEDs of the stage. The laser, the video on the tent and what people wear stay as they are, as on the page.
 - Speed is for everything that moves with the lights: also the laser, the mirror balls, the candles, the video on the tent and the beat that people dance to. All demos still come in turn every 24 seconds. The clouds go on at their own speed, as on the page.
 - During [the demo flight](#the-demo-flight) every program has its own patterns at the usual speed, and only the brightness counts. Whoever picks a pattern or a direction ends the flight.
-- Flashes a second, at most: no part of the stage flashes more often, whatever a demo does. One, two or three, and it cannot be turned off. The laser, the fires and live light data are not limited. [How it counts](../../../README.md#playing-live).
+- Flash limit, in the help (H): no part of the stage flashes more often, whatever a demo does. One, two or three, and it cannot be turned off. The laser, the fires and live light data are not limited. [How it counts](../../../README.md#playing-live).
 - `looks.ts` writes the names and limits of the page into `Content/Data/looks.json`. `LightLook` knows what is chosen, and `LooksPanel` has the buttons. `DemoPlayer` keeps the clocks and hands everything to `demos.ts` in the frame itself, behind the video on the tent.
 
 `looks.test.ts` compares the colours with those of the page for several choices, and tries the clocks.
@@ -382,7 +382,7 @@ Live, as on the page, with the same levels, looks, colours, accents and moments,
 - Choosing Live or Autopilot begins it and ends [the demo flight](#the-demo-flight). Choosing Demo, a light program, a pattern or the flight ends it, and the program from before comes back.
 - Light data may take the lights in the middle of it. See [who runs the lights](#who-runs-the-lights).
 - The page and the app run the same code, `packages/lights/src/live-play.ts`. [How it works](../../../README.md#playing-live).
-- The show runs the laser as well, in its own colours and dark in calm parts. Whoever picks a pattern, a colour, a direction, a speed or a rotation for the laser has it until playing live ends. On and off and the brightness always count.
+- The show runs the laser as well, in its own colours and dark in calm parts. Whoever picks a pattern, a colour, a direction, a speed or a rotation for the laser has it until playing live ends, or until "Follows the show" gives it back. The demo flight does the same. On and off and the brightness always count.
 - `LivePanel` has the buttons, and `looks.ts` writes their names into `Content/Data/looks.json`. `DemoPlayer` hands on one press with each frame and says how long ago it was, so a tap counts at its own moment and not at that of the frame. `demos.ts` writes back how things stand, behind the video on the tent.
 
 `live.test.ts` compares the app with the page after every button, also without what the JavaScript engine of Windows does not know.
@@ -437,7 +437,7 @@ While the engine loads, the window shows a picture of the same first moment inst
 
 ## The demo flight
 
-One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the page: every light program and every laser pattern has its hour. The panel has play, back and next for its parts, a slider for its seconds, Stand still and Fly along.
+One whole day in 3 minutes 24, from sunset to sunset without a cut, as on the page: every light program and every laser pattern has its hour. While it flies, a small panel above the button at the bottom right has a slider for its seconds, Back and Next for its parts, Stand still and Fly along.
 
 - Whoever moves the camera, or picks a view, has it from then on, while the day and the lights go on. Fly along gives it back. Whoever picks a pattern, a colour, a direction or a rotation for the laser has the laser. A light demo, a pattern from the [light settings](#the-light-settings) or a time of day that somebody picks ends the flight, and what shows just then stays.
 - Live light data goes first here too. The camera and the day go on meanwhile, and the light demo comes back when the data ends.
@@ -463,7 +463,7 @@ Up to 110 people come from the plain, find a place, dance or stand together with
 
 ## The themes
 
-The tab Scene (T) begins with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, the cats and bunnies turn into coconuts where they are, carpets and seats have other patterns, and woven chairs, racks of baskets, bamboo lamps, paper lanterns, lanterns that fly up, the neon of a temple fair, a small shop, and beer towers and tissue boxes on the tables come with it, as do long-tail boats, huts for a massage, barbecues, a durian cart, sleeping dogs and a huge green pot of yadom. People and coconuts walk round all of that: `stands` in `looks.json` says where it is. The containers, umbrellas, clouds, stars, flowers, light trees, couches, candles and the small lights at the containers are not there meanwhile: their boxes in the bar of the eye can't be ticked, and `get_status` lists them under `parts` as `notInThisTheme`. The light demos, playing live, the laser and the video on the tent are red, white and blue. Japanese is a bay below Mount Fuji, with cherry trees in blossom, lanterns that shine, a torii gate in the water, flying carps and lucky cats, and lights in red, white and pink. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
+The tab Scene (T) ends with Fun: Dune for [the sandworms](#the-sandworms), and the themes, each written in its own letters. One at a time, and pressing it again brings back the stage as it is. With Thai the stage stands on a small island with palm trees, in a warm sea and under a sky of its own, without the plain and its streets. Two dancers dance in the main pyramid, the crowd stays on the beach, the cats and bunnies turn into coconuts where they are, carpets and seats have other patterns, and woven chairs, racks of baskets, bamboo lamps, paper lanterns, lanterns that fly up, the neon of a temple fair, a small shop, and beer towers and tissue boxes on the tables come with it, as do long-tail boats, huts for a massage, barbecues, a durian cart, sleeping dogs and a huge green pot of yadom. People and coconuts walk round all of that: `stands` in `looks.json` says where it is. The containers, umbrellas, clouds, stars, flowers, light trees, couches, candles and the small lights at the containers are not there meanwhile: their boxes in the bar of the eye can't be ticked, and `get_status` lists them under `parts` as `notInThisTheme`. The light demos, playing live, the laser and the video on the tent are red, white and blue. Japanese is a bay below Mount Fuji, with cherry trees in blossom, lanterns that shine, a torii gate in the water, flying carps and lucky cats, and lights in red, white and pink. The app remembers a theme. Light data, "Pixel test", "Safe light" and a laser colour that somebody has picked keep their own colours.
 
 - `events/afrikaburn-2027/stages/why-not/themes.ts` has the themes, for the page and the app, `island.ts` their places and the dancers of Thai, and `letters.ts` their names. `packages/core/src/island.ts` builds trees, gate, lanterns and podiums from it. `looks.ts` writes them into `Content/Data/looks.json`, `flight.ts` the colour of the laser into `flight.json`, `sky.ts` the light and the horizon of the place into `sky.json`, and `plain.ts` the palms into `growth.json`. `LightLook` knows which theme is worn and hands it to `demos.ts`, which paints the lights.
 - `Shaders/Sea.ush` draws beach and sea for the app and the page. `StagePlain` puts them where the plain was, and hands the sea the lamps that it mirrors. `sea.test.ts` runs the shader and compares the beach with the page.
