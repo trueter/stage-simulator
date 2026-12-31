@@ -200,7 +200,15 @@ To set up MadMapper, tried with the demo 6.2.2 on 30 December 2026:
 3. Master fader: the same with DMX Master, as Control Change with the number 56.
 4. Looks: right-click a scene > Add Control > MIDI, as Note with the number of its pad.
 
-Measured there: dark 30 to 43 ms after the press, light about 30 ms after letting go, and no light in between when the scene and the master change meanwhile. Scenes cut, unless they get a transition time, while the looks of the direct way fade. The lamps of the pads do not follow the scenes with these steps. MadMapper's own module for control surfaces was not tried.
+Measured there: dark 30 to 43 ms after the press, light about 30 ms after letting go, and no light in between when the scene and the master change meanwhile. Scenes cut, unless they get a transition time, while the looks of the direct way fade. The lamps of the pads do not follow the scenes with these steps.
+
+For lamps that do, add MadMapper's own module: Modules tab > + > Control Surface. Tried with the same demo and the virtual Akai on 31 December 2026:
+
+- It chose "APC mini mk2 Control" by itself. The top row of pads, from note 56, then plays the scenes of the Show Sequencer from left to right. The rows below belong to the cues, according to MadMapper's grid. We had no cues to try that.
+- **The pad of the running scene pulses**, the others are steady. During a blackout it already shows the scene that comes next.
+- **Give every scene a colour** (the three dots on the scene > Color), and its pad gets it. Without one it is a grey of 9 %, hardly visible.
+- The blackout on pad 0, the master fader and scenes on other pads go on working beside it. Their own lamps stay dark. If a cue lies in the grid where one of these pads is, a press would probably start both, so keep those places empty.
+- `desk.ts` has its looks on other pads than the top row. The two are not brought together yet.
 
 Good to know:
 
