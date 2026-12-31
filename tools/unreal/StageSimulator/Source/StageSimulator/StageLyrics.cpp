@@ -47,6 +47,7 @@ bool AStageLyrics::IsHere()
 {
 	static const bool bIt = []
 	{
+		if (PLATFORM_LINUX) return false;
 		const FString& Its = FStageData::Version(); // a release is only numbers, such as 0.2.0. Anything built in between has more, see tools/release
 		for (const TCHAR C : Its)
 			if (!FChar::IsDigit(C) && C != '.' && C != 'v') return true;
@@ -54,6 +55,8 @@ bool AStageLyrics::IsHere()
 	}();
 	return bIt;
 }
+
+FString AStageLyrics::WhyNotHere() { return PLATFORM_LINUX ? TEXT("It is not available on Linux") : TEXT("A released version does not have it. Build the app from the repo"); }
 
 void AStageLyrics::Begin(AStageCamera* InCamera, AStageFire* InFire)
 {

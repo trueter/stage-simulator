@@ -27,11 +27,11 @@ const isGoing = (state: State) => state.over === 'no' && Date.now() - state.at <
 const askApp = async (more = {}) => await ask('restart', more, DOOR) as Reply
 const isThere = (pid: number) => { try { process.kill(pid, 0); return true } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM' } }
 
-/** What to start for a program that ran: on a Mac the whole app, on Windows the one that a person starts, because it is there for that. */
+/** What to start for a program that ran: on a Mac the whole app, on Windows and Linux the one that a person starts, because it is there for that. */
 export function toStart(program: string, words: string[], project?: string, system: NodeJS.Platform = process.platform): [string, string[]] {
   const all = project ? [project, '-game', ...words.filter(word => word !== '-game')] : words, at = program.replaceAll('\\', '/')
   if (system === 'darwin') { const app = /^.*?\.app(?=\/Contents\/MacOS\/)/.exec(at); return app ? ['open', ['-n', app[0], '--args', ...all]] : [program, all] }
-  const inside = /^(.*)\/StageSimulator\/Binaries\/Win64\/[^/]+$/.exec(at), outer = !project && inside ? ['StageSimulator.exe', 'Stage Simulator.exe'].map(name => path.join(inside[1], name)).find(name => fs.existsSync(name)) : undefined
+  const inside = /^(.*)\/StageSimulator\/Binaries\/(?:Win64|Linux)\/[^/]+$/.exec(at), outer = !project && inside ? (system === 'linux' ? ['StageSimulator.sh'] : ['StageSimulator.exe', 'Stage Simulator.exe']).map(name => path.join(inside[1], name)).find(name => fs.existsSync(name)) : undefined
   return [outer ?? program, all]
 }
 

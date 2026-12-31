@@ -1,5 +1,5 @@
 // Which song Spotify plays on this computer, and where in it. It only reads: it never starts Spotify, and never plays, stops or skips anything.
-// Mac/NowPlaying.mm asks Spotify's app itself, Windows/NowPlaying.cpp the media controls of Windows. No account and nothing of Spotify's developer tools. Knows nothing about Unreal, so Tests/playing.cpp can try it without.
+// Mac/NowPlaying.mm asks Spotify's app itself, Windows/NowPlaying.cpp the media controls of Windows. On Linux nobody does yet. No account and nothing of Spotify's developer tools. Knows nothing about Unreal, so Tests/playing.cpp can try it without.
 #pragma once
 
 #include <chrono>

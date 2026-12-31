@@ -139,17 +139,78 @@ private:
 
 #else
 
+#ifdef __linux__
+#include <dlfcn.h>
+
+// The same engine as on a Mac: Linux has it as a part of WebKitGTK. It is looked up while the app runs, so that the app starts without it too: then it has no light demos.
+// As in JavaScriptCore/JavaScript.h
+using JSContextRef = const struct OpaqueJSContext*;
+using JSGlobalContextRef = struct OpaqueJSContext*;
+using JSStringRef = struct OpaqueJSString*;
+using JSValueRef = const struct OpaqueJSValue*;
+using JSObjectRef = struct OpaqueJSValue*;
+static constexpr int kJSTypedArrayTypeUint8Array = 3;
+
+#define STAGE_CALLS(X) \
+	X(JSGlobalContextRef, JSGlobalContextCreate, (struct OpaqueJSClass*)) \
+	X(void, JSGlobalContextRelease, (JSGlobalContextRef)) \
+	X(JSValueRef, JSEvaluateScript, (JSContextRef, JSStringRef Script, JSObjectRef This, JSStringRef Address, int FirstLine, JSValueRef* Error)) \
+	X(JSStringRef, JSStringCreateWithUTF8CString, (const char*)) \
+	X(void, JSStringRelease, (JSStringRef)) \
+	X(size_t, JSStringGetMaximumUTF8CStringSize, (JSStringRef)) \
+	X(size_t, JSStringGetUTF8CString, (JSStringRef, char* Out, size_t Size)) \
+	X(JSStringRef, JSValueToStringCopy, (JSContextRef, JSValueRef, JSValueRef* Error)) \
+	X(JSObjectRef, JSValueToObject, (JSContextRef, JSValueRef, JSValueRef* Error)) \
+	X(double, JSValueToNumber, (JSContextRef, JSValueRef, JSValueRef* Error)) \
+	X(JSValueRef, JSValueMakeNumber, (JSContextRef, double)) \
+	X(void, JSValueProtect, (JSContextRef, JSValueRef)) \
+	X(void, JSValueUnprotect, (JSContextRef, JSValueRef)) \
+	X(JSObjectRef, JSObjectMakeTypedArrayWithBytesNoCopy, (JSContextRef, int Type, void* Bytes, size_t Size, void (*Finish)(void*, void*), void* With, JSValueRef* Error)) \
+	X(JSValueRef, JSObjectCallAsFunction, (JSContextRef, JSObjectRef Function, JSObjectRef This, size_t Count, const JSValueRef With[], JSValueRef* Error))
+#define STAGE_CALL(Out, Name, With) static Out(*Name) With = nullptr;
+STAGE_CALLS(STAGE_CALL)
+#undef STAGE_CALL
+
+/** False if this Linux does not have it. */
+static bool FindJavaScript()
+{
+	static const bool bAll = []
+	{
+		void* Library = nullptr;
+		for (const char* Name : {"libjavascriptcoregtk-4.1.so.0", "libjavascriptcoregtk-6.0.so.1", "libjavascriptcoregtk-4.0.so.18"}) // for GTK 3, for GTK 4, and an older one. All have the same calls
+			if (!Library) Library = dlopen(Name, RTLD_NOW | RTLD_LOCAL);
+		if (!Library) return false;
+#define STAGE_CALL(Out, Name, With) Name = reinterpret_cast<Out(*) With>(dlsym(Library, #Name));
+		STAGE_CALLS(STAGE_CALL)
+#undef STAGE_CALL
+#define STAGE_CALL(Out, Name, With) && Name
+		return true STAGE_CALLS(STAGE_CALL);
+#undef STAGE_CALL
+	}();
+	return bAll;
+}
+#undef STAGE_CALLS
+
+#else
 #define FVector AppleFVector // the name is Unreal's too
 #include <JavaScriptCore/JavaScript.h>
 #undef FVector
 
-/** macOS's own JavaScript engine. */
+static bool FindJavaScript() { return true; } // macOS always has it
+#endif
+
+/** macOS's own JavaScript engine, which Linux can have too. */
 struct Stage::DemoScript::Engine
 {
-	explicit Engine(std::string& InProblem) : Problem(InProblem), Context(JSGlobalContextCreate(nullptr)) {}
+	explicit Engine(std::string& InProblem) : Problem(InProblem)
+	{
+		if (FindJavaScript()) Context = JSGlobalContextCreate(nullptr);
+		else Problem = "The light demos need the package libjavascriptcoregtk-4.1-0, which this Linux does not have";
+	}
 
 	~Engine()
 	{
+		if (!Context) return;
 		if (Array) JSValueUnprotect(Context, Array);
 		if (Function) JSValueUnprotect(Context, Function);
 		JSGlobalContextRelease(Context);
@@ -205,7 +266,7 @@ private:
 	}
 
 	std::string& Problem;
-	JSGlobalContextRef Context;
+	JSGlobalContextRef Context = nullptr;
 	JSObjectRef Function = nullptr, Array = nullptr;
 };
 

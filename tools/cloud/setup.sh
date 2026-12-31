@@ -15,9 +15,9 @@ if ! mise where "pnpm@$wanted" > /dev/null 2>&1; then
   mise link --force "pnpm@$("$at/bin/pnpm" --version)" "$at"
 fi
 
-# Without these, the tests of the app's Windows code are left out. The same ones as in .github/workflows/check.yml
-if [ "$(id -u)" = 0 ] && command -v apt-get > /dev/null && ! command -v wine > /dev/null; then
-  { apt-get update -q && apt-get install -qy --no-install-recommends g++-mingw-w64-x86-64-posix wine wine64 xvfb xauth; } > /dev/null || echo "The tests of the app's Windows code will be left out: Wine and mingw could not be installed."
+# Without these, the tests of the app's Windows and Linux code are left out. The same ones as in .github/workflows/check.yml
+if [ "$(id -u)" = 0 ] && command -v apt-get > /dev/null && ! { command -v wine && command -v pulseaudio; } > /dev/null; then
+  { apt-get update -q && apt-get install -qy --no-install-recommends g++-mingw-w64-x86-64-posix wine wine64 xvfb xauth libjavascriptcoregtk-4.1-0 pulseaudio; } > /dev/null || echo "The tests of the app's Windows and Linux code will be left out: what they need could not be installed."
 fi
 
 mise exec -- pnpm install --frozen-lockfile
