@@ -11,7 +11,7 @@ import type { Cable } from './cable.ts'
 import { startAkai } from './server.ts'
 
 const list = await lightList('afrikaburn-2027', 'why-not'), { built } = list, show = built.def.show!, list_ = show.desk!, plan = show.live!, px = pixelMap(built); lightPoints(px, built)
-const PRESS = 0x90, FREE = 0x80, SLIDE = 0xb0, BLACKOUT = 0, MASTER = 56, FULL_STAGE = 32, EMBERS = 8
+const PRESS = 0x90, FREE = 0x80, SLIDE = 0xb0, BLACKOUT = 0, MASTER = 56, FULL_STAGE = 48, EMBERS = 24, FIRST_LIGHT = 28, OCEAN = 17, START = 56, SAFE = 63, MOVEMENT = 55
 
 /** A desk whose clock a test moves by hand. */
 function play() {
@@ -25,6 +25,7 @@ test('the list of Why Not fits its stage, and every light but the laser hangs on
   assert.deepEqual(deskMistakes(list_, plan, built.fixtures), [])
   assert.deepEqual(built.fixtures.filter(f => f.role !== 'laser' && faderOf(list_, f) < 0).map(f => f.id), [])
   const looks = Object.values(list_.keys).filter(k => k.does === 'look').length; assert.equal(looks, plan.levels.reduce((n, l) => n + l.looks.length, 0), 'every look has a pad')
+  assert.equal(Object.values(list_.keys).filter(k => k.does === 'moment').length, plan.moments.reduce((n, m) => n + 1 + (m.more?.length ?? 0), 0), 'and every look of a moment')
   assert.equal(deskMistakes({ keys: { 5: { does: 'look', level: 9, look: 0 } }, faders: { 48: { name: 'X', does: 'lights', groups: ['Nobody'] } } }, plan, built.fixtures).length, 2)
 })
 test('a blackout holds through a new look and a moved fader, and letting go shows both', () => {
@@ -37,11 +38,23 @@ test('a blackout holds through a new look and a moved fader, and letting go show
 test('a note with no strength lets go too, and a blackout under a master at zero stays dark', () => {
   const { wait, light, send } = play(); wait(3); send(PRESS, BLACKOUT, 127); send(SLIDE, MASTER, 0); send(PRESS, BLACKOUT, 0); wait(.1); assert.equal(light(), 0); send(SLIDE, MASTER, 64); wait(.1); assert.ok(light() > 0)
 })
-test('the accent fader takes the accents away and nothing else', () => {
-  const run = (value: number, accent: boolean) => { const { wait, light, send } = play(); send(PRESS, EMBERS, 127); wait(8); send(SLIDE, 55, value); if (accent) send(PRESS, 4, 127); wait(.8); return light() }
-  assert.equal(run(0, true), run(0, false)); assert.ok(run(127, true) > run(127, false))
+test('colours change under a look that goes on, and stay when the look changes', () => {
+  const { desk, wait, light, send } = play(), tap = (n: number) => { send(PRESS, n, 127); send(FREE, n, 0) }; tap(FULL_STAGE); wait(6); const began = desk.live.now.since
+  tap(OCEAN); wait(6); assert.equal(desk.now.shows, 'Full stage'); assert.equal(desk.now.colours, 'Ocean'); assert.deepEqual(desk.live.now.colours, plan.moods[1].play); assert.ok(desk.live.now.since > began, 'it did not begin again')
+  tap(EMBERS); wait(6); assert.equal(desk.now.shows, 'Embers'); assert.deepEqual(desk.live.now.colours, plan.moods[1].play, 'the same colours on every level'); assert.ok(light() > 0)
 })
-test('pads and buttons that the list does not name do nothing', () => { const { desk, wait, send } = play(), before = JSON.stringify(desk.now); for (const n of [63, 100, 122]) send(PRESS, n, 127); send(SLIDE, 7, 0); wait(.1); assert.equal(JSON.stringify(desk.now), before) })
+test('First light brings its own colours, until somebody picks others', () => {
+  const { desk, wait, send } = play(), lamp = (n: number) => desk.lamps().find(m => m[1] === n)![0]; send(PRESS, FIRST_LIGHT, 127); send(FREE, FIRST_LIGHT, 0); wait(6); assert.equal(desk.now.colours, ''); assert.deepEqual(desk.live.now.colours, plan.moments[1].look.colours)
+  send(PRESS, OCEAN, 127); send(FREE, OCEAN, 0); wait(6); assert.equal(desk.now.shows, 'First light'); assert.equal(desk.now.colours, 'Ocean'); assert.equal(lamp(FIRST_LIGHT), 0x9a); assert.equal(lamp(OCEAN), 0x9a); assert.equal(lamp(EMBERS), 0x92)
+})
+test('the movement fader leaves a look as a still glow, and takes nothing from the accents', () => {
+  const run = (value: number) => { const { wait, light, send } = play(); send(PRESS, FULL_STAGE, 127); send(FREE, FULL_STAGE, 0); send(SLIDE, MOVEMENT, value); wait(8); const all: number[] = []; for (let i = 0; i < 12; i++) { wait(.25); all.push(light(g => g === 'Star garland')) } send(PRESS, 4, 127); wait(.8); return { most: Math.max(...all), least: Math.min(...all), accent: light(g => g === 'Star garland') } }
+  const still = run(0), moving = run(127); assert.ok(still.least > 0); assert.ok(still.most - still.least <= still.most * .001, `${still.least} to ${still.most}`); assert.ok(moving.most > moving.least * 1.05, `${moving.least} to ${moving.most}`); assert.ok(still.accent > still.most)
+})
+test('start goes back to the first look in the first colours, also from the safe light', () => {
+  const { desk, wait, send } = play(); for (const n of [FULL_STAGE, OCEAN, SAFE]) { send(PRESS, n, 127); send(FREE, n, 0); wait(1) } assert.equal(desk.now.shows, plan.safe.name); send(PRESS, START, 127); send(FREE, START, 0); wait(1); assert.equal(desk.now.shows, 'Embers'); assert.equal(desk.now.colours, 'Ember')
+})
+test('pads and buttons that the list does not name do nothing', () => { const { desk, wait, send } = play(), before = JSON.stringify(desk.now); for (const n of [1, 8, 62, 100, 122]) send(PRESS, n, 127); send(SLIDE, 7, 0); wait(.1); assert.equal(JSON.stringify(desk.now), before) })
 
 test('MIDI is read in any pieces', () => {
   const all: number[][] = [], read = midiReader(m => all.push(m)); read([0x90, 1]); read([127, 2, 0xf8, 126]); read([0xf0, 0x47, 1]); read([2, 0xf7, 0xb3, 48, 9]); read([0xc0, 4])

@@ -188,7 +188,21 @@ To practise with pads and faders before there is a real controller. The window l
 
     pnpm akai afrikaburn-2027 why-not
 
-What every pad and fader does is written in one place, `desk.ts` beside the stage's `show.ts`. It is a proposal, to be tried. The presses can go two ways, one at a time:
+What every pad and fader does is written in one place, `desk.ts` beside the stage's `show.ts`. From the top:
+
+| Row of pads | What it does |
+| --- | --- |
+| 1 | Start at the left: the first look in the first colours. Safe light in the right corner |
+| 2 to 5 | The looks: peak, lift, groove, then rest and breaks |
+| 6 | Colours: Ember, Ocean, Dusk, Oasis, and the calm ones of each for breaks |
+| 7 | Free, for the laser |
+| 8 | Blackout in the left corner while it is held, and four accents at the right |
+
+- **Looks and colours are separate.** A look goes on when the colours change, and the colours stay when the look changes. Only First light brings its own, until somebody picks others.
+- **The Movement fader makes any look calmer.** At zero its lights stand still, each as bright as it is on the whole. Accents still come. The other faders are for groups of lights, and the last one is the master.
+- The pad of what runs pulses, as with MadMapper's own module.
+
+The rows follow that module's grid. Nobody has played this layout with music yet. The presses can go two ways, one at a time:
 
 - **Straight to the stage.** The tool follows `desk.ts` itself, with the looks and accents of [playing live](#playing-live), and sends the light as sACN on this computer only. It needs no MadMapper, no license and no Akai. The Unreal app takes the light by itself. The page needs `pnpm bridge` and its switch in DMX, as for [live light data](#live-light-data). Both then say that MadMapper runs the lights, because they cannot tell the difference. The laser stays dark, as with all light data from outside. Close MadMapper meanwhile, or both light the stage.
 - **Through MadMapper.** The same presses go out as MIDI from a device called "APC mini mk2 Control", and MadMapper lights the stage. MadMapper has to be set up to do what `desk.ts` says: nothing reads that file for it. This way shows whether it really does. macOS only, and it needs Xcode's command line tools, which build `midi.swift` the first time.
@@ -198,7 +212,7 @@ To set up MadMapper, tried with the demo 6.2.2 on 30 December 2026:
 1. Under Preferences > Project > MIDI, tick "APC mini mk2 Control". It was ticked by itself.
 2. Blackout: in the Master tab, right-click Master > Add Control > MIDI. Choose the event type Note and the number 0. Set the target range to 1 on the left and 0 on the right, so that the pad darkens while it is held.
 3. Master fader: the same with DMX Master, as Control Change with the number 56.
-4. Looks: right-click a scene > Add Control > MIDI, as Note with the number of its pad.
+4. A scene on any pad: right-click it > Add Control > MIDI, as Note with the number of the pad. The module below does that by itself for its grid.
 
 Measured there: dark 30 to 43 ms after the press, light about 30 ms after letting go, and no light in between when the scene and the master change meanwhile. Scenes cut, unless they get a transition time, while the looks of the direct way fade. The lamps of the pads do not follow the scenes with these steps.
 
@@ -208,7 +222,7 @@ For lamps that do, add MadMapper's own module: Modules tab > + > Control Surface
 - **The pad of the running scene pulses**, the others are steady. During a blackout it already shows the scene that comes next.
 - **Give every scene a colour** (the three dots on the scene > Color), and its pad gets it. Without one it is a grey of 9 %, hardly visible.
 - The blackout on pad 0, the master fader and scenes on other pads go on working beside it. Their own lamps stay dark. If a cue lies in the grid where one of these pads is, a press would probably start both, so keep those places empty.
-- `desk.ts` has its looks on other pads than the top row. The two are not brought together yet.
+- **How we want to use it:** only Start and Safe light are scenes, because a scene stores everything, also colours and faders. Looks, colours and accents are cues, in the lines of the grid that `desk.ts` has them in. Our looks have to be built again in MadMapper for that. Still to be tried: whether the lines of cues lie on the rows of pads as expected, whether a look in one line ends that in another, and whether something in MadMapper can do what the Movement fader does.
 
 Good to know:
 
