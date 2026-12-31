@@ -4,7 +4,9 @@ What we know about the devices, lights and power of the real stage, and what we 
 
 Sizes are not repeated here. They are in the measured drawing, `#plan-list` on the stage page, each with a code and a source.
 
-Status on 25 December 2026: **nothing in this file has been measured yet.** "The notes" are our own "Lights 2k27" notes, which are not in this repo.
+**You know one of these?** One reading helps more than anything else in this repo. Tell your agent, or send it to us. **You are an agent?** Ask the person you work with, see [AGENTS.md](../../../../AGENTS.md#if-you-are-an-agent-ask-for-facts).
+
+Status on 31 December 2026: **nothing in this file has been measured yet.** "The notes" are our own "Lights 2k27" notes, which are not in this repo.
 
 ## Find out first
 
@@ -17,7 +19,10 @@ The order is by how much depends on the answer.
 | 3 | Heights: main pyramid (M2) and container corner posts (C6) | Tape or laser measure, from the ground to the top. If they are not built yet, ask the builder for the planned height. | The conflict in L1 and L2: the notes' 6.50 m and 8.50 m need the pyramid top about 3.6 m above the posts, and the model has 1.2 m |
 | 4 | Pyramid legs: thickness (M8), and how long those of the small pyramids are from the top to the deck | Tape. If they are not built yet, ask the builder. | Strip to buy: the model needs 3.5 m for each small leg |
 | 5 | What power do we get on site: source, volts, amps, sockets, hours a day? | Ask whoever organises power for the camp | The upper limit for everything |
-| 6 | Diameter of the Why Not sign (W1), and does it get single LEDs that can be controlled? | Ask whoever builds the sign | 0.80 m or 1.40 m, and two circuits or 680 pixels |
+| 6 | Do star and pyramid strips have the same LED chip and voltage? | Photograph both labels | Whether they can share one data line |
+| 7 | How long can the data wire to the first LED be? | Try 3, 4 and 5 m with the real controller and strip | Where the controllers can stand |
+| 8 | How many pixels can one output of the controller drive smoothly? | Send a fast program to 700, then to 1,024 pixels on one output | How many outputs and controllers we need |
+| 9 | Diameter of the Why Not sign (W1), and does it get single LEDs that can be controlled? | Ask whoever builds the sign | 0.80 m or 1.40 m, and two circuits or 680 pixels |
 
 The other heights are assumed as well: small pyramids (S3), deck (D4) and booth (B2).
 
@@ -43,6 +48,7 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | What | Number | State and source |
 | --- | --- | --- |
 | Main pyramid strips | 4 of 5 m, 20 pixels per metre, 24 V | Documented: the notes |
+| Pyramid strips, LEDs in one pixel | 36, which all show the same colour. Our counts are pixels, not LEDs. | Assumed: the stage lead in a message, 30 December 2026. The strip's label or data sheet would make it documented. With 20 pixels per metre that is 720 LEDs per metre, worked out. |
 | Pyramid strips, how they lie | Straight along the legs, on the main and the small pyramids. One line on each side as seen from the front. | Decided by Torsten, 27 December 2026, the main one after the first design picture. Before, the model wound them round the legs. |
 | Small pyramid strips in the model | 8 of 3.5 m, 20 pixels per metre, from the top down to the deck | Assumed: the length comes from the assumed heights S3 and D4. Not in the notes. |
 | Pyramid strips, side of the leg | Front legs: the front. Rear legs: the rear, so that they do not show as a second line. | Assumed for the rear legs: the picture does not show them. |
@@ -69,7 +75,10 @@ For each device, write down maker and exact model, volts, highest amps or watts,
 | Controllers, computer, network, watts | ? | Open |
 | Sound system, watts | ? | Open |
 | How far a strip runs before it needs power again | about 10 m for 24 V strip | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-strip/5v-vs-12v-vs-24v-pixel-tape-how-to-choose) for strips in general. Check the data sheet of ours. The notes feed at least 52 m from one end. |
-| Data wire from controller to first pixel | 3 m at most | Assumed: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, not tested with our gear |
+| Data wire from controller to first pixel | 3 m at most, or under 4 m | **Conflict**: [ENTTEC's advice](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) in general, and the experience of the stage lead from earlier stages, 29 December 2026. Neither was tested with our gear. |
+| Pixels on one output of the controller | 1,024 at most | Assumed: the stage lead says that it is normally easy, 30 December 2026. The Falcon's spec sheet has the same number, at 20 pictures a second, and 680 at 40. Not tried with our gear. |
+| Place of the controllers | Together on the roof of the left container | Decided in a call between Torsten and the stage lead, 29 December 2026. Where on the roof is assumed. |
+| Place of the light desk | In the right small pyramid | Decided by Torsten, 30 December 2026 |
 | Power on site | ? | Open |
 | **Whole stage** | ? | Open. Do not estimate it from the 511 m above as long as the watts per metre are unknown. |
 
