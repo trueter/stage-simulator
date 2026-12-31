@@ -21,7 +21,11 @@ static const TCHAR* const Releases = TEXT("https://github.com/trueter/stage-simu
 static const TCHAR* const Question = TEXT("https://api.github.com/repos/trueter/stage-simulator/releases/latest");
 
 FString FStageUpdate::Page() { return Releases; }
-FString FStageUpdate::File() { return FString(Releases) + (PLATFORM_MAC ? TEXT("/download/Stage-Simulator-Mac.zip") : TEXT("/download/Stage-Simulator-Windows.zip")); } // the names in tools/release/parts.ts
+FString FStageUpdate::File() // the names in tools/release/parts.ts
+{
+	if (PLATFORM_LINUX) return Page(); // a release has no file for Linux yet
+	return FString(Releases) + (PLATFORM_MAC ? TEXT("/download/Stage-Simulator-Mac.zip") : TEXT("/download/Stage-Simulator-Windows.zip"));
+}
 
 FStageUpdate::~FStageUpdate()
 {

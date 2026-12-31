@@ -1,4 +1,4 @@
-// Whether any part of the app's window can be seen. Mac/WindowSight.mm and Windows/WindowSight.cpp find out.
+// Whether any part of the app's window can be seen. Mac/WindowSight.mm and Windows/WindowSight.cpp find out. On Linux it always counts as seen.
 #pragma once
 
 namespace Stage

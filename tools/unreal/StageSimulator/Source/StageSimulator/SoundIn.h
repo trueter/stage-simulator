@@ -1,5 +1,5 @@
 // Lets sound into the app: what this computer plays, or a microphone. It only listens. Nothing is saved, and nothing leaves the computer.
-// Mac/SoundIn.mm and Windows/SoundIn.cpp do it. Knows nothing about Unreal, so Tests/sound.cpp can check it without.
+// Mac/SoundIn.mm, Windows/SoundIn.cpp and Linux/SoundIn.cpp do it. Knows nothing about Unreal, so Tests/sound.cpp can check it without.
 #pragma once
 
 #include <cstddef>

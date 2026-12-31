@@ -96,6 +96,11 @@ test('the right program starts on each system', t => {
   const folder = newFolder(t).replaceAll('\\', '/'), inner = `${folder}/StageSimulator/Binaries/Win64/StageSimulator-Win64-Shipping.exe`
   assert.deepEqual(toStart(inner, [], undefined, 'win32'), [inner, []])
   fs.writeFileSync(path.join(folder, 'Stage Simulator.exe'), ''); assert.equal(path.basename(toStart(inner, [], undefined, 'win32')[0]), 'Stage Simulator.exe')
+  const there = `${folder}/StageSimulator/Binaries/Linux/StageSimulator-Linux-Shipping`, script = path.join(folder, 'StageSimulator.sh')
+  assert.deepEqual(toStart(there, [], undefined, 'linux'), [there, []])
+  fs.writeFileSync(script, ''); assert.deepEqual(toStart(there, ['-StageResume'], undefined, 'linux'), [script, ['-StageResume']])
+  assert.deepEqual(starter(script, ['-StageResume'], 'linux'), { file: 'sh', args: [script, '-StageResume'] })
+  assert.deepEqual(toStart('/UE/Engine/Binaries/Linux/UnrealEditor', ['-game'], '/r/StageSimulator.uproject', 'linux'), ['/UE/Engine/Binaries/Linux/UnrealEditor', ['/r/StageSimulator.uproject', '-game']])
 })
 
 test('on Windows the app is started so that it does not hold the output of whoever starts it', () => {

@@ -62,6 +62,8 @@ static FString ControlFolder()
 {
 #if PLATFORM_MAC
 	return FString(FPlatformProcess::UserHomeDir()) / TEXT("Library/Application Support/Stage Simulator");
+#elif PLATFORM_LINUX
+	return FString(FPlatformProcess::UserHomeDir()) / TEXT(".local/state/Stage Simulator");
 #else
 	return FPlatformMisc::GetEnvironmentVariable(TEXT("LOCALAPPDATA")) / TEXT("Stage Simulator");
 #endif
@@ -554,7 +556,11 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 			ToStage();
 			Overlay->ShowGuide(Step - 1);
 		}
-		else Overlay->Guiding().End(false); // the person has not seen it
+		else
+		{
+			Overlay->Guiding().End(false); // the person has not seen it
+			SStageGuide::Rest(true);
+		}
 		GuideStatus(Out);
 		return FString();
 	});
@@ -571,7 +577,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	});
 	On(TEXT("lyrics"), TEXT("Writing with fire in the sky"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
-		if (!Lyrics.IsValid() || !AStageLyrics::IsHere()) return FString(TEXT("A released version has no lyrics. Build the app from the repo"));
+		if (!Lyrics.IsValid() || !AStageLyrics::IsHere()) return TEXT("There are no lyrics here. ") + AStageLyrics::WhyNotHere();
 		if (!Fire.IsValid() || !Fire->IsThere()) return NotHere(TEXT("has no fire"));
 		bool bIt = false;
 		double Seconds = 0;
@@ -596,7 +602,7 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 	On(TEXT("saved"), TEXT("Chapters from rekordbox"), [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
 		if (!Show.IsValid()) return FString(TEXT("The stage could not be loaded. The window says why"));
-		if (!AStageLyrics::IsHere()) return FString(TEXT("A released version does not use rekordbox's chapters for Spotify. Build the app from the repo"));
+		if (!AStageLyrics::IsHere()) return TEXT("There are no chapters from rekordbox for Spotify here. ") + AStageLyrics::WhyNotHere();
 		bool bIt = false;
 		if (Ask.TryGetBoolField(TEXT("on"), bIt)) Show->UseSaved(bIt);
 		SavedStatus(Out);

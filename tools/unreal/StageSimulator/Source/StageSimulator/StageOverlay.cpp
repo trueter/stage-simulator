@@ -852,6 +852,7 @@ void SStageOverlay::StartOver()
 	bParts = bViews = false;
 	ShowTab(Stage::Tab::Lights);
 	if (Show.IsValid() && !Show->Demos().IsEmpty()) Show->Pick(FMath::Min(1, Show->Demos().Num() - 1)); // as AStageShow begins
+	SStageGuide::Rest(false);
 	FLastPicked::Forget(); // last, because all this has been written down as if a hand had done it
 	if (!FStagePlace::IsHome())
 	{

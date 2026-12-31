@@ -16,7 +16,9 @@ case $mode in
 esac
 editor=$UNREAL
 for place in "/Users/Shared/Epic Games" "$HOME/dev/unreal"; do
-  [ -n "$editor" ] || { try="$place/UE_5.9/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor"; [ -x "$try" ] && editor=$try; }
+  for its in Mac/UnrealEditor.app/Contents/MacOS Linux; do
+    [ -n "$editor" ] || { try="$place/UE_5.9/Engine/Binaries/$its/UnrealEditor"; [ -x "$try" ] && editor=$try; }
+  done
 done
 [ -x "$editor" ] || { echo "Unreal Editor not found${editor:+: $editor}. Put its path in UNREAL."; exit 1; }
 [ "$mode" = full ] && config=-CustomConfig=full || config=

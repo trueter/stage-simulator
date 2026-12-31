@@ -18,6 +18,8 @@ The Why Not stage as an app, lit live by MadMapper or a lighting desk. It needs 
 | Mac with an Apple chip, macOS 14 or newer | [Stage-Simulator-Mac.zip](https://github.com/trueter/stage-simulator/releases/latest) | Not notarised by Apple yet, so another Mac blocks it at first: System Settings > Privacy & Security |
 | Windows PC with a graphics card for Direct3D 12 and shader model 6 | [Stage-Simulator-Windows.zip](https://github.com/trueter/stage-simulator/releases/latest) | Unpack all of it, then start `Stage Simulator.exe`, not `Update.exe` beside it. Windows warns because the app is not signed |
 
+There is no file for Linux yet. It is prepared, but [nobody has tried it](tools/unreal/StageSimulator/README.md#on-linux).
+
 While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way. The [change log](CHANGELOG.md) says what is new.
 
 From the first release called Stage Simulator on, the app says when there is a newer one, and a button in it puts that in its place. The first update loads the whole app, later ones only what has changed. The other files of a release are for that button.
@@ -34,7 +36,7 @@ Then open the address it prints. `pnpm build afrikaburn-2027` writes a page that
 
 ## Open and bundle
 
-On a Mac and on Windows, anywhere in this folder:
+On a Mac, on Windows and on Linux, anywhere in this folder. The [app on Linux](tools/unreal/StageSimulator/README.md#on-linux) has not been tried yet:
 
 | Command | What it does |
 | --- | --- |
@@ -199,7 +201,15 @@ To set up MadMapper, tried with the demo 6.2.2 on 30 December 2026:
 3. Master fader: the same with DMX Master, as Control Change with the number 56.
 4. Looks: right-click a scene > Add Control > MIDI, as Note with the number of its pad.
 
-Measured there: dark 30 to 43 ms after the press, light about 30 ms after letting go, and no light in between when the scene and the master change meanwhile. Scenes cut, unless they get a transition time, while the looks of the direct way fade. The lamps of the pads do not follow the scenes with these steps. MadMapper's own module for control surfaces was not tried.
+Measured there: dark 30 to 43 ms after the press, light about 30 ms after letting go, and no light in between when the scene and the master change meanwhile. Scenes cut, unless they get a transition time, while the looks of the direct way fade. The lamps of the pads do not follow the scenes with these steps.
+
+For lamps that do, add MadMapper's own module: Modules tab > + > Control Surface. Tried with the same demo and the virtual Akai on 31 December 2026:
+
+- It chose "APC mini mk2 Control" by itself. The top row of pads, from note 56, then plays the scenes of the Show Sequencer from left to right. The rows below belong to the cues, according to MadMapper's grid. We had no cues to try that.
+- **The pad of the running scene pulses**, the others are steady. During a blackout it already shows the scene that comes next.
+- **Give every scene a colour** (the three dots on the scene > Color), and its pad gets it. Without one it is a grey of 9 %, hardly visible.
+- The blackout on pad 0, the master fader and scenes on other pads go on working beside it. Their own lamps stay dark. If a cue lies in the grid where one of these pads is, a press would probably start both, so keep those places empty.
+- `desk.ts` has its looks on other pads than the top row. The two are not brought together yet.
 
 Good to know:
 
