@@ -1,5 +1,5 @@
 // Words as a picture for the fire: it says how far each spot is from the next letter, as the picture of the symbols does (fire-shapes.ts), and when that letter is sung.
-// Mac/WordPicture.mm and Windows/WordPicture.cpp draw the letters as from a hand, with a font that comes with the app and knows Latin and Thai. The fonts of the system help out for every other writing. Writing.h says when the pen is where. Knows nothing about Unreal, so Tests/words.cpp can check it without.
+// Mac/WordPicture.mm and Windows/WordPicture.cpp draw the letters as from a hand, with a font that comes with the app and knows Latin and Thai. Linux cannot yet. The fonts of the system help out for every other writing. Writing.h says when the pen is where. Knows nothing about Unreal, so Tests/words.cpp can check it without.
 #pragma once
 
 #include "Lyrics.h"

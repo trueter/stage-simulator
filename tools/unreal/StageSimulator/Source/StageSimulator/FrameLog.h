@@ -50,7 +50,7 @@ private:
 	int32 Found = 0, FoundInSum = 0, After = 0;
 	TArray<float> Recent, Sum;       // milliseconds
 	TArray<FTimes> Before;           // the last few frames, for the way into a drop
-	uint64 Busy = 0, Ticks = 0;      // of the whole computer
+	uint64_t Busy = 0, Ticks = 0;    // of the whole computer. Not uint64, which is another type on Linux
 	float Computer = 0;              // percent of all processors, all programs together
 	FDelegateHandle CleanStart, CleanEnd;
 };

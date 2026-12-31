@@ -160,7 +160,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `show_parts` | Hides parts of the stage, or shows them again |
 | `find_lights`, `list_sizes`, `measure_distance` | Lights, and sizes with how sure they are. They work without the app |
 
-- It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Stage Simulator`, on Windows in `%LOCALAPPDATA%\Stage Simulator`.
+- It is off whenever the app starts, and nothing is remembered. Only programs on the same computer can connect, and they need a token that changes each time. The app writes it to `control.json`, on a Mac in `~/Library/Application Support/Stage Simulator`, on Windows in `%LOCALAPPDATA%\Stage Simulator`, on Linux in `~/.local/state/Stage Simulator`.
 - It never sends anything to real lights. Colours are refused while light data arrives, because that would take over at once.
 - One agent controls the app at a time. Another one is told who has it, and can only look meanwhile: the status, a picture of what is on the screen, a setting. Control ends when the agent does. After two minutes of silence the next agent may take over. Agents that share one MCP server, such as subagents of one session, count as one.
 - `Source/StageSimulator/ControlDoor` takes the connections and knows nothing about Unreal, so `tools/mcp/mcp.test.ts` checks it without. So does `ControlTurn`, which knows whose turn it is. `SControlBox` is the box. `StageControl` answers the questions, `tools/mcp/tools.ts` has the tools. New features need both, see [AGENTS.md](../../../AGENTS.md#agents-and-the-app).
@@ -179,7 +179,7 @@ The app always listens for this one question on this computer, also when agents 
 
 ## Two ways to run it
 
-Both need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`). The first time, and when `StageBuilder/Scene` has changed, `app.sh` builds the stage as well: Unreal's window opens and closes by itself.
+This is for a Mac. [Windows](#on-windows) and [Linux](#on-linux) come after it. Both ways need Unreal Engine 5.9, Xcode and Node (`mise install`, `pnpm install`). The first time, and when `StageBuilder/Scene` has changed, `app.sh` builds the stage as well: Unreal's window opens and closes by itself.
 
 For daily use there are [short commands](../../../README.md#open-and-bundle): `pnpm app` opens the packaged app, `pnpm bundle` packages it. All the others:
 
@@ -225,6 +225,39 @@ Unreal's log says that 43 materials have no permission for Nanite. In the pictur
 
 What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number, and how busy other programs are) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
 
+## On Linux
+
+**Nobody has built or started the app on Linux yet** (30 December 2026). The code and the commands for it are there. GitHub's checks compile the parts that need no Unreal and run them on Ubuntu 24.04: the light data, the light programs, listening to a sound server, how busy the computer is. They also run `app.sh`, with an Unreal that is only pretended. Unknown are therefore: whether the rest of the code compiles, how our shaders look with Vulkan, the speed, and the window with its mouse and keys.
+
+What this Linux needs, from [Epic's page for 5.9](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-requirements-for-unreal-engine):
+
+- to run the app, a graphics card for Vulkan with shader model 6: NVIDIA with driver 570 or newer, or AMD with RADV 24.2.8 or newer
+- to build it, Ubuntu 22.04 or Rocky Linux 8, Node 26 and pnpm (`mise install`, `pnpm install`), [Unreal Engine 5.9 for Linux](https://dev.epicgames.com/documentation/en-us/unreal-engine/linux-development-quickstart-for-unreal-engine), and the toolchain v26 (clang 20.1.8) from Epic's page, set up with `Engine/Build/BatchFiles/Linux/SetupToolchain.sh`. Unpack Unreal into `~/dev/unreal/UE_5.9`. Anywhere else, `UNREAL_ENGINE` has to say where its folder `Engine` is
+
+Two packages that most desktops have already. The app starts without them, and says which one is missing:
+
+- `libjavascriptcoregtk-4.1-0` for the light demos and playing live
+- `libpulse0` to listen to music. It works with PulseAudio and PipeWire
+
+Then the same commands as on a Mac:
+
+    ./app.sh run     # builds what has changed and starts it at once
+    ./app.sh         # packages the folder App/Stage Simulator, which needs no Unreal
+    ./app.sh test    # measures the speed and takes pictures
+
+**From Windows** it can be built too, but not from a Mac. In the Epic Games Launcher, add Linux under the options of Unreal 5.9, and install Epic's cross toolchain v26, which its page links too. Then `node tools/unreal/StageSimulator/windows.ts linux` packages `App\Stage Simulator for Linux`. Files from Windows have no right to be started, so on Linux the first start is `sh StageSimulator.sh`.
+
+What Linux does not have. For the first one, the app says so:
+
+- lyrics in the sky and chapters from rekordbox, because nobody asks Spotify for the song there, and rekordbox does not exist for Linux
+- the button "Update", because Velopack only knows AppImages there. "Download" opens the releases, which have no file for Linux yet
+- the setting for less motion: start the app with `-StageLessMotion` instead
+- fewer frames while the window is covered: it always counts as seen
+
+MadMapper does not exist for Linux either. It has to run on another computer in the same network.
+
+The parts are in `Source/StageSimulator/Linux`. `LightSockets.cpp` is the same as on a Mac, `ProcessorTime.cpp` reads `/proc`, and `DemoScript.cpp` uses the same JavaScript engine as on a Mac, from WebKitGTK.
+
 ## New versions
 
 Three seconds after the start the app asks GitHub for the newest release. If that is newer than the app, a message at the top left says so, with three buttons. "Update" loads the new version while the app goes on, and then becomes "Restart now", which closes the app and starts the new one with the same settings on its command line. "What is new" opens the list of changes in the browser. "Not now" takes the message away until the next start. Nothing is loaded or changed until somebody presses the button.
@@ -245,10 +278,10 @@ Only the app from a release can replace itself. One that you have packaged with 
 
 - `app.ts` writes `Content/Data/stage.json`: channels, views, and the lights from `StageBuilder/Scripts/tuning.py`. So the app has the same lights as the editor, and `STAGE_TUNING` works here too.
 - `Scripts/level.py` turns the level of `StageBuilder` into the one of the app.
-- `Source/StageSimulator/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux).
+- `Source/StageSimulator/LightReceiver` receives the light data through `LightSockets`. Both know nothing about Unreal. `app.test.ts` checks that they give the same frame as `tools/bridge`, and does the same with the Windows version where mingw and Wine are installed (Linux). `app-sh.test.ts` runs `app.sh` as on Linux and as on a Mac, with an Unreal that is only pretended.
 - `Source/StageLight` and `Shaders` are the [one shader for all LEDs](#one-shader-for-all-leds), [the sky](#the-sky-and-the-time-of-day), [mirror balls and candles](#mirror-balls-and-candles), [the laser](#the-laser) and [the people](#the-people).
 - `demos.ts` takes the light programs of the stage page as they are. `app.ts` packs them into `Content/Data/demos.js`, and `Source/StageSimulator/DemoPlayer` runs that 40 times a second in the JavaScript engine that the system brings (`DemoScript.cpp`): on a Mac about 1 ms a frame. That needs the entitlement in `Build/Mac/Resources/App.entitlements`; without it, as with `./app.sh run`, one processor core is busy with it. `app.test.ts` compares the colours with those of the page. The colours of the video on the tent come after the channels in the same frame, and behind them is what people have chosen in the [light settings](#the-light-settings). The laser is not part of it.
-- `WindowSight` (one in `Mac`, one in `Windows`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
+- `WindowSight` (one each in `Mac`, `Windows` and `Linux`) says whether anything of the window can be seen. If not, because it is covered, hidden or on another desktop, the app draws 30 frames a second at most.
 - `StageShow` puts a frame on the LEDs and the lights, `StageCamera` moves, `StageOverlay` takes mouse, trackpad and keys and draws the buttons.
 - `plan.ts` writes `Content/Data/plan.txt`, the drawing for plan mode, with `drawnParts` and `readings` from `@stage/core`, which the stage page uses too. In `Source/StageSimulator/Plan` only the files that begin with `S`, `PlanMode` and `PlanTest` know Unreal. The others are plain C++, so `plan.test.ts` can check them anywhere. `PlanPainter` draws the picture on the processor, and only when it changes.
 - `icon.svg` is the emblem of the Why Not logo. The sizes in `Build/Mac/Resources/Assets.xcassets` are made from it.
@@ -391,7 +424,7 @@ Autopilot listens, as on the page: it finds the tempo and the chapters of a song
 - Nothing is saved, and nothing leaves the computer. Playing a music file is only on the page.
 - With `./app.sh run` on a Mac only the test beat works: macOS lets a program listen only if its Info.plist says what for, and there that is the one of the editor.
 
-`SoundIn` gets the sound, through a tap of Core Audio on a Mac (`Mac/SoundIn.mm`) and WASAPI on Windows (`Windows/SoundIn.cpp`). `DemoPlayer` puts it into the next frame for `demos.ts`, which runs the page's own code, `packages/lights/src/listen.ts`, and writes back what `HearsView` draws. `Tests/sound.cpp` listens without Unreal and prints what came. The limits were set with made-up music; how it does with real songs is not known yet.
+`SoundIn` gets the sound, through a tap of Core Audio on a Mac (`Mac/SoundIn.mm`), WASAPI on Windows (`Windows/SoundIn.cpp`), and PulseAudio or PipeWire on Linux (`Linux/SoundIn.cpp`). `DemoPlayer` puts it into the next frame for `demos.ts`, which runs the page's own code, `packages/lights/src/listen.ts`, and writes back what `HearsView` draws. `Tests/sound.cpp` listens without Unreal and prints what came. The limits were set with made-up music; how it does with real songs is not known yet.
 
 ### Ableton Link
 

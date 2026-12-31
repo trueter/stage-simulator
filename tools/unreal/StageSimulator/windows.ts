@@ -6,6 +6,7 @@
 //   node tools/unreal/StageSimulator/windows.ts test run   the same without packaging
 //   node tools/unreal/StageSimulator/windows.ts plan    uses the packaged app's plan mode by itself and takes pictures of it. plan run: builds what has changed, without packaging
 //   node tools/unreal/StageSimulator/windows.ts day     goes through a whole day, measures the speed and takes pictures, about five minutes. day run: without packaging
+//   node tools/unreal/StageSimulator/windows.ts linux   packages App\Stage Simulator for Linux, which runs on Linux only. Needs Unreal's Linux target and Epic's toolchain, see README.md
 //   node tools/unreal/StageSimulator/windows.ts drops   what the last log of slow frames says. Control and G in the app starts and ends one
 // From anywhere in the repo: pnpm app opens the packaged app, pnpm bundle packages it.
 // The first time it also builds the stage itself (StageBuilder), and again when that has changed.
@@ -16,7 +17,7 @@ import type { StdioOptions } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { begin, done, OPEN } from './bundled.ts'
+import { begin, done, OPEN, swap } from './bundled.ts'
 import { findEngine } from './engine.ts'
 import { levelName, levels, PLACES } from './places.ts'
 
@@ -107,15 +108,28 @@ function buildEditor(engine: string) {
   fs.writeFileSync(madeFile('editor'), now)
 }
 
+/** Cooks and packages for a system, into a folder of its own, which it gives back. Starts: the file in it that a person starts. */
+function pack(engine: string, system: 'Windows' | 'Linux', starts: string, words: string[]) {
+  const fresh = path.join(saved, system === 'Windows' ? 'New' : `New${system}`), log = path.join(saved, 'package.log'), made = path.join(fresh, system)
+  remove(fresh); console.log('Packaging…')
+  const status = run(path.join(engine, 'Build', 'BatchFiles', 'RunUAT.bat'), ['BuildCookRun', `-project="${project}"`, `-platform=${system === 'Windows' ? 'Win64' : system}`, `-clientconfig=${config}`, '-cook',
+    ...fs.existsSync(path.join(saved, 'Cooked', system)) ? ['-cookincremental'] : [], '-stage', '-pak', '-iostore', '-compressed', '-nodebuginfo', '-package', '-archive', `-archivedirectory="${fresh}"`, `-map=${levels()}`, '-nop4', '-utf8output', '-unattended', ...words], log)
+  if (status !== 0) failed('Packaging failed', log)
+  if (!fs.existsSync(path.join(made, starts))) stop(`Unreal made no app, see ${log}`)
+  return made
+}
+
+/** The app for Linux. Only Windows can build it for another system. Nobody here can try it, so `pnpm app` does not know it. */
+function makeLinux(engine: string) {
+  if (!fs.existsSync(path.join(engine, 'Binaries', 'Linux'))) stop('Unreal has no Linux target yet: Epic Games Launcher > Unreal Engine > Library > the arrow at 5.9 > Options > Linux.')
+  if (!process.env.LINUX_MULTIARCH_ROOT) stop("Epic's toolchain for Linux is missing. README.md says which one, under On Linux. After its installer, open a new terminal.")
+  const to = at('App', 'Stage Simulator for Linux'); swap(pack(engine, 'Linux', 'StageSimulator.sh', ['-build']), to, path.join(saved, 'BeforeLinux'))
+  console.log(`Done: ${to}\nTo hand it on, give away the whole folder. On Linux: sh StageSimulator.sh`)
+}
+
 function makePackage(engine: string) {
   const name = `code-${config}`, now = print(at('Source'), at('Build', 'Windows'), at('Config', 'DefaultEngine.template.ini'), at('Config', 'DefaultGame.ini'), at('Config', 'DefaultGameUserSettings.ini'), project)
-  const fresh = path.join(saved, 'New'), log = path.join(saved, 'package.log') // the app there is stays until a new one is ready
-  remove(fresh); console.log('Packaging…')
-  const status = run(path.join(engine, 'Build', 'BatchFiles', 'RunUAT.bat'), ['BuildCookRun', `-project="${project}"`, '-platform=Win64', `-clientconfig=${config}`, isMade(name, now) ? '-skipbuild' : '-build', '-cook',
-    ...fs.existsSync(path.join(saved, 'Cooked', 'Windows')) ? ['-cookincremental'] : [], '-stage', '-pak', '-iostore', '-compressed', '-prereqs', '-nodebuginfo', '-package', '-archive', `-archivedirectory="${fresh}"`, `-map=${levels()}`, '-nop4', '-utf8output', '-unattended'], log)
-  const made = path.join(fresh, 'Windows')
-  if (status !== 0) failed('Packaging failed', log)
-  if (!fs.existsSync(path.join(made, 'StageSimulator.exe'))) stop(`Unreal made no app, see ${log}`)
+  const made = pack(engine, 'Windows', 'StageSimulator.exe', [isMade(name, now) ? '-skipbuild' : '-build', '-prereqs']) // the app there is stays until a new one is ready
   fs.writeFileSync(madeFile(name), now)
   try {
     if (done(made) === 'open') { console.log('The new app is ready, but the old one is open. It takes its place when that is closed. To ask for it in the app: pnpm app restart'); process.exitCode = OPEN; return }
@@ -169,8 +183,8 @@ function drops(file = lastLog()) {
 }
 
 const [mode = 'package', how] = process.argv.slice(2)
-if (process.platform !== 'win32') stop('This is for Windows. On a Mac: app.sh')
-if (!['run', 'package', 'full', 'drops', ...Object.keys(TRIES)].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 10).map(line => line.replace(/^\/\/ ?/, '')).join('\n'))
+if (process.platform !== 'win32') stop('This is for Windows. On a Mac and on Linux: app.sh')
+if (!['run', 'package', 'full', 'linux', 'drops', ...Object.keys(TRIES)].includes(mode)) stop(fs.readFileSync(import.meta.filename, 'utf8').split(/\r?\n/).slice(1, 11).map(line => line.replace(/^\/\/ ?/, '')).join('\n'))
 fs.mkdirSync(saved, { recursive: true })
 if (mode === 'drops') drops(how)
 else if (mode in TRIES && how !== 'run') test(true, mode as keyof typeof TRIES)
@@ -180,5 +194,5 @@ else {
   fs.mkdirSync(at('Content'), { recursive: true }); settings(here)
   if (mode === 'package' || mode === 'full') begin()
   makeStage(editor); buildEditor(engine); makeLevel(engine)
-  if (mode === 'run') run(editor, [`"${project}"`, '-game']); else if (mode in TRIES) test(false, mode as keyof typeof TRIES); else makePackage(engine)
+  if (mode === 'run') run(editor, [`"${project}"`, '-game']); else if (mode in TRIES) test(false, mode as keyof typeof TRIES); else if (mode === 'linux') makeLinux(engine); else makePackage(engine)
 }

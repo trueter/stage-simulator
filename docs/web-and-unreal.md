@@ -17,12 +17,12 @@ The browser or Unreal does not allow it.
 | What | Web page | Unreal app | Why |
 | --- | --- | --- | --- |
 | Light data over Art-Net and sACN | Needs `pnpm bridge` on the same computer, and a switch in DMX | Listens by itself, always | A page may not listen to the network |
-| Listening to this computer's sound | Chrome or Edge only. Asks in a sharing window every time | Listens directly. Needs Windows or macOS 14.2, and a Mac asks once | A page may not listen by itself |
+| Listening to this computer's sound | Chrome or Edge only. Asks in a sharing window every time | Listens directly. Needs Windows, macOS 14.2, or Linux with PulseAudio or PipeWire, and a Mac asks once | A page may not listen by itself |
 | Ableton Link | Only on a page that `pnpm dev` runs, which reads the network for it. Not on a published page | Reads it itself, always | A page may not listen to the network |
 | Keys of the three modes | Alt and 1, 2 or 3, on a Mac Option. Firefox on Linux may change its tab instead | Command and 1, 2 or 3, on Windows Control | Command or Control with a number changes the browser's tab |
 | Other keys with Control | None. The browser needs them | D developer mode, and in it R speed, G log of slow frames, K agents, L one shader for all LEDs, comma and full stop the lyrics | Control and R loads a page again, for example |
 | Tools in developer mode | Debug view, playing the opening, like the first time, this build | The same, and speed, log of slow frames, agents, one shader for all LEDs, lyrics, chapters from rekordbox | A browser has its own tools for speed, and the page has no agents and only one shader |
-| Lyrics from Spotify in the sky | No | Yes, for testing at home: a switch in developer mode, with the keys Control and comma or full stop. Not in a released version | A page cannot ask Spotify's app which song it plays |
+| Lyrics from Spotify in the sky | No | Yes, for testing at home: a switch in developer mode, with the keys Control and comma or full stop. Not in a released version, and not on Linux | A page cannot ask Spotify's app which song it plays |
 | Full screen | Some phones refuse it. The picture then fills the page | Always | The browser decides |
 | Escape in full screen, after Z has hidden everything | Leaves full screen too | Only brings it all back. The next Escape leaves full screen | The browser keeps Escape for itself |
 | Sky, light and shadow | Drawn with three.js. LEDs get dimmer by day | Drawn with Unreal, with light that bounces. LEDs stay the same, sun and sky are stronger instead | Two engines. Tests compare the parts that both draw from the same rules |
@@ -35,7 +35,7 @@ Each of the two has its own job.
 | --- | --- | --- | --- |
 | Agents (MCP) | No | [Yes](../tools/unreal/StageSimulator/README.md#agents), for every feature | The app is where agents test and prepare shows |
 | New versions | Always the newest that was published | Asks GitHub and can replace itself | A page needs no update |
-| Phones and fingers | Yes | No | The app runs on Mac and Windows |
+| Phones and fingers | Yes | No | The app runs on Mac, Windows and Linux |
 | Saving the light list, 3D model and mapping files | Planning > Files | No | Anyone with the link can get them from the page |
 | Quality of the picture | Scene > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
 | Last card of the guide | Speaks of the help | Says also that the buttons fade while the mouse rests | On the page they do not fade |
@@ -47,7 +47,7 @@ Each of the two has its own job.
 | Playground and prayer grove: what is only on the page | Smoke rings, beams of the moving heads, how the flags are lit (a choice, and in the demo flight), and lamps that shine on the ground and up the trunks | Not there. The flags shine evenly, and all trees have one green | They are drawn by code that belongs to the page. The app would need its own copy of each for two stages that are there for fun |
 | Playground and prayer grove: Planning | Sizes and files, as on their own pages | Only Stage and DMX | The app's measured drawing is made for Why Not |
 | Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |
-| Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
+| Less motion: smaller points | The browser says whether the computer asks for it | The app asks the system itself, once at the start. On Linux only `-StageLessMotion` turns it on. Light data from MadMapper always plays as it arrives | Whoever works with MadMapper has to see what it sends |
 | Test beat | You hear it | Silent | It is there to try the app without any sound |
 | Fire: smaller points | The heart's lamp is painted onto its wood and the ground around it | A real lamp, which also lights whoever stands there | A lamp more would make every other material of the page slower |
 | Cats, bunnies and coconuts: smaller points | Only a soft shadow under them, as under the people. Fewer of them where the graphics setting has fewer people | Sun and moon give them a shadow too | One more shadow for each would cost too much on weak devices |
