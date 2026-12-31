@@ -20,6 +20,7 @@ export const PRESSES = [
   'auto', // 1: changes the look by itself
   'follow', // 1: the music picks level, build and drop. 0: they stay until somebody picks others
   'mood', // from 0
+  'blackout', // 1 while it is held: everything is dark, and the show goes on unseen. 0: the light is back
 ] as const
 export type Press = typeof PRESSES[number]
 
@@ -39,7 +40,7 @@ const HASTY = 150
 export interface LaserNow { pattern: string; beams: number; spread: number; tilt: number; turn: number; moved: number; /** What moved goes on by in a second. */ rate: number; bright: number; colour: number[] }
 
 /** What shows, for buttons and agents. look, moment and mood: places in the plan's lists, moment -1 for none. build: 0 to 1. beat: 0 to 4, where the bar is. */
-export interface LiveNow { level: number; look: number; moment: number; mood: number; /** The name of what shows. */ program: string; /** Beats since this level or moment began. */ since: number; /** The three colours that show. */ colours: number[][]; build: number; building: boolean; safe: boolean; auto: boolean; bpm: number; known: boolean; taps: number; beat: number; /** The level and the drop of the music count. A level, a look or a moment that somebody picks by hand holds until follow() says so again. */ follows: boolean; /** The lights move with sound that somebody hears. */ hears: boolean; /** The first two colours of the mood have changed places. */ turned: boolean }
+export interface LiveNow { level: number; look: number; moment: number; mood: number; /** The name of what shows. */ program: string; /** Beats since this level or moment began. */ since: number; /** The three colours that show. */ colours: number[][]; build: number; building: boolean; safe: boolean; /** Somebody holds the blackout. */ dark: boolean; auto: boolean; bpm: number; known: boolean; taps: number; beat: number; /** The level and the drop of the music count. A level, a look or a moment that somebody picks by hand holds until follow() says so again. */ follows: boolean; /** The lights move with sound that somebody hears. */ hears: boolean; /** The first two colours of the mood have changed places. */ turned: boolean }
 
 /** A look with its colours, or a program with its own. */
 type Scene = { look: LiveLook; colours: Colours } | { look?: undefined; program: Program; colours: null }
@@ -47,7 +48,7 @@ const NONE = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]
 
 export function createLivePlay(plan: LivePlan, programs: Program[]) {
   const tempo = createTempo(), top = plan.levels.length - 1
-  let level = 0, look = 0, moment = -1, mood = 0, turned = false, safe = false, auto = false, building = false, built = 0, since = 0 /* beat of the last change of the look */, began = 0 /* of the level or moment */, moodAt = 0
+  let level = 0, look = 0, moment = -1, mood = 0, turned = false, safe = false, dark = false, auto = false, building = false, built = 0, since = 0 /* beat of the last change of the look */, began = 0 /* of the level or moment */, moodAt = 0
   let from = { program: plan.safe, colours: null } as Scene, to = from, begun = -Infinity, long = 1, beat = 0, stepped = -Infinity
   let playing: { accent: Accent; at: number }[] = [], follows = true, held = false /* a hand has picked a level while the music led */, sound: Sound | null = null, heardAt = -Infinity, time = 0, listens = 0 /* 0 to 1 */, kick = 0, full = .5, moved = 0
   /** The last picture without accents. A change that comes in the middle of another one starts from it, so that nothing jumps. */
@@ -95,6 +96,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
     else if (what === 'build') building = value > 0 && !safe
     else if (what === 'drop') { const many = plan.levels[top].looks.length; look = (nth ?? turns.level[top]++) % many; if (level !== top || moment >= 0 || safe) began = beat; level = top; moment = -1; safe = building = false; built = 0; change(BEATS.drop); if (plan.accents[0]) playing.push({ accent: plan.accents[0], at: beat }) }
     else if (what === 'safe') { if (value > 0 === safe) return; safe = value > 0; if (safe) { building = false; built = 0; playing = [] } change(BEATS.safe) }
+    else if (what === 'blackout') dark = value > 0
     else if (what === 'auto') { auto = value > 0; since = beat; if (auto && moodAt === Infinity) moodAt = beat }
     else if (what === 'tap') tempo.tap(at)
     else if (what === 'bpm') tempo.set(value)
@@ -107,7 +109,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
     /** The stage wears another theme. It fades in like another look, or shows at once while time stands still. */
     wear(next: Theme | undefined) { if ((next ?? null) === theme) return; theme = next ?? null; painted.clear(); moods = theme?.moods ?? plan.moods; swap(moods); if (to.colours === null && !safe) return /* the program from before still shows */; const was = since; change(BEATS.look); since = was },
     /** Begins with a program that shows already, so that the first change starts from there. */
-    begin(name: string) { const program = programs[byName(programs, name)]; if (!program) return; from = to = beamFrom = { program, colours: null }; begun = -Infinity; frozen = tentFrom = null; safe = building = false; built = 0; moment = -1; began = moodAt = beat; playing = []; follows = true; held = false },
+    begin(name: string) { const program = programs[byName(programs, name)]; if (!program) return; from = to = beamFrom = { program, colours: null }; begun = -Infinity; frozen = tentFrom = null; safe = dark = building = false; built = 0; moment = -1; began = moodAt = beat; playing = []; follows = true; held = false },
     /** Takes over what a source knows about the music at second `at`. The safe light stays until a person turns it off: meanwhile only the tempo and the level are noted, for afterwards. */
     hear(s: Signal, at: number) {
       if (s.bpm !== undefined) tempo.hear(s.bpm, s.beat ?? s.phase, at, s.beat === undefined)
@@ -152,17 +154,18 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
       }
       const video = (s: Scene): TentVideo => s.colours === null ? tentVideo(s.program, s.program, 0, secs, theme?.paint) : { colours: ([] as number[]).concat(...[s.colours[0], s.colours[1], s.colours[0].map(v => v * .6)].map(c => c.map(asLight))), strength: s.look.tent * (.8 + .4 * its.swell), speed: .25 }
       const b = video(to), start = tentFrom ?? video(from); tentWas = { colours: b.colours.map((v, i) => start.colours[i] + (v - start.colours[i]) * m), strength: start.strength + (b.strength - start.strength) * m, speed: b.speed }
-      return { ...tentWas, strength: tentWas.strength * (1 - .8 * k) }
+      if (dark) { for (let i = 0; i < px.length; i++) for (let c = 0; c < 3; c++) buf[i * 4 + c] = 0; spill.fill(0) } // only what leaves here: underneath, every change goes on. The flash limiter comes after this and counts how often the light returns
+      return { ...tentWas, strength: dark ? 0 : tentWas.strength * (1 - .8 * k) }
     },
     /** What the laser does now, or null while it is dark. It fades out before another pattern fades in, and while the light gathers for a drop it closes to a line. flashes: how many in a second are allowed; if the beat is faster, it shines evenly. */
     laser(flashes: number): LaserNow | null {
-      const [s, left, m] = beam(), L = s.look?.laser; if (safe || s.colours === null || !L || left <= 0) return null
+      const [s, left, m] = beam(), L = s.look?.laser; if (safe || dark || s.colours === null || !L || left <= 0) return null
       const k = smooth(0, 1, built), often = tempo.bpm / 60 / (tempo.bpm > HASTY ? 2 : 1), pulse = often > flashes ? 0 : (L.pulse ?? 0) * (1 - k), was = beamFrom.colours && m < 1 ? beamFrom.colours[1] : s.colours[1]
       return { pattern: L.pattern, beams: L.beams, spread: max(3, L.spread * (1 - .95 * k)), tilt: L.tilt, turn: (L.turn ?? 0) * 2, moved, rate: L.rate * tempo.bpm / 60, bright: L.bright * left * (1 - pulse + pulse * feel().pulse), colour: s.colours[1].map((v, c) => was[c] + (v - was[c]) * m) }
     },
     /** The sets of colours, those of the theme if it has some. */
     get moods() { return moods },
-    get now(): LiveNow { return { level, look, moment, mood, program: to.colours === null ? to.program.name : to.look.name, since: max(0, beat - began), colours: to.colours ?? NONE, build: built, building, safe, auto, bpm: tempo.bpm, known: tempo.known, taps: tempo.taps, beat: fract(beat / TEMPO.bar) * TEMPO.bar, follows, hears: listens > 0, turned } },
+    get now(): LiveNow { return { level, look, moment, mood, program: to.colours === null ? to.program.name : to.look.name, since: max(0, beat - began), colours: to.colours ?? NONE, build: built, building, safe, dark, auto, bpm: tempo.bpm, known: tempo.known, taps: tempo.taps, beat: fract(beat / TEMPO.bar) * TEMPO.bar, follows, hears: listens > 0, turned } },
   }
 }
 export type LivePlay = ReturnType<typeof createLivePlay>
