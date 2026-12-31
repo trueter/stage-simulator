@@ -25,19 +25,16 @@ void SLaserPanel::Construct(const FArguments& Args, AStageLaser* InLaser)
 	[
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[Ui.Switch(LOCTEXT("On", "Laser"), [this] { return Laser.IsValid() && Laser->IsOn(); }, [this](bool bIt) { if (Laser.IsValid()) Laser->TurnOn(bIt); }, TEXT("laser"))]
-		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Words(TAttribute<FText>::CreateSP(this, &SLaserPanel::Says), FSlateColor(StageStyle::Wait))]
-		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Pattern", "Pattern"), InLaser->Patterns(), [this] { return IsFree() ? Laser->Pattern() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetPattern(I); })]
-		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Colour", "Colour"), Colours, [this] { return IsFree() ? Laser->Colour() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetColour(I); })]
+		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return Laser.IsValid() ? Laser->Dark() : FText(); }), FSlateColor(StageStyle::Wait))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			FStageUi::When([this] { return Laser.IsValid() && Laser->CanFollow(); },
+				Ui.Switch(LOCTEXT("Follows", "Follows the show"), [this] { return Laser.IsValid() && Laser->Follows(); }, [this](bool bIt) { if (Laser.IsValid()) Laser->Follow(bIt); }))
+		]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Pattern", "Pattern"), InLaser->Patterns(), [this] { return IsFree() ? Laser->Pattern() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetPattern(I); }, LOCTEXT("TheShows", "The show's"))]
+		+ SVerticalBox::Slot().AutoHeight()[Ui.Drop(LOCTEXT("Colour", "Colour"), Colours, [this] { return IsFree() ? Laser->Colour() : INDEX_NONE; }, [this](int32 I) { if (Laser.IsValid()) Laser->SetColour(I); }, LOCTEXT("TheShows", "The show's"))]
 		+ SVerticalBox::Slot().AutoHeight()[Ui.Fold(LOCTEXT("Rest", "Beams and movement"), nullptr, Rest)]
 	];
-}
-
-FText SLaserPanel::Says() const
-{
-	if (!Laser.IsValid()) return FText();
-	if (Laser->IsAway()) return LOCTEXT("Away", "Hidden, under Show and hide");
-	if (Laser->IsHeldBack()) return LOCTEXT("Held", "Dark while other lights show alone");
-	return Laser->IsLed() ? LOCTEXT("Led", "The demo flight picks the pattern. Pick one to take over") : FText();
 }
 
 TSharedRef<SWidget> SLaserPanel::Slider(const FText& Name, ELaserPart Part, TFunction<FText(double)> Say)

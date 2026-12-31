@@ -15,7 +15,9 @@
 
 static constexpr float CardWide = 310, Edge = 12, RingGap = 5; // units of the window
 
-bool SStageGuide::IsNew() { return !FLastPicked::IsATest() && FLastPicked::Read(FLastPicked::Guided).IsEmpty(); }
+static bool bGuideRests = false;
+
+bool SStageGuide::IsNew() { return !bGuideRests && !FLastPicked::IsATest() && FLastPicked::Read(FLastPicked::Guided).IsEmpty(); }
 
 void SStageGuide::Construct(const FArguments& Args)
 {
@@ -95,6 +97,8 @@ FText SStageGuide::Words() const
 	if (!bTried || !*Its.Done) return FText::FromString(Its.Says);
 	return FText::FromString(Step == 1 && Seen && Seen().Mode == 0 ? Stage::GuideBack : Its.Done);
 }
+
+void SStageGuide::Rest(bool bIt) { bGuideRests = bIt; }
 
 void SStageGuide::Go(int32 To)
 {

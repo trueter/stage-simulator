@@ -83,7 +83,6 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 	ChildSlot
 	[
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Fun]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Heading(LOCTEXT("Time", "Time of day"))]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
@@ -117,6 +116,7 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 			}, [this] { return IsRefusing() ? FText() : LOCTEXT("Clean", "Clean"); })
 		]
 		+ SVerticalBox::Slot().AutoHeight()[FStageUi::Words(TAttribute<FText>::CreateLambda([this] { return IsRefusing() ? LOCTEXT("Refused", "Invalid value") : FText(); }), FSlateColor(StageStyle::Stop))]
+		+ SVerticalBox::Slot().AutoHeight()[Fun]
 	];
 }
 
