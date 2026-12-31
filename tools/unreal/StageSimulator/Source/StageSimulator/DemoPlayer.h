@@ -32,7 +32,7 @@ namespace Stage
 		void Choose(const Choices& What, const DemoSpeeds& How);
 		/** Somebody plays live, in place of the program, or stops that. */
 		void PlayLive(bool bOn);
-		/** What the one who plays live has pressed just now. Forgotten during a rest. */
+		/** What the one who plays live has pressed just now. Forgotten during a rest, except for the end of a blackout: that is made up for afterwards. */
 		void Give(Press What, double Value);
 		/** Where sound comes from while somebody plays live, or Nothing. */
 		void ListenTo(SoundFrom InFrom);
@@ -80,6 +80,7 @@ namespace Stage
 			std::chrono::steady_clock::time_point At;
 		};
 		std::deque<Given> Pressed; // one for each frame, so that none is lost
+		bool bDark = false; // whether anybody still holds the blackout
 		LiveNow Playing;
 		Heard Hears;
 		std::vector<Event> Happened;

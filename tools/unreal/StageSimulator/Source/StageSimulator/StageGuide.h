@@ -30,8 +30,10 @@ public:
 	void Construct(const FArguments& Args);
 	virtual void Tick(const FGeometry& Geometry, const double Time, const float Seconds) override;
 
-	/** Whether nobody has seen it to its end, or has skipped it. */
+	/** Whether it comes by itself: nobody has seen it to its end or skipped it, nor put it away since the app started. */
 	static bool IsNew();
+	/** Whether it stays away until the app starts again, also after a visit to another stage, which makes this widget again. */
+	static void Rest(bool bIt);
 	/** A step, counted from 0, or -1 while it is off. */
 	int32 Now() const { return Step; }
 	bool IsOn() const { return Step >= 0; }

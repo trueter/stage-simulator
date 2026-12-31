@@ -2,9 +2,9 @@
 node = "26"
 pnpm = "12"
 
-# `mise run check` runs everything before a push: types, linter, tests, stage checks and builds
+# `mise run check` runs everything before a push: types, linter, tests, stage checks, builds and every button
 [tasks.check]
-description = "Check types, lint, tests, stages with their exports, and that every event builds"
+description = "Check types, lint, tests, stages with their exports, that every event builds, and that no button breaks its page"
 run = [
   "pnpm install --frozen-lockfile",
   "pnpm typecheck",
@@ -12,4 +12,5 @@ run = [
   "pnpm test",
   "pnpm check",
   "node tools/check/build.ts",
+  "node tools/check/press.ts",
 ]

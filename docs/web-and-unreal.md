@@ -40,6 +40,8 @@ Each of the two has its own job.
 | Quality of the picture | Scene > Graphics, and by itself while frames are slow | Fixed settings, and `engine_setting` for agents | The page has to run on weak devices too |
 | Last card of the guide | Speaks of the help | Says also that the buttons fade while the mouse rests | On the page they do not fade |
 | Buttons | The panel is beside or below the picture | The panel lies on the picture and goes away while the mouse rests | A page has to fit on a phone |
+| What steers the demo flight | At the bottom, in place of the numbers of the views, beside Stop | Above Stop the demo at the bottom right, and the numbers stay | On the page there is no room for both |
+| Stars for favourites | Under the mouse, on a touch screen always | Under the mouse | The app has no touch |
 | Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs. In a build for testing, on a Mac, it can ask Spotify which song that is, and [rekordbox's saved beat and chapters](../tools/unreal/StageSimulator/README.md#chapters-from-rekordbox) lead the lights there too. A page cannot ask Spotify's app |
 | Changing the sizes of the stage | Planning > Sizes | No | The app's stage is built beforehand |
 | Playground and prayer grove: what is only on the page | Smoke rings, beams of the moving heads, how the flags are lit (a choice, and in the demo flight), and lamps that shine on the ground and up the trunks | Not there. The flags shine evenly, and all trees have one green | They are drawn by code that belongs to the page. The app would need its own copy of each for two stages that are there for fun |

@@ -91,14 +91,14 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function look(view: View, name = '') { opening?.end(false); steer.stop(); for (const x of extras) x.cameraTaken?.(); scene.lookFrom(view); if (scene.stage) groups(); markView(name) }
   const go = (name: string) => look(views[name], name)
   /** Someone picks a camera. Some views belong to an hour of the night. */
-  function pickView(n: string, at: (hour: number) => void = glide, fly = true) { goOn(); prefs.picked('views', n); playback?.follow(false); playUi(); if (fly) steer.fly(() => go(n)); else go(n); const { hour } = views[n]; if (hour !== undefined && !playback?.on && scene.night < .98) at(hour) }
+  function pickView(n: string, at: (hour: number) => void = glide, fly = true) { goOn(); listViews(false); prefs.picked('views', n); playback?.follow(false); playUi(); if (fly) steer.fly(() => go(n)); else go(n); const { hour } = views[n]; if (hour !== undefined && !playback?.on && scene.night < .98) at(hour) }
   function pickProgram(n: string) { goOn(); prefs.picked('programs', n); play(false); if (runner.now !== 'demo') runner.pick('demo'); inOrder = n === ALL_IN_TURN; if (inOrder) begin(); else setProgram(byName(programs, n)); markProgram() }
 
   // ---- The frame round the picture ----
   const full = fullScreen($('view'), $('full'), () => setBare(false))
   /** Nothing but the picture: no buttons, no panels, no words. */
   let bare = false
-  function setBare(on: boolean) { if (on === bare) return; if (on) help(false); bare = on; document.body.classList.toggle('bare', on); scene.mark(on ? null : fixtures.selected) }
+  function setBare(on: boolean) { if (on === bare) return; if (on) { help(false); listViews(false) } bare = on; document.body.classList.toggle('bare', on); scene.mark(on ? null : fixtures.selected) }
   /** A button that plays something, at the bottom right. Gives back a function that says whether it is playing. */
   function playButton(id: string, label: string, press: () => void) {
     const b = document.createElement('button'), text = document.createElement('span'), show = (on: boolean) => { text.textContent = on ? 'Stop' : label; b.setAttribute('aria-pressed', String(on)) }
@@ -107,7 +107,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
 
   // ---- Demo: one whole day ----
   /** The way from wherever the camera and the clock are into the flight. waits: it goes on while the demo stands still. */
-  let joining: null | { at: number; long: number; waits: boolean; p: Vector3; q: Quaternion; fov: number } = null, turning: null | { from: number; long: number; by: number } = null, demoLaser: Partial<LaserSettings> = {}, told = -1, placed = -1, cueSays = ''
+  let joining: null | { at: number; long: number; waits: boolean; p: Vector3; q: Quaternion; fov: number } = null, turning: null | { from: number; long: number; by: number } = null, demoLaser: Partial<LaserSettings> = {}, told = -1, placed = -1, cueSays = () => ''
   const ease = (k: number) => k * k * (3 - 2 * k), playing = playButton('play', 'Play demo', () => play(!playback!.on)), ahead = new Vector3()
   const join = (long: number) => { placed = -1; joining = calm ? null : { at: 0, long, waits: playback!.paused, p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.userData.fov || 56 } }
   function play(on: boolean) {
@@ -121,7 +121,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function demoStep(dt: number) {
     if (playback!.step(dt)) return play(false); const { t, paused, following } = playback!, f = flight!.at(t), k = turning ? MathUtils.clamp((t - turning.from) / turning.long, 0, 1) : 1; if (k === 1) turning = null // the clock glides in from where it was
     setHour(f.hour + (1 - ease(k)) * (turning?.by ?? 0)); setProgram(byName(programs, f.program), paused); const { laser } = f.cue; demoLaser = laser ? { ...laser, ...laser.color && { color: paintWeb(laser.color, theme) }, on: true, bright: LASER.bright * f.laserLevel } : { on: false }; $('seek').value = t
-    if (told !== f.part) { told = f.part; const text = [f.program, laser && `Laser: ${laser.pattern}`, ...extras.map(x => x.demoCue?.(f.cue))].filter(Boolean).join(' · '); cueSays = text; stateUi(); $('seek').setAttribute('aria-valuetext', `Part ${f.part + 1} of ${playback!.parts.length}: ${text}`); $('d-next').disabled = playback!.last }
+    if (told !== f.part) { told = f.part; const more = extras.map(x => x.demoCue?.(f.cue)), text = [f.program, laser && `Laser: ${laser.pattern}`, ...more].filter(Boolean).join(' · '); cueSays = () => { const beams = !LASER.on ? '' : laserLed() ? laser?.pattern : LASER.pattern; return [f.program, beams && `Laser: ${beams}`, ...more].filter(Boolean).join(' · ') }; stateUi(); $('seek').setAttribute('aria-valuetext', `Part ${f.part + 1} of ${playback!.parts.length}: ${text}`); $('d-next').disabled = playback!.last }
     if (!following) return
     if (calm) { if (placed === f.part) return; placed = f.part; const { from, to } = playback!.parts[f.part]; pose(flight!.at((from + to) / 2)); return } // less motion: one picture for each part instead of a flight
     pose(f); if (!joining) return; if (!paused || joining.waits) joining.at += dt; const e = ease(Math.min(1, joining.at / joining.long)), { p, q, fov } = joining; if (e === 1) { joining = null; return }
@@ -133,11 +133,12 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   let lit = false
   /** The buttons and notes that say what the demo, or light data from outside, is doing. */
   function playUi() {
-    const on = !!playback?.on, paused = !!playback?.paused, data = received() !== null, played = !!live?.on; if (!on && !played) laserTaken = false; $('l-auto').checked = laserLed(); if (data !== lit) { lit = data; for (const x of extras) x.live?.(data) }
+    const on = !!playback?.on, paused = !!playback?.paused, data = received() !== null, played = !!live?.on; if (!on && !played) laserTaken = false; $('l-auto').checked = laserLed(); $('l-auto').closest('label').hidden = !on && !played; { const home = $(runner.now === 'live' ? 'laser-live' : 'laser-demo'); if ($('laser').parentElement !== home) home.append($('laser')) } // one laser, wherever it is needed
+    if (data !== lit) { lit = data; for (const x of extras) x.live?.(data) }
     document.body.classList.toggle('demo', on); for (const id of ['transport', 'seekwrap', 'follow']) $(id).hidden = !on
     $('d-pause').classList.toggle('held', paused); for (const a of ['aria-label', 'title']) $('d-pause').setAttribute(a, paused ? 'Go on' : 'Pause'); $('follow').setAttribute('aria-pressed', String(!!playback?.following)); $('now').classList.toggle('held', paused)
     const say = (id: string, text: string) => { $(id).hidden = !text; if ($(id).textContent !== text) $(id).textContent = text }; say('over', on ? 'The demo flight runs what is dimmed here. Pick a program or a pattern to take over.' : '')
-    const led = on && laserLed(); say('over-laser', led ? 'The demo flight runs the laser now. Pick a pattern to take over.' : ''); $('laser').classList.toggle('led', led); stateUi()
+    const led = (on || played) && laserLed(); say('over-laser', led && on ? 'The demo flight runs the laser now. Pick a pattern to take over.' : ''); $('laser').classList.toggle('led', led); stateUi()
   }
 
   // ---- Who runs the lights ----
@@ -154,7 +155,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     if (!up) return; const { now } = runner, { state } = fixtures.live, WAS: Record<Runner, string> = { live: 'You were playing live.', auto: 'The autopilot had them before.', demo: 'The demo had them before.', mad: '' }; let text: string, more = '', waits = false, back = false
     if (now === 'live') text = 'You play the lights'
     else if (now === 'auto') text = live!.source ? `Autopilot: follows ${live!.source}` : 'Autopilot: pick what to listen to'
-    else if (now === 'demo') text = playback?.on ? `Demo flight: ${cueSays}` : `Demo: ${inOrder ? ALL_IN_TURN : programs[progB].name}`
+    else if (now === 'demo') text = playback?.on ? `Demo flight: ${cueSays()}` : `Demo: ${inOrder ? ALL_IN_TURN : programs[progB].name}`
     else if (runner.took && performance.now() - tookAt < TELLS) { text = 'MadMapper runs the lights now'; more = `Its data has just arrived. ${WAS[runner.before]}`; waits = back = true }
     else if (state === 'live') text = 'MadMapper runs the lights'
     else if (state === 'dark') { text = 'All light data is at zero'; more = 'MadMapper\'s demo does this by itself, for up to 20 seconds at a time. If you have a license, it is your show.'; waits = true }
@@ -199,7 +200,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function panel(id: string | null) {
     if (id) { setBare(false); if (full.on) void full.set(false) } // which show the picture alone
     open = id === open ? null : id; if (open) { if (mode === 'stage') last = open; help(false) } else tall(false); for (const x of document.querySelectorAll<HTMLElement>('section')) x.hidden = x.id !== open; for (const b of tabs) b.setAttribute('aria-expanded', String(b.getAttribute('aria-controls') === open))
-    document.body.classList.toggle('folded', !open); $('fold').setAttribute('aria-expanded', String(!!open)); $('fold').setAttribute('aria-label', open ? 'Hide the panel' : 'Show the panel'); if (open === 'p-views' || open === 'p-lights') { const s = shelves[open === 'p-views' ? 'views' : 'programs']; s.sort(); s.reveal() }
+    document.body.classList.toggle('folded', !open); $('fold').setAttribute('aria-expanded', String(!!open)); $('fold').setAttribute('aria-label', open ? 'Hide the panel' : 'Show the panel'); if (open === 'p-lights') { shelves.programs.sort(); shelves.programs.reveal() }
   }
   /** Opens a panel of Stage, whatever the mode was. */
   function tab(id: string) { setBare(false); if (mode !== 'stage' || planning()) { last = id; setMode('stage') } else if (open !== id) panel(id) }
@@ -222,9 +223,11 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     views: shelf({ box: $('views'), key: n => { const i = (def.viewKeys ?? []).indexOf(n); return i < 0 ? '' : String(i + 1) }, order: () => prefs.order('views'), starred: n => prefs.starred('views', n), star: n => prefs.star('views', n), pick: n => pickView(n), wanted: c => pictures.view(c, views[c.name]) }),
     programs: shelf({ box: $('programs'), order: () => prefs.order('programs'), starred: n => prefs.starred('programs', n), star: n => prefs.star('programs', n), pick: pickProgram, wanted: c => pictures.program(c, c.name === ALL_IN_TURN ? order.slice(0, 4).map(i => programs[i]) : [programs[byName(programs, c.name)]]) }),
   }
+  /** The list of all views, over the picture and above the buttons at the bottom. It stays in whatever mode one is. */
+  function listViews(on: boolean) { if ($('viewlist').hidden === !on) return; if (on) { help(false); hideBar(false); goOn() } $('viewlist').hidden = !on; for (const b of [allViews, $('allviews')]) b.setAttribute('aria-expanded', String(on)); if (on) { shelves.views.sort(); shelves.views.reveal() } }
   // The views with a key, always in sight where there is room
   const strip = (def.viewKeys ?? []).map((n, i) => { const b = document.createElement('button'); b.textContent = String(i + 1); b.title = n; b.onclick = () => pickView(n); return b }), stripName = document.createElement('span'), allViews = document.createElement('button')
-  allViews.textContent = 'All views'; allViews.onclick = () => tab('p-views'); $('strip').append(...strip, stripName, allViews); $('strip').hidden = !strip.length
+  allViews.textContent = 'All views'; allViews.setAttribute('aria-controls', 'viewlist'); allViews.onclick = $('allviews').onclick = () => listViews($('viewlist').hidden); document.body.classList.toggle('strips', strip.length > 0); $('strip').append(...strip, stripName, allViews); $('strip').hidden = !strip.length
   function markView(name: string) { shelves.views.mark(name); strip.forEach(b => { b.setAttribute('aria-pressed', String(b.title === name)) }); stripName.textContent = name || 'On your way' }
   let gliding: any; const glide = (to: number) => { if (calm) return setHour(to); clearInterval(gliding); let d = ((to - scene.hour) % 24 + 24) % 24; if (d > 12) d -= 24; const a = scene.hour, t0 = performance.now(); gliding = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 1600); setHour(a + d * ease(k)); if (k === 1) clearInterval(gliding) }, 16) }
   // Fun: jokes of the event, the themes other than the first and other events, each written in its own letters. One at a time, and pressed again it ends.
@@ -277,12 +280,12 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   const LASER: LaserSettings = laserDefaults()
   /** Somebody has picked something for the laser while the demo or the live show ran it. It stays with the hand until they end, as in the app. */
   let laserTaken = false
-  const laserLed = () => LASER.auto && !laserTaken, takeLaser = () => { if (!laserLed() || !(playback?.on || live?.on)) return; laserTaken = true; playUi() }
+  const laserLed = () => !laserTaken, takeLaser = () => { if (!laserLed() || !(playback?.on || live?.on)) return; laserTaken = true; playUi() }
   choices('l-pattern', LASER_PATTERNS.map(n => [n, n]), n => { LASER.pattern = n; takeLaser(); laserUi() }); choices('l-color', LASER_COLORS.map(([c, name]) => [c, name]), c => { LASER.color = c; takeLaser(); laserUi() })
   for (const k of ['beams', 'spread', 'tilt', 'speed', 'bright'] as const) $('l-' + k).oninput = (e: any) => { LASER[k] = +e.target.value; if (k !== 'bright' && (k !== 'speed' || !playback?.on)) takeLaser(); laserUi() } // the demo goes on with another speed, but the live show has its own
   $('l-turn').oninput = (e: any) => { const v = +e.target.value; LASER.turn = Math.abs(v) < 8 ? 0 : v; takeLaser(); laserUi() } // off is easy to hit
-  $('l-on').onchange = (e: any) => { LASER.on = e.target.checked }; $('l-auto').onchange = (e: any) => { LASER.auto = e.target.checked; laserTaken = false; playUi() }
-  function laserUi() { $('l-pattern').value = LASER.pattern; $('l-color').value = LASER.color; $('l-on').checked = LASER.on; for (const [k, f] of [['beams', (v: number) => v], ['spread', (v: number) => v + '°'], ['tilt', (v: number) => (v > 0 ? '+' : '') + v + '°'], ['speed', (v: number) => v.toFixed(1) + '×'], ['bright', (v: number) => Math.round(v * 100) + '%']] as const) { $('l-' + k).value = LASER[k]; $('l-' + k).nextElementSibling.textContent = f(LASER[k]) } const turn = turnOf(LASER); $('l-turn').value = turn; $('l-turn').nextElementSibling.textContent = turn ? `${turn > 0 ? '+' : ''}${turn}°/s` : 'Off'; $('l-beams').disabled = ['Liquid sky', 'Tunnel'].includes(LASER.pattern) }
+  $('l-on').onchange = (e: any) => { LASER.on = e.target.checked; stateUi() }; $('l-auto').onchange = (e: any) => { laserTaken = !e.target.checked; playUi() }
+  function laserUi() { stateUi(); $('l-pattern').value = LASER.pattern; $('l-color').value = LASER.color; $('l-on').checked = LASER.on; for (const [k, f] of [['beams', (v: number) => v], ['spread', (v: number) => v + '°'], ['tilt', (v: number) => (v > 0 ? '+' : '') + v + '°'], ['speed', (v: number) => v.toFixed(1) + '×'], ['bright', (v: number) => Math.round(v * 100) + '%']] as const) { $('l-' + k).value = LASER[k]; $('l-' + k).nextElementSibling.textContent = f(LASER[k]) } const turn = turnOf(LASER); $('l-turn').value = turn; $('l-turn').nextElementSibling.textContent = turn ? `${turn > 0 ? '+' : ''}${turn}°/s` : 'Off'; $('l-beams').disabled = ['Liquid sky', 'Tunnel'].includes(LASER.pattern) }
   /** What extras can hide, such as the fire: the names in each group, and what shows one or hides it. */
   const extraGroups: { name: string; parts: string[] }[] = [], showExtra = new Map<string, (shown: boolean) => void>()
   function canHide(group: string, parts: Record<string, (shown: boolean) => void>) { extraGroups.push({ name: group, parts: Object.keys(parts) }); for (const [name, show] of Object.entries(parts)) { showExtra.set(name, show); if (prefs.hides(name)) show(false) } }
@@ -299,7 +302,8 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
       const box = document.createElement('div'), list = document.createElement('div'); list.className = 'checks'; list.append(...parts.map(n => check(n, [n]))); if (name) { box.role = 'group'; box.ariaLabel = name; box.append(check(name, parts)) } box.append(list); return box
     })); mark(); tick = mark
   }
-  $('eye').onclick = () => { const on = $('hidebar').hidden; $('hidebar').hidden = !on; $('eye').setAttribute('aria-pressed', String(on)) }; roomy.addEventListener('change', groups)
+  function hideBar(on: boolean) { if (on) listViews(false); $('hidebar').hidden = !on; $('eye').setAttribute('aria-pressed', String(on)) }
+  $('eye').onclick = () => hideBar($('hidebar').hidden); roomy.addEventListener('change', groups)
   function sizeInputs() { $('sizes').replaceChildren(...def.sizes.map(([k, name, , min, max, step, src]) => { const l = document.createElement('label'), s = document.createElement('span'), m = document.createElement('small'), i = document.createElement('input'); s.textContent = name; m.textContent = src; s.append(m); Object.assign(i, { type: 'number', id: 'size-' + k, min, max, step, value: sizes[k], inputMode: 'decimal' }); i.onchange = () => { const v = i.valueAsNumber; sizes[k] = Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : original[k]; i.value = String(sizes[k]); rebuild() }; l.append(s, i); return l })) }
   // graphics: one choice for every stage in this browser
   const GFX = 'stage/graphics', ABOUT: Record<QualityName, string> = { Auto: 'Everything is drawn. When the picture gets slow it becomes a little less sharp, and sharp again once there is room.', 'Battery saver': 'Fewer people, less grass and leaves, a softer picture and at most 30 frames a second.', Balanced: 'Somewhat fewer people and a slightly softer picture. It stays like this.', Ultra: 'As sharp as the screen allows, with finer shadows. For a fast computer.' }
@@ -314,7 +318,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   /** Hides the controls for things this stage does not have. */
   function fit() {
     const { fixtures, meshes, laser } = scene.stage, spirals = fixtures.some(f => f.spiral), poles = fixtures.some(f => f.role === 'pole'), hide = (id: string, gone: boolean) => { $(id).hidden = gone }
-    if (flight) hide('play', false); else $('play').remove(); hide('l-folk', !def.crowd); hide('l-proj', !meshes.some(m => m.mat === 'tent')); hide('wire', !spirals && !poles); hide('target', !spirals || !poles); hide('sign', !fixtures.some(f => f.sign)); hide('laser', !def.laser || !laser)
+    if (flight) hide('play', false); else $('play').remove(); hide('l-folk', !def.crowd); hide('l-proj', !meshes.some(m => m.mat === 'tent')); hide('wire', !spirals && !poles); hide('target', !spirals || !poles); hide('sign', !fixtures.some(f => f.sign)); hide('laser', !def.laser || !laser); $('fine-is').textContent = ['Speed', def.laser && laser && 'laser', 'patterns'].filter(Boolean).join(', ')
   }
 
   // ---- Tap a light ----
@@ -349,7 +353,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     hidden: at => (at !== 2 && received() !== null) || document.body.classList.contains('loading') || planning() || still || !!opening?.on || !!playback?.on || !$('help').hidden || full.on || bare,
     prepare: at => { if (mode !== 'stage' || planning()) setMode('stage'); if (at === 2) tab('p-lights') },
   }), showGuide = () => { goOn(); play(false); help(false); guide.start() }
-  $('h-guide').onclick = $('d-guide').onclick = showGuide
+  $('h-guide').onclick = showGuide
 
   // ---- Developer mode ----
   const dev = developer({
@@ -358,7 +362,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   }); if (!live) $('v-debug').closest('label').hidden = true
 
   // ---- Keys, as in the Unreal app ----
-  function help(on: boolean) { if (on) setBare(false); $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }
+  function help(on: boolean) { if (on) { setBare(false); listViews(false) } $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }
   const viewKeys = def.viewKeys ?? [], home = viewKeys[0] ?? first, step = (by: number) => { const all = names.programs; pickProgram(all[((inOrder ? 0 : progB + 1) + by + all.length) % all.length]) }
   const later = (hours: number) => { goOn(); play(false); clearInterval(gliding); setHour((scene.hour + hours + 24) % 24) }
   /** The demo flight begins, stands still or goes on. */
@@ -366,10 +370,10 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
   function keys() {
     const mac = /Mac|iP(hone|ad)/.test(navigator.platform), own = watchTabs(), playing = () => mode === 'stage' && (runner.now === 'live' || runner.now === 'auto')
     const rows = helpRows({ views: viewKeys.length, flight: !!flight, live: plays ? { levels: plays.levels.length, accents: plays.accents.length } : null, laser: !$('laser').hidden, plan: !!def.drawing, more: extras.flatMap(x => x.keys ?? []) }, mac)
-    $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); document.querySelectorAll('.modes kbd').forEach((k, i) => { k.textContent = `${mac ? '⌥' : 'Alt '}${i % MODES.length + 1}` }); $('help').onclick = () => help(false)
-    for (const type of ['pointerdown', 'wheel']) gl.domElement.addEventListener(type, () => help(false), { passive: true })
+    $('help').querySelector('dl').innerHTML = rows.map(([key, what]) => `<dt>${esc(key)}</dt><dd>${esc(what)}</dd>`).join(''); $('keys').onclick = () => help($('help').hidden); document.querySelectorAll('.modes kbd').forEach((k, i) => { k.textContent = `${mac ? '⌥' : 'Alt '}${i % MODES.length + 1}` }); $('help').onclick = (e: MouseEvent) => { if (!(e.target as Element).closest('#settings')) help(false) }
+    for (const type of ['pointerdown', 'wheel']) gl.domElement.addEventListener(type, () => { help(false); listViews(false) }, { passive: true })
     let mouse = false; $('view').addEventListener('pointerdown', (e: PointerEvent) => { mouse = e.pointerType === 'mouse' }, true); $('view').addEventListener('dblclick', (e: MouseEvent) => { if (mouse && e.target === gl.domElement) { fixtures.select(null); pickView(home) } })
-    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (bare && !planning()) { setBare(false); e.stopPropagation() } else if (!$('help').hidden) { help(false); e.stopPropagation() } else if (guide.on && !planning() && !full.on) guide.end(); else if (mode !== 'stage' && !planning() && !full.on) setMode('stage') }) // before the page leaves full screen
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (isTyping(e)) (e.target as HTMLElement).blur(); else if (bare && !planning()) { setBare(false); e.stopPropagation() } else if (!$('viewlist').hidden) { listViews(false); e.stopPropagation() } else if (!$('help').hidden) { help(false); e.stopPropagation() } else if (guide.on && !planning() && !full.on) guide.end(); else if (mode !== 'stage' && !planning() && !full.on) setMode('stage') }) // before the page leaves full screen
     addEventListener('keydown', e => {
       const a = e.defaultPrevented ? null : actionOf(e, playing()); if (a?.do === 'mode') { e.preventDefault(); setBare(false); if (!e.repeat && (MODES[a.n].id !== mode || planning() !== (mode === 'plan'))) setMode(MODES[a.n].id); return }
       if (!a || planning() || isTyping(e) || own(e)) return
@@ -385,7 +389,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
         case 'pause': pauseScene(!still); break
         case 'demo': demoKey(); break
         case 'time': tab('p-scene'); break
-        case 'laser': tab('p-lights'); $('laser').scrollIntoView({ block: 'nearest' }); break
+        case 'laser': tab('p-lights'); if (runner.now === 'demo') $('fine').open = true; $('laser').scrollIntoView({ block: 'nearest' }); break
         case 'live': tab('p-lights'); $('p-lights').scrollTop = 0; break
         case 'help': help($('help').hidden); break
         case 'bare': setBare(!bare); break
@@ -424,7 +428,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     const raw = (now - then) / 1000, real = step ?? Math.min(.1, raw), dt = playback?.paused ? 0 : real, played = !!live?.on && !playback?.on, speed = played ? live.live.now.bpm / 120 : +$('speed').value; then = now; if (step === undefined) live?.step(now / 1000, raw, scene.sharpness); if (playback?.on) demoStep(real); if (opening?.on) { if (received() !== null || live?.on) opening.end(); else opening.step(real) } const on = !!playback?.on; time += dt * (on ? 1 : speed) // while the demo stands still, so do the lights, the laser and the people
     if (inOrder && !on && !played) { shown += real; setProgram(turnAt(order, shown)) }
     if (fade < 1) fade = Math.min(1, fade + dt / 2); pictures.step()
-    const pace = on ? 1 : speed, own = (id: string) => on ? 1 : +$(id).value * (speed > 0 ? 1 : 0), auto = PATTERN_MODES[0], taken = received(), check = fixtures.check(real), beam = scene.stage.fixtures.findIndex(f => f.kind === 'laser'), alone = !!check?.only, dark = !!taken || (played && live.live.now.safe) || (alone && !check.only!.has(beam)); const beams = played && laserLed() ? live.live.laser(flashes) : null; petals.t += dt * own('f-speed'); sign.t += dt * own('s-speed')
+    const pace = on ? 1 : speed, own = (id: string) => on ? 1 : +$(id).value * (speed > 0 ? 1 : 0), auto = PATTERN_MODES[0], taken = received(), check = fixtures.check(real), beam = scene.stage.fixtures.findIndex(f => f.kind === 'laser'), alone = !!check?.only, dark = !!taken || (played && (live.live.now.safe || live.live.now.dark)) || (alone && !check.only!.has(beam)); const beams = played && laserLed() ? live.live.laser(flashes) : null; petals.t += dt * own('f-speed'); sign.t += dt * own('s-speed')
     scene.light({
       dt, time, from: programs[progA], to: programs[progB], m: ease(fade), level: +$('master').value, pace, now: now / 1000, flashes, played: played ? (px, buf, spill) => live.live.draw(px, +$('master').value, buf, spill) : null, projection: taken || alone ? 0 : +$('proj').value, haze: +$('haze').value, people: +$('folk').value,
       patterns: { spirals: on ? auto : petals.mode, poles: on ? auto : petals.legs, t: petals.t, spread: on ? .5 : +$('f-spread').value, sign: on ? SIGN_AUTO : sign.parts, signT: sign.t, paint: theme?.paint },

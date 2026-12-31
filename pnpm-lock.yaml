@@ -212,6 +212,9 @@ importers:
       '@types/three':
         specifier: 'catalog:'
         version: 0.180.0
+      playwright-core:
+        specifier: ^1.56.0
+        version: 1.66.1
       three:
         specifier: 'catalog:'
         version: 0.180.0
