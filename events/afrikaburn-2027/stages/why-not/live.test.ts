@@ -62,6 +62,13 @@ test('the rest of the stage steps back for an accent and comes back, and the sig
     p.press('accent', i); p.step(a.beats / 4); const [low, kept] = [sumOf(rest), sumOf(sign)]; q.step(a.beats / 4); assert.ok(low < sumOf(rest) * .45, a.name); assert.ok(kept >= sumOf(sign), `${a.name}: the sign`); p.step(a.beats / 4 + .1); const end = buf.slice(); q.step(a.beats / 4 + .1); assert.deepEqual(end, buf.slice()) })
 })
 
+test('Lanterns lights some flowers and never all of them, and Sap rises leaves them still and moves the trees', () => {
+  const flowers = [...new Set(px.filter(v => v.role === 'flower').map(v => v.spiral))], of = (role: string) => (v: typeof px[number]) => v.role === role, swing = (all: number[]) => 1 - Math.min(...all) / Math.max(...all)
+  const watch = (look: number) => { const p = player(), seen = { each: flowers.map(() => [] as number[]), flowers: [] as number[], trees: [] as number[] }; p.press('level', 1); p.press('look', look); p.step(3); for (let k = 0; k < 32; k++) { p.step(.25); flowers.forEach((f, i) => { seen.each[i].push(sumOf(v => v.spiral === f && v.role === 'flower')) }); seen.flowers.push(sumOf(of('flower'))); seen.trees.push(sumOf(of('tree'))) } return seen }
+  const lanterns = watch(0), sap = watch(2); assert.deepEqual([0, 2].map(i => plan.levels[1].looks[i].name), ['Lanterns', 'Sap rises'])
+  for (const one of lanterns.each) assert.ok(swing(one) > .8); assert.ok(swing(lanterns.flowers) < .35, `${swing(lanterns.flowers)}`); assert.ok(swing(lanterns.trees) < .05); assert.ok(swing(sap.trees) > .7); assert.ok(swing(sap.flowers) < .05)
+})
+
 test('looks change by themselves only when asked, and stay on their level', () => {
   const p = player(200); p.press('level', 1); p.step(45); assert.equal(p.live.now.program, 'Lanterns'); p.press('auto'); const seen = new Set<string>(); p.step(90, () => { seen.add(p.live.now.program); assert.equal(p.live.now.level, 1) }); assert.deepEqual([...seen], plan.levels[1].looks.slice(0, 2).map(l => l.name))
 })
