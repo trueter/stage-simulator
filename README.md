@@ -195,11 +195,15 @@ What every pad and fader does is written in one place, `desk.ts` beside the stag
 | 1 | Start at the left: the first look in the first colours. Safe light in the right corner |
 | 2 to 5 | The looks: peak, lift, groove, then rest and breaks |
 | 6 | Colours: Ember, Ocean, Dusk, Oasis, and the calm ones of each for breaks |
-| 7 | Free, for the laser |
+| 7 | Last bar, alone in the third place. The others are free, for the laser |
 | 8 | Blackout in the left corner while it is held, and four accents at the right |
 
 - **Looks and colours are separate.** A look goes on when the colours change, and the colours stay when the look changes. Only First light brings its own, until somebody picks others.
 - **The Movement fader makes any look calmer.** At zero its lights stand still, each as bright as it is on the whole. Accents still come. The other faders are for groups of lights, and the last one is the master.
+- **Every look has one lead:** one kind of light, or one shape that crosses the dark stage. The rest is dark or still, so that you know the pad by what moves. The sign and the light at the DJ always stay.
+- **What you press is there within a second.** What changes by itself still fades in over several beats.
+- **The accents Star, Sign and Flowers pull the rest down** to about an eighth of its light while they last. How far is our guess.
+- **Last bar: hold it just before the drop, and let go on the beat.** Meanwhile only the sign and the tips of the pyramids are lit. Letting go always fires the drop, with the next look of the top row. No other pad lies beside it, so that nobody hits it by mistake. In MadMapper it has not been tried, and neither has pulling the rest down.
 - The pad of what runs pulses, as with MadMapper's own module.
 - **The page says what you should see.** Point at a pad or fader, or press it, and read where to look, what moves and how long it takes. The list of all of them stands beside the device in a wide window, and below it in a narrow one. The words for a look are in `show.ts`, beside the look itself: change both together.
 
