@@ -22,7 +22,7 @@ There is no file for Linux yet. It is prepared, but [nobody has tried it](tools/
 
 While the help is open (H), the app shows its version at the bottom left. A version below 1.0.0 can still change in any way. The [change log](CHANGELOG.md) says what is new.
 
-From the first release called Stage Simulator on, the app says when there is a newer one, and a button in it puts that in its place. The first update loads the whole app, later ones only what has changed. The other files of a release are for that button.
+From version 0.2.0 on, the app says when there is a newer one, and a button in it puts that in its place. The first update loads the whole app, later ones only what has changed. The other files of a release are for that button.
 
 ## Start
 
