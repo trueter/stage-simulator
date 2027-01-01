@@ -56,20 +56,20 @@ test('a release on a Mac may do all that the app may do before it is signed agai
 test('a program for Windows gets the name and the version of the release', t => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-info-')), file = path.join(folder, 'its.exe'), room = 600; t.after(() => fs.rmSync(folder, { recursive: true }))
   /** The least that Windows takes for a 64-bit program: one section, at 0x1000 in memory and 0x200 in the file, with a version info of 600 bytes in it. */
-  const program = ({ signed = false, kind = 16 } = {}) => {
+  const program = ({ signed = 0, kind = 16 } = {}) => {
     const exe = Buffer.alloc(0x200 + 0x400, 0xee), rsrc = 0x200; exe.fill(0, 0, rsrc + 88)
     exe.write('MZ'); exe.writeUInt32LE(0x40, 0x3c); exe.write('PE', 0x40); exe.writeUInt16LE(1, 0x46); exe.writeUInt16LE(240, 0x54); exe.writeUInt16LE(0x20b, 0x58); exe.writeUInt32LE(0x1234, 0x98)
-    exe.writeUInt32LE(0x1000, 0xd8); exe.writeUInt32LE(0x400, 0xdc); if (signed) exe.writeUInt32LE(8, 0xec)
+    exe.writeUInt32LE(0x1000, 0xd8); exe.writeUInt32LE(0x400, 0xdc); exe.writeUInt32LE(0x500, 0xe8); exe.writeUInt32LE(8, 0xec); if (signed) exe.writeUInt32LE(signed, 0x504) // where a signature lies, or once lay
     exe.writeUInt32LE(0x1000, 0x148 + 12); exe.writeUInt32LE(0x400, 0x148 + 16); exe.writeUInt32LE(rsrc, 0x148 + 20)
     for (const [at, id, to] of [[0, kind, 0x80000018], [24, 1, 0x80000030], [48, 1033, 72]]) { exe.writeUInt16LE(1, rsrc + at + 14); exe.writeUInt32LE(id, rsrc + at + 16); exe.writeUInt32LE(to, rsrc + at + 20) }
     exe.writeUInt32LE(0x1000 + 88, rsrc + 72); exe.writeUInt32LE(room, rsrc + 76); fs.writeFileSync(file, exe); return exe
   }
   const words = { ProductName: 'Stage Simulator' }, info = versionInfo('1.20.3', words), before = program(); writeInfo(file, '1.20.3', words)
-  const after = fs.readFileSync(file), at = 0x200 + 88; assert.equal(after.length, before.length); assert.equal(after.readUInt32LE(0x200 + 76), info.length); assert.equal(after.readUInt32LE(0x98), 0, 'no checksum instead of a wrong one')
+  const after = fs.readFileSync(file), at = 0x200 + 88; assert.equal(after.length, before.length); assert.equal(after.readUInt32LE(0x200 + 76), info.length); assert.equal(after.readUInt32LE(0x98), 0, 'no checksum instead of a wrong one'); assert.equal(after.readBigUInt64LE(0xe8), 0n, 'and no place of a signature that is gone')
   assert.ok(after.subarray(at, at + info.length).equals(info)); assert.ok(after.subarray(at + info.length, at + room).every(b => !b)); assert.ok(after.subarray(at + room).equals(before.subarray(at + room)), 'what lies behind it stays')
   assert.deepEqual([info.readUInt16LE(0), info.readUInt16LE(2)], [info.length, 52]); assert.equal(info.readUInt32LE(40), 0xfeef04bd); assert.deepEqual([info.readUInt32LE(48), info.readUInt32LE(52)], [1 << 16 | 20, 3 << 16])
   for (const [name, text] of Object.entries({ ...words, FileVersion: '1.20.3', ProductVersion: '1.20.3' })) { const its = info.indexOf(Buffer.from(`${name}\0`, 'utf16le')), value = its + name.length * 2 + 2 + 3 & ~3; assert.equal(info.toString('utf16le', value, value + text.length * 2 + 2), `${text}\0`, name) }
   assert.throws(() => writeInfo(file, '1.20.3', { ProductName: 'x'.repeat(300) }), /are needed/)
-  program({ signed: true }); assert.throws(() => writeInfo(file, '0.2.0', words), /signed/); program({ kind: 3 }); assert.throws(() => writeInfo(file, '0.2.0', words), /no version info/)
+  program({ signed: 0x00020200 }); assert.throws(() => writeInfo(file, '0.2.0', words), /signed/); program({ kind: 3 }); assert.throws(() => writeInfo(file, '0.2.0', words), /no version info/)
   fs.writeFileSync(file, Buffer.alloc(200)); assert.throws(() => writeInfo(file, '0.2.0', words), /not a program/)
 })

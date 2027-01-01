@@ -8,14 +8,15 @@ function infoOf(exe: Buffer) {
   const pe = exe.readUInt32LE(0x3c); if (exe.toString('latin1', 0, 2) !== 'MZ' || exe.toString('latin1', pe, pe + 4) !== 'PE\0\0') throw new Error('This is not a program of Windows')
   const more = pe + 24, lists = more + (exe.readUInt16LE(more) === 0x20b ? 112 : 96), sections = more + exe.readUInt16LE(pe + 20) // 64 or 32 bit
   const list = (n: number) => ({ at: exe.readUInt32LE(lists + n * 8), size: exe.readUInt32LE(lists + n * 8 + 4) })
-  if (list(4).size) throw new Error('It is signed, and a change would break that')
+  const signed = list(4), signature = lists + 4 * 8 // Unreal's small starter names a place for one, but other bytes stand there (seen with 5.9), and Windows calls it not signed
+  if (signed.size && signed.at + 8 <= exe.length && exe.readUInt32LE(signed.at + 4) === 0x00020200) throw new Error('It is signed, and a change would break that')
   const inFile = (address: number) => {
     for (let i = 0, at = sections; i < exe.readUInt16LE(pe + 6); i++, at += 40) {
       const from = exe.readUInt32LE(at + 12), size = exe.readUInt32LE(at + 16); if (address >= from && address < from + size) return address - from + exe.readUInt32LE(at + 20)
     }
     throw new Error('Its resources lie outside the file')
   }
-  const found: { entry: number; at: number; size: number }[] = [], { at: root, size } = list(2); if (!size) return { found, checksum: more + 64 }
+  const found: { entry: number; at: number; size: number }[] = [], { at: root, size } = list(2); if (!size) return { found, signature, checksum: more + 64 }
   const start = inFile(root)
   const walk = (folder: number, depth: number) => { // kind, then number, then language
     for (let i = 0, at = folder + 16; i < exe.readUInt16LE(folder + 12) + exe.readUInt16LE(folder + 14); i++, at += 8) {
@@ -24,7 +25,7 @@ function infoOf(exe: Buffer) {
       if (to >>> 31) walk(next, depth + 1); else found.push({ entry: next, at: inFile(exe.readUInt32LE(next)), size: exe.readUInt32LE(next + 4) })
     }
   }
-  walk(start, 0); return { found, checksum: more + 64 }
+  walk(start, 0); return { found, signature, checksum: more + 64 }
 }
 
 const padded = (bytes: Buffer) => Buffer.concat([bytes, Buffer.alloc(-bytes.length & 3)])
@@ -45,11 +46,12 @@ export function versionInfo(version: string, words: Record<string, string>) {
 
 /** Writes name and version into a program, in the place of what is there. */
 export function writeInfo(file: string, version: string, words: Record<string, string>) {
-  const exe = fs.readFileSync(file), info = versionInfo(version, words), { found, checksum } = infoOf(exe); if (!found.length) throw new Error(`${file} has no version info`)
+  const exe = fs.readFileSync(file), info = versionInfo(version, words), { found, signature, checksum } = infoOf(exe); if (!found.length) throw new Error(`${file} has no version info`)
   for (const { entry, at, size } of found) {
     if (info.length > size) throw new Error(`The version info of ${file} has only ${size} bytes, and ${info.length} are needed`)
     exe.fill(0, at, at + size); info.copy(exe, at); exe.writeUInt32LE(info.length, entry + 4)
   }
+  exe.fill(0, signature, signature + 8)
   exe.writeUInt32LE(0, checksum) // none, which Windows takes for a program. The old one would be wrong now
   fs.writeFileSync(file, exe)
 }
