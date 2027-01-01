@@ -18,6 +18,9 @@ struct FStagePlace
 	/** The one that shows now. Nothing on the stage that the app belongs to. */
 	static const FStagePlace* Here();
 	static bool IsHome() { return !Here(); }
+	/** Whether Fun shows them: once somebody has typed the secret keys or has been at one, until the app is closed. */
+	static bool AreOpen();
+	static void Open(bool bIt);
 	/** The name of what shows now. */
 	static FString NameNow();
 	/** The one with this name or id, or nothing. */

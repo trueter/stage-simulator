@@ -18,6 +18,7 @@ static const TCHAR* const HomeLevel = TEXT("/Game/Show"), * const HomeName = TEX
 
 static int32 PlaceNow = INDEX_NONE;
 static int32 LevelsSoFar = 0;
+static bool bPlacesOpen = false;
 static FString NextLevel; // empty if the app stays
 static double LeavesAt = 0;
 
@@ -50,6 +51,10 @@ const TArray<FStagePlace>& FStagePlace::All()
 
 const FStagePlace* FStagePlace::Here() { return All().IsValidIndex(PlaceNow) ? &All()[PlaceNow] : nullptr; }
 
+bool FStagePlace::AreOpen() { return bPlacesOpen; }
+
+void FStagePlace::Open(bool bIt) { bPlacesOpen = bIt; }
+
 FString FStagePlace::NameNow() { return Here() ? Here()->Name : FString(HomeName); }
 
 FString FStagePlace::NameNext()
@@ -75,6 +80,7 @@ void FStagePlace::Enter(const UWorld* World)
 	NextLevel.Empty();
 	const FString Map = UGameplayStatics::GetCurrentLevelName(World, true);
 	PlaceNow = All().IndexOfByPredicate([&Map](const FStagePlace& One) { return FPackageName::GetShortName(One.Level) == Map; });
+	if (Here()) Open(true); // also for an agent or a start with -StagePlace: whoever has been there finds the way back
 }
 
 void FStagePlace::Go(const FStagePlace* To)

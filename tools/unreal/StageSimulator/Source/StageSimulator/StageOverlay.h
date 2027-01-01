@@ -6,6 +6,7 @@
 #include "DevBar.h"
 #include "FrameLog.h"
 #include "Modes.h"
+#include "SecretKeys.h"
 #include "StageShow.h"
 #include "StageUi.h"
 #include "Styling/SlateTypes.h"
@@ -262,10 +263,12 @@ private:
 	TArray<FString> Stars[2]; // in the order of EShelf
 	TSharedPtr<class SLightsPanel> Lights;
 	TSharedPtr<class SFixturesPanel> Fixtures;
+	TSharedPtr<class STimePanel> Scene;
 	TStrongObjectPtr<class UTexture2D> Still; // the last picture before a pause, in grey
 	FSlateBrush StillBrush;
 	FDelegateHandle Captured;
 	TSet<FKey> Held;
+	Stage::SecretKeys Secret; // for Play and Grove under Fun
 	FKey Dragging, Expected; // the button that moves the camera, and the one that will, because the hand came from plan mode with it down
 	FVector2D Touched = FVector2D::ZeroVector; // on the screen, where the button went down
 	bool bTaps = false; // it has hardly moved since

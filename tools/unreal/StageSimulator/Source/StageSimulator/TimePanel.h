@@ -19,6 +19,9 @@ public:
 		SLATE_ARGUMENT(FStageUi, Ui)
 	SLATE_END_ARGS()
 
+	/** The row with the other stages, to scroll there. */
+	const TSharedPtr<SWidget>& PlacesPart() const { return PlacesRow; }
+
 	void Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageShow* InShow, AStageWorms* InWorms);
 
 private:
@@ -33,6 +36,7 @@ private:
 
 	TWeakObjectPtr<AStageShow> Show;
 	TWeakObjectPtr<AStageWorms> Worms;
+	TSharedPtr<SWidget> PlacesRow;
 	FStageUi Ui;
 	float Moop = 0;        // what the slider shows while it refuses
 	double RefusedAt = -100;

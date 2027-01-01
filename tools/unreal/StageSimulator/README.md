@@ -504,7 +504,7 @@ The tab Scene (T) ends with Fun: Dune for [the sandworms](#the-sandworms), and t
 
 ## The other stages
 
-Play and Grove, also under Fun, open two stages of other events: the Playground, a party in the courtyard of a finca, and the prayer grove, a tent of prayer flags between trees. Another press, or "Back to Why Not" at the bottom, leads back. Each is a level of its own, so everything ends and begins again on the way. The app remembers the view, the light program, the favourites and what is hidden for each stage, but always starts with Why Not. `-StagePlace=playground` or `-StagePlace=prayer-grove` starts there, for tests.
+Play and Grove open two stages of other events: the Playground, a party in the courtyard of a finca, and the prayer grove, a tent of prayer flags between trees. They are a surprise: the buttons come under Fun once somebody types up, up, down, down, left, left, right, right on the arrow keys, which also walks a few steps. They stay until the app is closed or begins like the first time. The help does not tell. Agents go there without the keys, with `go_to_stage`, and that brings the buttons too. Another press, or "Back to Why Not" at the bottom, leads back. Each is a level of its own, so everything ends and begins again on the way. The app remembers the view, the light program, the favourites and what is hidden for each stage, but always starts with Why Not. `-StagePlace=playground` or `-StagePlace=prayer-grove` starts there, for tests.
 
 They have what belongs to any stage: their own views, light programs and demo flight, the sky, people, patterns, DMX and pause. The laser, the tent video, Live and Autopilot, themes, sandworms, animals, fire, plan mode, the guide and the opening belong to Why Not and are not there.
 

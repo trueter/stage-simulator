@@ -319,7 +319,7 @@ TSharedRef<SWidget> SStageOverlay::Side(const FArguments& Args, const FStageData
 							FStageUi::When(In(Stage::Tab::Lights), SAssignNew(Lights, SLightsPanel, InShow).Ui(Ui).Laser(Args._Laser).Tent(Args._Tent).Drums(Args._Drums).Programs(DemoList)
 								.OnData_Lambda([this] { SetMode(Stage::Mode::Dmx); }))
 						]
-						+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(In(Stage::Tab::Scene), SNew(STimePanel, InSky, Args._Crowd, Args._Animals, InShow, Args._Worms).Ui(Ui))]
+						+ SVerticalBox::Slot().AutoHeight()[FStageUi::When(In(Stage::Tab::Scene), SAssignNew(Scene, STimePanel, InSky, Args._Crowd, Args._Animals, InShow, Args._Worms).Ui(Ui))]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
 							FStageUi::When([this] { return Mode == Stage::Mode::Dmx; }, SAssignNew(Fixtures, SFixturesPanel, InData, InShow).Ui(Ui)
@@ -854,6 +854,7 @@ void SStageOverlay::StartOver()
 	ShowTab(Stage::Tab::Lights);
 	if (Show.IsValid() && !Show->Demos().IsEmpty()) Show->Pick(FMath::Min(1, Show->Demos().Num() - 1)); // as AStageShow begins
 	SStageGuide::Rest(false);
+	FStagePlace::Open(false);
 	FLastPicked::Forget(); // last, because all this has been written down as if a hand had done it
 	if (!FStagePlace::IsHome())
 	{
@@ -1399,6 +1400,9 @@ bool SStageOverlay::PlayWithShift(const FKey& Key, bool bRepeat)
 	return true;
 }
 
+/** For Stage::SecretKeys. */
+static char ArrowLetter(const FKey& Key) { return Key == EKeys::Up ? 'U' : Key == EKeys::Down ? 'D' : Key == EKeys::Left ? 'L' : Key == EKeys::Right ? 'R' : ' '; }
+
 FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
@@ -1451,6 +1455,12 @@ FReply SStageOverlay::OnKeyDown(const FGeometry& Geometry, const FKeyEvent& Even
 	if (Key == EKeys::Comma) ChangeTime(-.1); // again and again while it is held
 	if (Key == EKeys::Period) ChangeTime(.1);
 	if (Event.IsRepeat()) return FReply::Handled();
+	if (Secret.Press(ArrowLetter(Key))) // not in the help, see docs/web-and-unreal.md
+	{
+		FStagePlace::Open(true);
+		ShowTab(Stage::Tab::Scene);
+		if (const TSharedPtr<SWidget>& Its = Scene->PlacesPart()) Content->ScrollDescendantIntoView(Its, false);
+	}
 	if (const int32 Digit = DigitOnKey(Key); Digit == 0 || (Digit > 0 && Data->bDigits)) Go(FMath::Max(0, Digit - 1));
 	else if (Digit > 0 && Drums.IsValid() && Digit <= Drums->Num())
 	{
