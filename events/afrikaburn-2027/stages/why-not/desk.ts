@@ -18,7 +18,7 @@ export const desk: Desk = {
     ...row(16, [colours(0, 'play', 9), colours(1, 'play', 37), colours(2, 'play', 49), colours(3, 'play', 109), colours(0, 'rest', 80), colours(1, 'rest', 41), colours(2, 'rest', 69), colours(3, 'rest', 68)]),
     // One row for each level, the strongest at the top
     ...row(24, [...looks(0, 2), { does: 'moment', moment: 0 }, { does: 'moment', moment: 0, look: 1 }, { does: 'moment', moment: 1 }]),
-    ...row(32, looks(1, 4)), ...row(40, looks(2, 4)), ...row(48, looks(3, 3)),
+    ...row(32, looks(1, 5)), ...row(40, looks(2, 5)), ...row(48, looks(3, 3)),
     56: { does: 'start' }, 63: { does: 'safe' }, // the other corner to find in the dark
     112: { does: 'tap' }, // the top one of the small buttons at the right
   },

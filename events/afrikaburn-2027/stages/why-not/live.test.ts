@@ -69,6 +69,14 @@ test('Lanterns lights some flowers and never all of them, and Sap rises leaves t
   for (const one of lanterns.each) assert.ok(swing(one) > .8); assert.ok(swing(lanterns.flowers) < .35, `${swing(lanterns.flowers)}`); assert.ok(swing(lanterns.trees) < .05); assert.ok(swing(sap.trees) > .7); assert.ok(swing(sap.flowers) < .05)
 })
 
+test('Spirals and Pinwheels move inside each flower, whose light stays about the same', () => {
+  for (const [level, name] of [[1, 'Spirals'], [2, 'Pinwheels']] as const) {
+    const p = player(), one = (v: typeof px[number]) => v.role === 'flower' && v.spiral === 3, mine = px.filter(one), all: number[] = [], least = mine.map(() => 999), most = mine.map(() => 0); p.press('level', level); p.press('look', plan.levels[level].looks.findIndex(l => l.name === name)); p.step(3)
+    for (let k = 0; k < 32; k++) { p.step(.25); all.push(sumOf(one)); mine.forEach((v, i) => { const now = buf[v.id * 4] + buf[v.id * 4 + 1] + buf[v.id * 4 + 2]; least[i] = Math.min(least[i], now); most[i] = Math.max(most[i], now) }) }
+    const whole = 1 - Math.min(...all) / Math.max(...all), each = mine.reduce((s, _, i) => s + 1 - least[i] / most[i], 0) / mine.length; assert.ok(whole < .45, `${name}: the flower ${whole}`); assert.ok(each > .75, `${name}: its LEDs ${each}`)
+  }
+})
+
 test('looks change by themselves only when asked, and stay on their level', () => {
   const p = player(200); p.press('level', 1); p.step(45); assert.equal(p.live.now.program, 'Lanterns'); p.press('auto'); const seen = new Set<string>(); p.step(90, () => { seen.add(p.live.now.program); assert.equal(p.live.now.level, 1) }); assert.deepEqual([...seen], plan.levels[1].looks.slice(0, 2).map(l => l.name))
 })
