@@ -1164,6 +1164,7 @@ void FStageControl::PlaceStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetStringField(TEXT("now"), FStagePlace::NameNow());
 	if (FStagePlace::IsLeaving()) Its->SetStringField(TEXT("goingTo"), FStagePlace::NameNext());
+	Its->SetBoolField(TEXT("underFun"), FStagePlace::AreOpen());
 	TArray<TSharedPtr<FJsonValue>> All;
 	for (const FStagePlace& One : FStagePlace::All())
 	{

@@ -48,17 +48,23 @@ void STimePanel::Construct(const FArguments& Args, AStageSky* InSky, AStageCrowd
 		if (InWorms && InWorms->IsThere()) Add(InShow->Look().Dune(), [this] { if (Worms.IsValid()) Worms->IsOn() ? Worms->Stop() : Worms->Play(); }, [this] { return Worms.IsValid() && Worms->IsOn(); });
 		for (int32 I = 1; I < InShow->Look().Themes().Num(); I++) Add(InShow->Look().Themes()[I], [this, I] { if (Show.IsValid()) Show->Look().Wear(Show->Look().Theme() == I ? 0 : I); }, [this, I] { return Show.IsValid() && Show->Look().Theme() == I; });
 	}
+	TArray<FStageUi::FChoice> Places;
 	for (const FStagePlace& Place : FStagePlace::All())
 	{
 		const FStagePlace* To = &Place;
-		Jokes.Add({FText::FromString(Place.Name), [To] { FStagePlace::Go(FStagePlace::Here() == To ? nullptr : To); }, [To] { return FStagePlace::Here() == To; }, Place.Picture.IsEmpty() ? nullptr : *Place.Picture, FText::FromString(Place.Name), 0, Place.Wide});
+		Places.Add({FText::FromString(Place.Name), [To] { FStagePlace::Go(FStagePlace::Here() == To ? nullptr : To); }, [To] { return FStagePlace::Here() == To; }, Place.Picture.IsEmpty() ? nullptr : *Place.Picture, FText::FromString(Place.Name), 0, Place.Wide});
 	}
 	const TSharedRef<SVerticalBox> Fun = SNew(SVerticalBox);
-	if (!Jokes.IsEmpty())
+	if (!Jokes.IsEmpty() || !FStagePlace::IsHome())
 	{
 		static constexpr int32 InARow = 3; // as on the page
 		Fun->AddSlot().AutoHeight()[FStageUi::Heading(LOCTEXT("Fun", "Fun"))];
 		for (int32 I = 0; I < Jokes.Num(); I += InARow) Fun->AddSlot().AutoHeight().Padding(0, I ? 4 : 0, 0, 0)[Ui.Group(TArray<FStageUi::FChoice>(&Jokes[I], FMath::Min(InARow, Jokes.Num() - I)))];
+		if (!Places.IsEmpty())
+		{
+			SAssignNew(PlacesRow, SBox).Padding(FMargin(0, Jokes.IsEmpty() ? 0 : 4, 0, 0)).Visibility_Lambda([] { return FStagePlace::AreOpen() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })[Ui.Group(Places)];
+			Fun->AddSlot().AutoHeight()[PlacesRow.ToSharedRef()];
+		}
 		Fun->AddSlot().AutoHeight().Padding(0, 6, 0, 0)[FStageUi::Words(TAttribute<FText>::CreateLambda([this]
 		{
 			if (const FStagePlace* Here = FStagePlace::Here()) return FText::Format(LOCTEXT("BackHome", "{0}. Press it again to come back."), FText::FromString(Here->About));
