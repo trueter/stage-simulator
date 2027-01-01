@@ -30,8 +30,14 @@ export interface Signal { bpm?: number; /** Beats since a bar began. */ beat?: n
 /** Beats: how long things take, after how many the look changes by itself, and after how many the next rest or break brings another mood. chapter and pause: a new level or a break that the music brings. */
 export const BEATS = { build: 16, level: 4, look: 8, drop: .25, safe: 1, backOff: 2, auto: 256, mood: 512, chapter: 8, pause: 16 }
 
+/** Seconds that a look or colours take to come when a hand picks them. Whoever presses wants to see that it worked, while the music and the automatic change keep their slow fades. */
+export const HAND = 1
+
 /** Seconds after which the last sound that somebody heard no longer moves the lights, how long they take to go back to the beat alone, for how long a kick counts, and how slowly the rest of the sound does. */
 const HEARS = { lasts: .4, fades: .6, kick: 1, swell: 1.5 }
+
+/** Beats in which the rest of the stage steps back for an accent, and in which it comes back at its end. */
+const BACK = { down: .2, up: 1 }
 
 /** Beats a minute from which every beat would be too many flashes a second: what pulses then takes twice as long. */
 const HASTY = 150
@@ -81,17 +87,19 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
   }
   /** What the music gives to the looks now. Without sound the beat alone does. */
   const feel = (): Feel => ({ pulse: exp(-fract(tempo.bpm > HASTY ? beat / 2 : beat) * 3) * (1 - listens + listens * kick), swell: .5 + listens * (full - .5) })
+  /** How far the stage has stepped back for an accent, 0 to 1. */
+  const back = (a: { accent: Accent; at: number }) => a.accent.rest ? min(smooth(0, BACK.down, beat - a.at), 1 - smooth(a.accent.beats - BACK.up, a.accent.beats, beat - a.at)) : 0
   const inside = (n: number, list: { length: number }) => Number.isInteger(n) && n >= 0 && n < list.length
 
   /** A person picks something, and it holds. */
-  function press(what: Press, value: number, at: number) { if (what === 'mood') moodAt = Infinity /* it stays */; if (what === 'level' || what === 'look' || what === 'moment') { if (follows) held = true; follows = false } act(what, value, at) }
-  /** Does what a button does. nth: which look a new level begins with, counted on and on. at: when it was pressed, in seconds of the clock of step(). It may lie a moment back. beats: how long a new level or moment takes to come. */
+  function press(what: Press, value: number, at: number) { if (what === 'mood') moodAt = Infinity /* it stays */; if (what === 'level' || what === 'look' || what === 'moment') { if (follows) held = true; follows = false } act(what, value, at, HAND * tempo.bpm / 60) }
+  /** Does what a button does. nth: which look a new level begins with, counted on and on. at: when it was pressed, in seconds of the clock of step(). It may lie a moment back. beats: how long a new level, look, moment or mood takes to come. */
   function act(what: Press, value: number, at: number, beats?: number, nth?: number) {
     beat = tempo.to(at)
     if (what === 'level') { if (!inside(value, plan.levels)) return; if (value !== level || moment >= 0) { look = (nth ?? 0) % plan.levels[value].looks.length; began = beat } safe = false; moment = -1; level = value; change(beats ?? BEATS.level) }
-    else if (what === 'look') { if (!inside(value, plan.levels[level].looks)) return; safe = false; moment = -1; look = value; change(BEATS.look) }
+    else if (what === 'look') { if (!inside(value, plan.levels[level].looks)) return; safe = false; moment = -1; look = value; change(beats ?? BEATS.look) }
     else if (what === 'moment') { if (!inside(value, plan.moments)) return; safe = building = false; if (moment !== value) began = beat; moment = value; level = plan.moments[value].level; look = (nth ?? 0) % looksOf().length; change(beats ?? BEATS.look) }
-    else if (what === 'mood') { if (!inside(value, plan.moods)) return; mood = value; change(BEATS.look) }
+    else if (what === 'mood') { if (!inside(value, plan.moods)) return; mood = value; change(beats ?? BEATS.look) }
     else if (what === 'accent') { if (inside(value, plan.accents) && !safe) playing.push({ accent: plan.accents[value], at: beat }) }
     else if (what === 'build') building = value > 0 && !safe
     else if (what === 'drop') { const many = plan.levels[top].looks.length; look = (nth ?? turns.level[top]++) % many; if (level !== top || moment >= 0 || safe) began = beat; level = top; moment = -1; safe = building = false; built = 0; change(BEATS.drop); if (plan.accents[0]) playing.push({ accent: plan.accents[0], at: beat }) }
@@ -141,7 +149,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
         if (s.colours === null) { const one = painter(s.program, plainLook(secs, theme?.paint)); return (p, o) => { one(p, secs, o); for (let c = 0; c < 3; c++) o[c] = min(1, max(0, o[c])) } }
         const { look: { f }, colours: [a, b, d] } = s; return (p, o) => { M[0] = M[1] = M[2] = 0; f(p, beat, its, M); let most = 1; for (let c = 0; c < 3; c++) { o[c] = max(0, M[0] * a[c] + M[1] * b[c] + M[2] * d[c]); if (o[c] > most) most = o[c] } if (most > 1) for (let c = 0; c < 3; c++) o[c] /= most /* as bright as it gets, in the same colour */ }
       }
-      const one = paint(from), two = paint(to), A = [0, 0, 0], B = [0, 0, 0], k = smooth(0, 1, built), mine = to.colours
+      const one = paint(from), two = paint(to), A = [0, 0, 0], B = [0, 0, 0], k = smooth(0, 1, built), mine = to.colours, down = playing.map(back)
       for (let i = 0; i < px.length; i++) {
         const p = px[i]; if (p.role === 'laser') continue
         if (m < 1 && !frozen) one(p, A); if (m > 0) two(p, B); const left = k > 0 && mine ? plan.build(p, k) : 1
@@ -149,6 +157,7 @@ export function createLivePlay(plan: LivePlan, programs: Program[]) {
           const was = frozen ? frozen[i * 3 + c] : A[c], v = m >= 1 ? B[c] : m <= 0 ? was : was + (B[c] - was) * m
           shown[i * 3 + c] = v; B[c] = v * left // what gathers for the drop goes on top, so it can be let go at once
         }
+        if (mine && playing.length) { let keeps = 1; playing.forEach((a, n) => { if (down[n] > 0) keeps = min(keeps, 1 - down[n] * (1 - a.accent.rest!(p))) }); if (playing.some(a => a.accent.rest?.(p) === 1)) keeps = 1 /* of two accents at once, neither darkens what the other shows */; for (let c = 0; c < 3; c++) B[c] *= keeps }
         if (mine) for (const a of playing) { M[0] = M[1] = M[2] = 0; a.accent.f(p, max(0, beat - a.at), M); for (let c = 0; c < 3; c++) B[c] += M[0] * mine[0][c] + M[1] * mine[1][c] + M[2] * mine[2][c] }
         for (let c = 0; c < 3; c++) { const v = min(1, max(0, B[c])) * master; buf[i * 4 + c] = v * 255 + .5 | 0; spill[p.z8 * 3 + c] += v * v * (p.weight || 0) }
       }

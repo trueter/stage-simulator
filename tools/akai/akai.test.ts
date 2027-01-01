@@ -3,15 +3,16 @@ import { spawnSync } from 'node:child_process'
 import dgram from 'node:dgram'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { createDesk, deskMistakes, faderOf, lightPoints, pixelMap } from '@stage/lights'
+import { createDesk, deskMistakes, faderAbout, faderOf, keyAbout, keyName, keyTakes, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../bridge/light-list.ts'
+import { mostFlashes } from '../../packages/lights/test/flashes.ts'
 import { parseSacn } from '../bridge/protocol.ts'
 import { createApc, midiReader } from './apc.ts'
 import type { Cable } from './cable.ts'
 import { startAkai } from './server.ts'
 
 const list = await lightList('afrikaburn-2027', 'why-not'), { built } = list, show = built.def.show!, list_ = show.desk!, plan = show.live!, px = pixelMap(built); lightPoints(px, built)
-const PRESS = 0x90, FREE = 0x80, SLIDE = 0xb0, BLACKOUT = 0, MASTER = 56, FULL_STAGE = 48, EMBERS = 24, FIRST_LIGHT = 28, OCEAN = 17, START = 56, SAFE = 63, MOVEMENT = 55
+const PRESS = 0x90, FREE = 0x80, SLIDE = 0xb0, BLACKOUT = 0, MASTER = 56, FULL_STAGE = 48, EMBERS = 24, FIRST_LIGHT = 28, OCEAN = 17, START = 56, LAST = 10, SAFE = 63, MOVEMENT = 55
 
 /** A desk whose clock a test moves by hand. */
 function play() {
@@ -28,12 +29,28 @@ test('the list of Why Not fits its stage, and every light but the laser hangs on
   assert.equal(Object.values(list_.keys).filter(k => k.does === 'moment').length, plan.moments.reduce((n, m) => n + 1 + (m.more?.length ?? 0), 0), 'and every look of a moment')
   assert.equal(deskMistakes({ keys: { 5: { does: 'look', level: 9, look: 0 } }, faders: { 48: { name: 'X', does: 'lights', groups: ['Nobody'] } } }, plan, built.fixtures).length, 2)
 })
+test('every pad and fader says what somebody should see, no two looks the same, and it is there in a second', () => {
+  const keys = Object.values(list_.keys); for (const k of keys) assert.match(keyAbout(k, plan), /^[A-Z].{20,}\.$/, keyName(k, plan)); for (const f of Object.values(list_.faders)) assert.match(faderAbout(f), /^[A-Z].{20,}\.$/, f.name)
+  const looks = keys.filter(k => k.does === 'look' || k.does === 'moment').map(k => keyAbout(k, plan)); assert.equal(new Set(looks).size, looks.length)
+  assert.match(keyTakes(list_.keys[FULL_STAGE]), /within a second/); const slow = 1, { wait, light, send } = play(); send(SLIDE, MOVEMENT, 0); wait(8); const was = light(); send(PRESS, FULL_STAGE + 1, 127); send(FREE, FULL_STAGE + 1, 0); wait(slow * .6); const nearly = light(); assert.ok(nearly > was); wait(slow * .4 + .1); const there = light(); wait(3); assert.equal(light(), there, 'it has come in by then'); assert.ok(nearly < there)
+})
 test('a blackout holds through a new look and a moved fader, and letting go shows both', () => {
   const { desk, wait, light, send } = play(), star = (g: string) => g === 'Star garland', other = (g: string) => g === 'Main pyramid'
   send(PRESS, EMBERS, 127); send(FREE, EMBERS, 0); wait(5); assert.ok(light() > 0)
   send(PRESS, BLACKOUT, 127); wait(.1); assert.equal(light(), 0); assert.equal(desk.now.dark, true)
   send(PRESS, FULL_STAGE, 127); send(FREE, FULL_STAGE, 0); send(SLIDE, 49, 0); for (let i = 0; i < 50; i++) { wait(.1); assert.equal(light(), 0) }
   send(FREE, BLACKOUT, 0); wait(.05); assert.ok(light(other) > 0); assert.equal(light(star), 0); assert.equal(desk.now.shows, 'Full stage')
+})
+test('the last bar leaves only the sign and the tips, and letting go is the drop', () => {
+  const { desk, wait, light, send } = play(), sign = (g: string) => g === 'Why Not sign', tips = (g: string) => g === 'Main pyramid', others = (g: string) => !sign(g) && g !== 'Main pyramid' && g !== 'Front stage'
+  send(PRESS, FULL_STAGE, 127); send(FREE, FULL_STAGE, 0); wait(3); send(PRESS, LAST, 127); wait(.3); assert.equal(light(others), 0); assert.ok(light(sign) > 0 && light(tips) > 0); wait(5); assert.equal(light(others), 0, 'for as long as it is held'); assert.equal(desk.now.shows, 'Full stage')
+  send(FREE, LAST, 0); wait(.3); assert.ok(light(others) > 0); assert.ok(plan.levels[3].looks.some(l => l.name === desk.now.shows)); assert.equal(desk.live.now.level, 3)
+  send(PRESS, SAFE, 127); send(FREE, SAFE, 0); wait(2); const safe = light(); send(PRESS, LAST, 127); wait(.5); assert.equal(light(), safe); send(FREE, LAST, 0); wait(.5); assert.equal(light(), safe, 'the safe light stays')
+})
+test('whoever hammers the last bar does not make the stage flash', () => {
+  const desk = createDesk(list_, plan, show.programs, built.fixtures), buf = new Uint8Array(px.length * 4), spill = new Float32Array(24), zones = Array.from({ length: 24 }, () => [] as { t: number; v: number }[])
+  for (let i = 0; i < 400; i++) { const t = i / 40; if (i % 4 === 0) desk.midi([i % 8 ? FREE : PRESS, LAST, 127], t); desk.step(t); desk.draw(px, buf, spill); zones.forEach((z, k) => { z.push({ t, v: spill[k] }) }) }
+  assert.ok(Math.max(...zones.map(z => mostFlashes(z))) <= 3)
 })
 test('a note with no strength lets go too, and a blackout under a master at zero stays dark', () => {
   const { wait, light, send } = play(); wait(3); send(PRESS, BLACKOUT, 127); send(SLIDE, MASTER, 0); send(PRESS, BLACKOUT, 0); wait(.1); assert.equal(light(), 0); send(SLIDE, MASTER, 64); wait(.1); assert.ok(light() > 0)
@@ -80,7 +97,7 @@ async function untilLight(good: (light: number) => boolean) { for (const end = p
 async function page(origin?: string) { const ws = new WebSocket(`ws://127.0.0.1:${akai.http}`, origin ? { headers: { origin } } as any : undefined), all: any[] = []; ws.onmessage = ({ data }) => { all.push(JSON.parse(data)) }; const open = await new Promise<boolean>(r => { ws.onopen = () => { r(true) }; ws.onerror = () => { r(false) } }); return { ws, all, open, tell: (o: object) => { ws.send(JSON.stringify(o)) } } }
 
 test('straight to the stage: pads reach the light data, and closing the page lets go of what is held', async () => {
-  const p = await page(), now = () => p.all.at(-1); p.tell({ type: 'key', note: FULL_STAGE, on: true }); p.tell({ type: 'key', note: FULL_STAGE, on: false }); await until('the look is there', () => now()?.says?.shows === 'Full stage' && lit() > 0); assert.equal(p.all[0].keys[0].name, 'Blackout'); assert.equal(p.all[0].faders.length, 9)
+  const p = await page(), now = () => p.all.at(-1); p.tell({ type: 'key', note: FULL_STAGE, on: true }); p.tell({ type: 'key', note: FULL_STAGE, on: false }); await until('the look is there', () => now()?.says?.shows === 'Full stage' && lit() > 0); assert.equal(p.all[0].keys[0].name, 'Blackout'); assert.equal(p.all[0].faders.length, 9); assert.match(p.all[0].keys[FULL_STAGE].about, /brightest/); assert.match(p.all[0].faders[8].about, /everything/); assert.equal(p.all[0].keys[OCEAN].colours.length, 3)
   p.tell({ type: 'key', note: BLACKOUT, on: true }); await until('dark', () => now().says.dark); assert.equal(await untilLight(l => l === 0), 0); assert.equal(await arrives(), 0, 'it stays dark'); assert.deepEqual(sent, [], 'nothing goes to MadMapper')
   p.ws.close(); assert.ok(await untilLight(l => l > 0) > 0)
 })
