@@ -49,7 +49,32 @@ test('the blackout is dark at once for as long as it is held, and the show goes 
 })
 
 test('an accent shows and goes away again', () => {
-  plan.accents.forEach((a, i) => { const p = player(), q = player(); for (const x of [p, q]) { x.press('level', 0); x.step(6) } p.press('accent', i); let more = 0; for (let k = 0; k < a.beats / 2 * FPS + 4; k++) { p.step(1 / FPS); const with_ = whole(); q.step(1 / FPS); more = Math.max(more, with_ - whole()) } assert.ok(more > .05, `${a.name}: ${more}`); p.step(.1); const end = buf.slice(); q.step(.1); assert.deepEqual(end, buf.slice()) })
+  plan.accents.forEach((a, i) => { const p = player(), q = player(), its = (v: typeof px[number]) => (a.rest?.(v) ?? 1) === 1 /* what the accent lights: the rest may step back for it */; for (const x of [p, q]) { x.press('level', 0); x.step(6) } p.press('accent', i); let more = 0; for (let k = 0; k < a.beats / 2 * FPS + 4; k++) { p.step(1 / FPS); const with_ = sumOf(its); q.step(1 / FPS); more = Math.max(more, with_ / sumOf(its) - 1) } assert.ok(more > .2, `${a.name}: ${more}`); p.step(.1); const end = buf.slice(); q.step(.1); assert.deepEqual(end, buf.slice()) })
+})
+
+test('what a hand picks is there after a second, and what the music brings takes its time', () => {
+  const p = player(), q = player(), settled = (x: typeof p, seconds: number) => { x.step(seconds); return x.live.laser(3)!.bright }; for (const x of [p, q]) { x.press('level', 1); x.step(4); x.live.follow(true, x.t) }
+  q.live.hear({ level: 3 }, q.t); const slow = settled(q, 1.1); p.press('level', 3); const fast = settled(p, 1.1); assert.ok(fast > slow * 2, `${fast} and ${slow}`)
+})
+
+test('the rest of the stage steps back for an accent and comes back, and the sign stays', () => {
+  plan.accents.forEach((a, i) => { if (!a.rest) return; const p = player(), q = player(), rest = (v: typeof px[number]) => a.rest!(v) < 1, sign = (v: typeof px[number]) => v.role === 'outline'; for (const x of [p, q]) { x.press('level', 2); x.step(5) }
+    p.press('accent', i); p.step(a.beats / 4); const [low, kept] = [sumOf(rest), sumOf(sign)]; q.step(a.beats / 4); assert.ok(low < sumOf(rest) * .45, a.name); assert.ok(kept >= sumOf(sign), `${a.name}: the sign`); p.step(a.beats / 4 + .1); const end = buf.slice(); q.step(a.beats / 4 + .1); assert.deepEqual(end, buf.slice()) })
+})
+
+test('Lanterns lights some flowers and never all of them, and Sap rises leaves them still and moves the trees', () => {
+  const flowers = [...new Set(px.filter(v => v.role === 'flower').map(v => v.spiral))], of = (role: string) => (v: typeof px[number]) => v.role === role, swing = (all: number[]) => 1 - Math.min(...all) / Math.max(...all)
+  const watch = (look: number) => { const p = player(), seen = { each: flowers.map(() => [] as number[]), flowers: [] as number[], trees: [] as number[] }; p.press('level', 1); p.press('look', look); p.step(3); for (let k = 0; k < 32; k++) { p.step(.25); flowers.forEach((f, i) => { seen.each[i].push(sumOf(v => v.spiral === f && v.role === 'flower')) }); seen.flowers.push(sumOf(of('flower'))); seen.trees.push(sumOf(of('tree'))) } return seen }
+  const lanterns = watch(0), sap = watch(2); assert.deepEqual([0, 2].map(i => plan.levels[1].looks[i].name), ['Lanterns', 'Sap rises'])
+  for (const one of lanterns.each) assert.ok(swing(one) > .8); assert.ok(swing(lanterns.flowers) < .35, `${swing(lanterns.flowers)}`); assert.ok(swing(lanterns.trees) < .05); assert.ok(swing(sap.trees) > .7); assert.ok(swing(sap.flowers) < .05)
+})
+
+test('Spirals and Pinwheels move inside each flower, whose light stays about the same', () => {
+  for (const [level, name] of [[1, 'Spirals'], [2, 'Pinwheels']] as const) {
+    const p = player(), one = (v: typeof px[number]) => v.role === 'flower' && v.spiral === 3, mine = px.filter(one), all: number[] = [], least = mine.map(() => 999), most = mine.map(() => 0); p.press('level', level); p.press('look', plan.levels[level].looks.findIndex(l => l.name === name)); p.step(3)
+    for (let k = 0; k < 32; k++) { p.step(.25); all.push(sumOf(one)); mine.forEach((v, i) => { const now = buf[v.id * 4] + buf[v.id * 4 + 1] + buf[v.id * 4 + 2]; least[i] = Math.min(least[i], now); most[i] = Math.max(most[i], now) }) }
+    const whole = 1 - Math.min(...all) / Math.max(...all), each = mine.reduce((s, _, i) => s + 1 - least[i] / most[i], 0) / mine.length; assert.ok(whole < .45, `${name}: the flower ${whole}`); assert.ok(each > .75, `${name}: its LEDs ${each}`)
+  }
 })
 
 test('looks change by themselves only when asked, and stay on their level', () => {
@@ -81,8 +106,7 @@ test('the flash limiter leaves the programs as they are at their usual speed', (
 })
 
 test('no one can make the stage flash too often, however wildly they press', () => {
-  let seed = 11; const chance = (n: number) => (seed = seed * 16807 % 2147483647) % n
-  for (const allowed of [1, 3]) { const live = createLivePlay(plan, show.programs); live.press('bpm', 200, 0); const { most, held } = flashes(20, allowed, t => { if (chance(6) === 0) live.press(PRESSES[chance(PRESSES.length - 3)], chance(4), t); live.step(t); live.draw(px, 1, buf, spill) }); assert.ok(most <= allowed, `${most} flashes`); assert.ok(held > 0) }
+  for (const allowed of [1, 3]) { let seed = 11; const chance = (n: number) => (seed = seed * 16807 % 2147483647) % n, live = createLivePlay(plan, show.programs); live.press('bpm', 200, 0); const { most, held } = flashes(20, allowed, t => { if (chance(6) === 0) live.press(PRESSES[chance(PRESSES.length - 3)], chance(4), t); live.step(t); live.draw(px, 1, buf, spill) }); assert.ok(most <= allowed, `${most} flashes`); assert.ok(held > 0) }
 })
 
 const sumOf = (of: (p: typeof px[number]) => boolean) => { let s = 0; for (const p of px) if (of(p)) s += buf[p.id * 4] + buf[p.id * 4 + 1] + buf[p.id * 4 + 2]; return s }

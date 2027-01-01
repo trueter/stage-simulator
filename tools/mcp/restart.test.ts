@@ -53,10 +53,11 @@ test('the app closes and starts again, with the words it gave', { timeout: 40_00
 })
 
 test('an agent need not wait, and hears later how it went', { timeout: 40_000 }, async t => {
-  const { env, log } = await fakeApp(t, ['waits', 'waits', 'waits', 'later']), ask = agent(t, env), question = { name: 'Tester', why: 'A new build' }
+  const { env, log, folder } = await fakeApp(t, ['waits', 'waits', 'waits', 'later']), ask = agent(t, env), askToo = agent(t, env), question = { name: 'Tester', why: 'A new build' }
+  await askToo({ cancel: true }) // it runs now: on a busy computer its start can take longer than the three seconds that the question is open
   const first = await ask({ ...question, longest: 500 }); assert.equal(first.over, 'no'); assert.match(first.text, /stays in the app/)
-  const other = await agent(t, env)({ name: 'Other', why: 'Me too', longest: 500 }); assert.match(other.error, /Tester asks for a restart already/)
-  await new Promise(done => { setTimeout(done, 5000) })
+  const other = await askToo({ name: 'Other', why: 'Me too', longest: 500 }); assert.match(other.error, /Tester asks for a restart already/)
+  for (const end = Date.now() + 25_000; JSON.parse(fs.readFileSync(path.join(folder, 'restarting.json'), 'utf8')).over === 'no' && Date.now() < end;) await new Promise(done => { setTimeout(done, 200) })
   const second = await ask({ name: 'Tester', why: 'In other words', longest: 500 }); assert.equal(second.over, 'later'); assert.match(second.text, /It later/)
   assert.equal(log().filter(line => line.startsWith('start')).length, 1); assert.ok(!log().some(line => line.includes('other words')))
 })

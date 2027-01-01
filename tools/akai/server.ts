@@ -9,7 +9,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Duplex } from 'node:stream'
 import { join } from 'node:path'
-import { createDesk, keyName, lightPoints, pixelMap } from '@stage/lights'
+import { createDesk, faderAbout, keyAbout, keyName, keyTakes, lightPoints, pixelMap } from '@stage/lights'
 import type { lightList } from '../bridge/light-list.ts'
 import { sacn } from '../bridge/packets.ts'
 import { mayListen, wsFrame } from '../bridge/protocol.ts'
@@ -86,7 +86,7 @@ export async function startAkai({ list, http: port = 8091, sacn: { port: sacnPor
 
   // ---- The page ----
   const pages = new Set<Duplex>(), text = (o: object) => wsFrame(Buffer.from(JSON.stringify(o)), 1)
-  const hello = { type: 'hello', stage: built.def.title, keys: Object.fromEntries(Object.entries(show.desk.keys).map(([n, k]) => [n, { name: keyName(k, plan), does: k.does }])), faders: Object.values(show.desk.faders).map(f => f.name) }
+  const hello = { type: 'hello', stage: built.def.title, keys: Object.fromEntries(Object.entries(show.desk.keys).map(([n, k]) => [n, { name: keyName(k, plan), does: k.does, about: keyAbout(k, plan), takes: keyTakes(k), ...k.does === 'look' && { level: plan.levels[k.level].name, of: plan.levels[k.level].about }, ...k.does === 'colours' && { colours: plan.moods[k.mood][k.of] }, laser: k.does === 'look' ? !!plan.levels[k.level].looks[k.look].laser : k.does === 'moment' && !!(k.look ? plan.moments[k.moment].more![k.look - 1] : plan.moments[k.moment].look).laser }])), faders: Object.values(show.desk.faders).map(f => ({ name: f.name, about: faderAbout(f) })) }
   const state = () => ({ type: 'now', way, plugged, ready: way === 'stage' || cable !== null, problem, name, faders, lamps: Object.fromEntries(device.lamps), down: [...down], says: way === 'stage' ? desk.now : null })
   function obey(message: string) {
     let m: any; try { m = JSON.parse(message) } catch { return } if (!m || typeof m !== 'object') return
