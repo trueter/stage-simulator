@@ -66,7 +66,6 @@ The first release called Stage Simulator. Until now the app was Why Not Stage.
 - Thai puts the stage on a small island with palm trees and a warm sea. Coconuts take the place of the cats and bunnies, and there are long-tail boats, massage huts, barbecues, a durian cart, street dogs, flying lanterns and a green pot of yadom as high as a house. The lights turn red, white and blue, like the Thai flag.
 - Japanese: a bay below Mount Fuji with cherry trees in blossom, lanterns that glow, and a torii gate in the water. Carps fly and lucky cats hop between the people, and the lights turn red, white and pink.
 - Light data from MadMapper keeps its own colours in both. Press a theme again for the desert.
-- Two more places: the Playground, a party in the courtyard of a finca, and the prayer grove, a tent of prayer flags between trees. Each has its own views, light programs and demo flight. In the grove, the keys 1 to 6 or a click play six drums, and every beat sends light through the trees. Another press brings you back to Why Not.
 - The cats fly, between the people and over their heads, with the rainbow behind them.
 
 **Agents**
