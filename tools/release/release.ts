@@ -15,6 +15,7 @@ import { fetchBefore, pack, sha256 } from './pack.ts'
 import { upload } from './upload.ts'
 import { brokenOff, FILES, has, isComplete, releaseBefore, systemOf, versionOf, waitingFor } from './parts.ts'
 import type { Release } from './parts.ts'
+import { writeInfo } from './windows-info.ts'
 
 const TAR = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/tar.exe') // Windows brings one that reads and writes zip files
 const REPO = 'trueter/stage-simulator', here = import.meta.dirname, root = path.join(here, '../..'), app = path.join(root, 'tools/unreal/StageSimulator')
@@ -87,7 +88,9 @@ if (how !== 'upload') {
     show('ditto', [path.join(open, fs.readdirSync(open).find(file => file.endsWith('.app')) ?? stop('The packer made no app.')), done])
     show('codesign', ['--verify', '--deep', '--strict', done])
   } else {
-    const packed = await pack({ ...more, from: path.join(app, 'App', name), program: 'StageSimulator.exe', icon: path.join(app, 'Build/Windows/Application.ico') }); updates = packed.updates
+    const its = path.join(app, 'App', name) // the small program that people start, and the app itself, which the Task Manager and the firewall name. The packer's own starter copies from the first
+    for (const program of ['StageSimulator.exe', 'StageSimulator/Binaries/Win64/StageSimulator-Win64-Shipping.exe']) writeInfo(path.join(its, program), version, { FileDescription: name, ProductName: name, LegalCopyright: 'See Licence.txt' })
+    const packed = await pack({ ...more, from: its, program: 'StageSimulator.exe', icon: path.join(app, 'Build/Windows/Application.ico') }); updates = packed.updates
     show(TAR, ['-x', '-f', packed.portable, '-C', inside])
     if (!fs.existsSync(path.join(inside, `${name}.exe`))) stop('The packer made no program to start.')
   }
