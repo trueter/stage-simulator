@@ -44,6 +44,7 @@
 #include "StageSky.h"
 #include "StageTent.h"
 #include "StageUpdate.h"
+#include "StageUsage.h"
 #include "StageWorms.h"
 #include "UnrealClient.h"
 #include "Widgets/SViewport.h"
@@ -140,8 +141,8 @@ static bool ReadPlace(const FJsonObject& Ask, const TCHAR* Name, FVector& Out)
 	return !Out.ContainsNaN();
 }
 
-FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, AStageDrums* InDrums, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate)
-	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Lyrics(InLyrics), Opening(InOpening), Drums(InDrums), Overlay(InOverlay), Plan(InPlan), Update(InUpdate)
+FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, AStageShow* InShow, AStageSky* InSky, AStageLaser* InLaser, AStageTent* InTent, AStageCrowd* InCrowd, AStageAnimals* InAnimals, AStageFlight* InFlight, AStageWorms* InWorms, AStageFire* InFire, AStageLyrics* InLyrics, AStageOpening* InOpening, AStageDrums* InDrums, const TSharedRef<SStageOverlay>& InOverlay, const TSharedPtr<FPlanMode>& InPlan, const TSharedRef<FStageUpdate>& InUpdate, const TSharedRef<FStageUsage>& InUsage)
+	: Data(InData), Camera(InCamera), Show(InShow), Sky(InSky), Laser(InLaser), Tent(InTent), Crowd(InCrowd), Animals(InAnimals), Flight(InFlight), Worms(InWorms), Fire(InFire), Lyrics(InLyrics), Opening(InOpening), Drums(InDrums), Overlay(InOverlay), Plan(InPlan), Update(InUpdate), Usage(InUsage)
 {
 	On(TEXT("status"), nullptr, [this](const FJsonObject& Ask, FJsonObject& Out)
 	{
@@ -718,6 +719,15 @@ FStageControl::FStageControl(const FStageData& InData, AStageCamera* InCamera, A
 		UpdateStatus(Out);
 		return FString();
 	});
+	On(TEXT("usage"), TEXT("Turning usage numbers off"), [this](const FJsonObject& Ask, FJsonObject& Out)
+	{
+		if (!Usage->IsThere()) return FString(TEXT("This app does not count anything"));
+		bool bOn = false;
+		if (Ask.TryGetBoolField(TEXT("on"), bOn) && bOn) return FString(TEXT("Only a person can say yes to that, with the switch in the help (H)"));
+		Usage->Say(false);
+		UsageStatus(Out);
+		return FString();
+	});
 	On(TEXT("pause"), TEXT("Pausing or going on"), [this](const FJsonObject& Ask, FJsonObject&)
 	{
 		bool bPause = true;
@@ -922,8 +932,10 @@ void FStageControl::Answer(const Stage::ControlDoor::Question& Q)
 	}
 	Quiet(); // a person may have touched the app just before
 	bAgentsHand = true;
+	Usage->AgentsHand(true);
 	const FString Problem = bPicture ? BeginPicture(*Ask, Q.From) : Its->Do(*Ask, *Out);
 	bAgentsHand = false;
+	Usage->AgentsHand(false);
 	LastTouch = FSlateApplication::Get().GetLastUserInteractionTime(); // that was the agent
 	if (bPicture && Problem.IsEmpty())
 	{
@@ -1146,6 +1158,7 @@ FString FStageControl::Status(FJsonObject& Out) const
 	FixtureStatus(Out);
 	PartsStatus(Out);
 	UpdateStatus(Out);
+	UsageStatus(Out);
 	RestartStatus(Out);
 	PlanStatus(Out);
 
@@ -1164,6 +1177,7 @@ void FStageControl::PlaceStatus(FJsonObject& Out) const
 	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
 	Its->SetStringField(TEXT("now"), FStagePlace::NameNow());
 	if (FStagePlace::IsLeaving()) Its->SetStringField(TEXT("goingTo"), FStagePlace::NameNext());
+	Its->SetBoolField(TEXT("underFun"), FStagePlace::AreOpen());
 	TArray<TSharedPtr<FJsonValue>> All;
 	for (const FStagePlace& One : FStagePlace::All())
 	{
@@ -1561,6 +1575,17 @@ void FStageControl::LyricsStatus(FJsonObject& Out) const
 		Its->SetNumberField(TEXT("later"), Lyrics->Later());
 	}
 	Out.SetObjectField(TEXT("lyrics"), Its);
+}
+
+void FStageControl::UsageStatus(FJsonObject& Out) const
+{
+	const TSharedRef<FJsonObject> Its = MakeShared<FJsonObject>();
+	Its->SetStringField(TEXT("state"), Usage->State());
+	Its->SetBoolField(TEXT("asks"), Overlay->AsksUsage());
+	TArray<TSharedPtr<FJsonValue>> Sent;
+	for (const FString& Event : Usage->Sent()) Sent.Add(MakeShared<FJsonValueString>(Event));
+	Its->SetArrayField(TEXT("sent"), Sent);
+	Out.SetObjectField(TEXT("usageNumbers"), Its);
 }
 
 void FStageControl::UpdateStatus(FJsonObject& Out) const

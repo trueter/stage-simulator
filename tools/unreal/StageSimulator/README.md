@@ -150,6 +150,7 @@ AI agents such as Claude Code can use the running app through an MCP server, `to
 | `burn_lyrics` | [Lyrics in the sky](#lyrics-in-the-sky): of the song that Spotify plays, or any words once |
 | `use_saved_chapters` | [Chapters from rekordbox](#chapters-from-rekordbox) for songs that Spotify plays, on or off |
 | `look_for_update` | Asks GitHub for [a newer version](#new-versions), or takes the message about it away. The status says what it found |
+| `stop_usage_numbers` | Turns [usage numbers](#usage-numbers) off. Only a person can turn them on |
 | `set_laser` | On or off, pattern, colour, beams, spread, tilt, rotation, speed and brightness |
 | `set_light_colours` | Gives lights, zones or single pixels a fixed colour |
 | `set_mode` | Goes to Stage, Planning or DMX. In Stage also to one of its tabs, or closes the panel. `interface` hides everything but the picture, or in Planning but the drawing, as Z does. `views` and `help` open or close the list of all views and the help. In DMX it shows or hides the incoming data |
@@ -226,6 +227,14 @@ On that PC the first build took about three minutes with the stage and the level
 Unreal's log says that 43 materials have no permission for Nanite. In the pictures all of them look right.
 
 What differs from the Mac: `LightSockets.cpp` (network), `ProcessorTime.cpp` (the CPU number, and how busy other programs are) and `DemoScript.cpp` (light demos) have a part for each. The demos run in `chakra.dll`, which belongs to Windows but knows only the JavaScript of 2017; if a Windows is without it, everything else works. Windows does not tell an app that its window is covered, so `Windows/WindowSight.cpp` looks at the windows in front of it four times a second. `Config/DefaultEngine.template.ini` has a section for Windows graphics, and the icon is `Build/Windows/Application.ico`, made from `icon.svg`. The speed settings were measured on an M1 Max, so another graphics card may want others.
+
+## Usage numbers
+
+A release asks once, a minute after the start, whether it may send usage numbers to PostHog. [What they are](../../../docs/usage.md). Until somebody says yes nothing is sent, and "Send usage numbers" at the bottom of the help (H) changes it at any time. The question does not come up while light data arrives, somebody plays live, or something else is in front.
+
+- `Usage.h` has the events, and a test compares them with the page's. `StageUsage.cpp` sends them.
+- Builds between two releases neither ask nor send, and neither does an app that agents may control. Without a token in `Usage.h` no app does.
+- To try it with any build: `-StageUsage=http://127.0.0.1:8099` asks and sends there, also while agents have access. `node tools/usage/listen.ts` shows what arrives.
 
 ## On Linux
 
@@ -504,7 +513,7 @@ The tab Scene (T) ends with Fun: Dune for [the sandworms](#the-sandworms), and t
 
 ## The other stages
 
-Play and Grove, also under Fun, open two stages of other events: the Playground, a party in the courtyard of a finca, and the prayer grove, a tent of prayer flags between trees. Another press, or "Back to Why Not" at the bottom, leads back. Each is a level of its own, so everything ends and begins again on the way. The app remembers the view, the light program, the favourites and what is hidden for each stage, but always starts with Why Not. `-StagePlace=playground` or `-StagePlace=prayer-grove` starts there, for tests.
+Play and Grove open two stages of other events: the Playground, a party in the courtyard of a finca, and the prayer grove, a tent of prayer flags between trees. They are a surprise: the buttons come under Fun once somebody types up, up, down, down, left, left, right, right on the arrow keys, which also walks a few steps. They stay until the app is closed or begins like the first time. The help does not tell. Agents go there without the keys, with `go_to_stage`, and that brings the buttons too. Another press, or "Back to Why Not" at the bottom, leads back. Each is a level of its own, so everything ends and begins again on the way. The app remembers the view, the light program, the favourites and what is hidden for each stage, but always starts with Why Not. `-StagePlace=playground` or `-StagePlace=prayer-grove` starts there, for tests.
 
 They have what belongs to any stage: their own views, light programs and demo flight, the sky, people, patterns, DMX and pause. The laser, the tent video, Live and Autopilot, themes, sandworms, animals, fire, plan mode, the guide and the opening belong to Why Not and are not there.
 

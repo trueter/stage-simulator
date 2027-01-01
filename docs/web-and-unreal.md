@@ -34,6 +34,7 @@ Each of the two has its own job.
 | What | Web page | Unreal app | Why |
 | --- | --- | --- | --- |
 | Agents (MCP) | No | [Yes](../tools/unreal/StageSimulator/README.md#agents), for every feature | The app is where agents test and prepare shows |
+| [Usage numbers](usage.md) | On, with a switch in the help. Only on the published page. Says how sharp the picture is set | Off until somebody says yes to a question, then the same switch. Only in a release. Says the version, the system and the graphics chip | The page keeps nothing on the device for it. An app that sends something by itself has to ask |
 | New versions | Always the newest that was published | Asks GitHub and can replace itself | A page needs no update |
 | Phones and fingers | Yes | No | The app runs on Mac, Windows and Linux |
 | Saving the light list, 3D model and mapping files | Planning > Files | No | Anyone with the link can get them from the page |
@@ -44,6 +45,7 @@ Each of the two has its own job.
 | Stars for favourites | Under the mouse, on a touch screen always | Under the mouse | The app has no touch |
 | Playing a music file | Yes. If rekordbox has analysed it, its saved beat and chapters lead the lights | No | The app hears whatever player runs. In a build for testing, on a Mac, it can ask Spotify which song that is, and [rekordbox's saved beat and chapters](../tools/unreal/StageSimulator/README.md#chapters-from-rekordbox) lead the lights there too. A page cannot ask Spotify's app |
 | Changing the sizes of the stage | Planning > Sizes | No | The app's stage is built beforehand |
+| Play and Grove under Fun | Always there | Only after the arrow keys up, up, down, down, left, left, right, right, until the app is closed. Neither help tells | Torsten, 1 January 2027: a surprise in the app |
 | Playground and prayer grove: what is only on the page | Smoke rings, beams of the moving heads, how the flags are lit (a choice, and in the demo flight), and lamps that shine on the ground and up the trunks | Not there. The flags shine evenly, and all trees have one green | They are drawn by code that belongs to the page. The app would need its own copy of each for two stages that are there for fun |
 | Playground and prayer grove: Planning | Sizes and files, as on their own pages | Only Stage and DMX | The app's measured drawing is made for Why Not |
 | Pictures on the views and light programs | Yes | Names only | On the page people choose without knowing the names |

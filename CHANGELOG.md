@@ -8,7 +8,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 Nothing yet.
 
-## 0.2.0, January 2027
+## 0.2.0, 2 January 2027
 
 The first release called Stage Simulator. Until now the app was Why Not Stage.
 
@@ -17,6 +17,7 @@ The first release called Stage Simulator. Until now the app was Why Not Stage.
 - Download this version by hand. From here on the app says when there is a newer one, and a button puts it in place of the old one and starts it. The first update loads the whole app, later ones only what has changed. The app asks GitHub once after the start, never while light data arrives or somebody plays live, and changes nothing until you press the button.
 - At its first start it takes over your settings, favourites and measurements from the old app, which can be deleted afterwards. macOS or Windows may ask once more whether it may use the network, and macOS whether it may listen to the music.
 - **If you light the stage from MadMapper, import the light list again.** Most strips have new addresses, and there are more lights. Make sure that MadMapper sends universes 61 and 62 too.
+- The app asks once whether it may send usage numbers: which modes, themes and kinds of light are used, how fast it runs and on what kind of computer. Nothing is sent before a yes, and never names, songs or files. A switch in the help (H) changes it. [What is counted](docs/usage.md).
 
 **Finding your way**
 
