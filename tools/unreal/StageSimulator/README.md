@@ -103,6 +103,8 @@ For the question "is the fault on the way, or in the lamp?". MadMapper shows wha
 
 In DMX, **Incoming data** at the left shows it, as on the stage page: who sends it, warnings, a tile for each universe (green: arrives, yellow: with a warning) and the 512 channels of the chosen one. A channel has the colour that it lights, or yellow where no light is, and a white line while it changes. Point at one to read its value and its light, click it to choose that light. The switch is under Light data.
 
+Tried with MadMapper's demo 6.2.2 on a Mac on 1 January 2027, both on the same computer: in a still picture none of the 31,744 channels differed from what a second program had received just before. MadMapper sends each universe 60 times a second. In ten seconds of movement, none of the 37,200 packets was lost, late or came twice. That says nothing about a network with cables or Wi-Fi. During the demo's own blackouts the data goes on, all at zero.
+
 [Agents](#agents) read the same with `light_data`, and can write it down with `record_light_data`:
 
 - **Who sends**: every program that sends a universe, with its computer, its priority (sACN) and how many packets a second.
