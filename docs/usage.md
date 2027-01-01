@@ -31,4 +31,10 @@ PostHog keeps the numbers for [one year](https://posthog.com/docs/data/events-re
 
 A page or an app that you build yourself from this code counts nothing.
 
-Questions: [open an issue](https://github.com/trueter/stage-simulator/issues).
+## Who is responsible
+
+Laniakea Ventures, torsten@laniakea-ventures.de. Write there with questions about your data, or if you object to the counting. You can also complain to a data protection authority.
+
+The app counts because you agreed to it, and you can take that back at any time. The page counts because we have an interest in knowing what is worth working on, and you can turn it off.
+
+Anything else: [open an issue](https://github.com/trueter/stage-simulator/issues).
