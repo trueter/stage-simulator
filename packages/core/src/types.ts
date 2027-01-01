@@ -197,6 +197,8 @@ export interface LiveLaser { pattern: string; beams: number; spread: number; til
 /** One picture of the whole stage for playing live: lights, tent and laser together. */
 export interface LiveLook {
   name: string;
+  /** What somebody sees when it shows: where to look, what moves there, and in how many beats. */
+  about: string;
   /** How much of each of the three colours one pixel gets, written into o. It doesn't know the colours, so nothing in it can change them. beat: beats since the beginning, with their fractions. */
   f(p: any, beat: number, feel: Feel, o: number[]): void;
   /** How strong the video on the tent is. */
@@ -209,7 +211,7 @@ export interface LiveLook {
 /** One step of energy that somebody picks while playing live. The first of its looks comes first. */
 export interface LiveLevel { name: string; /** What it is for, in a few words. */ about: string; looks: LiveLook[] }
 /** Something that comes once, on top of what shows: adds to how much of each colour a pixel gets. age: beats since it began. */
-export interface Accent { name: string; about: string; beats: number; f(p: any, age: number, o: number[]): void }
+export interface Accent { name: string; about: string; beats: number; f(p: any, age: number, o: number[]): void; /** How much of the look a pixel keeps while the accent plays, 0 to 1. Without it, all of it. */ rest?(p: any): number }
 /** How strong the bass, the middle and the treble of the music are right now, each 0 to 1 between its quiet and its loud moments. */
 export interface Sound { bass: number; mid: number; high: number }
 /** What can be played live on a stage. */
@@ -219,9 +221,13 @@ export interface LivePlan {
   /** Named moments of the night, each on one of the levels, counted from 0. The first one also comes with a break in the music. */
   moments: { name: string; about: string; look: LiveLook; /** Others, which take turns with it when the music brings the moment again. */ more?: LiveLook[]; level: number }[];
   moods: LiveMood[];
+  /** Which lights wear the first, the second and the third colour of a mood, in a sentence. */
+  wears: string;
   accents: Accent[];
   /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
   build(p: any, k: number): number;
+  /** All that stays lit in the last bar before a drop, on a controller that has a pad for it: how much of the three colours a pixel gets, written into o. */
+  last?(p: any, o: number[]): void;
   /** Light to work and walk by: always the same, and never dark. */
   safe: Program;
 }
@@ -312,7 +318,7 @@ export interface Crafts {
  * blackout: dark while it is held, whatever else changes meanwhile. Letting go shows the newest state.
  * look, moment and safe: begin when pressed and stay. colours: whatever look runs wears them from then on. start: the first look in the first colours of the list, for the beginning of the night. accent: once, and ends by itself. tap: one beat.
  */
-export type DeskKey = { does: 'blackout' | 'start' | 'safe' | 'tap' } | { does: 'look'; level: number; look: number } | { does: 'moment'; moment: number; /** Which of its further looks, from 1. */ look?: number } | { does: 'colours'; mood: number; /** The colours that the mood has for this part of the music. */ of: 'rest' | 'play' | 'peak'; /** The colour of its lamp, a number from Akai's list. */ lamp: number } | { does: 'accent'; accent: number }
+export type DeskKey = { does: 'blackout' | 'start' | 'safe' | 'tap' | /** While it is held, only what the plan's `last` says is lit. Letting go is the drop. */ 'last' } | { does: 'look'; level: number; look: number } | { does: 'moment'; moment: number; /** Which of its further looks, from 1. */ look?: number } | { does: 'colours'; mood: number; /** The colours that the mood has for this part of the music. */ of: 'rest' | 'play' | 'peak'; /** The colour of its lamp, a number from Akai's list. */ lamp: number } | { does: 'accent'; accent: number }
 /** What a fader does. lights: how bright the lights of these groups and roles are; a role counts before a group. movement: how much the looks move, from their still glow to all of it. master: how bright everything is; at zero it is a blackout that stays. */
 export type DeskFader = { name: string } & ({ does: 'lights'; groups?: string[]; roles?: Role[] } | { does: 'movement' | 'master' })
 /** What every pad and fader of a controller does, by the numbers that it sends: notes and controllers (CC). */
