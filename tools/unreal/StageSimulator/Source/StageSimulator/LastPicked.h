@@ -26,6 +26,8 @@ public:
 	static constexpr const TCHAR* SavedChapters = TEXT("SavedChapters");
 	/** Whether somebody has seen the guide, see StageGuide.h. */
 	static constexpr const TCHAR* Guided = TEXT("Guided");
+	/** Whether usage numbers may be sent: yes, no, or nobody has said, see StageUsage.h. */
+	static constexpr const TCHAR* Usage = TEXT("Usage");
 
 	/** Empty if nobody has picked anything, and in a test, which always begins the same way. */
 	static FString Read(const TCHAR* What);

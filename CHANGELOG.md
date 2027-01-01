@@ -8,6 +8,7 @@ Whoever changes something that a user of the app notices adds a line under "Not 
 
 **New**
 
+- The app asks once whether it may send usage numbers: which modes, themes and kinds of light are used, how fast it runs and on what kind of computer. Nothing is sent before a yes, and never names, songs or files. A switch in the help (H) changes it. [What is counted](docs/usage.md).
 - The flowers are eight-sided umbrellas without rays, all 66 cm wide, and have 449 LEDs each instead of 120, so patterns on them are finer. This tries one of several options and is not decided. Most strips have new addresses: import the lights into MadMapper again.
 - Prepared for Linux, for whoever builds the app themselves: nobody has built or started it there yet, and there is no file to download. Lyrics and chapters from rekordbox say that they are not available there.
 - The app is now called Stage Simulator instead of Why Not Stage. At its first start it takes over your settings, favourites and measurements from the old one. The old app can be deleted afterwards. macOS or Windows may ask once more whether it may use the network, and macOS whether it may listen to the music.

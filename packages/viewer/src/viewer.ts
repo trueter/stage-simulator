@@ -15,7 +15,7 @@ import { inputView } from './input-view.ts'
 import { fullScreen } from './full.ts'
 import { TAP, watchGrip } from './grip.ts'
 import { actionOf, helpRows, isTyping, watchTabs } from './keys.ts'
-import { createRunner, MODES } from './modes.ts'
+import { createRunner, MODES, RUNNERS } from './modes.ts'
 import type { Mode, Runner } from './modes.ts'
 import { createGuide } from './guide.ts'
 import { createOpening } from './opening.ts'
@@ -27,6 +27,7 @@ import { browserStorage, createPrefs, read, write } from './prefs.ts'
 import { previews } from './previews.ts'
 import { shelf } from './shelf.ts'
 import { steering } from './steer.ts'
+import { usage } from './usage.ts'
 import './page.css'
 
 export interface MountOptions {
@@ -361,6 +362,12 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     changed: on => { if (!on && $('v-debug').checked) live?.toggleDebug() }, about: () => `${event.title}, ${def.id}, sharpness ${scene.sharpness}`,
   }); if (!live) $('v-debug').closest('label').hidden = true
 
+  // ---- What people use ----
+  const counts = usage({
+    $, storage, stage: here?.name ?? def.title, rests: () => still || planning(), quality: () => read<{ name: string }>(storage, GFX).name ?? 'Auto',
+    using: () => ({ mode: MODES.find(m => m.id === (planning() ? 'plan' : mode))!.name, who: RUNNERS.find(r => r.id === runner.now)!.name, theme: theme?.name ?? '', demo: !!playback?.on }),
+  })
+
   // ---- Keys, as in the Unreal app ----
   function help(on: boolean) { if (on) { setBare(false); listViews(false) } $('help').hidden = !on; $('keys').setAttribute('aria-expanded', String(on)) }
   const viewKeys = def.viewKeys ?? [], home = viewKeys[0] ?? first, step = (by: number) => { const all = names.programs; pickProgram(all[((inOrder ? 0 : progB + 1) + by + all.length) % all.length]) }
@@ -449,7 +456,7 @@ async function open(event: EventDefinition, { looks = {}, extras: makers = [] }:
     progress(1); await pause(); frame(0, 0); await pause() // the first frame takes longest, so it is drawn behind the picture
     $('wait').remove(); for (const e of document.querySelectorAll<HTMLElement>('[inert]')) e.inert = false; document.body.classList.remove('loading')
     then = performance.now(); gl.setAnimationLoop(n => { const { fps } = scene.quality; if (!planning() && !still && (!fps || n - then > 1000 / fps - 4)) frame(n) })
-    $('poster').className = 'gone'; setTimeout(() => $('poster').remove(), 1000)
+    counts.start(); $('poster').className = 'gone'; setTimeout(() => $('poster').remove(), 1000)
     void scene.compile(scene.scene) // what is not in sight yet, so that it does not make the picture stutter later
   }
   // For the browser's console, and for tests
