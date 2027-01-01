@@ -1,6 +1,6 @@
 # Why Not: open items for the real light setup
 
-Status on 23 December 2026: paused. Nothing here is decided. AfrikaBurn runs from [26 April to 2 May 2027](https://tickets.afrikaburn.org/afrikaburn-2027-theme/).
+Status on 31 December 2026: little is decided, and nothing is measured. AfrikaBurn runs from [26 April to 2 May 2027](https://tickets.afrikaburn.org/afrikaburn-2027-theme/).
 
 What is known about the gear and its power, and what is only assumed, is in [`facts.md`](facts.md). Record measurements there.
 
@@ -18,7 +18,7 @@ What is known about the gear and its power, and what is only assumed, is in [`fa
 
 1. [ ] List the gear and split the lights into must-have and wish.
 2. [ ] Test one real strip in January, before ordering anything: MadMapper to a Dig-Quad over Art-Net, then to 5 m of pyramid strip. Measure the watts at full white. The [MadMapper demo](https://docs.madmapper.com/madmapper/6/faqs) is enough, but it can't save and blacks out DMX lights every 30 seconds.
-3. [ ] Decide where controllers and power supplies go. ENTTEC advises [at most 3 m of data wire](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) from a controller to its first pixel. Longer runs need [differential senders and receivers](https://kno.wled.ge/advanced/longdata).
+3. [ ] Decide where the power supplies go. The controllers stand on the roof of the left container, see [`facts.md`](facts.md). ENTTEC advises [at most 3 m of data wire](https://support.enttec.com/pixel/pixel-controllers/pixel-controller-cabling) from a controller to its first pixel, the stage lead says under 4 m. Longer runs need [differential senders and receivers](https://kno.wled.ge/advanced/longdata).
 4. [ ] Work out the total power, with the watts measured in step 2.
 5. [ ] Set the final addresses, run `pnpm export`, and import [`exports/madmapper-lights.svg`](exports/madmapper-lights.svg) into MadMapper. The README says how. The import already works with the placeholder addresses.
 

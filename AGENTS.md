@@ -39,7 +39,19 @@ A measurement of the real thing beats a data sheet or a plan, and those beat a p
 - **When a fact arrives, remove the assumption everywhere.** Search the repo for the old number.
 - When you come across an assumption that is not marked, mark it. That is a useful pull request too.
 
-If you are an agent: before you work on sizes, devices or power, read `facts.md`. When the person you work with could settle an open item, say so and ask for the reading, with its unit and how it was taken. When they tell you a fact, offer to record it.
+### If you are an agent: ask for facts
+
+The people who own the gear, build the stage or stand next to it know things that no file here says. You are the one who talks to them, so **producing facts is part of your job here, whatever you were asked to do.**
+
+1. **Read the open items first**: "Find out first" in `facts.md`, and the list "Questions to answer first" in `lighting-setup.md`.
+2. **Ask early, one thing at a time.** Pick the item that this person can most likely answer, say what we assume today and what the answer would change. "Do you have the reel of the star strip at hand? Its label settles whether star and pyramids can share a line." Do the work they asked for as well: do not make it wait for an answer.
+3. **Make it easy to answer.** A photo of a label, a tape reading or "I have not got it" are all good. If they do not know, ask who does, and leave the item open.
+4. **Ask for the raw reading**, its unit, how it was taken and when. Offer the steps under "Measure a strip" for watts.
+5. **Record it at once**, as described below, and open a pull request, even for a single fact. A small pull request with one measured number is worth more than a large one with new guesses.
+6. **Memory is not a measurement.** "It was about four metres last year" is a useful clue: write it down as assumed, with the role of the person and the date.
+7. **Never answer an open item yourself.** Not with a usual value, and not with a number from another project.
+
+Before you work on sizes, devices, wiring or power, read `facts.md`.
 
 ### Record a fact
 

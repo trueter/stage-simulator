@@ -162,7 +162,7 @@ void FFrameLog::Frame(const FFrameFacts& Facts)
 
 	if (T.At - Written > 1)
 	{
-		uint64 NowBusy = 0, NowTicks = 0;
+		uint64_t NowBusy = 0, NowTicks = 0;
 		Stage::ComputerTicks(NowBusy, NowTicks);
 		if (NowTicks > Ticks) Computer = 100.f * float(NowBusy - Busy) / float(NowTicks - Ticks);
 		Busy = NowBusy;
