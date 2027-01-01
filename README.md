@@ -218,11 +218,22 @@ Measured there: dark 30 to 43 ms after the press, light about 30 ms after lettin
 
 For lamps that do, add MadMapper's own module: Modules tab > + > Control Surface. Tried with the same demo and the virtual Akai on 31 December 2026:
 
-- It chose "APC mini mk2 Control" by itself. The top row of pads, from note 56, then plays the scenes of the Show Sequencer from left to right. The rows below belong to the cues, according to MadMapper's grid. We had no cues to try that.
+- It chose "APC mini mk2 Control" by itself. The top row of pads, from note 56, then plays the scenes of the Show Sequencer from left to right. The rows below play the cues: line 1 is the row from note 48, line 3 the one from 32, line 5 the one from 16. Tried on 1 January 2027 with four cues in these lines.
 - **The pad of the running scene pulses**, the others are steady. During a blackout it already shows the scene that comes next.
 - **Give every scene a colour** (the three dots on the scene > Color), and its pad gets it. Without one it is a grey of 9 %, hardly visible.
 - The blackout on pad 0, the master fader and scenes on other pads go on working beside it. Their own lamps stay dark. If a cue lies in the grid where one of these pads is, a press would probably start both, so keep those places empty.
-- **How we want to use it:** only Start and Safe light are scenes, because a scene stores everything, also colours and faders. Looks, colours and accents are cues, in the lines of the grid that `desk.ts` has them in. Our looks have to be built again in MadMapper for that. Still to be tried: whether the lines of cues lie on the rows of pads as expected, whether a look in one line ends that in another, and whether something in MadMapper can do what the Movement fader does.
+- **How we want to use it:** only Start and Safe light are scenes, because a scene stores everything, also colours and faders. Looks, colours and accents are cues, in the lines of the grid that `desk.ts` has them in. Our looks have to be built again in MadMapper for that.
+
+Two looks and two colours as cues, tried on 1 January 2027 with the demo 6.2.2. Both looks were the same pattern on all lights, with and without its own movement:
+
+- **Looks and colours stay apart**, if each cue stores only what belongs to it. A colour changes 45 to 62 ms after the press and the pattern goes on. In one of ten changes a single picture stood out, and we do not know why.
+- **A scene brings back its own colours.** After Start or Safe light, press the colour again.
+- **Only the pad pressed last pulses**, in the whole grid. After a colour, no lamp shows which look runs. The virtual Akai on its direct way shows both, so there the two differ.
+- **A cue can wait for the beat:** three dots on the cue > Launch Quantize. With "1 bar", four presses at any moment started within 9 ms of a bar. The pad does not show that it waits.
+- **Tap** works: in the Master tab, right-click TAP > Add Control > MIDI, as Note with the number 112. Eight taps at 92 beats a minute gave 91.975. Ableton Link is a button in the same place, not tried.
+- **Movement** works for one pattern at a time: right-click its Size under Auto Move > Add Control > MIDI, as Control Change with the number 55. At zero the light stands still and is not darker. While the fader moves, the pattern sometimes jumps: once or twice in four of six slow moves. Nobody has looked at it with the eye yet. Master Speed in the Master tab would reach every pattern at once, not tried.
+- Switch off "Enable Device Arrow Keys" in the module, so that no button moves the grid away from the pads.
+- **Do not build the real show in the demo.** It says that the full version cannot open its projects.
 
 Good to know:
 
