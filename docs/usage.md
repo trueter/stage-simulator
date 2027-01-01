@@ -22,6 +22,8 @@ Each of these says also whether it comes from the page or the app, its version, 
 
 [PostHog](https://posthog.com/privacy), on its servers in the EU. We use its [cookieless mode](https://posthog.com/docs/privacy/cookieless-tracking): to count people and not visits, PostHog makes a number out of the internet address, the kind of browser or app, and the day. By its description it does not keep the address, and the number cannot be made again the next day. So nobody is known again tomorrow. Nothing is stored on your device for it, except your answer to the switch.
 
+PostHog keeps the numbers for [one year](https://posthog.com/docs/data/events-retention) and then deletes them. That is fixed on its free plan, which we use.
+
 ## Turn it off
 
 - **Web page**: help (H, or the question mark), "Count how this page is used". It is on at first. If your browser sends Do Not Track or Global Privacy Control, it is off at first.
