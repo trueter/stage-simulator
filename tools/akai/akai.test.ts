@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import dgram from 'node:dgram'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { createDesk, deskMistakes, faderOf, lightPoints, pixelMap } from '@stage/lights'
+import { createDesk, deskMistakes, faderAbout, faderOf, keyAbout, keyName, keyTakes, lightPoints, pixelMap } from '@stage/lights'
 import { lightList } from '../bridge/light-list.ts'
 import { parseSacn } from '../bridge/protocol.ts'
 import { createApc, midiReader } from './apc.ts'
@@ -27,6 +27,11 @@ test('the list of Why Not fits its stage, and every light but the laser hangs on
   const looks = Object.values(list_.keys).filter(k => k.does === 'look').length; assert.equal(looks, plan.levels.reduce((n, l) => n + l.looks.length, 0), 'every look has a pad')
   assert.equal(Object.values(list_.keys).filter(k => k.does === 'moment').length, plan.moments.reduce((n, m) => n + 1 + (m.more?.length ?? 0), 0), 'and every look of a moment')
   assert.equal(deskMistakes({ keys: { 5: { does: 'look', level: 9, look: 0 } }, faders: { 48: { name: 'X', does: 'lights', groups: ['Nobody'] } } }, plan, built.fixtures).length, 2)
+})
+test('every pad and fader says what somebody should see, no two looks the same, and as slow as it is', () => {
+  const keys = Object.values(list_.keys); for (const k of keys) assert.match(keyAbout(k, plan), /^[A-Z].{20,}\.$/, keyName(k, plan)); for (const f of Object.values(list_.faders)) assert.match(faderAbout(f), /^[A-Z].{20,}\.$/, f.name)
+  const looks = keys.filter(k => k.does === 'look' || k.does === 'moment').map(k => keyAbout(k, plan)); assert.equal(new Set(looks).size, looks.length)
+  const slow = Number(/(\d+) beats/.exec(keyTakes(list_.keys[FULL_STAGE + 1]))![1]) * 60 / 120, { wait, light, send } = play(); send(SLIDE, MOVEMENT, 0); wait(8); const was = light(); send(PRESS, FULL_STAGE + 1, 127); send(FREE, FULL_STAGE + 1, 0); wait(slow * .8); const nearly = light(); assert.ok(nearly > was); wait(slow * .2 + .1); const there = light(); wait(3); assert.equal(light(), there, 'it has come in by then'); assert.ok(nearly < there)
 })
 test('a blackout holds through a new look and a moved fader, and letting go shows both', () => {
   const { desk, wait, light, send } = play(), star = (g: string) => g === 'Star garland', other = (g: string) => g === 'Main pyramid'
@@ -80,7 +85,7 @@ async function untilLight(good: (light: number) => boolean) { for (const end = p
 async function page(origin?: string) { const ws = new WebSocket(`ws://127.0.0.1:${akai.http}`, origin ? { headers: { origin } } as any : undefined), all: any[] = []; ws.onmessage = ({ data }) => { all.push(JSON.parse(data)) }; const open = await new Promise<boolean>(r => { ws.onopen = () => { r(true) }; ws.onerror = () => { r(false) } }); return { ws, all, open, tell: (o: object) => { ws.send(JSON.stringify(o)) } } }
 
 test('straight to the stage: pads reach the light data, and closing the page lets go of what is held', async () => {
-  const p = await page(), now = () => p.all.at(-1); p.tell({ type: 'key', note: FULL_STAGE, on: true }); p.tell({ type: 'key', note: FULL_STAGE, on: false }); await until('the look is there', () => now()?.says?.shows === 'Full stage' && lit() > 0); assert.equal(p.all[0].keys[0].name, 'Blackout'); assert.equal(p.all[0].faders.length, 9)
+  const p = await page(), now = () => p.all.at(-1); p.tell({ type: 'key', note: FULL_STAGE, on: true }); p.tell({ type: 'key', note: FULL_STAGE, on: false }); await until('the look is there', () => now()?.says?.shows === 'Full stage' && lit() > 0); assert.equal(p.all[0].keys[0].name, 'Blackout'); assert.equal(p.all[0].faders.length, 9); assert.match(p.all[0].keys[FULL_STAGE].about, /brightest/); assert.match(p.all[0].faders[8].about, /everything/); assert.equal(p.all[0].keys[OCEAN].colours.length, 3)
   p.tell({ type: 'key', note: BLACKOUT, on: true }); await until('dark', () => now().says.dark); assert.equal(await untilLight(l => l === 0), 0); assert.equal(await arrives(), 0, 'it stays dark'); assert.deepEqual(sent, [], 'nothing goes to MadMapper')
   p.ws.close(); assert.ok(await untilLight(l => l > 0) > 0)
 })

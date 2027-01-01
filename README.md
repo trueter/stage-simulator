@@ -201,6 +201,7 @@ What every pad and fader does is written in one place, `desk.ts` beside the stag
 - **Looks and colours are separate.** A look goes on when the colours change, and the colours stay when the look changes. Only First light brings its own, until somebody picks others.
 - **The Movement fader makes any look calmer.** At zero its lights stand still, each as bright as it is on the whole. Accents still come. The other faders are for groups of lights, and the last one is the master.
 - The pad of what runs pulses, as with MadMapper's own module.
+- **The page says what you should see.** Point at a pad or fader, or press it, and read where to look, what moves and how long it takes. The list of all of them stands beside the device in a wide window, and below it in a narrow one. The words for a look are in `show.ts`, beside the look itself: change both together.
 
 The rows follow that module's grid. Nobody has played this layout with music yet. The presses can go two ways, one at a time:
 

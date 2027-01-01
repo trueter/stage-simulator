@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--ground:#1a0914;--panel:#2b1020;--ink:#ffeadb;--soft:#dcae9d;--line:#5a2a3f;--on:#ff8a2b;--on-ink:#250c02;--good:#7be0a0;--wait:#ffcf5c;--stop:#ff7a6b;--gap:6px}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--ground);color:var(--ink);font:500 15px/1.35 "Familjen Grotesk",system-ui,sans-serif;display:grid;justify-items:center;align-content:start;padding:14px;-webkit-user-select:none;user-select:none}
-main{width:min(100%,620px);display:grid;gap:12px}
+main{width:min(100%,620px);display:grid;gap:12px;align-content:start}
 button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:2px solid var(--on);outline-offset:2px}
 #top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #ways{display:flex;background:var(--panel);border-radius:9px;padding:3px}#ways button,#cable{min-height:34px;padding:0 12px;border-radius:7px;background:none}
@@ -27,6 +27,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline
 .fader{display:grid;justify-items:center;gap:4px;font-size:11px;line-height:1.1;text-align:center;color:#cfc8d4;align-content:start}
 .fader input{writing-mode:vertical-lr;direction:rtl;height:150px;width:30px;margin:0;accent-color:var(--on);touch-action:none;cursor:ns-resize}
 .fader output{font-variant-numeric:tabular-nums;color:#fff}
+#about{min-height:8.2em;background:var(--panel);border-radius:10px;padding:10px 14px;font-size:14px;-webkit-user-select:text;user-select:text}#about h2{margin:0;font-size:17px}#about p{margin:3px 0 0}#about .more,#all .of{color:var(--soft)}
+.colours{display:inline-flex;gap:4px;vertical-align:-2px;margin-left:8px}.colours i{width:26px;height:14px;border-radius:3px}
+#all{background:var(--panel);border-radius:10px;padding:10px 14px;font-size:14px}#all summary{cursor:pointer;font-weight:700}#all h3{margin:14px 0 2px;font-size:14px}#all .of{margin:0 0 4px}#all dl{margin:0;display:grid;grid-template-columns:8.5em 1fr;gap:4px 10px}#all dt{color:var(--ink);font-weight:700}#all dd{margin:0;color:var(--soft)}#all .runs{color:var(--on)}
+/* With room beside the device, the list stands there, always open to read while you play */
+@media (min-width:1080px){body{grid-template-columns:minmax(0,620px) minmax(0,560px);gap:16px;justify-content:center}#all{width:100%;max-height:calc(100vh - 28px);overflow:auto;position:sticky;top:14px}}
 #hint{margin:0;color:var(--soft);font-size:13px}kbd{font:inherit;color:var(--ink);background:var(--panel);border-radius:4px;padding:0 5px}
 </style>
 <main>
@@ -35,14 +40,41 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline
     <button id="cable"></button>
   </div>
   <p id="says" role="status">Connecting…</p>
+  <section id="about" aria-live="polite"><h2>What a pad does</h2><p>Point at a pad or fader to read what you should see. What you pressed last stays here.</p></section>
   <div id="device"><div id="pads"></div><div id="faders"></div></div>
   <p id="hint">Hold <kbd>Space</kbd> for the blackout. <kbd>Shift</kbd> and a click keeps a pad held until you click it again.</p>
 </main>
+<details id="all"><summary>What every pad and fader does</summary><div id="list"></div></details>
 <script type="module">
 const $ = id => document.getElementById(id), keys = new Map(), faders = []
 let socket, known = null, blackout = 0
 const tell = o => { if (socket?.readyState === 1) socket.send(JSON.stringify(o)) }
-const press = (note, on) => tell({ type: 'key', note, on })
+const press = (note, on) => { if (on) tells(note); tell({ type: 'key', note, on }) }
+
+// ---- What the pads and faders do ----
+/** Keys by their note, faders as f0 to f8. last: what was touched last, which shows again when the mouse leaves. */
+const about = new Map(), rows = new Map(); let last = null, points = null
+const el = (tag, text, name) => { const e = document.createElement(tag); e.textContent = text ?? ''; if (name) e.className = name; return e }
+/** "16 beats" gets its seconds, if we know the tempo. Through MadMapper we don't. */
+const timed = text => known?.way === 'stage' ? text.replace(/(\d+) beats/g, (all, n) => `${all} (${+(n * 60 / known.says.bpm).toFixed(1)}\u00a0s)`) : text
+const css = c => `rgb(${c.map(v => Math.round(v * 255))})`
+const swatches = colours => { const s = el('span', '', 'colours'); s.append(...colours.map(c => { const i = el('i'); i.style.background = css(c); return i })); return s }
+let written = ''
+function explain() {
+  const which = points ?? last, a = about.get(which); if (!a) return
+  const more = known?.way === 'madmapper' ? 'In MadMapper it does this only if MadMapper is set up for it.' : a.laser ? 'Its laser stays dark here, so you see less of it than in the app’s own Live.' : '', text = timed([a.about, a.takes].filter(Boolean).join(' ')), key = JSON.stringify([which, text, more]); if (key === written) return; written = key
+  const head = el('h2', a.name); if (a.colours) head.append(swatches(a.colours)); $('about').replaceChildren(head, el('p', text), ...more ? [el('p', more, 'more')] : [])
+}
+function tells(which) { if (about.has(which)) last = which; explain() }
+function pointAt(e, which) { e.addEventListener('pointerenter', () => { points = about.has(which) ? which : null; explain() }); e.addEventListener('pointerleave', () => { points = null; explain() }); e.addEventListener('focus', () => { if (e.matches(':focus-visible')) tells(which) }) }
+/** The whole list, from the top row of pads to the faders. */
+function writeList() {
+  const groups = []; rows.clear()
+  for (const [which, a] of [...about].sort(([a], [b]) => order(a) - order(b))) { const row = typeof which === 'string' ? 99 : order(which) >> 3, title = a.level ?? { start: 'Start and safe light', safe: 'Start and safe light', colours: 'Colours', blackout: 'Blackout and accents', accent: 'Blackout and accents', tap: 'Small button at the right' }[a.does] ?? 'Faders', of = a.does === 'colours' ? a.about.replace(/^[^.]*\. /, '') : a.of && a.of + '.'; let g = groups.find(x => x.row === row); if (!g) groups.push(g = { row, title, of, all: [] }); g.all.push([which, a]) }
+  $('list').replaceChildren(el('p', 'Looks and colours fade in slowly, over up to 8 beats. That is 4 seconds at 120 beats a minute. Blackout, accents and faders work at once.', 'of'), ...groups.flatMap(g => { const dl = el('dl'); for (const [which, a] of g.all) { const dt = el('dt', a.name), dd = a.colours ? el('dd', a.name.endsWith(' calm') ? ' for breaks' : ' to dance') : el('dd', timed(a.about)); if (a.colours) dd.prepend(swatches(a.colours)); rows.set(which, { dt, dd }); dl.append(dt, dd) } return [el('h3', g.title), ...g.of ? [el('p', g.of, 'of')] : [], dl] }))
+}
+/** Where something is in the list: pads from the top row down, then the small buttons, then the faders. */
+const order = which => typeof which === 'string' ? 200 + Number(which.slice(1)) : which < 64 ? (7 - (which >> 3)) * 8 + (which & 7) : which
 
 function makeKey(note, small, label) {
   const b = document.createElement('button'), kept = () => b.classList.contains('kept'); b.className = small ? 'small' : 'pad'; b.setAttribute('aria-label', label)
@@ -51,14 +83,14 @@ function makeKey(note, small, label) {
   b.onpointerdown = e => { if (e.button) return; e.preventDefault(); b.setPointerCapture(e.pointerId); if (kept()) { b.classList.remove('kept'); delete b.dataset.held; press(note, false); return } b.dataset.held = 1; if (e.shiftKey) b.classList.add('kept'); press(note, true) }
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = up
   b.onkeydown = e => { if (e.key === 'Enter' && !e.repeat) { b.dataset.held = 1; press(note, true) } }; b.onkeyup = e => { if (e.key === 'Enter') up() }; b.onblur = up
-  keys.set(note, b); return b
+  pointAt(b, note); keys.set(note, b); return b
 }
 // As on the device: eight rows of pads, the small buttons at their right and below, then the faders
 for (let row = 7; row >= 0; row--) { for (let x = 0; x < 8; x++) $('pads').append(makeKey(row * 8 + x, false, `Pad ${row * 8 + x}`)); $('pads').append(makeKey(119 - row, true, `Small button ${8 - row} at the right`)) }
 for (let x = 0; x < 8; x++) $('pads').append(makeKey(100 + x, true, `Small button ${x + 1} under the pads`)); $('pads').append(makeKey(122, true, 'Shift')); keys.get(122).dataset.name = 'Shift'; keys.get(122).classList.add('named')
 for (let i = 0; i < 9; i++) {
   const box = document.createElement('label'), input = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 127, value: 127 }), out = document.createElement('output'), name = document.createElement('span'); box.className = 'fader'
-  input.oninput = () => { out.value = input.value; tell({ type: 'fader', fader: i, value: Number(input.value) }) }; box.append(out, input, name); $('faders').append(box); faders.push({ input, out, name })
+  pointAt(box, `f${i}`); input.oninput = () => { tells(`f${i}`); out.value = input.value; tell({ type: 'fader', fader: i, value: Number(input.value) }) }; box.append(out, input, name); $('faders').append(box); faders.push({ input, out, name })
 }
 addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) press(blackout, true) } })
 addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); press(blackout, false) } })
@@ -68,10 +100,10 @@ $('cable').onclick = () => tell({ type: 'cable', on: !known?.plugged })
 
 const line = (text, strong) => { const e = document.createElement(strong ? 'b' : 'span'); e.textContent = text; return e }
 function show(n) {
-  known = n
+  const was = known; known = n; if (was?.way !== n.way || was?.says?.bpm !== n.says?.bpm) { for (const [which, { dd }] of rows) if (!about.get(which).colours) dd.textContent = timed(about.get(which).about) } explain()
   for (const b of document.querySelectorAll('[data-way]')) b.setAttribute('aria-pressed', b.dataset.way === n.way)
   $('cable').setAttribute('aria-pressed', n.plugged); $('cable').textContent = n.plugged ? 'Pull the cable' : 'Put the cable back'
-  for (const [note, b] of keys) { const l = n.lamps[note]; b.style.setProperty('--lamp', l ? '#' + l.colour : '#000'); b.style.setProperty('--bright', l?.bright ? .25 + .75 * l.bright : 0); b.classList.toggle('pulse', l?.moves === 'pulse'); b.classList.toggle('blink', l?.moves === 'blink'); b.classList.toggle('down', n.down.includes(note)); if (!n.down.includes(note) && !b.dataset.held) b.classList.remove('kept') }
+  for (const [note, b] of keys) { const l = n.lamps[note]; b.style.setProperty('--lamp', l ? '#' + l.colour : '#000'); b.style.setProperty('--bright', l?.bright ? .25 + .75 * l.bright : 0); b.classList.toggle('pulse', l?.moves === 'pulse'); b.classList.toggle('blink', l?.moves === 'blink'); rows.get(note)?.dt.classList.toggle('runs', l?.moves === 'pulse'); b.classList.toggle('down', n.down.includes(note)); if (!n.down.includes(note) && !b.dataset.held) b.classList.remove('kept') }
   n.faders.forEach((v, i) => { const { input, out } = faders[i]; if (document.activeElement !== input || !input.matches(':active')) input.value = v; out.value = v })
   const says = $('says'); says.classList.toggle('bad', !!n.problem)
   if (n.problem) says.textContent = n.problem
@@ -84,11 +116,13 @@ function connect() {
   socket.onmessage = ({ data }) => {
     const m = JSON.parse(data); if (m.type === 'now') return show(m)
     document.title = `Virtual Akai, ${m.stage}`
-    for (const [note, k] of Object.entries(m.keys)) { const b = keys.get(Number(note)); b.setAttribute('aria-label', k.name); b.title = k.name; if (b.firstChild) b.firstChild.textContent = k.name; else { b.dataset.name = k.name; b.classList.add('named') } if (k.does === 'blackout') blackout = Number(note) }
-    m.faders.forEach((name, i) => { faders[i].name.textContent = name })
+    for (const [note, k] of Object.entries(m.keys)) { const b = keys.get(Number(note)); b.setAttribute('aria-label', k.name); about.set(Number(note), k); if (b.firstChild) b.firstChild.textContent = k.name; else { b.dataset.name = k.name; b.classList.add('named') } if (k.does === 'blackout') blackout = Number(note) }
+    m.faders.forEach((f, i) => { faders[i].name.textContent = f.name; about.set(`f${i}`, f) }); writeList()
   }
   socket.onclose = () => { $('says').className = 'bad'; $('says').textContent = 'The virtual Akai has stopped. Start it again with "pnpm akai".'; setTimeout(connect, 1500) }
 }
+// Beside the device the list is always open, below it only when somebody wants it
+const wide = matchMedia('(min-width:1080px)'); wide.onchange = () => { $('all').open = wide.matches }; wide.onchange()
 connect()
 </script>
 </html>

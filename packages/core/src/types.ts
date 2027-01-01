@@ -197,6 +197,8 @@ export interface LiveLaser { pattern: string; beams: number; spread: number; til
 /** One picture of the whole stage for playing live: lights, tent and laser together. */
 export interface LiveLook {
   name: string;
+  /** What somebody sees when it shows: where to look, what moves there, and in how many beats. */
+  about: string;
   /** How much of each of the three colours one pixel gets, written into o. It doesn't know the colours, so nothing in it can change them. beat: beats since the beginning, with their fractions. */
   f(p: any, beat: number, feel: Feel, o: number[]): void;
   /** How strong the video on the tent is. */
@@ -219,6 +221,8 @@ export interface LivePlan {
   /** Named moments of the night, each on one of the levels, counted from 0. The first one also comes with a break in the music. */
   moments: { name: string; about: string; look: LiveLook; /** Others, which take turns with it when the music brings the moment again. */ more?: LiveLook[]; level: number }[];
   moods: LiveMood[];
+  /** Which lights wear the first, the second and the third colour of a mood, in a sentence. */
+  wears: string;
   accents: Accent[];
   /** Before a drop everything gathers in one place: what is left of the light of a pixel, when it is done to the share k. */
   build(p: any, k: number): number;

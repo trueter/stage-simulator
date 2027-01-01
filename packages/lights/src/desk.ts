@@ -1,8 +1,8 @@
 // Plays the stage from a controller with pads and faders, by the stage's own list of what each of them does (Desk in packages/core).
 // It takes the plain MIDI messages of the controller and answers with those for its lamps, so a real one and one on the screen are the same to it.
-import type { Desk, DeskKey, Fixture, LiveLook, LivePlan, Program } from '@stage/core'
+import type { Desk, DeskFader, DeskKey, Fixture, LiveLook, LivePlan, Program } from '@stage/core'
 import { createLimiter, FLASHES } from './limit.ts'
-import { createLivePlay } from './live-play.ts'
+import { BEATS, createLivePlay } from './live-play.ts'
 import type { Pixel } from './pixels.ts'
 
 /** Lamps of the Akai APC mini mk2: how bright a pad is and whether it pulses goes by the channel, its colour by a number from Akai's list. The small buttons know only off, on and blinking.
@@ -26,6 +26,27 @@ export function keyName(k: DeskKey, plan: LivePlan): string {
     case 'colours': return plan.moods[k.mood].name + (k.of === 'rest' ? ' calm' : k.of === 'peak' ? ' peak' : '')
     case 'accent': return plan.accents[k.accent].name
   }
+}
+
+/** What somebody should see after pressing a key. Beats are written as numbers, "16 beats", so that a page can add the seconds. */
+export function keyAbout(k: DeskKey, plan: LivePlan): string {
+  switch (k.does) {
+    case 'blackout': return 'Everything is dark at once, for as long as you hold it. The show goes on underneath.'
+    case 'start': return `Back to the beginning: ${plan.levels[0].looks[0].name} in the colours ${plan.moods[0].name}.`
+    case 'safe': return 'Warm, even light to walk and work by. Nothing moves, and the accents do nothing. Any look ends it.'
+    case 'tap': return 'Press it on the beat, at least three times. From the third time on the looks move at that tempo.'
+    case 'look': case 'moment': return (k.does === 'look' ? plan.levels[k.level].looks[k.look] : looksOfMoment(plan, k.moment)[k.look ?? 0]).about
+    case 'colours': return `Colours ${k.of === 'rest' ? 'for breaks' : 'to dance in'}. ${plan.wears} The look goes on.`
+    case 'accent': return `${plan.accents[k.accent].about}. Once, for ${plan.accents[k.accent].beats} beats, on top of the look.`
+  }
+}
+/** How long it takes until all of it shows, or nothing if it shows at once. Without knowing that, a slow change looks like a pad that does nothing. */
+export const keyTakes = (k: DeskKey) => k.does === 'look' || k.does === 'moment' || k.does === 'start' || k.does === 'colours' ? `It fades in slowly: give it up to ${BEATS.look} beats.` : ''
+/** What somebody should see when a fader goes down. */
+export function faderAbout(f: DeskFader): string {
+  if (f.does === 'master') return 'How bright everything is. At zero the stage stays dark until you move it up again.'
+  if (f.does !== 'lights') return 'How much the looks move. At zero the lights stand still and glow. Accents still come.'
+  return `How bright some of the lights are: ${[...f.groups ?? [], ...(f.roles ?? []).map(r => `everything ${r}`)].join(', ')}.`
 }
 
 /** The fader that a light hangs on: the one that names its role, or else its group. Without one only the master moves it. */
