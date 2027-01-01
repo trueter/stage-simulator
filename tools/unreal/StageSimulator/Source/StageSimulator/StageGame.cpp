@@ -11,12 +11,15 @@
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
+#include "Misc/ConfigCacheIni.h"
+#include "CoreGlobals.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "DayPictures.h"
 #include "DevBar.h"
 #include "LastPicked.h"
 #include "Plan/PlanMode.h"
+#include "Sharp.h"
 #include "StageCamera.h"
 #include "StageControl.h"
 #include "StageAnimals.h"
@@ -59,6 +62,7 @@ void AStageGame::BeginPlay()
 		Settings->SetVSyncEnabled(false);
 		Settings->ApplyNonResolutionSettings();
 	}
+	Stage::KeepPictureSmall(); // before Try, which may ask for something else
 	FString Line; // -StageSet=r.One=1+r.Two=0 tries engine settings, in the packaged app too
 	if (FParse::Value(FCommandLine::Get(), TEXT("StageSet="), Line)) Try(Line);
 
@@ -132,6 +136,7 @@ void AStageGame::BeginPlay()
 void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
 {
 	Control.Reset(); // takes control.json away
+	if (GConfig) GConfig->Flush(false, GGameUserSettingsIni); // the size of the window, see Sharp.cpp
 	Plan.Reset();
 	if (UGameViewportClient* View = GetWorld() ? GetWorld()->GetGameViewport() : nullptr) // another stage may come after this one, with an overlay of its own
 	{
@@ -146,6 +151,8 @@ void AStageGame::EndPlay(const EEndPlayReason::Type Reason)
 void AStageGame::Tick(float Seconds)
 {
 	Super::Tick(Seconds);
+	Stage::KeepPictureSmall();
+	Stage::KeepWindowSize();
 	FStagePlace::Tick(GetWorld());
 	// Nobody sees more than that. In a test it would only spoil the numbers
 	const bool bInSight = Stage::IsWindowInSight();

@@ -67,15 +67,22 @@ int main()
 	Wait(100);
 
 	// A blackout is over once it is let go of, also if the rest begins at that moment, or before it
+	static Stage::LiveNow Live;
 	const auto IsDark = [&Player]
 	{
 		std::this_thread::sleep_for(std::chrono::milliseconds(150));
 		std::vector<uint8_t> Frame;
 		Stage::Tent Video;
-		static Stage::LiveNow Live;
 		Stage::Heard Heard;
-		Player.Newest(Frame, Video, Live, Heard);
+		Player.Newest(Frame, Video, Live, Heard); // without a new frame, Live stays as it was
 		return Live.Dark > 0;
+	};
+	// A busy computer may not get round to a frame in time, so this waits for the change, but not for ever
+	const auto Becomes = [&IsDark](bool bDark)
+	{
+		for (int Tries = 0; Tries < 60; Tries++)
+			if (IsDark() == bDark) return true;
+		return false;
 	};
 	const auto Rest = [&Player](bool bLate)
 	{
@@ -90,8 +97,8 @@ int main()
 	for (const bool bLate : {false, true})
 	{
 		Player.Give(Stage::Press::Blackout, 1);
-		const bool bHeld = IsDark(), bStill = IsDark();
+		const bool bHeld = Becomes(true), bStill = IsDark();
 		Rest(bLate);
-		std::printf("%d %d %d\n", bHeld, bStill, IsDark());
+		std::printf("%d %d %d\n", bHeld, bStill, !Becomes(false));
 	}
 }

@@ -26,6 +26,7 @@
 #include "LastPicked.h"
 #include "LightsPanel.h"
 #include "LooksPanel.h"
+#include "Sharp.h"
 #include "StageCamera.h"
 #include "StageCheck.h"
 #include "StageData.h"
@@ -71,7 +72,7 @@ void ToggleFullScreen()
 	if (!Settings) return;
 	const bool bWindow = Settings->GetFullscreenMode() == EWindowMode::Windowed;
 	Settings->SetFullscreenMode(bWindow ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
-	Settings->SetScreenResolution(bWindow ? Settings->GetDesktopResolution() : FIntPoint(1600, 900));
+	Settings->SetScreenResolution(bWindow ? Settings->GetDesktopResolution() : Stage::PixelsOf(FIntPoint(1600, 900)));
 	Settings->ApplyResolutionSettings(false);
 	Settings->SaveSettings();
 }
